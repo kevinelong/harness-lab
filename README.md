@@ -12,8 +12,10 @@ report per day, dated claims with sources), different subject.
 - `HARNESS-NEWS-<YYYY-MM-DD>.md` — one per day: what moved, each claim with a source and a date, whether it applies to *our*
   harnesses (OMP skills, the vendored skill packs, `agent-plan-loop`, `image-models` gates, the lab's measurement harness),
   what an existing instrument would test it, what the test costs, and a ranked shortlist.
-- `SOURCES.md` — the standing seed list, each entry with when it was last checked and what was found, so the scan does not
-  re-read the same README every day.
+- `SOURCES.md` — the standing seed list of *artefacts*, each entry with when it was last checked and what was found, so the scan
+  does not re-read the same README every day.
+- `PEOPLE.md` — the same for *people*: engineering practitioners on harness craft, and product-management voices on whether a
+  workflow earns its keep. Two people read per scan, each row carrying the question the read must answer.
 
 ## Rules the scan runs under
 

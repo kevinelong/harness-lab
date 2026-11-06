@@ -1,0 +1,44 @@
+# People worth following: the harness argument, and the product argument
+
+The repo queue in `SOURCES.md` is about **artefacts** (packs, plugins, drivers). This file is about **people** — the ones who
+argue about how these workflows should be built, and the product people who argue about whether the work is worth doing at all.
+The scan reads these for *claims to test*, not for enthusiasm.
+
+**Status: seeded 2026-11-06, none read yet.** Each row carries the one question the scan should answer when it reads them, so a
+read produces a finding rather than a bookmark.
+
+## Engineering practitioners (harness craft)
+
+| person | where | the question to answer | why it lands on us |
+|---|---|---|---|
+| Thorsten Ball | thorstenball.com, `ampcode.com` posts | What does he say an unattended loop must *not* do? | He writes about loops and stopping conditions; our driver died of a self-inflicted stop path |
+| Armin Ronacher | lucumr.pocoo.org | How does he keep agent output checkable? | Long-form, evidence-first, the closest prose equivalent of our gates |
+| Simon Willison | simonwillison.net | Any new *instrument* (a test, a trick to make a failure visible)? | He publishes tools, not opinions — the highest hit-rate source |
+| Gergely Orosz | pragmaticengineer.com | What are teams actually paying for, in harness terms? | Reality check on what survives contact with a team |
+| Birgitta Böckeler | martinfowler.com, Thoughtworks Radar | Which practices are *holding* (their "assess/adopt" language)? | Explicit maturity judgements, dated, which is what a scan needs |
+| Kent Beck | `tidyfirst` substack | Is "augmented coding" producing a measurable practice? | The human-side claims we would otherwise take on faith |
+| swyx / Latent Space | latent.space | Which harness patterns are being productised? | Early signal on hooks/plugins/marketplaces |
+
+## Product management (does the workflow earn its keep?)
+
+This is the axis the user asked for, and the one our harness work is weakest on: we can measure a task's *cost* but not its
+*value*.
+
+| person | where | the question to answer | why it matters to us |
+|---|---|---|---|
+| Marty Cagan | svpg.com | Does he distinguish "output" from "outcome" in a way that would indict our task ledger? | `PLAN.json` counts tasks done; he would ask what changed for the user |
+| Lenny Rachitsky | lennysnewsletter.com | What AI-workflow *metrics* do PMs actually trust? | A candidate vocabulary for "value" that is not ours by invention |
+| Shreyas Doshi | shreyasdoshi.com | Any decision framework for when *not* to automate? | The honest counterweight to a loop that runs every night |
+| Teresa Torres | producttalk.org | How does she test assumptions cheaply? | Maps onto our "what instrument would test it, at what cost" column |
+| Itamar Gilad | itamargilad.com | His evidence-guided roadmap: where does *evidence* outrank the plan? | Directly comparable to a plan ledger that records status but not confidence |
+| Jason Cohen | asmartbear.com | What does he say about tooling that hides its own cost? | Our driver hides cost well: 25-minute slots and a green tick |
+| Reforge / Brian Balfour | reforge.com | Any published framing of AI-native product process? | The market's version of "workflow", for contrast |
+
+## How the scan should use this file
+
+1. Read **at most two** people per scan — a finding needs a date, a link and a position, and two is what fits in one run.
+2. Record the claim, the date, and **what it would change here** (a gate, a metric, a file). If the answer is "nothing", say so and
+   move the row to `checked and nothing moved`.
+3. PM sources are for **vocabulary and counter-arguments**, not for feature ideas. Anything that survives lands as a task in
+   `PLAN.json` (or a note in the relevant project), not as a quote.
+4. No enthusiasm. A post that says "agents are amazing" is not a finding; a post that says *when* they fail is.
