@@ -42,7 +42,14 @@ wrapper was then stopped before its real prompt ran; the first real scan is the 
 
 **Scope, fixed 2026-11-06:** the prompt used to say "never touch `C:\Users\kevin\ai_bench`", which would have forbidden reading
 `ai_bench\image-models-20261020` — the measurement-gates surface the report is supposed to compare against. It now confines
-*writes* to this repo and allows reads under `ai_bench` and `local-llm-lab`.
+`*writes* to this repo and allows reads under `ai_bench` and `local-llm-lab`.
+
+**Two instances cannot share the log.** The live wrapper holds `%TEMP%\daily-harness-scan.log` open for the whole run, so a manual
+run started while one is live prints `The process cannot access the file because it is being used by another process` and cmd
+skips the command it was redirecting — the logged start line stands, the omp call does not happen, and the wrapper exits 1. Test
+runs therefore use their own log file. A stale-same-day report does not mask a failure: `verify-scan.ps1` only accepts a file
+whose timestamp is after the run's own marker, so the seed `HARNESS-NEWS-2026-11-06.md` was correctly rejected as "no report
+written after 05:07:55".
 
 ## Reports
 
