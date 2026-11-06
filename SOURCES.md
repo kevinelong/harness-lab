@@ -11,7 +11,7 @@ then the two that look like experiments.
 
 | repo | why it is on the list | read? |
 |---|---|---|
-| `addyosmani/agent-skills` | curated skill set with an explicit "which skill for which task" map — the shape our vendored pack uses | no |
+| `addyosmani/agent-skills` | curated skill set with an explicit "which skill for which task" map — the shape our vendored pack uses | **yes, 2026-11-06** — it *is* our vendored pack's origin: pinned `1401c8b` (2026-10-03), upstream at `301b02b1` (2026-11-01), **803 commits** and 23 skill files (+174/−62) behind, zero local drift. See `HARNESS-NEWS-2026-11-06b.md` |
 | `anthropics/skills` | first-party skill definitions and the packaging conventions around them | no |
 | `obra/superpowers` | vendored here already but deliberately unregistered (subagent dispatch); worth re-reading now that we run a *plan loop* | no |
 | `mattpocock/skills` | individual-practice skills, closest to how we write task briefs | no |
