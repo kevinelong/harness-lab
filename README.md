@@ -31,7 +31,18 @@ tools\daily-harness-scan.cmd            :: the real scan, as the scheduled task 
 tools\daily-harness-scan.cmd SCAN-OK    :: exercises the mechanism without scanning
 ```
 
-Log: `%TEMP%\daily-harness-scan.log`. Scheduled task: **`omp daily harness scan`**, daily 07:45, run-when-available.
+Log: `%TEMP%\daily-harness-scan.log`. Scheduled task: **`omp daily harness scan`**, daily 07:45, `StartWhenAvailable` on (a missed
+07:45 fires at the next chance), logon type InteractiveToken (no run while nobody is logged on), enabled, next run 2026-11-06 07:45.
+
+**Mechanism, tested 2026-11-06** (`daily-harness-scan.cmd SCAN-OK`): `SCAN-OK` reached `omp` as the entire prompt with `--cwd`
+harness-lab, the log got its start line and `verify-scan.ps1` was correctly skipped (`RUNVERIFY=0`); nothing was scanned and no
+report was written. The long prompt also survives cmd quoting — measured, not assumed: the 1161-character `PROMPT` value reaches
+the child as **one** argument of 1161 characters, so `<YYYY-MM-DD>` and the parentheses in it are not eaten as redirection. The
+wrapper was then stopped before its real prompt ran; the first real scan is the 2026-11-06 07:45 task.
+
+**Scope, fixed 2026-11-06:** the prompt used to say "never touch `C:\Users\kevin\ai_bench`", which would have forbidden reading
+`ai_bench\image-models-20261020` — the measurement-gates surface the report is supposed to compare against. It now confines
+*writes* to this repo and allows reads under `ai_bench` and `local-llm-lab`.
 
 ## Reports
 

@@ -25,13 +25,15 @@ then the two that look like experiments.
 
 ## Our own surfaces, for the "does it apply here" column
 
-These are not sources to scan; they are the things an item has to be compared against.
+These are not sources to scan; they are the things an item has to be compared against. **Reading them is allowed** (a comparison
+needs the file); **writing** anything outside this repository is not. Paths are absolute on purpose — `image-models-20261020` is
+under `ai_bench`, not under `~`, and an unqualified name sends the scan to a directory that does not exist (checked 2026-11-06).
 
 | surface | what it is | where |
 |---|---|---|
-| OMP skills + vendored packs | `using-agent-skills`, 25 engineering skills, 19 document/design skills | `~/.omp/vendor`, `~/.omp/skills` |
-| `agent-plan-loop` | the plan driver: one task per session, branch, suite gate, merge | `~/iimage/scripts/run-plan.ps1` |
-| measurement gates | startup/folder/refresh budgets, the merge-equivalence gate, off-screen UI tests | `image-models-20261020` |
+| OMP skills + vendored packs | `using-agent-skills`, 25 engineering skills, 19 document/design skills | `C:/Users/kevin/.omp/vendor`, `C:/Users/kevin/.omp/skills` |
+| `agent-plan-loop` | the plan driver: one task per session, branch, suite gate, merge | `C:/Users/kevin/iimage/scripts/run-plan.ps1` |
+| measurement gates | startup/folder/refresh budgets, the merge-equivalence gate, off-screen UI tests | `C:/Users/kevin/ai_bench/image-models-20261020` (read only) |
 | evidence rules | dated claims, frozen results, no re-running to confirm | `skill://lab-evidence-discipline` |
 
 ## Standing questions the scan should keep answering
