@@ -4,16 +4,17 @@ The repo queue in `SOURCES.md` is about **artefacts** (packs, plugins, drivers).
 argue about how these workflows should be built, and the product people who argue about whether the work is worth doing at all.
 The scan reads these for *claims to test*, not for enthusiasm.
 
-**Status: seeded 2026-11-06; Teresa Torres read 2026-11-06 (finding in `HARNESS-NEWS-2026-11-06c.md`), the rest not yet.** Each row carries the one question the scan should answer when it reads them, so a
+**Status: seeded 2026-11-06; Teresa Torres, Thorsten Ball and Simon Willison read 2026-11-06 (findings in
+`HARNESS-NEWS-2026-11-06c.md` and `-06d.md`), the rest not yet.** Each row carries the one question the scan should answer when it reads them, so a
 read produces a finding rather than a bookmark.
 
 ## Engineering practitioners (harness craft)
 
 | person | where | the question to answer | why it lands on us |
 |---|---|---|---|
-| Thorsten Ball | thorstenball.com, `ampcode.com` posts | What does he say an unattended loop must *not* do? | He writes about loops and stopping conditions; our driver died of a self-inflicted stop path |
+| Thorsten Ball | thorstenball.com, `ampcode.com` posts | What does he say an unattended loop must *not* do? | He writes about loops and stopping conditions; our driver died of a self-inflicted stop path. **read 2026-11-06** — "Feedback Loopable" (2026-02-05): do not run an agent on a problem it cannot validate against reality; three moves are a playground, deterministic shareable experiments (state in the URL), and a fast text inner loop. We have the third, half the second, and none of the first |
 | Armin Ronacher | lucumr.pocoo.org | How does he keep agent output checkable? | Long-form, evidence-first, the closest prose equivalent of our gates |
-| Simon Willison | simonwillison.net | Any new *instrument* (a test, a trick to make a failure visible)? | He publishes tools, not opinions — the highest hit-rate source |
+| Simon Willison | simonwillison.net | Any new *instrument* (a test, a trick to make a failure visible)? | He publishes tools, not opinions — the highest hit-rate source. **read 2026-11-06** — `smevals` (2026-07-31) supplies the vocabulary our gates lack: eval / task / **config** (a config may be an agent harness) / run / grader, with grading separate from running. His 2026-10-29 entry quotes Spawn testing recovery paths by breaking them on purpose |
 | Gergely Orosz | pragmaticengineer.com | What are teams actually paying for, in harness terms? | Reality check on what survives contact with a team |
 | Birgitta Böckeler | martinfowler.com, Thoughtworks Radar | Which practices are *holding* (their "assess/adopt" language)? | Explicit maturity judgements, dated, which is what a scan needs |
 | Kent Beck | `tidyfirst` substack | Is "augmented coding" producing a measurable practice? | The human-side claims we would otherwise take on faith |
