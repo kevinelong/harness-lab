@@ -189,7 +189,10 @@ object, 2026-11-05/06) and no test that breaks it on purpose.
    measurement instead of a design.
 7. **Make marketplace drift visible without auto-updating.** Keep `marketplace.autoUpdate = notify` (auto would change the
    worker mid-run), and add `omp plugin upgrade --dry-run` to this scan's own checklist so a release like today's
-   v3.36.1 is reported rather than logged to a debug file nobody reads. Cost: one line in the scan wrapper.
+   v3.36.1 is reported rather than logged to a debug file nobody reads. Cost: one line in the scan wrapper. **Checked
+   running on 18.16.0 (2026-11-06):** it prints one greppable line, `[dry-run] All marketplace plugins are up to date`,
+   and `omp plugin list` prints `No plugins installed` — so the check is quiet when it should be, and today's release is
+   invisible to us only because nothing reads that line.
 
 Deferred, deliberately: installing `compound-engineering-plugin` or `dsifry/harnesseval`. Both are read-only findings
 today; installing either changes the harness mid-scan and neither has an unread diff.
