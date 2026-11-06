@@ -59,3 +59,4 @@ written after 05:07:55".
 |---|---|
 | 2026-11-06 | seeded from the skill-pack comparison video: 11 repos, none read yet |
 | 2026-11-06b | `addyosmani/agent-skills` is our own vendored pack: **803 commits** and 23 skill files behind the pin |
+| 2026-11-06c | the PM lens names the eval we lack: our usage log records implicit feedback and no metric is defined on it |

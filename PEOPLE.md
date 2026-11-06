@@ -4,7 +4,7 @@ The repo queue in `SOURCES.md` is about **artefacts** (packs, plugins, drivers).
 argue about how these workflows should be built, and the product people who argue about whether the work is worth doing at all.
 The scan reads these for *claims to test*, not for enthusiasm.
 
-**Status: seeded 2026-11-06, none read yet.** Each row carries the one question the scan should answer when it reads them, so a
+**Status: seeded 2026-11-06; Teresa Torres read 2026-11-06 (finding in `HARNESS-NEWS-2026-11-06c.md`), the rest not yet.** Each row carries the one question the scan should answer when it reads them, so a
 read produces a finding rather than a bookmark.
 
 ## Engineering practitioners (harness craft)
@@ -29,7 +29,7 @@ This is the axis the user asked for, and the one our harness work is weakest on:
 | Marty Cagan | svpg.com | Does he distinguish "output" from "outcome" in a way that would indict our task ledger? | `PLAN.json` counts tasks done; he would ask what changed for the user |
 | Lenny Rachitsky | lennysnewsletter.com | What AI-workflow *metrics* do PMs actually trust? | A candidate vocabulary for "value" that is not ours by invention |
 | Shreyas Doshi | shreyasdoshi.com | Any decision framework for when *not* to automate? | The honest counterweight to a loop that runs every night |
-| Teresa Torres | producttalk.org | How does she test assumptions cheaply? | Maps onto our "what instrument would test it, at what cost" column |
+| Teresa Torres | producttalk.org | How does she test assumptions cheaply? | **read 2026-11-06** — her four eval types map onto our gates and expose one we lack: an eval on the implicit customer feedback our usage log already records |
 | Itamar Gilad | itamargilad.com | His evidence-guided roadmap: where does *evidence* outrank the plan? | Directly comparable to a plan ledger that records status but not confidence |
 | Jason Cohen | asmartbear.com | What does he say about tooling that hides its own cost? | Our driver hides cost well: 25-minute slots and a green tick |
 | Reforge / Brian Balfour | reforge.com | Any published framing of AI-native product process? | The market's version of "workflow", for contrast |
