@@ -21,16 +21,13 @@ if not "%~1"=="" set "PROMPT=%~1"
 if not "%~1"=="" set "RUNVERIFY=0"
 
 set "LOCK=%TEMP%\omp-scan.lock"
-REM One omp scan at a time: the lab news scan at 07:30 and this one at 08:15 share the machine, and two sessions at once is the
-REM interference the lab rules forbid. The lock is a directory (creation is atomic) and it carries the owning pid; anything older
-REM than two hours is stale, because no scan runs that long with a 90-minute cap.
+REM One omp scan at a time: the lab news scan (07:30) and this one (08:15) share a machine that measures, and two sessions at once is
+REM the interference the lab rules forbid. Creation of a directory is atomic, so it is the lock. A lock older than a day is stale -
+REM no scan runs that long under a 90-minute cap - and is cleared rather than blocking every future run.
+if exist "%LOCK%" forfiles /p "%TEMP%" /m "omp-scan.lock" /d -1 /c "cmd /c rmdir /s /q @path" >nul 2>&1
 if exist "%LOCK%" (
-  for /f "usebackq delims=" %%p in ("%LOCK%\pid") do set "OWNER=%%p"
-  if exist "%LOCK%" (
-    for /f %%a in ('powershell -NoProfile -Command "(Get-Item ''%LOCK%'').CreationTime"') do set "BORN=%%a"
-    echo [%DATE% %TIME%] another omp scan holds %LOCK% (pid %OWNER%) - exiting >> "%LOG%"
-    exit /b 3
-  )
+  echo [%DATE% %TIME%] another omp scan holds %LOCK% - exiting >> "%LOG%"
+  exit /b 3
 )
 mkdir "%LOCK%" 2>nul
 echo %RANDOM% > "%LOCK%\pid"
