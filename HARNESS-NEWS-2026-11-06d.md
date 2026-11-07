@@ -223,3 +223,22 @@ today; installing either changes the harness mid-scan and neither has an unread 
 | `agentskills.io` (specification) | read — undated spec; our three violations in §4 |
 | `dsifry/harnesseval` (new, added to the queue) | read — the negative result in §2 |
 | `primeradiant.com/…/smevals` (via Simon Willison) | read — eval vocabulary with harness as a config axis |
+
+## Correction, added 2026-11-07 (original text above is unchanged)
+
+**§2's headline came from `harnesseval`'s README, not from its report, and the report says the opposite thing.**
+The numbers quoted above (precision 0.71, 7–9× cost, 4–7× hallucinations, adj. precision 0.27–0.33, "cost-efficiency (H1)
+is refuted", "10–40× more expensive") are the **August 2026 0.8.2 matrix** as summarised in
+https://github.com/dsifry/harnesseval's README (re-read 2026-11-07), which scores against human labels only.
+`REPORT.md` — *"September 2026"*, corrected 2026-09-18 and 2026-10-26 — supersedes that experiment and reports:
+harnesses raise true-gold recall over the same model's vanilla prompt in **39/42** matched comparisons (mean Δrecall
++0.135, peak ratio 1.63×) at **10–20× tokens and roughly 3–5× dollars**; precision is *"instrument-sensitive"* because the
+legacy v1 instrument over-counted hallucinations by up to ~10× in some cells (opus-5 vanilla low adjP 0.50 → 0.90); and
+the report's cost headline is the **open-weight inversion** — a GLM harness cell finds a distinct true bug for
+**$0.0020** against **$0.272** for opus·CE·low.
+
+Consequence for §2's verdict: "do not adopt a review harness; a single engineered prompt dominates recall-per-dollar" is
+**not supported by the current report**. What the report supports is cell selection — cheap open-weight harness for
+discovery, strong cell for adjudication — with harness extra passes as the only thing that finds the hidden gold.
+The frozen evidence above stands as published; this note is the correction.
+See `HARNESS-NEWS-2026-11-07.md` §1.

@@ -23,8 +23,18 @@ report per day, dated claims with sources), different subject.
    README or a release page is reading; `npm i` is not.
 2. **Every claim dated.** A repo that exists is not news; a commit, a release, a benchmark number or a changed claim is.
 3. **Names that cost us.** If an item implies changing our harness, say which file and what it would break.
-4. **Never `git add -A`.** The scan commits only `HARNESS-NEWS-<date>.md`, `SOURCES.md` and this README's index.
+4. **Never `git add -A`.** Stage paths by name. The scan may commit only: `HARNESS-NEWS-<date>.md`; the queues it read
+   (`SOURCES.md`, `PEOPLE.md`) and this README's index; a **dated correction appended** to an earlier report (never a rewrite of
+   its claims); and `tools/*` when an instrument it uses was wrong. Anything else in the working tree — `dashboard.html` today —
+   belongs to another writer and is left alone.
 5. **No invented sources.** If a page cannot be read, it says so instead of paraphrasing what it imagines is there.
+6. **Quote the report, not the README that summarises it** — and quote the report's revision date. Learned 2026-11-07: `06d`'s
+   headline about `dsifry/harnesseval` was its README's August matrix, while the September report (corrected 2026-09-18 and
+   2026-10-26) reports the same eval with the opposite conclusion. A summary has its own staleness, and a scan that reads
+   only the summary cannot see it.
+7. **A checker must catch one known-bad case.** An instrument that has never been shown a violation reads green when it is
+   merely unparsed. Learned 2026-11-07: `tools/check-skills-spec.py` reported clean on the one `description` violation we had
+   already measured by hand, because a YAML block scalar parsed as 2 characters.
 
 ## Running it
 
@@ -60,4 +70,5 @@ written after 05:07:55".
 | 2026-11-06 | seeded from the skill-pack comparison video: 11 repos, none read yet |
 | 2026-11-06b | `addyosmani/agent-skills` is our own vendored pack: **803 commits** and 23 skill files behind the pin |
 | 2026-11-06c | the PM lens names the eval we lack: our usage log records implicit feedback and no metric is defined on it |
-| 2026-11-06d | `dsifry/harnesseval` already ran the harness-vs-harness eval: heavy frameworks buy hidden-gold coverage at 7–9x cost and 4–7x hallucination; a single engineered prompt wins recall-per-dollar. Same scan: `compound-engineering-plugin` ships a native **omp** target and documents our harness, `anthropics/skills` is 3 commits past our pin, and the published Agent Skills spec catches us in 3 measured violations (one `description` at 1074 chars, a 605-line body, a `template/` whose name breaks the rule it documents) |
+| 2026-11-06d | `dsifry/harnesseval` already ran the harness-vs-harness eval: heavy frameworks buy hidden-gold coverage at 7–9x cost and 4–7x hallucination; a single engineered prompt wins recall-per-dollar. Same scan: `compound-engineering-plugin` ships a native **omp** target and documents our harness, `anthropics/skills` is 3 commits past our pin, and the published Agent Skills spec catches us in 3 measured violations (one `description` at 1074 chars, a 605-line body, a `template/` whose name breaks the rule it documents)  **Corrected 2026-11-07: those figures are the README's August matrix; the September report says otherwise — see the row below and the correction appended to `06d`.** |
+| 2026-11-07 | **`06d`'s headline was `harnesseval`'s README, not its report**: 39/42 recall gains at 3–5× dollars, not "7–9× cost, H1 refuted". Same scan: the four Office skills are **Apache 2.0** as of 2026-11-06 (`AGENTS.md`'s redistribution rule is now false), `superpowers` v7.0.2 names the post-compaction bootstrap our harness gets for free, `no-mistakes` has the classified-findings gate we lack, and our own spec checker was silently missing the violation it existed to catch |

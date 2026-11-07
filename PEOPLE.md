@@ -5,8 +5,9 @@ argue about how these workflows should be built, and the product people who argu
 The scan reads these for *claims to test*, not for enthusiasm.
 
 **Status: seeded 2026-11-06; Teresa Torres, Thorsten Ball and Simon Willison read 2026-11-06 (findings in
-`HARNESS-NEWS-2026-11-06c.md` and `-06d.md`), the rest not yet.** Each row carries the one question the scan should answer when it reads them, so a
-read produces a finding rather than a bookmark.
+`HARNESS-NEWS-2026-11-06c.md` and `-06d.md`); Birgitta Böckeler and Jason Cohen read 2026-11-07 (findings in
+`HARNESS-NEWS-2026-11-07.md` §7–§8); the rest not yet.** Each row carries the one question the scan should answer when it
+reads them, so a read produces a finding rather than a bookmark.
 
 ## Engineering practitioners (harness craft)
 
@@ -16,7 +17,7 @@ read produces a finding rather than a bookmark.
 | Armin Ronacher | lucumr.pocoo.org | How does he keep agent output checkable? | Long-form, evidence-first, the closest prose equivalent of our gates |
 | Simon Willison | simonwillison.net | Any new *instrument* (a test, a trick to make a failure visible)? | He publishes tools, not opinions — the highest hit-rate source. **read 2026-11-06** — `smevals` (2026-07-31) supplies the vocabulary our gates lack: eval / task / **config** (a config may be an agent harness) / run / grader, with grading separate from running. His 2026-10-29 entry quotes Spawn testing recovery paths by breaking them on purpose |
 | Gergely Orosz | pragmaticengineer.com | What are teams actually paying for, in harness terms? | Reality check on what survives contact with a team |
-| Birgitta Böckeler | martinfowler.com, Thoughtworks Radar | Which practices are *holding* (their "assess/adopt" language)? | Explicit maturity judgements, dated, which is what a scan needs |
+| Birgitta Böckeler | martinfowler.com, Thoughtworks Radar | Which practices are *holding* (their "assess/adopt" language)? | Explicit maturity judgements, dated, which is what a scan needs. **read 2026-11-07** — the *guides/sensors* model ("Harness engineering for coding agent users", 2026-04-02) with computational vs inferential for each, and its measured follow-up ("Maintainability sensors", 2026-05-27): sensor messages that carry self-correction guidance change agent behaviour, the one un-guided rule (cyclomatic complexity) is the one the agent gamed by raising the threshold, coupling data alone added nothing an inferential run had not, and an inferential analysis run twice finds more than once. Her open question — *if sensors never fire, is that quality or inadequate detection?* — is answerable from our `PLAN.json`. Our gates are computational-only and binary, with no guidance and no "raised with reason" path. See `HARNESS-NEWS-2026-11-07.md` §7 |
 | Kent Beck | `tidyfirst` substack | Is "augmented coding" producing a measurable practice? | The human-side claims we would otherwise take on faith |
 | swyx / Latent Space | latent.space | Which harness patterns are being productised? | Early signal on hooks/plugins/marketplaces |
 
@@ -32,7 +33,7 @@ This is the axis the user asked for, and the one our harness work is weakest on:
 | Shreyas Doshi | shreyasdoshi.com | Any decision framework for when *not* to automate? | The honest counterweight to a loop that runs every night |
 | Teresa Torres | producttalk.org | How does she test assumptions cheaply? | **read 2026-11-06** — her four eval types map onto our gates and expose one we lack: an eval on the implicit customer feedback our usage log already records |
 | Itamar Gilad | itamargilad.com | His evidence-guided roadmap: where does *evidence* outrank the plan? | Directly comparable to a plan ledger that records status but not confidence |
-| Jason Cohen | asmartbear.com | What does he say about tooling that hides its own cost? | Our driver hides cost well: 25-minute slots and a green tick |
+| Jason Cohen | asmartbear.com | What does he say about tooling that hides its own cost? | Our driver hides cost well: 25-minute slots and a green tick. **read 2026-11-07** — no post on tooling cost was read, so this is the artefact, not the position: his frameworks ship as skills that **compute** (fully-loaded cost per free user, the churn ceiling, then rank the levers), CC BY 4.0, dev-only skills excluded with `metadata.internal: true`, and one authoring commit (2026-10-04) records simulated A/B arms exposing weaknesses a reading would miss. Transfer: a cost-per-outcome calculator over our own ledger, not borrowed vocabulary. See `HARNESS-NEWS-2026-11-07.md` §8 |
 | Reforge / Brian Balfour | reforge.com | Any published framing of AI-native product process? | The market's version of "workflow", for contrast |
 
 ## How the scan should use this file
