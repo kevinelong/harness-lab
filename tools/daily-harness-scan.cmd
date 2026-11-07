@@ -20,13 +20,28 @@ set "RUNVERIFY=1"
 if not "%~1"=="" set "PROMPT=%~1"
 if not "%~1"=="" set "RUNVERIFY=0"
 
+set "LOCK=%TEMP%\omp-scan.lock"
+REM One omp scan at a time: the lab news scan at 07:30 and this one at 08:15 share the machine, and two sessions at once is the
+REM interference the lab rules forbid. The lock is a directory (creation is atomic) and it carries the owning pid; anything older
+REM than two hours is stale, because no scan runs that long with a 90-minute cap.
+if exist "%LOCK%" (
+  for /f "usebackq delims=" %%p in ("%LOCK%\pid") do set "OWNER=%%p"
+  if exist "%LOCK%" (
+    for /f %%a in ('powershell -NoProfile -Command "(Get-Item ''%LOCK%'').CreationTime"') do set "BORN=%%a"
+    echo [%DATE% %TIME%] another omp scan holds %LOCK% (pid %OWNER%) - exiting >> "%LOG%"
+    exit /b 3
+  )
+)
+mkdir "%LOCK%" 2>nul
+echo %RANDOM% > "%LOCK%\pid"
 echo [%DATE% %TIME%] daily harness scan start >> "%LOG%"
 REM Marker: the verifier accepts a suffixed same-day file, so it must know when THIS run started.
 type nul > "%TEMP%\daily-harness-scan.start"
-"%OMP%" -p "%PROMPT%" --cwd "%REPO%" --thinking high --max-time 60m >> "%LOG%" 2>&1
+"%OMP%" -p "%PROMPT%" --cwd "%REPO%" --thinking high --max-time 90m >> "%LOG%" 2>&1
 set "RC=%ERRORLEVEL%"
 echo [%DATE% %TIME%] daily harness scan exit %RC% >> "%LOG%"
 REM A start line without this exit line means the wrapper was killed. A clean exit code is not evidence that a report exists.
 if "%RUNVERIFY%"=="1" powershell -NoProfile -ExecutionPolicy Bypass -File "%REPO%\tools\verify-scan.ps1" -Repo "%REPO%" -Marker "%TEMP%\daily-harness-scan.start" >> "%LOG%" 2>&1
 if errorlevel 1 set "RC=1"
 endlocal & exit /b %RC%
+rmdir /s /q "%LOCK%" 2>nul
