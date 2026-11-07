@@ -53,3 +53,34 @@ user profile, or a visible desktop — none of which the current harness does. W
 
 - merge lock not yet implemented in `run-plan.ps1` — the single highest-risk gap before more than one worker runs.
 - whether to mirror `PLAN.json` to a GitHub Project board, and therefore whether to grant the `project` scope at all.
+
+## local-llm-lab: a calendar task, not a queue drain (decision 2026-11-07)
+
+Kevin asked whether the daily research scan should move under the lab's own loop. **No, and the reason is in what the two mechanisms are for.**
+
+| mechanism | what it is good at | what the lab needs |
+|---|---|---|
+| **scheduled task** (`omp daily lab news scan`, 07:30 + verifier) | something that must happen *at a time*, whether or not there is queued work | exactly this: a reading-only scan that writes one dated file and commits it |
+| **plan loop** (`run-plan.ps1`) | draining a **queue** of tasks as fast as they can be proven | only for work that can be claimed, tested and merged unattended |
+
+The scan has no queue to drain: it fires on a calendar, produces one report, and a verifier proves the report exists. Putting it inside a loop
+would mean the loop has to be alive at 07:30 anyway — a scheduler behind a scheduler — while adding the one thing the lab must not have:
+a worker that decides on its own to keep going.
+
+### What the lab *does* need from the harness
+
+1. **Registered in the dashboard** (done): version, last commit, heartbeat age, notes count, links. Read-only.
+2. **A refusal guard for measurements**, the lab's equivalent of the video-batch guard: a loop there must refuse to start while a run is in
+   progress (`logs/*.running`), because the lab's rule is one inference workload at a time and that is not negotiable by a queue.
+3. **No loop until a task exists that is both provable and inference-free.** Most lab work — gates, engine runs, benchmarks — needs a person
+   to free RAM and start an engine; a worker that cannot do that would block on every task. The honest shape is: a ledger may exist, but the
+   driver stays off until a task appears whose acceptance is a `cargo test` or a pure computation.
+
+### Options considered and not taken
+
+- *Move the scan into the ledger and let the driver run it* — rejected: it is calendar-driven, and a queue would make it run at the wrong
+  time or twice.
+- *Give the lab a loop now, for consistency with the other projects* — rejected: consistency is not a reason to hand a measurement machine to
+  a worker that cannot observe the memory gates.
+- *Two schedulers (scan task + loop) both at 07:30* — rejected: the harness scan already sits at 08:15 behind a shared lock for exactly this
+  reason; adding a third would need the lock to cover the lab too.
