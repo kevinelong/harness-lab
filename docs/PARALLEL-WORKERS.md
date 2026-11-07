@@ -1,0 +1,55 @@
+# Parallel workers, gh, and UI-test isolation — decisions, pitfalls, ready fixes
+
+**Written 2026-11-07**, after a day of running a single supervisor and then preparing for more. Every entry below was *paid for* on this
+machine; the "ready fix" column is what to do when it recurs, so it does not have to be re-derived.
+
+## Decisions
+
+| # | decision | why |
+|---|---|---|
+| D1 | Each task runs in **its own git worktree** (`C:\...-work\<task-id>`), and the main tree stays on `master` | measured: worktree add + cold `cargo test` = **22 s**, `target/` = **423 MB**. Cheaper than one stale-worktree failure |
+| D2 | A task is **claimed**, not just read: `status: running` + `owner` written under a directory lock | two workers reading `pending` pick the same task. Directory creation is atomic on Windows, so it is the lock |
+| D3 | **Merges are serialised** by a lock | two merges racing on `master` is a silently lost commit |
+| D4 | One **note file per turn** (`notes/<date>-<task>-worker.txt`), README reserved for durable product info | every turn editing README makes every pair of rounds conflict on prose; a file per turn cannot collide |
+| D5 | The note **index is generated** (`tools/notes-index.ps1`), single writer | "premade section per worker" in a shared file still means many hands on one file |
+| D6 | Workers are **read-only with `gh`**; the driver owns any board mirror | an issue/release created by a worker is a side effect the queue cannot see or undo |
+| D7 | **No VMs** for UI tests | isolation is per process: private desktop + fixture gallery per PID (below) |
+
+## Pitfalls, with the fix that worked
+
+| symptom | cause | ready fix |
+|---|---|---|
+| round does **0 tasks**, exit 0 | `git worktree add` refuses a path that exists, and a kept tree from a previous failure still sits there | remove that task's tree (or let the `worktree-reuse` guard decide: discard a clean tree holding only a ledger note, refuse a tree with real work) |
+| exit 1 with `Cannot find path ...\docs\PLAN.json` | the ledger was read from the **task tree** after the tree was removed | ledger read/write falls back to the repository ledger and says so (`Get-LedgerPath`) |
+| Start Menu shortcut pointed at a **debug build in a deleted worktree** | `build.rs` asked "does release exist" **relative to the worktree's** `target/`, where it never does | only the canonical checkout installs the shortcut (`worktree-shortcut-guard`) |
+| merged work never appeared on master | branch had commits but the task blocked/timed out before the merge | check `git log master..plan/<id>`; test on the branch; merge by hand |
+| **conflict markers committed into `docs/PLAN.json`** | both the branch and master edited the ledger; the merge conflicted and the commit went through anyway | never commit a conflicted ledger: take the resolved copy (`git checkout <good-commit> -- docs/PLAN.json`), validate JSON, then commit |
+| version went **backwards** | a stale branch's `Cargo.toml` was copied over master's | after any code-take, re-bump forward and sync the README line (a test asserts they agree) |
+| the wrong picture in a folder tile's preview | a **positional index** into `lib.images` used as identity; a regroup replaces that list | resolve by picture id; re-derive positions at paint time; paint nothing when an id is gone |
+| `--version` in a window title | `settings.json` had `dir: "--version"`, persisted by an older build that treated a flag as a path | never persist a path that starts with `-` or is not a directory; drop such entries on load |
+| splits pooling into one folder; merges vanishing | labels used as keys, and label reuse across split records | decisions keyed by id; names are display only |
+| a merge "split back apart" | applied only when two members still matched by label | match by label, then by **anchor file** (`merge-matched-by-anchor`) |
+| orphan test `iimage.exe` locking a tree | UI test instances outlive a killed run | kill processes whose path is under the work root, then remove the directory |
+| `gh project` fails | token lacks the `project` scope | `gh auth refresh -s project` (account-level; a human decision) |
+
+## Two rules that covered most of the above
+
+1. **Ids for entities, names for display, indexes only within a frame.** Every "stale" bug of the day was one of those three used for the
+   wrong job — a label as a key, a hash as an identity, an index as a reference.
+2. **A fallback must announce itself.** Silent fallbacks convert a lifecycle bug into a mystery; an announced one survives it.
+
+## UI-test isolation, concretely
+
+```
+desktop : "iimage-cli-$PID"              private, per process
+gallery : %TEMP%\iimage-fixture-<PID>    built from seeds, never writes to the real gallery
+binary  : the task worktree's own target
+```
+
+So N workers can test concurrently **without a VM**. A VM becomes justified only when a test needs the real GPU (ComfyUI renders), a real
+user profile, or a visible desktop — none of which the current harness does. What still needs a lock is git, not the UI.
+
+## Open items (not decided yet)
+
+- merge lock not yet implemented in `run-plan.ps1` — the single highest-risk gap before more than one worker runs.
+- whether to mirror `PLAN.json` to a GitHub Project board, and therefore whether to grant the `project` scope at all.
