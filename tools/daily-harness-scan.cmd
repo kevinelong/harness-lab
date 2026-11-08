@@ -38,6 +38,9 @@ type nul > "%TEMP%\daily-harness-scan.start"
 set "RC=%ERRORLEVEL%"
 echo [%DATE% %TIME%] daily harness scan exit %RC% >> "%LOG%"
 REM A start line without this exit line means the wrapper was killed. A clean exit code is not evidence that a report exists.
+REM The repo gate runs whether or not a scan happened: a broken tool must fail the scheduled task, not wait to be noticed.
+powershell -NoProfile -ExecutionPolicy Bypass -File "%REPO%\tools\protocol-check.ps1" >> "%LOG%" 2>&1
+if errorlevel 1 set "RC=1"
 if "%RUNVERIFY%"=="1" powershell -NoProfile -ExecutionPolicy Bypass -File "%REPO%\tools\verify-scan.ps1" -Repo "%REPO%" -Marker "%TEMP%\daily-harness-scan.start" >> "%LOG%" 2>&1
 if errorlevel 1 set "RC=1"
 endlocal & exit /b %RC%
