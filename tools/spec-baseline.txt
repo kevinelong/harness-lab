@@ -1,0 +1,13 @@
+# Accepted spec violations: errors we have measured, recorded, and chosen not to fix yet.
+#
+# A gate that fails on a known-and-recorded finding every day is a gate nobody reads. So the protocol gate
+# compares the checker's errors against this file: anything NOT listed here fails the gate, anything listed here
+# is reported as accepted with its reason. Adding a line is a decision with a date and a reason, not a mute.
+#
+# Format: <exact error string from tools/check-skills-spec.py> | <why it is accepted, and where the fix lives>
+#
+# If an entry stops reproducing (the upstream fix landed), the gate says so as a note and does NOT fail - the
+# entry then has to be deleted, otherwise a future regression would be silently accepted. Deleting is a review action.
+
+anthropic-skills\skills\claude-api\SKILL.md: description 1068 > 1024 | accepted 2026-11-08: the text is Anthropic's, our pin is 683bc88e and the fix is theirs (or the pin move to 2c5958e plus an upstream edit). Reported in HARNESS-NEWS-2026-11-07.md section 9 and 2026-11-08.md section 1.
+anthropic-skills\template\SKILL.md: name 'template-skill' != directory 'template' | accepted 2026-11-08: a starter template upstream, not a shipped skill; the same finding is why metadata.internal exists (asmartbear/asb-skills, HARNESS-NEWS-2026-11-07.md section 8).

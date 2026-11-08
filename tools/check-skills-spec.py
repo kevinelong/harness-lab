@@ -10,7 +10,7 @@ Rules checked:
   * compatibility <= 500 chars (when present)
   * SKILL.md body "under 500 lines" (the spec's recommendation, reported as a warning)
 """
-import os, re, sys, pathlib
+import os, re, sys, json, argparse, pathlib
 
 NAME_RE = re.compile(r'^[a-z0-9]+(-[a-z0-9]+)*$')
 ROOTS = [pathlib.Path(os.path.expanduser('~/.omp/vendor')), pathlib.Path(os.path.expanduser('~/.omp/skills'))]
@@ -66,10 +66,20 @@ def front_matter(text):
             out[key] = val.strip('"').strip("'")
     return out
 
-def main():
+def main(argv=None):
+    ap = argparse.ArgumentParser(description='Check vendored skills against the Agent Skills spec.')
+    ap.add_argument('--root', action='append', default=None,
+                    help='root to scan; repeatable. Defaults to ~/.omp/vendor and ~/.omp/skills')
+    ap.add_argument('--json', action='store_true',
+                    help='machine-readable output for a caller that must branch on the result')
+    args = ap.parse_args(argv)
+    roots = [pathlib.Path(p) for p in args.root] if args.root else ROOTS
     errors, warnings, seen = [], [], 0
-    for root in ROOTS:
+    # A root that is not there is a FAILURE, not a skip. Learned 2026-11-08: with both roots absent the checker
+    # printed "checked 0 ... errors=0" and exited 0, so a vendored tree that had been moved read as clean.
+    for root in roots:
         if not root.is_dir():
+            errors.append(f'{root}: no such directory - nothing was checked there')
             continue
         for skill in sorted(root.rglob('SKILL.md')):
             seen += 1
@@ -91,10 +101,17 @@ def main():
             if comp and len(comp) > 500: errors.append(f'{rel}: compatibility {len(comp)} > 500')
             lines = len(text.splitlines())
             if lines > 500: warnings.append(f'{rel}: body {lines} lines (spec recommends under 500)')
-    print(f'checked {seen} SKILL.md files in {", ".join(str(r) for r in ROOTS)}')
-    print(f'errors={len(errors)} warnings={len(warnings)}')
-    for e in errors + warnings:
-        print('  ' + e)
+    if seen == 0:
+        errors.append('no SKILL.md files found under any root - nothing was checked')
+    if args.json:
+        json.dump({'checked': seen, 'roots': [str(r) for r in roots],
+                   'errors': errors, 'warnings': warnings}, sys.stdout, indent=2)
+        sys.stdout.write('\n')
+    else:
+        print(f'checked {seen} SKILL.md files in {", ".join(str(r) for r in roots)}')
+        print(f'errors={len(errors)} warnings={len(warnings)}')
+        for e in errors + warnings:
+            print('  ' + e)
     return 0 if not errors else 1
 
 if __name__ == '__main__':

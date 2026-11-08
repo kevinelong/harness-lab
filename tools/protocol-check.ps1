@@ -2,7 +2,7 @@
 #
 # Run after the daily scan (the wrapper calls it) and by hand when editing tools. Exit 1 on a failure, so a scheduled task's LastTaskResult
 # tells the truth rather than "the scan wrote a file, therefore all is well".
-param([string]$Repo = 'C:\Users\kevin\harness-lab')
+param([string]$Repo = 'C:\Users\kevin\harness-lab', [string]$SpecRoot = '')
 $ErrorActionPreference = 'Stop'
 $failures = @()
 
@@ -26,15 +26,59 @@ if (Test-Path -LiteralPath $notes) {
     }
 } else { Pass 'no notes/ directory in this repo' }
 
-# 2. the spec check runs and reports its own count (it is the one tool whose findings are quoted in reports)
+# 2. the spec check runs, and its RESULT is judged - an exit code and a known-bad fixture, not its last line.
+#
+# This check was wrong when it landed (measured 2026-11-08): it piped the checker through `Select-Object -Last 1` and
+# called Pass on whatever came out, so it printed "ok" and exited 0 while the checker exited 1 with two errors, and it
+# could not tell a clean tree from a broken one. Two rules came out of that, both from README.md rule 7:
+#   a. branch on the process's exit code and its parsed JSON, never on its prose;
+#   b. prove the checker can fail, by running it against tools/fixtures/bad-skills and requiring a non-zero exit.
 $spec = Join-Path $Repo 'tools\check-skills-spec.py'
-if (Test-Path -LiteralPath $spec) {
-    $python = 'C:\Users\kevin\ai_bench\image-models-20261020\.venv\Scripts\python.exe'
-    if (Test-Path -LiteralPath $python) {
-        $out = (& $python $spec 2>&1 | Select-Object -Last 1) -join ' '
-        Pass ("spec check ran: {0}" -f $out)
-    } else { Fail 'no python interpreter for check-skills-spec.py' }
-} else { Pass 'no spec checker in this repo' }
+$baselinePath = Join-Path $Repo 'tools\spec-baseline.txt'
+$python = 'C:\Users\kevin\ai_bench\image-models-20261020\.venv\Scripts\python.exe'
+if (-not (Test-Path -LiteralPath $spec)) {
+    Pass 'no spec checker in this repo'
+} elseif (-not (Test-Path -LiteralPath $python)) {
+    Fail 'no python interpreter for check-skills-spec.py'
+} else {
+    $specArgs = @($spec, '--json')
+    if ($SpecRoot) { $specArgs += @('--root', $SpecRoot) }
+    $raw = @(& $python @specArgs 2>&1)
+    $code = $LASTEXITCODE
+    $report = $null
+    try { $report = ($raw -join "`n") | ConvertFrom-Json } catch { $report = $null }
+    if (-not $report) {
+        Fail ("spec check produced no parsable result (exit {0}): {1}" -f $code, (($raw -join ' ').Trim()))
+    } else {
+        $accepted = @()
+        if (Test-Path -LiteralPath $baselinePath) {
+            $accepted = @(Get-Content -LiteralPath $baselinePath | Where-Object { $_.Trim() -and -not $_.Trim().StartsWith('#') } |
+                ForEach-Object { ($_ -split '\s\|\s', 2)[0].Trim() })
+        }
+        $new = @($report.errors | Where-Object { $accepted -notcontains $_ })
+        $stale = @($accepted | Where-Object { $report.errors -notcontains $_ })
+        if ($new.Count -gt 0) {
+            Fail ("spec check: {0} error(s) not in spec-baseline.txt ({1} checked)" -f $new.Count, $report.checked)
+            $new | Select-Object -First 5 | ForEach-Object { Write-Output ("      {0}" -f $_) }
+        } else {
+            Pass ("spec check: {0} checked, {1} error(s) all accepted, {2} warning(s)" -f `
+                $report.checked, $report.errors.Count, $report.warnings.Count)
+        }
+        if ($stale.Count -gt 0) {
+            $noun = if ($stale.Count -eq 1) { 'entry that no longer reproduces' } else { 'entries that no longer reproduce' }
+            Write-Output ("note  spec-baseline.txt has {0} {1} - delete {2}, or a future regression is accepted silently" -f `
+                $stale.Count, $noun, $(if ($stale.Count -eq 1) { 'it' } else { 'them' }))
+        }
+        $fixture = Join-Path $Repo 'tools\fixtures\bad-skills'
+        if (Test-Path -LiteralPath $fixture) {
+            $fx = @(& $python $spec --root $fixture 2>&1)
+            if ($LASTEXITCODE -ne 0) { Pass 'spec checker rejects the known-bad fixture' }
+            else { Fail 'spec checker ACCEPTED the known-bad fixture - it is not reading what it claims to read' }
+        } else {
+            Fail 'no known-bad fixture: a checker that has never failed reads green when it has checked nothing'
+        }
+    }
+}
 
 # 3. the dashboard is generated, never hand-edited
 $dash = Join-Path $Repo 'dashboard.html'

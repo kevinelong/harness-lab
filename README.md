@@ -36,6 +36,14 @@ report per day, dated claims with sources), different subject.
    merely unparsed. Learned 2026-11-07: `tools/check-skills-spec.py` reported clean on the one `description` violation we had
    already measured by hand, because a YAML block scalar parsed as 2 characters.
 
+The gate those rules are enforced by is `tools/protocol-check.ps1`, run after every scan. It judges the spec checker's
+**exit code and parsed JSON**, never its last line, and it runs the checker against `tools/fixtures/bad-skills/` on every
+run — the known-bad case it must reject. Known, recorded findings live in `tools/spec-baseline.txt` as
+`<exact error> | <date and reason>`: anything not listed fails the gate, anything listed is reported as accepted, and an
+entry that stops reproducing is announced as a `note` so a regression cannot be absorbed silently. Adding a line is a
+decision with a date, not a mute. (Both the baseline and the fixture exist because the gate, as first written on
+2026-11-08, printed `ok` and exited 0 over a checker that exited 1 — `HARNESS-NEWS-2026-11-08.md` §1.)
+
 ## Running it
 
 ```bat
@@ -72,3 +80,4 @@ written after 05:07:55".
 | 2026-11-06c | the PM lens names the eval we lack: our usage log records implicit feedback and no metric is defined on it |
 | 2026-11-06d | `dsifry/harnesseval` already ran the harness-vs-harness eval: heavy frameworks buy hidden-gold coverage at 7–9x cost and 4–7x hallucination; a single engineered prompt wins recall-per-dollar. Same scan: `compound-engineering-plugin` ships a native **omp** target and documents our harness, `anthropics/skills` is 3 commits past our pin, and the published Agent Skills spec catches us in 3 measured violations (one `description` at 1074 chars, a 605-line body, a `template/` whose name breaks the rule it documents)  **Corrected 2026-11-07: those figures are the README's August matrix; the September report says otherwise — see the row below and the correction appended to `06d`.** |
 | 2026-11-07 | **`06d`'s headline was `harnesseval`'s README, not its report**: 39/42 recall gains at 3–5× dollars, not "7–9× cost, H1 refuted". Same scan: the four Office skills are **Apache 2.0** as of 2026-11-06 (`AGENTS.md`'s redistribution rule is now false), `superpowers` v7.0.2 names the post-compaction bootstrap our harness gets for free, `no-mistakes` has the classified-findings gate we lack, and our own spec checker was silently missing the violation it existed to catch |
+| 2026-11-08 | **our protocol gate cannot fail**: it prints `ok` and exits 0 over a spec check that exits 1, and the checker reports `errors=0` when pointed at a tree that does not exist — measured, both. Same scan: `gstack` 1.98.0.0 **retired `/plan-eng-review` and `/investigate` on evals** (7.1× cost; +2.8 points inside a CI that could not detect 10) and gates the final turn on per-phase markers; Compound Engineering v3.37.0 published three eval cells with controls and recorded rejected variants; `no-mistakes` repairs custody left by a dead process at startup, which our driver only does for its own name; `cursor/plugins` settles standing question 1 (skills stay the extension point); Husain/Shankar say the metric is step two, error discovery is step one |
