@@ -64,7 +64,14 @@ if (-not (Test-Path -LiteralPath $spec)) {
             Pass ("spec check: {0} checked, {1} error(s) all accepted, {2} warning(s)" -f `
                 $report.checked, $report.errors.Count, $report.warnings.Count)
         }
-        if ($stale.Count -gt 0) {
+        # The baseline describes the DEFAULT root set. Under -SpecRoot (the arm that proves the gate can fail) every
+        # entry legitimately does not reproduce, and telling the operator to delete them was wrong - measured
+        # 2026-11-09: `-SpecRoot <warning-only tree>` printed "note  spec-baseline.txt has 2 entries that no longer
+        # reproduce - delete them" over a baseline that was still exactly right for the real tree. A sensor that
+        # misreads correct work is gstack GST-2131's class, and it trains the operator to ignore the note.
+        if ($SpecRoot) {
+            Write-Output 'note  baseline not compared: a supplied -SpecRoot is not the tree spec-baseline.txt describes'
+        } elseif ($stale.Count -gt 0) {
             $noun = if ($stale.Count -eq 1) { 'entry that no longer reproduces' } else { 'entries that no longer reproduce' }
             Write-Output ("note  spec-baseline.txt has {0} {1} - delete {2}, or a future regression is accepted silently" -f `
                 $stale.Count, $noun, $(if ($stale.Count -eq 1) { 'it' } else { 'them' }))
