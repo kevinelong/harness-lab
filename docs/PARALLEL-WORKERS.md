@@ -51,7 +51,19 @@ user profile, or a visible desktop — none of which the current harness does. W
 
 ## Open items (not decided yet)
 
-- merge lock not yet implemented in `run-plan.ps1` — the single highest-risk gap before more than one worker runs.
+- ~~merge lock not yet implemented in `run-plan.ps1`~~ - **implemented since 2026-11-08** (`Enter-PlanLock 'merge'`,
+  `scripts/run-plan.ps1` line ~702: atomic directory lock under `.git\plan-merge.lock`, a lock older than two minutes
+  treated as stale). So the "single highest-risk gap before more than one worker runs" is closed; what still gates a
+  second worker is the **claim policy**, below.
+- **A second worker needs its own launch recipe.** `run-plan-bg.ps1` enforces *one* driver through a single pid file, so
+  it can start `w1` and no more; a second worker is the same `Start-Process -WindowStyle Hidden` call with its own log,
+  and then `-Action Stop` stops only the wrapped one. Measured 2026-11-08: `w1` pid 13784 via the wrapper, `w2` pid
+  41016 direct.
+- **A second worker claims nothing until the ledger says which files a task touches.** `plan-dispatch.ps1` treats an
+  entry with no `files` as holding `src\view.rs`, so ten undeclared pending tasks are ten tasks that cannot run beside
+  each other. Measured 2026-11-08: `w2` started, printed nine `shares src\view.rs with a running task` lines, did 0
+  tasks and exited 0. Declaring `files` (and `size`) is a merge-conflict judgement, not a mechanical edit, so it stays
+  with the owner.
 - whether to mirror `PLAN.json` to a GitHub Project board, and therefore whether to grant the `project` scope at all.
 
 ## local-llm-lab: a calendar task, not a queue drain (decision 2026-11-07)
