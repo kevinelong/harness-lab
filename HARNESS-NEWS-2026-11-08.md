@@ -438,3 +438,33 @@ stack, and this box runs one workload at a time).
 | `anthropics/skills` | re-checked — still 4 commits ahead; our vendor pin still `683bc88e` with the proprietary licence text |
 | `EveryInc/compound-engineering-plugin` | **moved** — v3.37.0 (2026-11-08T06:07Z); #2027/#2023/#2033 eval tables read |
 | `kunchenguid/no-mistakes` | **moved** — `1cde687d` (2026-11-08T06:36Z), startup custody repair |
+
+## 13. Dated correction, appended 2026-11-10 (claims above unchanged)
+
+`garrytan/gstack-evals`, the report §2 cited as unreadable, is **public as of 2026-11-10** (created
+2026-10-27T22:59Z, `private: false`, read first-hand in `HARNESS-NEWS-2026-11-10.md` §1–§2). §2's sentence
+*"gstack **retires skills on evidence**"* is not what that evidence says. The numbers in §2 are unaffected;
+the verdicts attached to them are superseded.
+
+**`/plan-eng-review`.** The seeded-flaw panel that §2 quoted as *"plain Opus 5.5 found planted flaws 15/16"*
+ran **no gstack arm**: `docs/all-results.md` says *"No gstack setup ran, so no skill effect was measured"*,
+and its corrections section says *"**Neither are plan-eng-review and plan-devex-review.** The planted-flaw
+panel ran no gstack setup, so it measured no skill effect, and the skills' main aims are untested."* The
+admission run (`wiki/board/2026-11-06-geva-364-g-admission-results`, `status: superseded`) found no headroom
+at all — plain Opus solved **22 of 22** valid trials against a 20–80% band — and exposure was **0 of 18**, so
+the skill reads *untested*, with `CUT-CANDIDATE` an R48 routing *"sent to the project owner, decision
+pending"* that the 2026-11-09 corrections have since withdrawn. **The 7.1x cost is confirmed word for word**
+(*"Told sessions cost 7.1 times a none session for plan-eng-review and 19.7 times for autoplan"*).
+
+**`/investigate`.** The page §2 could not read, `wiki/board/2026-11-07-geva-380-r3c-results.md`
+(`status: done`), prints the same figures §2 quoted — none 47.2% (170/360), told 50.0% (180/360), **+2.8
+points [−5.8, +11.4]**, MDD 10, 18 tasks x 20 replicates, exposure **99.4%** — and then says *"The frozen
+rule reads FIX-METHOD (power) … **It is not a CUT-CANDIDATE**."*
+
+So the accurate statement is: gstack **retired two skills whose own frozen decision rules did not classify
+either as a cut**, while the changelog said "cut". §2's figures stand; §2's *"retires skills on evidence"*
+does not, and neither does §11's `garrytan/gstack` row repeating the word. The transferable lesson is the
+one `HARNESS-NEWS-2026-11-09.md` §1 states at the skill level — *a policy that fires correctly but silently
+is indistinguishable from a bug* — and it argues for §10 item 1's mechanism, now read in full: a merged
+result never changes; a correction ships as a new file whose `status` supersedes the old, and an index
+carries the current reading.
