@@ -435,3 +435,16 @@ aggregators (`openagentskill.com` filled today's search results with machine-gen
 | `latent.space` (Dan McAteer) | read — "The Evolution of the Agent Harness" (2026-08-22): harness 1.0/2.0/3.0, deletion as the progress metric, the attention-interface prediction |
 | `newsletter.pragmaticengineer.com` (Gergely Orosz) | read — "What's the ROI of software engineers' spending on AI?" (2026-10-20, paid after §4): PR throughput up 2× platform-wide, spend unrelated to size, one company flat on frequency with **3× PR size**, and a spend-diagnosis skill as the gate |
 | `amd/gaia` | **new, no finding** — v0.26.0-rc16 (2026-11-10T15:36Z): dynamic tool loading + `search_tools`; harness-improvement claim is marketing only |
+
+---
+
+## Correction appended 2026-11-11 (this report's claims are unchanged)
+
+**`docs/EVAL-CELL.md` does not exist.** §3 and §10 both say a change lands in `docs/EVAL-CELL.md`, and no such
+file was ever written: `harness-lab/docs` holds `DASHBOARD.md`, `GITHUB-PROJECTS.md`, `PARALLEL-WORKERS.md` and
+`UX-EXPECTATIONS.md` only, and `ls`/`find … -iname '*EVAL*'` at depth 3 over `harness-lab`, `iimage`,
+`ai_bench/image-models-20261020` and `local-llm-lab` finds no `EVAL-CELL` file (checked 2026-11-11). The cells
+referenced are real (`EveryInc/compound-engineering-plugin/tests/skill-eval-cell/`, gstack-evals' preregistration
+trees); the file named as their home here was a plan, and a named target that does not exist reads exactly like a
+target that does. The items stand; their destination is "create `docs/EVAL-CELL.md` first". Recorded in
+`HARNESS-NEWS-2026-11-11.md` §12.
