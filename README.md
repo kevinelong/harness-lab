@@ -16,6 +16,9 @@ report per day, dated claims with sources), different subject.
   does not re-read the same README every day.
 - `PEOPLE.md` — the same for *people*: engineering practitioners on harness craft, and product-management voices on whether a
   workflow earns its keep. Two people read per scan, each row carrying the question the read must answer.
+- `ai-posts-2026-11/` — captured screenshots of AI/ML material from 2026-10-02 to 2026-11-12, each with an OCR sidecar
+  (transcription, notes, links, branches) and a `TLDR.md` index. Eight of 56 captures qualified; coverage and what was
+  excluded are stated in the TLDR rather than implied.
 
 ## Rules the scan runs under
 
