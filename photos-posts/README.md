@@ -13,13 +13,8 @@ Originals were not modified or deleted; nothing was uploaded.
 
 ## Status
 
-OCR/triage is in progress. Each kept item gets `<NNN>.md` alongside with transcription, notes,
-links and branches; non-AI items are recorded in `SKIPPED.md` by number and category so the
-coverage stays auditable.
+**12 of 85 triaged** (`001`-`012`): 3 non-AI SMS (see `SKIPPED.md`), 9 AI posts with sidecars.
+`TLDR.md` carries the synthesis and the table. **73 captures remain** (`013`-`085`).
 
-## First pass (001–004)
-
-- `001`–`003` — **not AI**: SMS/RCS threads about k-ball tournament signups (a player joining the
-  over-500 division, a Tuesday tournament ending Jan 1, signup counts). Personal/business, skip.
-- `004` — **AI, high value**: a social post (`chandaboyas9`, 310 views, 1/3) arguing that a
-  multi-model agent team silently wasted the most expensive member. Notes in `004.md`.
+Each kept item gets `<NNN>.md` alongside with transcription, notes, links and branches; non-AI
+items go to `SKIPPED.md` by number and category so coverage stays auditable.
