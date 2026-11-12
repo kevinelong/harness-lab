@@ -8,7 +8,12 @@ param(
         'C:\Users\kevin\iimage|iimage',
         'C:\Users\kevin\rust_lessons|rust_lessons',
         'C:\Users\kevin\harness-lab|harness-lab',
-        'C:\Users\kevin\local-llm-lab|local-llm-lab'
+        'C:\Users\kevin\local-llm-lab|local-llm-lab',
+        # fc is not on the plan driver yet: it has docs/PLAN-agent-worker-platform.md
+        # (owner review required) and no docs/PLAN.json, and its local checkout was 47 commits
+        # behind origin/main when this row was added. The row is here so the drift and the plan's
+        # state are visible beside the projects that do run, not so a worker can claim it.
+        'C:\Users\kevin\projects\fc\fc|fc'
     )
 )
 $ErrorActionPreference = 'Stop'
