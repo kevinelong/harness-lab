@@ -93,4 +93,39 @@ under `ai_bench`, not under `~`, and an unqualified name sends the scan to a dir
    no-skill arm since 2026-10-31, a same-length placebo, a number-level claim check, superseding pages). Neither is runnable
    here as-is; what is liftable is the *cell shape*, unchanged, plus the config-level vocabulary.
    `HARNESS-NEWS-2026-11-10.md` §1–§4, §9.
+   *Re-answered 2026-11-13, with a result instead of a design:* `gstack-evals` #337 ran the eval of an *agent
+   behaviour* claim end to end — a decision router in front of mini-swe-agent on 279 paired issues — and reported
+   **NO SAVING** (+29.7% bill on Opus 5.5, +18.8% on Sol, success unchanged), with the per-model cost split in the
+   same-day correction (Opus: 84% of the extra spend is 2.4 more main-model calls a session; Sol: 58% is decider
+   calls). Still not runnable here — it needs Docker, VMs and paid models — but it is the first *negative* harness
+   result in this queue, and a negative is what a harness eval is for. The liftable parts are unchanged: the cell
+   shape, the preregistration-before-data rule, and now the *cost-attribution* column that made the mechanism visible.
+   `HARNESS-NEWS-2026-11-13.md` §1–§2.
 4. Anything that would make our **task briefs** cheaper to write without making the outcomes worse. — open.
+
+## Scan log
+
+Dated, one block per scan: which queue rows were read, and what each produced. The table rows above carry the
+standing record; this keeps the per-scan marking in one place so a row's cell does not grow without bound.
+
+### 2026-11-13 — window `2026-11-12T16:15Z` → `2026-11-13T16:15Z`
+
+| source | read? |
+|---|---|
+| `garrytan/gstack-evals` | **read, moved — the day.** #337 (2026-11-12T22:31Z) decision-routing results: router **+29.7%** bill on Opus 5.5 (19.8–40.4) / **+18.8%** on Sol (9.2–28.9), success +1.1 pts both (intervals span zero), 1.822×/2.038× time, 279 paired SWE-rebench issues; Jev ECE 0.041 / 99% at conf ≥0.9. #339 (00:50Z) correction: verdicts stand, intervals reproduce, caching priced away **grows** the loss 29.7→37.8% and 18.8→27.5%, Opus extra spend 84% main-model (2.4 more calls/session), group key's case = MontePy (186 vs 185, measured <0.01 pts over 22 seeds). #336 (18:54Z) containment corrected: **108–110 of 345** not 144, particle-1 73 of 400, caches add no exposure. #340 (05:27Z) base filter **900 s → 2 s** (`cat-file --batch` → `grep -f`, 82 MB / 20,000 files / 1,661 names) |
+| `garrytan/gstack` | **read, moved (release only)** — v1.99.3.0 stamp #4342 (2026-11-13T14:11Z); releases API newest is still v1.99.2.0 (2026-11-12T19:23Z) |
+| `UKGovernmentBEIS/inspect_ai` | **read, moved, no release** (0.3.289) — #6528 `excluded`/`zeroed` score reasons excluded from reduction, all-excluded = unscored; #6112 (breaking) sandbox lost on read and permanently by a rewrite, unknown values now raise instead of `None`; #6231 `eval()` raises instead of running a same-named task; #6542 judge time counted as waiting on the limit path |
+| `vercel-labs/skills` | **read, moved** — #2735 lock pins the installed `commit` (`ref` + hash *"had nothing … to fetch the old version with"*); #2722 `--rename` + `skillName` for name collisions. Release still v1.8.1 |
+| `EveryInc/compound-engineering-plugin` | **read, moved, no release** — #2067 a file symlink threw `ENOTDIR` and killed every eval cell; #2069 narrowing the edit restored the slop the blunt edit had removed (Haiku 55: 29/40 → 60/60, 6/10 → 0/15) |
+| `kunchenguid/no-mistakes` | **read, moved** — #1775 failed push folds the `pre-push` hook's stdout into the error. Release still v1.111.0 |
+| `cursor/plugins` | **read, moved (catalogue churn)** — PayPal #1217, Rippling #1219, Engine #1223 |
+| `amd/gaia` | **read, moved** — rc22/rc24/rc25; still no dated artefact for the harness-improvement claim |
+| `agentskills.io` + `skills-ref` | **re-read, unchanged** — `lastModified: 2026-08-04T22:53:14.470Z`; 1024-char `description`, body *"under 500 lines"* |
+| `anthropics/skills`, `addyosmani/agent-skills`, `obra/superpowers`, `dsifry/harnesseval`, `prime-radiant-inc/superpowers-evals`, `prime-radiant-inc/smevals`, `ai-evals-course/evals-skills`, `asmartbear/asb-skills`, `agenthooksprotocol/agent-hooks-protocol`, `mattpocock/skills`, `multica-ai/andrej-karpathy-skills`, `affaan-m/ECC`, `georgewangyu/GeorgeCodingAgent`, `opensource.googleblog.com` | **checked, zero commits** in the window (the last is not re-read this scan; `12` §7 covered it on 2026-11-11). Pins re-verified against the trees: `agent-skills 1401c8b8`, `anthropic-skills 683bc88e`, `superpowers 8ca22dba` |
+
+**Measured here this scan** (not from any queue row): the three vendored packs hold **60** `SKILL.md` files
+(25 + 20 + 15), with **exactly one duplicate `name:`** — `test-driven-development` in `agent-skills` (398 lines /
+16,517 bytes) and `superpowers` (330 / 9,578), not identical — and a second name/directory mismatch the spec check
+already records (`template-skill` in `template/`). The collision is inert only because `superpowers` is unregistered;
+registering it would shadow one silently (`vercel-labs/skills` #2722's bug class, found in our tree).
+
