@@ -68,6 +68,11 @@ under `ai_bench`, not under `~`, and an unqualified name sends the scan to a dir
    `hooks/observe` with *"Observations do not make decisions"*. So a turn-end gate is missing from the ecosystem's
    own vocabulary, not just from omp; skills remain our extension point and the driver remains our enforcement
    point. `HARNESS-NEWS-2026-11-11.md` §8.
+   *Answered from the product side, 2026-11-15:* Amp **withdrew** the four-mode Dial on 2026-11-12T17:14:44Z and shipped
+   an explicit model selector, because the tier *"also started to decide who gets billed"* — and it states the two costs a
+   tier ladder hides: each model gets its own system prompt and tools, and a switch reads the whole thread uncached. So
+   escalation is a configuration event, not a routing detail; ours is `retry.fallbackChains`.
+   `HARNESS-NEWS-2026-11-15.md` §8.
 2. Has anyone published a **worked design** for an unattended loop that survives its own worker ("stop kills the supervisor")?
    *Partly answered 2026-11-08:* gstack's Stop-hook completion gate refuses the final turn until each phase publishes a
    marker (`true autoplan-published <phase>`), after measuring that with nothing enforcing it, 23 of 23 sessions skipped
@@ -90,6 +95,11 @@ under `ai_bench`, not under `~`, and an unqualified name sends the scan to a dir
    What remains unbuilt here is the idempotency key — a task's side effects (branch, commit, ledger row) carry no
    key that survives replay, which is why a resume can duplicate rather than continue.
    `HARNESS-NEWS-2026-11-14.md` §7, §10.
+   *Extended 2026-11-15, the hang instead of the stop:* `amd/gaia` #8223 found that a run ending
+   `set_loop_state('scheduled')` *"holds the goal without counting a try … nothing limited how many times in a row it
+   could happen"*, so on a local model 11 wakes produced 11 runs and no verdict; it is now stalled after **10**
+   check-backs with the last reason, and re-queueing clears the counter. Our clock already says it *"is not a verdict on
+   the work"*; the missing half is a consecutive-deferral count. `HARNESS-NEWS-2026-11-15.md` §6.
 3. Are there **evaluation harnesses** for agent behaviour (not model quality) we could lift wholesale instead of growing ours?
    *Answered 2026-11-07/08:* the designs exist (`quorum`, `harnesseval`'s config axis, `smevals`' vocabulary) but none is
    runnable on this box; what is liftable is the **eval cell** as a repo artifact — Compound Engineering v3.37.0's
@@ -109,6 +119,15 @@ under `ai_bench`, not under `~`, and an unqualified name sends the scan to a dir
    result in this queue, and a negative is what a harness eval is for. The liftable parts are unchanged: the cell
    shape, the preregistration-before-data rule, and now the *cost-attribution* column that made the mechanism visible.
    `HARNESS-NEWS-2026-11-13.md` §1–§2.
+   *Re-answered 2026-11-15, as a procedure for our own packs:* `gstack-evals` **#349** (2026-11-15T12:53Z) preregisters six
+   skill packs against plain Claude Code — arms pinned to commits and installed by each pack's own README, primary outcome
+   scored by hidden fail-to-pass tests with **no model judge**, twelve contrasts under one Holm family, **exposure in the
+   verdict's row** and *"not exercised as designed"* below 80%, a sealed pilot and a decision table. Two of the six packs are
+   the ones we vendor. Not runnable here ($4,835 central, Docker, VMs); the two free fields are the exposure assertion and
+   the decision table. `HARNESS-NEWS-2026-11-15.md` §3.
+   *And the reporting rule the same lab landed:* #347 and #335 report stages as **untested with a measured supply** rather
+   than as verdicts — *"21 eligible apps, 5 sessions, 1 qualified"*, and an office-hours stage-1 contrast (69/69, 96–98%)
+   refused because the instrument failed (exposure 0/18). `HARNESS-NEWS-2026-11-15.md` §5.
 4. Anything that would make our **task briefs** cheaper to write without making the outcomes worse. — open.
 
 ## Scan log
@@ -164,3 +183,27 @@ with no `checks=N of M`; `tools/spec-baseline.txt` still holds 2 entries; `docs/
 `omp` is still **18.19.0** and `agent_start`/`agent_end`/`turn_start`/`turn_end` still carry no return shape, while
 `tool_call`/`tool_result` carry `additionalContext` delivered after the tool results — the cache-safe position GAIA's
 #8195 argues for.
+
+### 2026-11-15 — window `2026-11-14T16:15Z` → `2026-11-15T16:15Z`
+
+| source | read? |
+|---|---|
+| `garrytan/gstack-evals` | **read, moved — 5 commits, the day's densest.** **#349 (12:53Z)** preregisters six packs (gstack, Superpowers, agent-skills, GSD, pstack, tstack) against plain Claude Code on Opus 5.5: 7 arms pinned to commits and installed by each pack's own README, two unit classes, hidden fail-to-pass tests with **no model judge**, 12 contrasts under one Holm family (repository-clustered McNemar), **exposure in the verdict's row**, *"not exercised as designed"* below 80%, sealed pilot, decision table, $4,835 central / $8,881 at caps. **#347 (08:23Z)** reports the design-plan-review eval as an **incomplete run** — eleven launches never reached a review session; supply *21 eligible apps, 5 sessions, 1 qualified*; verdict FIX-METHOD on supply; two post-hoc bugs at tag `design-eval-launch-11` (*"supply wasn't measured fairly"*); *"a supply screen that spends nothing"*. **#335 (2026-11-14T17:24Z)** office-hours stage 1: 69/69 sessions advised before the founder could answer, 1/69 then 0/69 on the rerun, 96–98% given the facts, instrument failed (exposure 0/18 both smokes), no CUT-CANDIDATE. **#350 (08:35Z)** excludes frozen data from model review via a main-only policy and a CI test that recounts every published count; #349's reviewer diff 4,785,015 → ~1.15 MB. **#348 (11:03Z)** ask-ledger replay over 346 real asks, deterministic scorer, 5-point non-inferiority guard |
+| `garrytan/gstack` | **read, moved — 4 commits.** **#4375 (2026-11-15T02:11Z)** brings `/plan-eng-review` back (*"many people run it on its own (Garry, 2026-11-15)"*), `/investigate` stays retired, paid standalone cases stay deleted, `RETIRED_SKILLS` stops driving the autoplan sibling (new `AUTOPLAN_SIBLING_METHODOLOGIES`), retirement tests become restore tests (one RH-1 hunk). #4373 `gstack-redact` names its 16 MiB ceiling, three tests failing on main, two CRITICAL advisories left open below the blocking floor (a FIFO reports size 0, so *"always refused"* overclaims). #4374 documents how outside reports land. `v1.99.4.0` published 01:08Z; `v1.99.5.0` stamp 02:31Z |
+| `amd/gaia` | **read, moved — 34 commits.** **#8223 (04:43Z)** stalls a goal after **10 check-backs in a row** (`GOAL_MAX_CHECK_BACKS`, `check_backs` column): `set_loop_state('scheduled')` *"holds the goal without counting a try … nothing limited how many times in a row it could happen"*; 11 wakes → 11 runs/`queued` on main vs 10 runs/`failed` + `Stalled:` here. **#8109 (01:18Z)** appends a note when an answer claims it read every one of N files (93 of 1000 opened): three quiet conditions (a script or indexer ran; no count; ≥half opened), ambiguity skipped, `incomplete` status, no correction sent, replayed over every recorded long-horizon run and fires on one. **#8229 (05:17Z)** turns a skill suggestion into an offer after a wrong match scored 0.57 against real matches at 0.30–0.67, and discloses it could not reproduce the documented calibration (0.82/0.87 vs 0.84/0.93). Also #8196 per-turn hybrid router, #8260 approval-then-write re-check, #8129 no tool lesson from failing tests |
+| `UKGovernmentBEIS/inspect_ai` | **read, moved — 8 commits, release 0.3.290 (2026-11-14T21:14:27Z).** **#6390 (03:33Z)** `ModelUsage` omitted billed tokens for a compacting Anthropic request: base reports **911** non-streamed / **395** streamed against `usage.iterations` sums of **61015**/**60940**, now 60869/60887, and *"Costs and `cost_limit` change for these calls"*. **#6458 (03:36Z)** a tool defaulting to a plain `Enum` member (or `date`, `Path`) *"failed every sample on its first model call"* on every provider. #6436 streamed compaction crash with an image/file; #6383 `drop_duplicates(inplace=True)`; docs commits (Gemini, anchorset, Scorio) |
+| `kunchenguid/no-mistakes` | **read, moved — 1 commit.** #1733 (2026-11-14T22:01Z) `axi run --base-remote` binds base checks, trusted config, fetches, integration, PR/MR routing and recovery to one persisted destination, defaulting to `origin`, refusing a missing or changed selection; *"Six compiled-product live scenarios passed"*, S1 closure proof recorded **untested** under an explicit Test exception. Release still v1.111.0 |
+| `cursor/plugins` | **read, moved (pstack code, 1 commit)** — #1236 (03:36Z) new default models, one-file why/how, statechart fixes. Plugin model unchanged; standing question 1 unchanged |
+| `agentskills.io` + `skills-ref` | **re-read, unchanged** — `lastModified: 2026-08-04T22:53:14.470Z`. Our three measured violations stand; two accepted in the baseline |
+| `addyosmani/agent-skills`, `anthropics/skills`, `obra/superpowers`, `mattpocock/skills`, `EveryInc/compound-engineering-plugin`, `vercel-labs/skills`, `ai-evals-course/evals-skills`, `asmartbear/asb-skills`, `prime-radiant-inc/superpowers-evals`, `prime-radiant-inc/smevals`, `agenthooksprotocol/agent-hooks-protocol`, `dsifry/harnesseval`, `multica-ai/andrej-karpathy-skills`, `affaan-m/ECC`, `georgewangyu/GeorgeCodingAgent` | **checked, zero commits** in the window. Releases unchanged: CE v3.38.1, `vercel-labs/skills` v1.8.1, `no-mistakes` v1.111.0 |
+
+**Measured here this scan** (not from any queue row): the protocol gate **returns `protocol: all checks passed`, exit 0, on a
+repository that has no `tools/check-skills-spec.py`, no `dashboard.html` and no `notes/`** — run with `-Repo` pointed at a
+throwaway copy, temp directory removed. Its three `Pass`-on-absence branches (`tools/protocol-check.ps1:40`, `:93`, arm 1) are
+unchanged since `4f7bed2`; the arms that fail on a *present but broken* instrument are correct. `tools/spec-baseline.txt`
+still holds **2** entries; `docs/EVAL-CELL.md` and `docs/CACHE-COST.md` still do not exist; `docs/` holds four files. Vendored
+tree unchanged — **60** `SKILL.md` files, one duplicate name (`test-driven-development` x2), all three HEADs matching the pins
+(`agent-skills 1401c8b8`, `anthropic-skills 683bc88e`, `superpowers 8ca22dba`). `omp` is still **18.19.0** and `turn_end`
+still carries no return shape. `scripts/run-plan.ps1` **moved** in the window (`83bc7df`, 2026-11-14 11:48:38 −08:00,
+**0.143.0**): `doc-counts.ps1` reads every suite count the documents state and *"fail[s] with the file, the line, the number
+claimed and the number measured"*, fed by the transcript the per-task gate already has; its exit-code line is unchanged.
