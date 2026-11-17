@@ -47,3 +47,20 @@ already says exactly this. Do it between sessions, never while the plan loop is 
 
 - Star count, licence (MIT) and the 25-skill count are unchanged in kind; the pack is still the same 25 named skills.
 - No additional skill directories appeared upstream (the diff touches existing skills, it does not add one).
+
+## Correction appended 2026-11-17: the "803 commits" figure does not reproduce
+
+The table above records **803** commits since our pin. Re-measured with GitHub's compare API on **2026-11-17**, the range
+`1401c8b8...39b723ce` (our pin → upstream `main`, HEAD `39b723ce` as of that day) reports **`total_commits: 210`,
+`files_changed: 134`**, and `behind_by: 0`, so the pin is still an ancestor and nothing has been rewritten beneath it. A
+count that was 803 on 2026-11-01 cannot shrink to 210 while upstream gains commits in between — commits were added
+throughout the window, `0.6.15` (2026-10-31) and `0.6.16` (2026-11-14) among them. So **the 803 figure is the wrong one**;
+the most likely cause is that it counted a wider set than the pin-to-HEAD range (all refs, or a date range), but neither
+the command nor its scope was recorded in `06b`, which is why this correction cannot name the cause with certainty.
+
+The finding is unaffected: the pin is stale either way — **210 commits, 134 files**, two releases past it — and the
+procedure in "Recommendation" (read the diff, update between sessions, record the SHA in `AGENTS.md` in the same commit)
+stands unchanged. What changes is the number, and the practice that would have prevented the error: **a commit count must
+be committed with the command that produced it** (`gh api repos/<r>/commits/<a>...<b> --jq .total_commits`), the same rule
+`16` §5 takes from `tools/spec-baseline.txt` — a declaration without its instrument is a number nobody can re-measure.
+Re-measured by `HARNESS-NEWS-2026-11-17.md` §7, §11.
