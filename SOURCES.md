@@ -73,6 +73,12 @@ under `ai_bench`, not under `~`, and an unqualified name sends the scan to a dir
    tier ladder hides: each model gets its own system prompt and tools, and a switch reads the whole thread uncached. So
    escalation is a configuration event, not a routing detail; ours is `retry.fallbackChains`.
    `HARNESS-NEWS-2026-11-15.md` §8.
+   *Narrowed again 2026-11-19, and this half favours hooks:* the reason a hook lost on turn-ends (`turn_end` has no
+   return shape) does not apply to **entry**. `omp://hooks.md`, read today, gives `before_agent_start` a return of
+   `{ message?: { customType; content; display; details; attribution } }` plus `context` → `messages`, and factories
+   load from `~/.omp/agent/hooks/pre|post/*.ts`. The route that measured **58 of 60** loads on Opus 5.5 is a line
+   naming one skill before the turn (`gstack-evals` #369/#372); the described route measured **0 of 60**. So entry
+   routes are expressible here today; only turn gates are not. `HARNESS-NEWS-2026-11-19.md` §3.
 2. Has anyone published a **worked design** for an unattended loop that survives its own worker ("stop kills the supervisor")?
    *Partly answered 2026-11-08:* gstack's Stop-hook completion gate refuses the final turn until each phase publishes a
    marker (`true autoplan-published <phase>`), after measuring that with nothing enforcing it, 23 of 23 sessions skipped
@@ -149,6 +155,13 @@ under `ai_bench`, not under `~`, and an unqualified name sends the scan to a dir
    result; a pass must select the same test the failing run selected — is the cheap half a brief can adopt today.
    `HARNESS-NEWS-2026-11-18.md` §1. **Still open** in the direction the question was asked: no result shows a *cheaper*
    brief winning; the only measured saving is deleting a route that never fired.
+   *Answered from the other side, 2026-11-19, with a zero that is ours:* a brief that names no skill is not a brief that
+   routes to one. Measured over the driver's own session store: **0 of 33** `-iimage` sessions opened a `SKILL.md` or a
+   `skill://` handle in **5,967** tool calls, and **0 of 114** briefs in `iimage/logs` name one — while the same census
+   finds **111** such calls in 26 `-harness-lab` sessions, i.e. where the prompt does name a handle. `gstack` **#4506**
+   and `gaia` **#5442** both answer the same way: name the skill, and route skills the user installed (0→40 of 60;
+   3 of 56). So the cheap brief is the one that spends its words on a name, not on a procedure.
+   `HARNESS-NEWS-2026-11-19.md` §3, §10 items 1–2.
 
 ## Scan log
 
@@ -311,3 +324,45 @@ with `not-a-skill-name/` **nested inside it** — `17` §12 recorded them as sib
 still `TIMEOUT: <id> after N minutes, <k> commit(s)` at **:1020** and `"session exited $($process.ExitCode)"` at
 **:1026**, and its own comment at **:446–448** still records *"five smalls died at exactly 15 minutes with their work
 finished and no number recorded"* — the failure `amd/gaia` #8424 fixed one layer down.
+
+### 2026-11-19 — window `2026-11-18T16:15Z` → `2026-11-19T16:15Z`
+
+| source | read? |
+|---|---|
+| `garrytan/gstack-evals` | **read, moved — 26 commits, the answer.** #369 (2026-11-18T19:51:29Z) prose routes on 60 SWE-rebench tasks, Opus 5.5: hook line naming `/prove-it` **58/60**, `CLAUDE.md` block **20/60**, described **0/60**; as shipped the hook names prove-it on none of these and would fire on 22 of 60 (*"about 35% end to end"*); verdicts KEEP / FIX-METHOD / CUT-CANDIDATE; $48.67 of $130, smoke $0.99 of $40. #372 (2026-11-19T02:48:23Z) project file **39/60** (up from 20), paired against the hook line **−31.7 (−44.2..−19.2)** past a frozen −15 margin, *"clearly loses"*, block a cut candidate wherever it sits; $26.83 of $80. #374 (06:04:30Z, later `superseded`) follow-through **9/20, 23/39, 36/58 = 45–62%**; `_interface` tasks **0/7** from both files vs **5/7** by the hook; loads at the first call or never; four causes ruled out at Claude Code 2.1.312; listing budget = window × 4 × 0.01 with a 1,536-char entry cap — 1M window → 40,000 chars, 64 entries in 9,972 none cut; 200k → 8,000 chars, **28 of 64 bare names**; effort **medium** for Opus vs **high** for an unknown id. #377 (07:04:29Z) correction: B1's described arm held `test-driven-development` while the hook and block arms held `prove-it`, tasks are *"drawn as bug fixes"*, B1's Sol ran inside Claude Code; four posts `superseded`; 245 posts pass `wiki:check`. #376 (09:24:55Z) preregisters B1d — default hooks vs no block, sealed held-out draw, caps $325 under a $340 stop, keyless prior *"a below-bar result is the likely one"*. #368 (2026-11-18T20:07:55Z) office-hours rewrite **INCOMPLETE**: 19 of 110 briefs placed, 7 of 82 passing every screen, 47 dropped by the give-away rule, **$155.42 of $233.59 authoring lost to restarts whose draw order depended on concurrency** |
+| `garrytan/gstack` | **read, moved — 32 commits; v1.101.0.0 published 2026-11-18T17:33:41Z.** #4503 (23:36:59Z) four hooks on by default with named off switches and an upgrade notice, headless `ask` → warn, and a matcher replay: prove-it **22 → 40 of 60**, `_interface` 0→1/7, a 60-prompt non-bug fixture still **0 of 60**, gstack's own routed skills **17 → 14**. #4506 (2026-11-19T04:26:52Z) routes skills you install via `triggers:` (at most two names, charset allow-list): **0 → 40 of 60**, `/qa` 3 → 0. #4522 (12:44:07Z) Codex Stop-hook checklist read from rollout logs, 24 tests over six real Codex 0.170 logs, **10 disclosed fail-open notes** (incl. `cat A || cat B`, and Windows copying Codex hooks but not Claude's). #4492 (2026-11-18T17:00:19Z) **status 0 with ENOBUFS and partial stdout** → `SPAWN_OUTPUT_INCOMPLETE` across 131 files: a credential passed the pre-push hook on main and is blocked on the branch. Also #4527 (scope lists read as findings), #4530, #4528 |
+| `UKGovernmentBEIS/inspect_ai` | **read, moved — 9 commits, no release (0.3.291).** #6638 warns when GPT-6.2 discards replayed reasoning after edit compaction; #6627 a malformed shared-buffer manifest hash could open a file outside the buffer during log recovery, #6626 confines temp attachments; #6643 `enqueue_task()` in selection workers ran an **empty placeholder**; #6642 per-Task `max_samples`; #6656 tool approval does not review provider-run web search/code execution |
+| `amd/gaia` | **read, moved — 73 commits; v0.27.0 (#8494) merged 2026-11-19T10:28:58Z, API newest `v0.27.0-rc1` 12:05:50Z.** #5442 (08:30:06Z) *"over 56 tasks Qwen3.6-35B-A3B was offered a fitting skill on nearly every one and called `load_skill` on 3"*; the suggestion line now names the skill, and `GAIA_SKILL_AUTOLOAD=1` loads one before the turn — **off by default**, floor 0.55 / lead 0.03 from an older 71-request measurement, topical questions now negatives, calibration command fails on a negative. #8294 (01:55:24Z) MCP tool cost: **72% recall, every hit through the switch to every tool**. #8385/#8452/#8451 the time-limit and unattended-honesty arc |
+| `addyosmani/agent-skills` | **read, moved — release 0.6.17 (2026-11-18T20:06:40Z), 7 commits.** #667 `--record` / `--regrade <record> --rubric` so a changed rubric is graded against the **original transcript** (integrity digest, historical labelling, latest-run results untouched); #795 review Step 5 must **confirm the checkout is clean and on the reviewed ref**, because *"a working copy can hold uncommitted edits from another session"*; #797 `spec/`, #798, #799, #261 |
+| `mattpocock/skills` | **read, moved — 4 commits, release still v1.3.2.** `37209058e` (2026-11-19T13:34:09Z) CI parses every `SKILL.md` frontmatter **with the installer's own YAML parser**, after `9201b96d` quoted a description strict parsers rejected |
+| `kunchenguid/no-mistakes` | **read, moved — 3 commits, release still v1.111.0.** #1791 (2026-11-19T05:47:48Z) gold-label **provenance and adjudication**: `eval labels` / `eval adjudicate`, inferred vs recorded-human vs adjudicated, reasons retained with the evidence, default scoring preserved; #1803 `review.prepare`; #1727 login-shell PATH opt-out |
+| `cursor/plugins` | **read, moved — 1 commit** (pstack #1283, Gemini 4 Neon). Plugin model unchanged; standing question 1 unchanged |
+| `agenthooksprotocol/agent-hooks-protocol` | **read, moved — 6 commits, all OAuth client registration** (MCP-client parity, `invalid_client` backoff, localhost redirects rejected). **No turn or tool boundary touched**; `turn.finish.before` still observation-only |
+| `newsletter.pragmaticengineer.com` (people) | **read, moved — "Software factories and code reviews with Harjot Gill", 2026-11-18T18:08:52Z.** 5,000+ PRs/month, **$250–275k/month**, 40 engineers, **~$150/PR**; five verification layers (TLA+/Lean, deterministic simulation, emulated APIs, dev envs, staged rollouts watched by an agent); a **review-exempt list with strikes**; review moves to **releases**; fine-tuning abandoned |
+| `producttalk.org` (people) | **read, moved — "My Personal Annual Review Process (Now a Claude Code Plugin)", 2026-11-18.** A workflow shipped as a plugin; the row's cheap-assumption-test question is not answered, and the transferable detail is the model suggesting an existing skill to track a goal |
+| `agentskills.io` + `skills-ref` | **re-read, unchanged** — `lastModified: 2026-08-04T22:53:14.470Z`; `description` *"Max 1024 characters"*, *"under 500 lines"*. Our three measured violations stand; two accepted in the baseline |
+| `martinfowler.com` (Böckeler row), `lucumr.pocoo.org`, `simonwillison.net`, `thorstenball.com`/`ampcode.com`, `itamargilad.com`, `svpg.com`, `latent.space`, `tidyfirst` | **checked, no movement.** Fowler's newest is still "Data Contracts" (18 Nov, read in `18`); Ronacher's newest post is still 2026-11-09 (feed `updated` moved again, 2026-11-19T06:09Z); Willison has releases only (`llm-gemini 0.38`, 2026-11-18T23:59Z); Thorsten Ball's feed stops at 2026-09-19; Gilad's newest is 2026-10-01; Cagan's is 2026-11-06; Latent Space's newest are AINews items; `tidyfirst` parsed with no titles and is **unread**, not "nothing moved" |
+| `EveryInc/compound-engineering-plugin`, `vercel-labs/skills`, `anthropics/skills`, `obra/superpowers`, `ai-evals-course/evals-skills`, `asmartbear/asb-skills`, `prime-radiant-inc/superpowers-evals`, `prime-radiant-inc/smevals`, `dsifry/harnesseval`, `multica-ai/andrej-karpathy-skills`, `affaan-m/ECC`, `georgewangyu/GeorgeCodingAgent` | **checked, zero commits** in the window. Releases unchanged: CE v3.38.2, `vercel-labs/skills` v1.9.0, `no-mistakes` v1.111.0 |
+
+**Measured here this scan** (not from any queue row): the **skill-entry census** now exists and was run — over
+`C:/Users/kevin/.omp/agent/sessions/*/*.jsonl` (**229 session files in 112 project dirs**) it finds **111 skill-touching
+tool calls in 26 sessions** as a positive control, and over the driver's own `-iimage` runs (**33 sessions, 5,967 tool
+calls**) it finds **0**; `iimage/logs` holds **114 `brief-*.md`** and **0** of them name a `skill://` handle, a
+`SKILL.md` or any `skill:` handle. Corpus correction to `18` §1: the per-run `plan-<stamp>-<task>.log` (114 in
+`logs/`, plus `plan-dispatch.log`) carries the driver's budget/wall/tree lines and the agent's **final message text
+only** — no tool calls — so a skill census must read the session store, not `logs/`. `docs/PLAN.json`: **110 tasks, all
+`done`, 27 with `minutes`, 16 `measured`, 94 with none, 0 timed out.** `omp` is still **18.19.0**, and `omp://hooks.md`
+(read today) gives **`before_agent_start` a message return** and `context` a `messages` return, so an entry route is
+expressible in code even though `turn_end` still has no return shape; factories load from
+`~/.omp/agent/hooks/pre|post/*.ts`. `AGENTS.md` is now **406 lines / 28,227 characters** (was 362 / 23,683 on
+2026-11-18) and still names **2** `skill://` handles; the 60 vendored descriptions total **21,249 characters**
+(≈5,312 tokens, was 20,445). Vendor tree unchanged: **60** `SKILL.md`, one duplicate `name:`
+(`test-driven-development`), pins `agent-skills 1401c8b8`, `anthropic-skills 683bc88e`, `superpowers 8ca22dba`.
+`tools/protocol-check.ps1` unchanged since `4f7bed2` with `Pass`-on-absence still at **:27, :40, :96**;
+`tools/spec-baseline.txt` still **2** entries; `tools/fixtures/` still one directory (`bad-skills/`) and no
+`no-instruments/`; `scripts/run-plan.ps1` still `83bc7df` with the lock at **:227**, `TIMEOUT:` at **:1020** and
+`"session exited N"` at **:1026**.
+
+**Correction to `18` §1's instrument claim, dated here**: `18` said the driver *"already writes a per-task transcript
+that `scripts/doc-counts.ps1` reads"* and proposed a census over it. The transcripts exist, but in the omp session
+store; `logs/` holds briefs and driver lines. The census in this scan's report ran against the store.
