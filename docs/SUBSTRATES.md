@@ -50,7 +50,15 @@ Each earned by a case, and each answerable in a review without running anything.
    compliance; a flag the tool silently ignores looks like a default. Print the evidence, do not infer the outcome.
 4. **Have we met this tool's own failure modes?** A stale binary made a shipped feature look missing; a launcher's default
    pointed at the old build; a flag was eaten by the shell before the program saw it. Name them before automating anything.
-5. **Have we looked at the artifact?** Nearly every defect that week fell out of *looking* at a PNG, a JSON, or a log line,
+5. **Is this capability already here, as an arm we can measure?** 2026-11-19: after diagnosing that tile decoding was slow
+   on 6 MB photographs, the plan was to add a JPEG-at-1/8 decoder and an EXIF-thumbnail reader - and both already existed
+   as `DecodeMode` arms (`dct`, `exif`, `exif+dct`) behind an environment switch, with the fast one **not** the default.
+   The work was a measurement and a one-line default, not a decoder. The check is cheap: grep the codebase for the
+   alternatives you are about to write (`DecodeMode`, `IIMAGE_DECODE`, the switch names) and read what the table beside them
+   already says. A default is the one setting nobody chooses, so a measured arm that loses to the default is a defect, not a
+   preference.
+
+6. **Have we looked at the artifact?** Nearly every defect that week fell out of *looking* at a PNG, a JSON, or a log line,
    not out of reasoning about them - and two of the "unreachable" findings were an instrument's resolution, not the code's.
 
 ## How to use it
