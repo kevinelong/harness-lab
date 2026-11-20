@@ -79,6 +79,16 @@ under `ai_bench`, not under `~`, and an unqualified name sends the scan to a dir
    load from `~/.omp/agent/hooks/pre|post/*.ts`. The route that measured **58 of 60** loads on Opus 5.5 is a line
    naming one skill before the turn (`gstack-evals` #369/#372); the described route measured **0 of 60**. So entry
    routes are expressible here today; only turn gates are not. `HARNESS-NEWS-2026-11-19.md` §3.
+   *Corrected 2026-11-20, and the correction is about which page we read:* `omp://hooks.md` is the **legacy**
+   subsystem and says so in its own first paragraph (*"Prefer Extensions for new runtime integrations"*).
+   `omp://extensions.md` carries `session_stop`, a main-session stop hook awaited before settle, with an explicit
+   `{ decision: "block", reason }` that *"remain[s] blocking until the hook allows completion"* and an 8-continuation
+   advisory cap; `cache_warming_decision` supplies the cache economics (`warmCost`, `missCost`, `compactCost`,
+   `spentCost`) and takes a returned `{ action }`. Native discovery reads only `hooks/pre/*` and `hooks/post/*` — a
+   factory directly in `hooks/` is **not** discovered. We have neither: no `~/.omp/agent/hooks`, no `.omp/hooks/`,
+   zero extensions. So "turn gates are not expressible" was a doc-selection error, not a runtime limit; what is
+   unanswered is whether a turn gate earns its place, and the external evidence on that is negative (§2 below, #300
+   and #356). `HARNESS-NEWS-2026-11-20.md` §7.
 2. Has anyone published a **worked design** for an unattended loop that survives its own worker ("stop kills the supervisor")?
    *Partly answered 2026-11-08:* gstack's Stop-hook completion gate refuses the final turn until each phase publishes a
    marker (`true autoplan-published <phase>`), after measuring that with nothing enforcing it, 23 of 23 sessions skipped
@@ -117,6 +127,14 @@ under `ai_bench`, not under `~`, and an unqualified name sends the scan to a dir
    **met** by the hook (a gate's own ledger disagrees with its measurement), and every session the hook never saw
    was a **turn-limit stop** - the enforcement point is absent exactly where the run ends abnormally.
    `HARNESS-NEWS-2026-11-16.md` §1-§2.
+   *Re-pointed 2026-11-20:* the enforcement point this question calls missing exists in our runtime as
+   `session_stop` (see question 1's 2026-11-20 correction), so the question is no longer "can a turn be refused" but
+   "where is a refusal worth its cost". The one place the #300/#356 evidence leaves is the abnormal end - every
+   session the hook never saw was a **turn-limit stop** - and our own record says how large that population is:
+   **61 of 114** driver `plan-*.log` files carry a `TIMEOUT:` line, **54** of them with no commit count, so
+   "did it die with work finished?" is unanswerable for **88.5%** of our timeouts. `gaia` #8554 adds the constraint
+   any such gate must meet: the check *"cannot end the run"*, and when tools ran after it went out the model's reply
+   is the answer. `HARNESS-NEWS-2026-11-20.md` §7, §10.
 3. Are there **evaluation harnesses** for agent behaviour (not model quality) we could lift wholesale instead of growing ours?
    *Answered 2026-11-07/08:* the designs exist (`quorum`, `harnesseval`'s config axis, `smevals`' vocabulary) but none is
    runnable on this box; what is liftable is the **eval cell** as a repo artifact — Compound Engineering v3.37.0's
@@ -366,3 +384,41 @@ expressible in code even though `turn_end` still has no return shape; factories 
 **Correction to `18` §1's instrument claim, dated here**: `18` said the driver *"already writes a per-task transcript
 that `scripts/doc-counts.ps1` reads"* and proposed a census over it. The transcripts exist, but in the omp session
 store; `logs/` holds briefs and driver lines. The census in this scan's report ran against the store.
+
+### 2026-11-20 - window `2026-11-19T16:15Z` -> `2026-11-20T16:15Z`
+
+| source | read? |
+|---|---|
+| `garrytan/gstack-evals` | **read, moved - 6 PRs, the day's number.** **#385 (2026-11-19T23:02:18Z)** B1d: gstack main `5afef04` (1.101.0.0) with hooks **on by default** loads prove-it in **32/60** in-sample (53.3%, [40.9, 65.4]), **under the owner's bar of 39**, so the block stays; hook named it alone -> 29 of 33 loaded, named it not at all -> 0 of 20; named second after `/verify` -> Opus took `/verify` 4 of 7. Held-out 60: gstack main **39**, project-md **45**, project-md-noescape **47**, none **0** loads; **passes 46/43/45/46** - no arm beat no-gstack; followed 15/39, 18/45, 23/47; $114.91 of $325; one machine never started and was relaunched before any trial. **#387 (open, 2026-11-20T15:59Z)** correction to the skill-pack h2h: the sentence was appended to the **task text** (`turns.ts:36`), not `CLAUDE.md`; test files changed in **28 of 100** sessions with it against **79** for gstack; preregistered non-test delta 0.440 [0.366,0.530] stands, total non-test 0.50, post hoc 0.49/0.58; pstack **no skill calls in 160 sessions**, Superpowers a skill in **2 of 160**, no subagents in any arm; five of six packs cost more per verified fix, all six on security. **#383** day-one eval: browser checker failed blind validation **twice** (kappa 0.444, then 0.419) so no counted build reading; plan judge kappa 0.835 vs gold, stock-plan control 0 of 45, **plain Opus plans cover 92%** and no review step adds >2.2 points; strengthened arms cover 9.6/12.2 points **less** with plans 7-9x longer; category-1 judge fails its volume control (0.842 on 19 pairs vs 0.90). **#382** the eval-loop practices became a CI wiki check (Decision with >=2 outcomes, Pilots <=1/10 of arm budget, Judge check with kappa >=0.6 and >=40 labelled outputs, one interim look, `Call settled:` on results) with **eight disclosed bypasses**. **#384/#386** review-exclude policy for 1,582 run-output files (reviewed diff 1,179,476 bytes) and a secrets allowlist by exact path + anchored pattern |
+| `garrytan/gstack` | **read, moved - 19 commits; v1.102.0.0 published 2026-11-19T19:07:31Z.** **#4539 (22:04Z)** matcher fixed and measured on B1's 60 fixture prompts: names prove-it **40 -> 51 of 60, all alone**, on bug reports **36 of 46 -> 46 of 46**, `/verify` first **9 -> 2**, the 60 non-bug prompts still name **nothing**; the stated reason is *"29 of 33 sessions when the hook named it alone and 0 of 20 when it didn't"*. **#4564 (open)** stop routing on words inside backticks. **#4533 (16:54Z)** stall check now counts the whole process tree (pnpm 11 starts Vitest workers in their own session; main killed a working run at 3.4 s with the worker still running). #4536 green CI with full artifact storage; #4534 four more destructive-command bypasses blocked; #4542 telemetry records why a skill run ended; #4538 says what it is adding before installing; #4565 /ship stops rather than running the suite when CI cannot be reused |
+| `amd/gaia` | **read, moved - 76 commits; v0.27.0-rc3 published 2026-11-20T00:14:02Z.** **#8554 (2026-11-19T23:00:39Z)** three live end-of-turn self-check failures: a malformed file crashed the check and **ended the run**, a file in a mistyped working folder was reported as success, and a model that fixed its file during the check had its **pre-fix** answer sent; now advisory, cannot end the turn, and the reply wins when tools ran after the check (583 tests, the stale-answer test fails on main). **#8510 (17:55Z)** auto-load re-measured on a held-out half of 243 requests, floors 0.35/0.40+0.03, calibration bar relaxed to <=1/5 of no-skill requests, still off by default. **#8603** tick cost measured as a ratio not a wall clock; #8587/#8588/#8609/#8611/#8614/#8616 wall-clock test budgets replaced; #8560 *"run any command, refuse nothing"* (title only) |
+| `UKGovernmentBEIS/inspect_ai` | **read, moved - 24 commits, no release (0.3.291).** **#6652 (2026-11-20T14:31Z)** `recover_eval_log` finalizes crashed logs in one pass (allow_no_buffer, `status="cancelled"`, completed_at, provenance log_update, `untrusted_metrics="warn"`), every refusal before the first edit, a `"started"` header now recoverable with its log_updates and invalidated kept. **#6641 (breaking)** `enqueue_task()` from inside a running task ran N times per model and a pruned placeholder *"ran as an empty task"* (now RuntimeError). **#6613/#6670/#6677** text beginning with `attachment://`/`tc://` treated as an attachment in logs, viewer, resume, recovery. #6634 sandbox config without changing process cwd/env; #6644 a retry that fails before it starts no longer leaves the task retry-pending |
+| `EveryInc/compound-engineering-plugin` | **read, moved - 4 commits, no release (v3.38.2).** **#2086 (2026-11-20T02:07Z)** cite code by **name**: `validate-doc-claims.py` *"strips `:line` before checking ... a citation to line 500 of a 2-line file passed with 0 flags"*, and grounding checked the working tree rather than the tree the learning merges with. **#2088 (06:57Z)** flags a cited line past its file's end; its own eval *"did not tell the two apart"*. #2092 readme loop docs; #2089 standing-instruction guidance |
+| `kunchenguid/no-mistakes` | **read, moved - 2 commits, release still v1.111.0.** **#1810 (2026-11-20T09:50Z)** reads GitHub Copilot PR reviews in the CI monitor; #1796 GitLab bodies with LF. Open: **#1813** requires a non-empty reason for every Test exception, gate skip and `axi run --skip`, persisted on step records and published in an `exceptions` attestation list (the code's silent fallback today is the literal `no operator reason supplied`); #1807 publishes in-flight steps as unreported |
+| `cursor/plugins` | **read, moved - 8 commits**, catalogue and pstack only. #1292 `/statechart` on native Windows reading TLC's `\r\n`; #1287/#1288 `ENDMSG` markers and TLC 1.8.0 arguments. Plugin model unchanged; standing question 1 unchanged |
+| `simonwillison.net` (people) | **read, moved - no instrument.** "Token fraud is here and it's BAD" (**2026-11-20T02:49:57Z**): ChatPRD's free trials farmed for resale and for commercial work run through the agent; free trials being withdrawn; the transferable detail is a pelican-on-a-bicycle prompt used to fingerprint a model family. Row's question answered **no** |
+| `newsletter.pragmaticengineer.com` (people) | **read, moved, paid after the first lines** - "The Pulse: Is Amazon's writing culture collapsing because of AI?" (**2026-11-19T17:08:59Z**). Three headlines and no analysable body; one is *"Meta frantically reverses shutdown of popular AI coding harness Conductor"*, recorded as a headline with no readable claim. Row's question unchanged from `19` §9 |
+| `agentskills.io` + `skills-ref` | **not re-read** - unchanged since 2026-08-04 in seven scans; no `triggers:` key exists in the spec, which is why our 60 vendored skills cannot express the route `gstack` #4506 measured at 0 -> 40 of 60 |
+| `addyosmani/agent-skills`, `anthropics/skills`, `obra/superpowers`, `mattpocock/skills`, `vercel-labs/skills`, `agenthooksprotocol/agent-hooks-protocol`, `dsifry/harnesseval`, `ai-evals-course/evals-skills`, `asmartbear/asb-skills`, `prime-radiant-inc/superpowers-evals`, `prime-radiant-inc/smevals`, `multica-ai/andrej-karpathy-skills`, `affaan-m/ECC`, `georgewangyu/GeorgeCodingAgent` | **checked, zero commits** in the window (`turn.finish.before` still observation-only). Releases unchanged: `agent-skills` 0.6.17, CE v3.38.2, `no-mistakes` v1.111.0, `vercel-labs/skills` v1.9.0, `mattpocock/skills` v1.3.2 |
+| `martinfowler.com` (Böckeler row), `lucumr.pocoo.org`, `thorstenball.com`/`ampcode.com`, `producttalk.org`, `svpg.com`, `tidyfirst`, `itamargilad.com`, `shreyasdoshi.substack.com`, `reforge.com`, `latent.space` | **checked, no movement** - Fowler's newest is still Data Contracts (2026-11-18, read in `18`); Ronacher 2026-11-09; Amp 2026-11-17; Torres 2026-11-18 (read in `19`); Cagan 2026-11-06; Beck 2026-11-12 (paywalled); Gilad 2026-10-01; Doshi 2026-10-01; Latent Space has `[AINews]` roundups and a GTM interview, nothing on the harness row |
+
+**Measured here this scan** (not from any queue row): `omp` is **19.0.1** (was 18.19.0), `omp.exe` mtime
+`2026-11-20 02:10`, `last-changelog-version` still `18.19.0`. **`omp://hooks.md` is legacy by its own text**;
+`omp://extensions.md` carries **`session_stop`** - a main-session stop hook awaited before settle, `{ decision: "block",
+reason }` refusals *"remain blocking until the hook allows completion"*, 8-continuation advisory cap, never for
+subagent sessions, deferred until background jobs are idle - and **`cache_warming_decision`** with
+`warmCost`/`missCost`/`compactCost`/`spentCost` and a returned `{ action }`; native discovery reads only
+`hooks/pre/*`/`hooks/post/*` (a factory directly in `hooks/` is not discovered). **The capability predates the
+upgrade**: `strings` over `omp.exe.1795169416336.37804.0.bak` (`omp/18.19.0`, mtime 2026-11-12) finds the same 8
+`session_stop` strings, including `session_stop continuation cap reached`. We have **no** hooks and **no** extensions
+installed. **0 of 60** vendored `SKILL.md` carry `triggers:` or `allowed-tools`; the tree is otherwise unchanged (60
+files, one duplicate `name:`, all three pins matching). **Driver timeout record**: **61 of 114** `iimage/logs/plan-*.log`
+carry a `TIMEOUT:` line (one each), all dated 2026-11-05..2026-11-12; **none** of the 114 carries a `session exited`
+line, so every abnormal end in this store is a timeout; **54 of 61** carry no commit count (the format gained
+`, K commit(s) on the branch` on 2026-11-10 10:55, `run-plan.ps1:1011-1012`), and **all 7** numbered records show 1-2
+commits, so none of the recorded timeouts was an empty run. `tools/protocol-check.ps1` still `4f7bed2` with
+`Pass`-on-absence at **:27, :40, :96**; `tools/spec-baseline.txt` still **2** entries; `tools/fixtures/` holds
+**one** directory (`bad-skills/`) and still no `no-instruments/`; `docs/` holds five files and `docs/EVAL-CELL.md` is
+still absent; `tools/check-skills-spec.py` measures the **parsed** description value and has no `:line`-style
+normalisation hole; `scripts/run-plan.ps1` still `83bc7df` with the lock at `:227`, `TIMEOUT:` at `:1020`,
+`"session exited N"` at `:1026`.
