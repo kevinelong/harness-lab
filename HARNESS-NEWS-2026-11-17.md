@@ -52,7 +52,7 @@ tables, the unit list with every cell, and `SHA256SUMS` of the private recount b
   reason to **stop adding steps to a skill when a one-line check would do**, and to say so in the skill's own text.
 - **Which file changes:** no code. The rule belongs in whatever brief writes a new skill; the carrier is the vendored
   pack, which we do not edit (`C:/Users/kevin/.omp/vendor/agent-skills`). A dated note in
-  `C:/Users/kevin/.omp/vendor/agent-skills/../AGENTS.md`-adjacent pin record is the honest place, not a rewrite of
+  `C:/Users/kevin/.omp/vendor/agent-skills/../AGENTS.md`-adjacent pin record is the right place, not a rewrite of
   upstream text.
 - **Instrument + cost:** the free, non-inferential half is the **two-arm plain-vs-chain cell** with a rescore after a
   deviation — $0 here, because the design is text. The paid half needs 30 harvested bugs and three models; not runnable
@@ -207,7 +207,7 @@ return codes distinguish taken / held / cannot-create / cannot-write, and rc 3 r
 - **Applies here:** #361 is the closest published design to standing question 4 ("make task briefs cheaper to write
   without making outcomes worse") — it varies *how a fixed set of steps is handed over*, which is what a brief is. The
   detector catalogue is directly reusable: our `doc-counts.ps1` and any future compliance reader over transcripts must
-  carry at least the background-read, same-test-selection and output-normalisation rules, or it will score honest work as
+  carry at least the background-read, same-test-selection and output-normalisation rules, or it will score good work as
   missed.
 - **Which file changes:** `docs/EVAL-CELL.md` for the design; `C:/Users/kevin/iimage/scripts/doc-counts.ps1` only if we
   ever ask it a compliance question (it currently answers "does a document's stated test count match").
@@ -234,7 +234,7 @@ capability, *with file and line references at both pins* (`agent-skills 39b723ce
   skill whose steps are listed up front is the one that ran**. Our index already lists skills by description; the
   question this raises is whether `using-agent-skills` should hand over the *first checkable step* rather than a pointer.
 - **Which file changes:** `C:/Users/kevin/.omp/vendor/agent-skills/skills/using-agent-skills/SKILL.md` if we act on it —
-  which is a vendored file we deliberately do not edit; the honest place is a decision note in the pin record, once a
+  which is a vendored file we deliberately do not edit; the right place is a decision note in the pin record, once a
   measured result exists. `SOURCES.md`'s vendor surface row should name `39b723ce` as the upstream HEAD against our
   `1401c8b8`.
 - **Pin correction measured today (§11):** GitHub's compare API reports our pin to upstream HEAD as **210 commits ahead,
@@ -269,7 +269,7 @@ capability, *with file and line references at both pins* (`agent-skills 39b723ce
 - **Applies here:** three rules, no code. (i) #6579: **a zero needs an instrument that could have produced a non-zero** —
   the same rule `16` §5 took from `EVAL_REPORT_UNPLANTED_ZERO`, here implemented as "reuse the task's own scorers".
   (ii) #6492: our reports and ledgers are the shared artefact; a token in a committed note is the same defect, and the
-  honest remedy is the one printed there — **rotate, do not redact retroactively**. (iii) #6583: the missing half of
+  remedy is the one printed there — **rotate, do not redact retroactively**. (iii) #6583: the missing half of
   "grade a skill pack" is now plumbing that exists in the runner we would use.
 - **Which file changes:** `tools/protocol-check.ps1`'s baseline arm (i); nothing for (ii) but the rule in `README.md`
   rule 5's neighbourhood — a scan may quote a path, never a value; `docs/EVAL-CELL.md` (iii).
@@ -288,7 +288,7 @@ capability, *with file and line references at both pins* (`agent-skills 39b723ce
   or uv is missing"* — a fallback that announces itself.
 - **`EveryInc/compound-engineering-plugin`, 5 commits, no release (v3.38.1).** **#2078 (2026-11-16T21:52:51Z)** — *"When
   a property depends on more than one guard in the code … count a check or regression test as proven only after it fails
-  with **each guard broken alone**."* Its own eval is an honest null: six rows, pre `8d2a49cd8` vs post on Claude and
+  with **each guard broken alone**."* Its own eval is a plain null: six rows, pre `8d2a49cd8` vs post on Claude and
   Codex, one trial each, *"no regression, and no proven improvement"* — because *"both models catch the uncovered coupon
   guard without the rule"*, and *"a fixture where a capable model misses the second guard unaided is still open
   follow-up"*. **#2080 (2026-11-17T01:11:03Z)** — `ce-debug` now fixes *every* site repeating the root-cause mistake:
@@ -436,7 +436,7 @@ its exit path still `"session exited $($process.ExitCode)"` at **:1026**.
 | `garrytan/gstack` | **moved, 29 commits; v1.100.0.0 published 2026-11-17T14:10:34Z.** **#4428** deletes the Stop hook's test-after-last-edit item (Opus 96% / Sol 89% without it; hook −0.5..+2 crossing zero) and makes an expected changelog entry part of the change (Sol 0/58 told vs 32/58 untold); **#4439** keeps other contract checks and prints `SKILL_CONTRACT_SKIPPED`. **#4257** reads CI every attempt at the commit and keeps the worse bucket per check (a jobless rerun hid a red check; ~6 reads/poll now). **#4262** `mkdir` is not a lock on Ubuntu 26.04 (132 of 300 races; 2 of 5 trials lost keys → 0 of 5) via `bin/gstack-lock.sh` + a source guard. **#4434** blocked cannot be overridden by a later line. **#4387** when-to-use per skill, **+840 tokens/session**. **#4273** three-line report headers |
 | `amd/gaia` | **moved, 23 commits.** `#8403` merges **Release v0.26.0** (2026-11-17T09:52Z) after 32 RCs — the releases API still lists `v0.26.0-rc32` as newest; flagship agent 0.3.6 (#8404/#8410). **#8330** shell searches now compare the file itself, so a hard link to a credential file is refused (7 tests, 6 failing on main; 21,000-file search 0.16 s vs 0.14 s). **#8365** names the missing runtime instead of reporting a transport error |
 | `UKGovernmentBEIS/inspect_ai` | **moved, 17 commits, no release (0.3.290).** **#6579** step 3 of zero-and-exclude: `empty_attempt()` + `zero_samples()`, reason `"zeroed"`, history kept, refusals before the first edit, `if_match_etag`. **#6492** remote MCP `authorization`/`headers` were written in plaintext to eval logs 3× per sample since 0.3.123 — now `"<redacted>"`, `"<redacted>"` refused as a credential, old logs still leak (rotate). **#6519** a sentinel sidecar can ask a person about a tool call; the person's time is not the call's timeout, the sample's `time_limit` still is. **#6583** `install_skills()` works inside a sandbox identity scope (first-class skill install in the eval harness) |
-| `EveryInc/compound-engineering-plugin` | **moved, 5 commits, no release (v3.38.1).** **#2077** holds a failed check while its rerun is queued/in progress (IN_PROGRESS + QUEUED tests, failed on the old script). **#2078** a property resting on several guards is proven only if each guard broken alone fails the check; its eval is an honest null (6 rows, "no regression, no proven improvement"). **#2080** `ce-debug` fixes every site repeating the root-cause mistake (0/2→3/3 Claude, 2/2→3/3 Codex; look-alike must stay unchanged; fixture rebuilt because agents read the whole small directory; 73 of 74 cells pass) |
+| `EveryInc/compound-engineering-plugin` | **moved, 5 commits, no release (v3.38.1).** **#2077** holds a failed check while its rerun is queued/in progress (IN_PROGRESS + QUEUED tests, failed on the old script). **#2078** a property resting on several guards is proven only if each guard broken alone fails the check; its eval is a plain null (6 rows, "no regression, no proven improvement"). **#2080** `ce-debug` fixes every site repeating the root-cause mistake (0/2→3/3 Claude, 2/2→3/3 Codex; look-alike must stay unchanged; fixture rebuilt because agents read the whole small directory; 73 of 74 cells pass) |
 | `cursor/plugins` | **moved, 16 commits** — Close, FactSet, SAP S/4HANA, Uber Courier, Hospitable, Google Search Console, Redo plugins, plus **pstack #1249** shorter skill texts + Opus-first routing capped at `xhigh`. Plugin model unchanged; standing question 1 unchanged |
 | `vercel-labs/skills` | **moved, 1 commit** (`#2765` refactor); release still **v1.9.0** (2026-11-16T10:28Z) |
 | `addyosmani/agent-skills` | **0 commits**, but the pin comparison is corrected: **210 commits / 134 files** ahead of `1401c8b8`, not 803 (see `06b`) |

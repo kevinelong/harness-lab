@@ -98,7 +98,7 @@ is not a better count; it is a **refusal**: `gstack-ship-receipt write` now fail
 such a blocker remains and no owner-ruled note covers it, and Step 11's row is written with `via: ship` at the point the
 run stops. Evidence rung: `test/ship-receipt-voice-blockers.test.ts` **fails on main and passes here**. Two existing tests
 had encoded the old behaviour (*"a `via: ship` adversarial-review row's blocker was ignored"*) and were changed — which is
-the honest part: the gate had a test agreeing with the defect.
+the part that matters: the gate had a test agreeing with the defect.
 **(b) `gstack-evals` #363 (merged `2026-11-17T19:23:24Z`) — a preregistered reading was never printed, and a parser
 counted log lines as tests.** The preregistration said the second reading is *"reported beside every strict number"* and
 the published page gave only the strict one in all three places it shows first-stage outcomes; under the second reading the
@@ -140,7 +140,7 @@ and **#8446** (21:25:04Z) makes a model that goes quiet mid-reply retry **twice*
 The measurement that makes this a rule rather than taste is `gstack` **#4451** (merged `2026-11-17T16:44:07Z`): *"measured
 /ship runs made 121 to 308 calls where the driver plans 9 to 12, and **10 of 12 ran past the 100-minute stop while those
 limits were only prose**."* The fix makes each phase one command, counts calls (`SHIP_RECEIPT: calls=<n>`) and prints
-`STOP: past 100 minutes …` into `stop.json`. It also discloses its own single data point honestly — its own run printed
+`STOP: past 100 minutes …` into `stop.json`. It also states its own single data point plainly — its own run printed
 `calls=44` and *"that's one data point, not a measured saving"*, because the baseline counted every turn and the new log
 counts only gstack calls.
 
@@ -190,7 +190,7 @@ Two mechanical details worth taking:
   diverge, the outcome depends on which file the model read.
 - **Which file changes:** `C:/Users/kevin/.omp/agent/AGENTS.md` + `C:/Users/kevin/harness-lab/README.md` — one constant
   rendered into both is not available here (they are separate repos and one is not ours to edit per-file), so the cheap
-  honest move is a **cross-reference**, not a copy: the duplicated paragraphs become a pointer with the canonical file
+  right move is a **cross-reference**, not a copy: the duplicated paragraphs become a pointer with the canonical file
   named. **Cost:** ~30 min. For the lock, `run-plan.ps1:227` gains the wait-for-content half before any owner-file change
   ships.
 - **Instrument + cost:** a parity check is ~20 lines (`grep` the rule's first clause in both carriers, fail when one is
@@ -325,7 +325,7 @@ part that is a test rather than a feature is the allow-list: it makes "which hos
 **What it changes here:** nothing in a file, and one rule of the lab. `README.md`'s rule 1 (no third-party code run) and
 `AGENTS.md` (no Docker, one workload at a time) mean the scan still cannot execute anything; a sandbox would be the only
 route by which a scan could *prove* a claim instead of quoting it — for example running a published eval's scorer on a
-fixture. That is a decision for Kevin, not a task for this row, and the honest record is that the pattern removes the
+fixture. That is a decision for Kevin, not a task for this row, and the record is that the pattern removes the
 technical blocker (QEMU/Alpine in one package) but not the policy one. Cost if it were allowed: the container/QEMU path is
 ~2 GB and the lab's rule is one inference workload at a time, so it would displace, not accompany, a measured run.
 

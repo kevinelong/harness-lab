@@ -70,7 +70,7 @@ not measure each change on its own."*
   gate, a startup budget — is counted under one condition and quoted under another. `ai_bench/image-models-20261020`
   is the sharp case: its startup/folder/refresh budgets and its merge-equivalence gate were measured on this box,
   under this RAM state, with the venv it has now. `gstack-evals` #334 is what happens when the supply of *testable*
-  work is counted in a lighter condition than the one that will grade it, and the honest repair was to **stop, not
+  work is counted in a lighter condition than the one that will grade it, and the right repair was to **stop, not
   to re-run** into a bigger sample.
 - **Which file changes:** `docs/EVAL-CELL.md` (the cell shape `10` §3 and `11` §12 say does not exist yet) gains a
   mandatory *supply screen inside the frozen sandbox* step, and the rule that a count taken elsewhere is a plan, not
@@ -193,7 +193,7 @@ would want — append the bad fence to a real skill, watch it fail and name the 
 the guard's limits stated: *"the guard does not see a script path passed through a variable. It would also flag a
 fenced directory listing whose line starts with `scripts/`, or `cd "$SKILL_DIR" && bash scripts/x`."*
 
-**#2054 (21:34:33Z)** is the escalation-tier config `11`-queue's `advisor` row asked for, with the honest field:
+**#2054 (21:34:33Z)** is the escalation-tier config `11`-queue's `advisor` row asked for, with the field:
 `CE_ELEVATION_EFFORT` (`low|medium|high|xhigh|max`); *"An invalid value fails closed with a `status: failed`
 envelope rather than dispatching at a different effort, and every result envelope now carries `requested_effort`
 plus `served_effort` recorded as `unverified`."* **#2063 (2026-11-12T03:05:47Z)** decodes doc and git text as UTF-8

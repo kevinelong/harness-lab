@@ -107,7 +107,7 @@ the day. Read from its release notes and PR bodies, four items land on our surfa
 - **Applies here:** #744 is `13` §10 item 1 (the baseline must be outside the agent's reach) arriving in an *eval*
   runner, and CE #2067's symlink class enforced *before* execution rather than skipped. #383 is the ledgers' missing
   key: our `PLAN.json` tasks have ids but a *plan* has no version, so nothing can refuse a plan built from a stale
-  spec. #514 names the honest answer our `SOURCES.md` dates cannot give.
+  spec. #514 names the answer our `SOURCES.md` dates cannot give.
 - **Which file changes:** `tools/check-skills-spec.py` (skip, never raise, on a non-directory entry — and print how
   many it skipped); `docs/PARALLEL-WORKERS.md` (a plan records the spec it was generated from, and a resumed plan
   whose spec moved is refused, not run).
@@ -181,7 +181,7 @@ It was validated on a preregistered, paid replay: **240 dispatches** (5 brief fa
 *"0 of 160 replies stopped blocking under the verdict parse, and 0 of 80 treatment trials on blocker branches lost a
 blocker its control caught (95% upper bound 3.8%)"*; *"Both models wrote the line in 160 of 160 replies; the count
 matched the parser in 155 (96.9%, 95% interval 92.9% to 98.7%)"*, the five mismatches being parser splits or phantoms.
-And the honest limits, in the PR: *"the native FIXABLE lowering never fired live, because no reply used the FOUN-298
+And the limits, in the PR: *"the native FIXABLE lowering never fired live, because no reply used the FOUN-298
 sentence shape, and the clean-branch false-blocker drop (-0.037 rows per reply, interval -0.111 to +0.036) is not a
 real difference at this size."*
 
@@ -212,7 +212,7 @@ Its outside voice (`/ship`'s second-family reviewer) can be refused by OpenAI's 
 - **Every refused attempt is collected as unavailable coverage with its reason**, so the ledger shows each attempt;
   and `OUTSIDE_RECORD` carries an `outside_note` naming the last attempt — *"A spent chain is a disclosed gap, not a
   pass."*
-- **What it honestly did not test:** *"One live smoke ran: Sol on FOUN-32's previously refused gbrain#8903 brief
+- **What it did not test:** *"One live smoke ran: Sol on FOUN-32's previously refused gbrain#8903 brief
   finished this time (not refused), so the retry was not exercised live."* Rule 15 (no-loss replay) was ruled not
   applicable because the default brief is byte-identical and the retry only adds coverage where today's is zero.
 

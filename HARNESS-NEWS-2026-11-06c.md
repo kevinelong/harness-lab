@@ -20,7 +20,7 @@ Torres splits evals into four types, and gives a rule for choosing between them:
 Her process is error analysis first: **annotate → categorize → prioritize**, and she describes reviewing one case in depth
 ("one in-depth review yields 17 good outputs") to discover which errors deserve an eval at all.
 
-## Mapped onto our surfaces, honestly
+## Mapped onto our surfaces
 
 | her type | what we have | verdict |
 |---|---|---|

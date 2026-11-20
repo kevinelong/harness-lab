@@ -111,7 +111,7 @@ said they were not worth their cost.
   an existing gstack-owned entry, both go through `disabled_skills` and cannot be re-enabled, and *"a skill you wrote
   yourself under that name is left alone"*. `/plan-eng-review`'s methodology stays inside `/autoplan`'s Phase 3.
 
-**Source honesty:** both figures come from the changelog, which cites
+**How the figure was obtained:** both figures come from the changelog, which cites
 `github.com/garrytan/gstack-evals/blob/c90ab277/wiki/board/2026-11-07-geva-380-r3c-results.md`. That repository returns
 **404 unauthenticated** and its API says "Not Found" — it is private, so *the report behind these numbers could not be
 read*. Under rule 6 this is a summary quoting a report I cannot check; treat the direction as reported, the exact
@@ -190,7 +190,7 @@ this scan's window. Its body (read today) is a merge carrying one behaviour chan
 
 The shape is: **ownership is a field on a durable row, the daemon repairs rows whose owner died before it does anything
 else, and the recovery statement clears the marker as well as the status.** Its own follow-up note names the residual
-defect honestly: a newer terminal status (`handed_off`) is *"not include[d]"* in the startup repair's explicit list.
+defect plainly: a newer terminal status (`handed_off`) is *"not include[d]"* in the startup repair's explicit list.
 
 Our driver is the same design one step short. `C:/Users/kevin/iimage/scripts/run-plan.ps1:183` `Release-Claims` says:
 
@@ -251,7 +251,7 @@ the mechanical part and an agent that does the judgement, and `verify`/`apply` t
 refuse any difference those decisions don't explain"*. Guards tested to fail when disabled. Behavioural eval across three
 hosts with a before/after table; one host still failed one scenario and it is recorded as a failure.
 
-**#2024 (2026-11-07T00:33Z)** is the honest-policy counterweight: reserve adversarial passes for material risk, *"This is a
+**#2024 (2026-11-07T00:33Z)** is the policy counterweight: reserve adversarial passes for material risk, *"This is a
 policy choice about where to spend review effort, not a claim that the new model or an additional adversarial pass has
 proven superior detection."*
 
@@ -385,7 +385,7 @@ an agent finds; "the expensive-but-plausible answer" is the one it misses).
    final turn. *Why fifth:* it needs the item above to be worth measuring.
 6. **Run error discovery on our own traces before defining any metric** (§9). Ten sessions, annotated by hand in the
    categories Husain and Shankar measured, then the missing `06c` metric is defined on evidence rather than taste. *Why
-   sixth:* operator time only, and it is the honest answer to "value" that our harness has never had.
+   sixth:* operator time only, and it is the answer to "value" that our harness has never had.
 7. **Give the strong tier a stated trigger** (§7). `advisor`'s list — *before major decisions, when stuck, before declaring
    done* — is the only published formulation; our `slow` role currently escalates by habit. *Why last:* a sentence in
    `AGENTS.md`, and its effect is spend, not correctness.

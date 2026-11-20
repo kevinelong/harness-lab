@@ -83,7 +83,7 @@ Its omp spec makes claims about *our* harness that I checked on **18.16.0** rath
 
 Names that cost us: if we install this pack, `marketplace.autoUpdate` becomes a **lab-evidence question, not a
 convenience**. Default `notify` silently never updates (we would never learn we drifted); `auto` would change the worker
-mid-run, which the lab forbids. The honest setting for a frozen-evidence lab is `notify` **plus a printed check on each
+mid-run, which the lab forbids. The right setting for a frozen-evidence lab is `notify` **plus a printed check on each
 scan** — and there is no such check today.
 
 What the chain does that our driver does not (`run-plan.ps1`, 377 lines, read 2026-11-06):

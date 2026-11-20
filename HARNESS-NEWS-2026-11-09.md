@@ -88,7 +88,7 @@ folded into `correctness`), 2 trials per host, blind-graded by a separate model:
 
 - **`swift-ios` is deleted**, on the sharpest evidence in the table: `correctness` alone got 20/20 on the same cases and
   carried *fewer* false positives, and *"The persona never ran in a real review on the machine audited."* The stated
-  limit is honest: *"The cases fit in one file, which is this result's main limit."*
+  limit is stated plainly: *"The cases fit in one file, which is this result's main limit."*
 - **The instrument had a hole worth copying the fix for.** `agent-native` *"returned prose outside the findings
   schema, so its gaps skipped validation (1 of 25 real dispatches became a ranked finding)"*. A channel that emits
   prose where the schema expects findings is **not measured** — it is dropped. Its prompt was rewritten to return the
@@ -160,7 +160,7 @@ Four arms re-run after the change, same minute:
 - **Which files changed:** `tools/protocol-check.ps1` only (the stale-note branch, with the measurement in the comment).
 - **Still open:** the warning count is printed and unjudged; a pinned ceiling is a policy decision (the 500-line rule is
   the spec's *recommendation*, so failing on it would be wrong — pinning "no more than N warnings, and none of kind K"
-  is the honest form).
+  is the right form).
 - **Instrument + cost:** the gate is the instrument; minutes, no inference.
 
 ## 4. gstack #4218 (merged 2026-11-09T14:13Z, GST-2122): the collector read severity words in prose as findings

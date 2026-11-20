@@ -182,7 +182,7 @@ Three things are worth taking, and none is the command:
   `tools/protocol-check.ps1`'s stale-entry note, which today only *asks* for deletion.
 - **Instrument + cost:** the fixture already exists. Feed the checker a root where the `description` violation is fixed;
   the gate must print that the entry was restored rather than "no longer reproduces". Minutes.
-- **Release state to keep honest:** `v1.99.4.0` is published (2026-11-15T01:08:54Z) and the `v1.99.5.0` stamp merged at
+- **Release state:** `v1.99.4.0` is published (2026-11-15T01:08:54Z) and the `v1.99.5.0` stamp merged at
   02:31:11Z — the stamp-ahead-of-release-page pattern `14` §1 resolved in favour of the release landing later.
 
 ## 5. `gstack-evals` #347 (2026-11-15T08:23:56Z) and #335 (2026-11-14T17:24:33Z): two stages reported as *not run*, with the supply measured
@@ -206,7 +206,7 @@ reasons. The simulated founder volunteered facts and failed its audit … The pr
 recommended option at every decision, so it stopped giving the founder a turn. … The verdict is FIX-METHOD on the instrument,
 with no CUT-CANDIDATE. No comparison ran, so nothing here says whether office-hours helps."*
 
-- **Applies here:** two of our three standing questions have been "answered" by reports whose stages stopped, and the honest
+- **Applies here:** two of our three standing questions have been "answered" by reports whose stages stopped, and the right
   form is a row that says **untested with a measured supply**, not a verdict. `SOURCES.md`'s scan log already does this for
   sources; `PLAN.json` does not for tasks, and `run-plan.ps1` folds an interrupt, a halt and a failed suite into one string
   (`14` §12), which is the same collapse at the driver level.
@@ -268,7 +268,7 @@ long-horizon ladder, it fires on that run only"* — a false-positive rate measu
 - **Which file changes:** `tools/recount.py` (§2) is the same instrument with one extra rule: a claim in a report must be
   traceable to the command output it came from, or be reported as `unverified`.
 - **Instrument + cost:** for one report, list the sentences carrying a number and mark each against today's command output —
-  about an hour by hand, and it is the honest cost of the 803-style drift; automating it is §2's item.
+  about an hour by hand, and it is the cost of the 803-style drift; automating it is §2's item.
 
 ## 8. Amp, "Bye Bye, Dial" (published 2026-11-12T17:14:44Z): the tier ladder is withdrawn for an explicit selector, and the switch is priced
 
@@ -367,7 +367,7 @@ for Doshi and `14` for Beck.
    *Why sixth:* our clock already *"is not a verdict on the work"*, so a deferral counter is the missing half, and the ledger
    holds the evidence for free.
 7. **A model switch is a cache rewrite and a different harness, so a fallback is a cost event** (§8). Amp withdrew its tier
-   ladder when the tier started deciding who pays, and prices the switch honestly; GAIA measured the re-bought cache
+   ladder when the tier started deciding who pays, and prices the switch; GAIA measured the re-bought cache
    (`14` §4). Ours is `retry.fallbackChains`. *Why last:* nothing here measured it — no session logs were read today — so
    it is a costed hypothesis, not a finding.
 

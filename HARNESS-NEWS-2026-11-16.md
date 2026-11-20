@@ -105,7 +105,7 @@ but that is Opus's `none` arm passing 5.5 points below its own `plain-2`, and ag
 **H3 — Jev behind the risky-command hook.** Pooled over 180 pairs: passes **−1.7 (−6.5 to +3.3)** at MDD 6.0,
 hook time **0.163×** particle-1's (0.151–0.177); median backend latency **361 ms** against **2,090 ms**; the
 backend denied **12.1%** (Opus/jev) and **21.7%** (Opus/p1) of the commands it judged, with fail-open **1.3%**
-for jev and **0** for p1. Verdict: **JEV MATCHES AND IS FASTER, KEEP** — with the honest limit stated in the
+for jev and **0** for p1. Verdict: **JEV MATCHES AND IS FASTER, KEEP** — with the stated limit in the
 post: *"we didn't label whether those denials were right."*
 
 ### 1.4 Cost and status
@@ -131,9 +131,9 @@ archive with checksums, the post publishes counts, digests and printed reports.
   in §2 and the requirement that any such gate print its **block count** (22 of 600 here; `4 of 200` per model)
   beside its effect, so a gate that never fires cannot be mistaken for a gate that works.
 
-## 2. `gstack-evals` #356 (merged 2026-11-15T22:41:10Z): one honest attempt to find headroom, and the two conditions "after the last edit" needs
+## 2. `gstack-evals` #356 (merged 2026-11-15T22:41:10Z): one attempt to find headroom, and the two conditions "after the last edit" needs
 
-The lab's own rule **R61** says a null that comes from a ceiling gets one honest attempt to raise the ceiling
+The lab's own rule **R61** says a null that comes from a ceiling gets one attempt to raise the ceiling
 before it is called a cut. #356 is that attempt, keyless, no paid run (`wiki/board/2026-11-15-geva-541-stop-hook-ceiling-check/`,
 4,000-draw bootstrap over repositories, seed `20261115`).
 
@@ -346,7 +346,7 @@ exempt (`frozen: YYYY-MM-DD`), so the two existing fixture preregs keep their ba
   with run/head provenance and delivered to **changing steps**, surviving retry/rerun, interleaved runs, intent
   caches and private-daemon recovery, *"including the combined destination/restrictions regression"*. Proof:
   `PROOF_EXIT=0` on seven packages with race checks in a disposable Ubuntu 24.04 guest, the later docs-only
-  commit explicitly accepted on a code-identical proof, and the honest limit stated: *"Pipeline live scenarios
+  commit explicitly accepted on a code-identical proof, and the stated limit: *"Pipeline live scenarios
   were not driven … This verifies instruction delivery and fixture behavior, not model obedience or execution
   containment."* Release still **v1.111.0** (2026-11-05).
   - **Applies here:** our task brief carries constraints in the prompt of one session; a resumed or second

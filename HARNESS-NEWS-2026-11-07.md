@@ -47,7 +47,7 @@ did not support the claim and merged 2 duplicates; the 2026-10-26 edition correc
 metrics unchanged).
 
 **Does it apply here?** Yes, as a repair to our own record rather than to code. `06d` was published 2026-11-06 and is
-wrong on its headline; the honest fix is a dated correction pointing at the report, not a rewrite (see the correction
+wrong on its headline; the right fix is a dated correction pointing at the report, not a rewrite (see the correction
 appended to `06d` this turn). The rule it teaches is the one this repo lacks: **a README is a summary with its own
 staleness; quote the report it summarises, and quote the report's revision date.** That is now rule 6 in `README.md`.
 
@@ -145,7 +145,7 @@ Four design decisions are worth lifting even though we will never run it:
    `skill-eval-cell: keep the operator's own instructions out of eval runs` (#2011, 2026-11-05), solved structurally.
 2. **Isolation by `HOME`, not by ask.** Each agent's `HOME`, `XDG_*` and `TMPDIR` are pinned to a throwaway `<run>/home`
    so it *"never sees the host's real `~/.claude`, `~/.codex`, … installed plugins, or prior sessions"*. Sessions and
-   operator state cannot leak into a cell. It is also honest about the limit: *"That narrows the blast radius but is not a
+   operator state cannot leak into a cell. It also states the limit: *"That narrows the blast radius but is not a
    sandbox."*
 3. **Author ≠ assessor, and completion ≠ pass.** A conversation scenario scripts a user role; *"Quorum keeps the criteria
    private and starts a fresh assessor role after capture and independent checks. A delivered answer or refusal completes

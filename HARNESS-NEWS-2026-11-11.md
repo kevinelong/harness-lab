@@ -31,7 +31,7 @@ it affects and superseding none. Quoted:
 Three things make this more than a defect report. (a) It is **measured per model**, and the exposure rate is
 the interesting number: a small model goes looking through history in 17% of sessions, a frontier model in
 0% of 2,394. (b) The **containment is a re-read, not a retraction**: *"Each post's frozen analysis was rerun
-without the exposed tasks or the leaking task. No verdict moves"* — with two honest downgrades, particle-1's
+without the exposed tasks or the leaking task. No verdict moves"* — with two downgrades, particle-1's
 clean-task numbers marked *descriptive* *"because the frozen coverage rule gives no outcome on 58 of 80
 tasks"*, and Run D's Sol skill-open line becoming an upper bound (*"fewer than 15.3%"*). (c) The advice is
 specific and mechanical: *"Strip refs past the starting commit, check the object store, and check the
@@ -44,7 +44,7 @@ against the index, not HEAD"*.
   rather than improve one. Every instrument we have that grades an agent runs it **inside a git worktree of
   a real repository** — `run-plan.ps1` creates a worktree per task, and a worktree shares the object store
   and *all* refs with the parent. Our frozen rule ("the FIRST measurement stands") makes a contaminated
-  reading permanent; this note is the case where the honest repair was *re-reading under the same frozen
+  reading permanent; this note is the case where the right repair was *re-reading under the same frozen
   analysis*, which is not the same thing as re-running to change a verdict.
 - **Which file changes:** a check in `tools/fixtures/` plus its gate arm in `tools/protocol-check.ps1`; the
   rule itself belongs in `skill://lab-evidence-discipline` (a measurement declares which refs and which
@@ -98,7 +98,7 @@ existing TimeoutError re-run logic`.
 
 The validation sentence matters as much as the fix: *"The bug was found by reading the code, not reproduced
 end to end: the window is the moment between the runner's kill and the pass exiting, which a test cannot
-hit reliably. New tests pin the outcome function instead."* That is an honest statement of what its test
+hit reliably. New tests pin the outcome function instead."* That is a plain statement of what its test
 proves.
 
 - **Applies here:** `C:/Users/kevin/iimage/scripts/run-plan.ps1` decides a session with one line —
@@ -290,7 +290,7 @@ the plan**, and they are harmful:
   value of an output-optimising one over two years — his numbers, from his simulation, not measured.
 - **What it changes here:** our ledger counts tasks done and prices them; that is the KLOC of 2026 by this
   argument, and it is now the **third** independent PM source to say so (Cagan 2026-11-06 via `09` §10;
-  Orosz 2026-10-20 via `10` §9). No file changes: the honest entry is that our gap is named and unfilled,
+  Orosz 2026-10-20 via `10` §9). No file changes: the entry is that our gap is named and unfilled,
   and the cheapest unfilled part is still `10` §9's pair — PR size at merge, and a spend-diagnosis pass.
 
 **Shreyas Doshi, "The Fundamental Cognitive Bias of Product Builders"** (`shreyasdoshi.substack.com`,

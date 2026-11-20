@@ -17,7 +17,7 @@ report, not folded into this one.
 
 Repository: `garrytan/gstack-evals`, MIT, 3 stars, `VERSION`-less, `bin/gstack-evals` as its runner,
 `docs/all-results.md` as the index of every result including the ones still waiting for a check. Its README
-opens with the honest summary: *"So far, gstack's full code review found more known blocking bugs than the
+opens with the plain summary: *"So far, gstack's full code review found more known blocking bugs than the
 same model without it … Opening a skill is not the same as solving more tasks. Every other checked
 comparison showed no difference we could measure or got no verdict, and one scored lower without the drop
 being confirmed."*
@@ -76,7 +76,7 @@ So the numbers in `08` §2 were right and the conclusion attached to them was no
 skills whose own frozen decision rules did not classify either as a cut**. That is a different and more
 useful lesson than "retire on evidence" — it is the `09` §1 lesson at the org level, *a policy that fires
 correctly but silently is indistinguishable from a bug*, here with the policy reading `untested` and
-`FIX-METHOD` while the changelog says `cut`. Reported honestly, gstack's own pages are the most valuable
+`FIX-METHOD` while the changelog says `cut`. Reported plainly, gstack's own pages are the most valuable
 thing in this queue precisely because they print the losing verdicts: three of four `/investigate` pages
 read *couldn't test*, and the one gain is labelled *"helps (opens only)"*.
 
@@ -112,7 +112,7 @@ followed more often when a gstack hook enforces it than when it sits in a skill'
 - **Applies here:** our 25 vendored skills and 4 `~/.omp/skills` entries are delivered by an index in the
   system prompt, which is closer to "text" than to gstack's hook. `09` §7 measured that omp's `turn_end` has
   no return shape, so a Stop-style gate is not expressible; if GEVA-448 finds the hook form beats the text
-  form, the honest response is not to write a hook we cannot write but to move the load-bearing rule into
+  form, the right response is not to write a hook we cannot write but to move the load-bearing rule into
   the **driver** — which is the conclusion `09` §11 item 6 already reached from the other direction.
 - **Which file changes:** none today. `docs/EVAL-CELL.md` gains the no-skill / placebo control as the
   default `none` arm; `C:/Users/kevin/iimage/scripts/run-plan.ps1` is where a rule that must run belongs.

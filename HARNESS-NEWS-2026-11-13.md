@@ -112,7 +112,7 @@ The containment note from `11` §1 was corrected, and the correction moves no ve
   can produce (a gate that never fires because the input never arrived). A count with a loose rule over-reports
   (144 → 108–110) and a count with a strict rule under-reports (68 → 73): both directions, same note.
 - **Which file changes:** none. Recorded because it is the second correction to the same finding in two days and it
-  keeps `11` §1's numbers honest.
+  keeps `11` §1's numbers current.
 - **Instrument + cost:** for any exposure claim we ever make, print both `n_seen` and `n_capable_of_seeing`, the way
   `12` §2 asked every gate to print `accepted / seen`. Free.
 
@@ -130,7 +130,7 @@ pass containment **only** when they hold none of the unit's post-base blob ids a
 fails closed on every lookup error, on a patch that does not apply, on an empty patch list, and on a `commondir` that
 points elsewhere. Tests were written first and each failed before its change.
 
-Its own review records the honest cost of the fix, unfixed and filed as informational: `cat-file --batch-all-objects
+Its own review records the cost of the fix, unfixed and filed as informational: `cat-file --batch-all-objects
 --batch=` inflates every object once per outside store, so *"A large outside clone, such as a package-manager index or
 a registry checkout, can stream many GB into grep. That brings back the 30-minute docker-limit risk that this PR's
 base-filter change removed."*
@@ -301,7 +301,7 @@ was not read), so it is recorded here as a late read.
 
 - **What it changes here:** nothing in code, and it is not a reason to build a decider. It is the clearest available
   example of a *market* move and a *measured* negative pointing opposite ways in the same week, which is what standing
-  question 3 needs to stay honest: a category existing is not evidence it pays. The 4.2¢/10¢ price pair is also the
+  question 3 needs to hold: a category existing is not evidence it pays. The 4.2¢/10¢ price pair is also the
   first hard number we have for what a routed decision costs at the unit level.
 
 **Matteo Vaccari, "Tests as data: ensuring AI-generated code does what we want" — `martinfowler.com`, 11 November
