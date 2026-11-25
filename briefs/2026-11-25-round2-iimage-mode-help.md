@@ -22,7 +22,8 @@ powershell -NoProfile -File scripts/test.ps1
 ```
 
 The gate is committed and fails today, quantified: every mode prints the general usage, **1081 characters against
-1081**, so eight of its fifteen checks fail. Run it first and see that.
+1081**, so **8 of its 18 checks** fail (corrected 2026-11-25 - the brief first said fifteen, and the worker counted the
+lines: build and plain `--help` make two, then four checks over four modes make sixteen). Run it first and see that.
 
 ## Context
 
