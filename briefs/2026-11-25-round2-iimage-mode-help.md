@@ -55,7 +55,15 @@ comment says `cli_tests` fails when the text and the modes disagree — so the m
 
 ## Files you may touch
 
-`src/cli.rs` (including its `#[cfg(test)]` module) and `docs/MODE-HELP-2026-11-25.md`.
+`src/cli.rs` (including its `#[cfg(test)]` module), `src/process.rs` (**the call site only** - see below) and
+`docs/MODE-HELP-2026-11-25.md`.
+
+**Amendment, 2026-11-25, after the brief was read:** the first version of this list omitted `src/process.rs`, which made
+the task unsatisfiable - `early_answer` is only ever called from `process.rs:59` as
+`args.get(1).and_then(|arg| early_answer(arg))`, so the second argument never reaches `cli.rs` and no `cli.rs`-only change
+can see the mode. Changing that one line to pass the mode through is **in scope**. Anything else in `process.rs` is not:
+do not restructure the dispatch, do not touch `stray_flag`, and keep the diff to the early-answer call. Say so in the
+commit body, so the deviation from the original list is on the record.
 
 ## Rules
 
