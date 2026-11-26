@@ -77,5 +77,6 @@ Keep it boring: no side effects, no writes to the ledger, no lock files, no git.
 ## Rules
 
 - Work only in this worktree on branch `agent/claim-guard`; commit locally and stop. The manager merges.
-- Report back: the gate's output before and after (all thirteen checks), the commit sha, and one sentence on how you
+- Report back: the gate's output before and after (all 14 executed checks - 13 assertion sites, one of which runs for
+  two tasks, corrected 2026-11-26), the commit sha, and one sentence on how you
   normalise separators.
