@@ -60,6 +60,17 @@ Reads every `*.json` in `<dir>` of the shape `{ id, files: [..], pid, started }`
 3. Keep `-DryRun` honest: it must refuse a live collision too (the gate drives that path), and it must **not** write a
    claim file, because a dry run holds nothing.
 
+## Amendment, 2026-11-26: the typo at line 387 is in scope
+
+`scripts/run-plan.ps1:387` calls `Invoke-Invoke-GitQuiet`, which is not defined - the function two lines above the others
+is `Invoke-GitQuiet` - and it has been there since `50f0062` (0.3.0). Under `$ErrorActionPreference = 'Stop'` that throws
+at the end of **every successful task**, before the branch is deleted and before the loop reports. Fix that one call in
+this branch and say so in your note; it is a one-word correction in a file you already own, and a claim record that is
+removed in a `finally` would otherwise be the only thing still working at that point.
+
+Leave `VERSION` alone. It says 0.1.1 while the last commits are 0.3.1, and which number a patch fix should carry is the
+manager's decision to make once, not a guess to take inside this branch.
+
 ## Non-goals
 
 - **Do not edit any gate** (`gate-claim-guard.ps1`, `gate-claim-wiring.ps1`, `gate-claim-inflight.ps1`), and **do not edit
