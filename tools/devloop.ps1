@@ -23,6 +23,9 @@
 [CmdletBinding()]
 param(
     [string]$Registry = '',
+    # -Status: what is where, right now, joined from what the loop already writes. It reads state and never claims work, so it
+    # is safe to run while rounds are in flight - and it is a VIEW: the ledger stays the only queue.
+    [switch]$Status,
     [switch]$RunTests,
     [string[]]$Only = @()
 )
@@ -107,6 +110,67 @@ foreach ($p in $projects) {
         project = $p.name; drivable = $drivable; pending = $pending; version = $version
         origin = $origin; gates = $gates; budget = "$($p.budget)"; note = $note
     }
+}
+
+if ($Status) {
+    # One row per project: the work that is waiting, the work that is running, what is blocked and WHO has to act, and how the
+    # last round ended. Everything here comes from docs/PLAN.json and the logs the loop already writes (summary: ...), so no
+    # separate state exists to disagree with them.
+    $out = @()
+    foreach ($p in $projects) {
+        $path = "$($p.path)"
+        $pending = 0; $running = 0; $blocked = @(); $done = 0
+        $ledger = Join-Path $path 'docs\PLAN.json'
+        if (Test-Path -LiteralPath $ledger) {
+            try {
+                $d = Get-Content -Raw -Encoding utf8 -LiteralPath $ledger | ConvertFrom-Json
+                foreach ($task in @($d.tasks)) {
+                    switch ("$($task.status)") {
+                        'pending' { $pending++ }
+                        'running' { $running++ }
+                        'done'    { $done++ }
+                        'blocked' {
+                            $why = "$($task.note)"
+                            if (-not $why) { $why = '(no note)' }
+                            if ($why.Length -gt 46) { $why = $why.Substring(0, 43) + '...' }
+                            $blocked += ("{0} [{1}]" -f $task.id, $why)
+                        }
+                    }
+                }
+            } catch { }
+        }
+        $last = ''
+        $logDir = Join-Path $path 'logs'
+        if (Test-Path -LiteralPath $logDir) {
+            $newest = Get-ChildItem -LiteralPath $logDir -Filter 'run-*.log' -ErrorAction SilentlyContinue |
+                Sort-Object LastWriteTime -Descending | Select-Object -First 1
+            if ($newest) {
+                $text = ''
+                try { $text = Get-Content -Raw -Encoding utf8 -LiteralPath $newest.FullName -ErrorAction Stop } catch { }
+                $summary = @($text -split "`n" | Where-Object { $_ -match '^summary: ' } | Select-Object -Last 1)
+                if ($summary.Count) {
+                    $last = ($summary[0] -replace '^summary: ', '').Trim()
+                    if ($last.Length -gt 58) { $last = $last.Substring(0, 55) + '...' }
+                } else {
+                    $last = 'running (no summary yet)'
+                }
+            }
+        }
+        $out += [pscustomobject]@{
+            project = $p.name
+            pending = $pending
+            running = $running
+            blocked = $blocked.Count
+            'who acts' = if ($blocked.Count) { ($blocked -join '; ') } else { '-' }
+            'last run' = if ($last) { $last } else { '-' }
+        }
+    }
+    $out | Format-Table -AutoSize | Out-String -Width 220 | Write-Output
+    $totalPending = (@($out | ForEach-Object { $_.pending }) | Measure-Object -Sum).Sum
+    $totalBlocked = (@($out | ForEach-Object { $_.blocked }) | Measure-Object -Sum).Sum
+    $totalRunning = (@($out | ForEach-Object { $_.running }) | Measure-Object -Sum).Sum
+    Write-Output ("status: {0} project(s), {1} pending, {2} running, {3} blocked - blocked rows name who acts" -f $out.Count, $totalPending, $totalRunning, $totalBlocked)
+    exit 0
 }
 
 $rows | Format-Table -AutoSize | Out-String -Width 220 | Write-Output
