@@ -162,11 +162,24 @@ if ($Status) {
                 }
             }
         }
+        # what last night said, because a schedule nobody reads is a schedule that fails silently
+        $nightly = '-'
+        $nlog = Join-Path $logDir 'nightly.log'
+        if (Test-Path -LiteralPath $nlog) {
+            $recent = @(Get-Content -LiteralPath $nlog -ErrorAction SilentlyContinue | Where-Object { "$_".Trim() } | Select-Object -Last 4)
+            $parts = @()
+            $sweepLine = @($recent | Where-Object { $_ -match ' sweep (pass|FAIL) ' })[-1]
+            $appLine = @($recent | Where-Object { $_ -match ' app-driven (pass|FAIL) ' })[-1]
+            if ($sweepLine) { $parts += ('sweep ' + $(if ($sweepLine -match ' sweep pass ') { 'pass' } else { 'FAIL' })) }
+            if ($appLine) { $parts += ('app ' + $(if ($appLine -match ' app-driven pass ') { 'pass' } else { 'FAIL' })) }
+            if ($parts.Count) { $nightly = $parts -join ', ' }
+        }
         $out += [pscustomobject]@{
             project = $p.name
             pending = $pending
             running = $running
             blocked = $blocked.Count
+            nightly = $nightly
             'who acts' = if ($blocked.Count) { ($blocked -join '; ') } else { '-' }
             'last run' = if ($last) { $last } else { '-' }
         }

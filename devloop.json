@@ -1,9 +1,15 @@
 {
-  "note": "The projects the plan loop can be pointed at. Read by tools/devloop.ps1, which checks whether each one is drivable BEFORE a worker is spent on it. test = the one command that judges a round; version = where the number lives (cargo | version.py | none); budget = the band a row gets when it declares none; requires = what the machine must have.",
+  "note": "The projects the plan loop can be pointed at, and what a nightly sweep of each means. Read by tools/devloop.ps1 (drivability, -Status) and tools/nightly.ps1 (the scheduled run). test = the one command that judges a round; version = where the number lives (cargo | version.py | none); budget = the band a row gets when it declares none; requires = what the machine must have. sweep = the deterministic command run nightly; sweepAppDriven = a sweep that starts the app, run nightly AFTER the deterministic one because it needs a private desktop.",
+  "nightly": { "time": "02:30", "task": "devloop-nightly", "log": "logs/nightly.log" },
   "projects": [
-    { "name": "iimage",               "path": "C:\\Users\\kevin\\iimage",                   "test": "cargo test -- --test-threads=1", "version": "cargo",      "budget": 40,  "requires": [] },
-    { "name": "zimage-scenes",        "path": "C:\\Users\\kevin\\ai_bench\\zimage-scenes",   "test": "python tests.py",                "version": "version.py", "budget": 240, "requires": [] },
-    { "name": "rust_lessons",         "path": "C:\\Users\\kevin\\rust_lessons",              "test": "cargo test -- --test-threads=1", "version": "cargo",      "budget": 40,  "requires": [] },
-    { "name": "iimage-master-0950",   "path": "C:\\Users\\kevin\\iimage-master-0950",        "test": "cargo test -- --test-threads=1", "version": "cargo",      "budget": 40,  "requires": [] }
+    { "name": "iimage", "path": "C:\\Users\\kevin\\iimage", "test": "cargo test -- --test-threads=1", "version": "cargo", "budget": 40, "requires": [],
+      "sweep": "powershell -NoProfile -File scripts/gates.ps1",
+      "sweepAppDriven": "powershell -NoProfile -File scripts/gates.ps1 -AppDriven" },
+    { "name": "zimage-scenes", "path": "C:\\Users\\kevin\\ai_bench\\zimage-scenes", "test": "python tests.py", "version": "version.py", "budget": 240, "requires": [],
+      "sweep": "python tests.py" },
+    { "name": "rust_lessons", "path": "C:\\Users\\kevin\\rust_lessons", "test": "cargo test -- --test-threads=1", "version": "cargo", "budget": 40, "requires": [],
+      "sweep": "cargo test -- --test-threads=1" },
+    { "name": "iimage-master-0950", "path": "C:\\Users\\kevin\\iimage-master-0950", "test": "cargo test -- --test-threads=1", "version": "cargo", "budget": 40, "requires": [],
+      "sweep": "" }
   ]
 }
