@@ -66,10 +66,15 @@ passed, and where it landed* - without asking the conversation to reconstruct th
 
 1. **Registry + project preflight** - **done** (`devloop.json`, `tools/devloop.ps1`). It refuses a repository that is not a
    git work tree, has no remote, no ledger or a tracked dependency store - three of which were found on the first run.
-2. **Detached dispatch** (`-Detach`, run id, state from the ledger) - small, and the thing that frees the interface.
-3. **GitHub bridge, piloted on one row** - issue from row, PR on verify, `Closes #N`, tested SHA in the body.
-4. **Per-project slots with a global cap and a stop file** - medium; needs (2).
-5. **A refill policy per project** - a rule for where the next row comes from, because a worker with an empty queue is an idle
+2. **Detached dispatch** - **done, iimage 0.191.0** (`-Detach`: `run: <id> pid <n> log <path>` in seconds; the round lands its
+   row and records `verified_commit`). `runner=<sha>` now rides on every summary line and on the verified bookkeeping commit,
+   because the driver loads its helpers afresh per row. gate-detach 5 of 5.
+3. **Pause after this row** - **done, iimage 0.192.0**. `logs/pause` stops new claims; the row in flight finishes and is
+   recorded exactly once. gate-pause 3 of 3, rehearsed with the pause dropped from inside the row.
+4. **GitHub bridge, piloted on one row** - **not started.** It needs a `land: pr` path in the driver, which does not exist:
+   today every landing is a direct push. One issue alone would prove nothing.
+5. **Per-project slots with a global cap and a stop file** - medium; (2) and (3) are its prerequisites, and both exist.
+6. **A refill policy per project** - a rule for where the next row comes from, because a worker with an empty queue is an idle
    bill. This is a policy, not code, and it is the one thing no amount of machinery can supply.
 
 ## Open, and honestly unverified
