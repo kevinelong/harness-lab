@@ -142,6 +142,12 @@ if ($Status) {
         $last = ''
         $logDir = Join-Path $path 'logs'
         if (Test-Path -LiteralPath $logDir) {
+            # the durable record the loop appends to, before falling back to a detached run's own log
+            $runsLog = Join-Path $logDir 'runs.log'
+            if (Test-Path -LiteralPath $runsLog) {
+                $tail = @(Get-Content -LiteralPath $runsLog -ErrorAction SilentlyContinue | Where-Object { "$_".Trim() } | Select-Object -Last 1)
+                if ($tail.Count) { $last = ($tail[0] -replace '^\S+\s+', '').Trim() }
+            }
             $newest = Get-ChildItem -LiteralPath $logDir -Filter 'run-*.log' -ErrorAction SilentlyContinue |
                 Sort-Object LastWriteTime -Descending | Select-Object -First 1
             if ($newest) {
