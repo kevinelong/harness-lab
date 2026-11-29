@@ -1,0 +1,9 @@
+{
+  "note": "The projects the plan loop can be pointed at. Read by tools/devloop.ps1, which checks whether each one is drivable BEFORE a worker is spent on it. test = the one command that judges a round; version = where the number lives (cargo | version.py | none); budget = the band a row gets when it declares none; requires = what the machine must have.",
+  "projects": [
+    { "name": "iimage",               "path": "C:\\Users\\kevin\\iimage",                   "test": "cargo test -- --test-threads=1", "version": "cargo",      "budget": 40,  "requires": [] },
+    { "name": "zimage-scenes",        "path": "C:\\Users\\kevin\\ai_bench\\zimage-scenes",   "test": "python tests.py",                "version": "version.py", "budget": 240, "requires": [] },
+    { "name": "rust_lessons",         "path": "C:\\Users\\kevin\\rust_lessons",              "test": "cargo test -- --test-threads=1", "version": "cargo",      "budget": 40,  "requires": [] },
+    { "name": "iimage-master-0950",   "path": "C:\\Users\\kevin\\iimage-master-0950",        "test": "cargo test -- --test-threads=1", "version": "cargo",      "budget": 40,  "requires": [] }
+  ]
+}

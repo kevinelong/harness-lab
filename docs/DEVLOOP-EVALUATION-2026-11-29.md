@@ -1,0 +1,82 @@
+# The dev loop across projects, and GitHub: evaluation and decisions (2026-11-29)
+
+Written after a night of building the loop's own machinery in `iimage` (0.186.0 - 0.190.1) and before pointing it at more
+than one project. Two questions were asked: **one worker per project with the main loop kept free for the person**, and
+**whether GitHub Issues/Projects/PRs should carry the coordination instead of bespoke bookkeeping**. This records what is
+measured, what is decided, and what is still a guess.
+
+## What exists, measured
+
+| | |
+|---|---|
+| the runner | `iimage/scripts/run-plan.ps1` — claim, worktree, brief, session, tests, version by kind, merge/push, evidence |
+| gates | **21** in `iimage/scripts/gate-*.ps1`, 20 green at `0.190.1`; the red one is the installed binary, held by a running app |
+| added tonight | preflight (released/deferred/unclassified/refused), run summary (`rounds/done/blocked/refused/minutes`), ledger union fix, quiet-session exit, `verified_commit`, `scripts/delegate.ps1` |
+| the fleet | `harness-lab/devloop.json` + `harness-lab/tools/devloop.ps1`: **4 projects found, 3 drivable, 1 not** |
+| why the one is not | `iimage-master-0950` holds **14 pending rows** and is **not a git work tree** — no round there could claim, test, push or land |
+
+```
+project            drivable pending version    origin gates budget note
+iimage             yes            1 cargo      yes       27 40     ok
+zimage-scenes      yes            0 version.py yes        0 240    no gates: only the test command guards its invariants
+rust_lessons       yes            0 cargo      yes        0 40     no gates: only the test command guards its invariants
+iimage-master-0950 NO            14 cargo      -          0 40     not a git work tree
+```
+
+## Decision 1 - one worker per project, and the main loop stays free
+
+**Adopted, with one distinction and one constraint.**
+
+- A project **has** an assigned worker; a running slot is only **occupied** while it has an eligible row. A project keeps its
+  queue, worktree and history while idle or blocked, and releases the slot.
+- **No project gets a second worker before every ready project has one.** On this machine the global cap starts at **1** and is
+  raised deliberately: the measured constraint is not CPU, it is that one agent and one heavy workload (GPU / parent engine)
+  run at a time - `zimage-scenes` and `iimage` must not round simultaneously.
+- The main loop (the conversation) **takes direction, sets priorities, dispatches, and reports** - what shipped, what is
+  running, what needs a decision - and reads state from the ledger rather than asking a worker.
+
+**The implementation detail that makes it real, and is missing today:** `run-plan.ps1` runs a round synchronously, so
+launching it blocks the interface. It needs a **detach** mode that prints a run id and returns; the round then owns its
+claim, its budget and its ledger writes, and "where are we?" is answered from `docs/PLAN.json` plus the run summary. Until
+that exists, one loop at a time is the honest ceiling.
+
+## Decision 2 - GitHub carries identity and discussion; the runner carries execution
+
+**Adopted as a pilot on the next new `iimage` row, not as a migration.** The 123 completed rows stay history; rewriting them
+into issues would buy nothing.
+
+| layer | owner | reason (measured or documented) |
+|---|---|---|
+| what was asked, why, dependencies | **GitHub Issue** | one identity for a piece of work; discussion has somewhere to live |
+| the fields a round needs - `files`, `budget`, `kind`, acceptance gate | **runner data keyed to `owner/repo#N`** | one field, one place to edit; the ledger keeps the execution state |
+| cross-project "what needs me" | **one GitHub Project**, views *by repository* and *Needs Kevin* | a saved view a person opens; the coordinator summarises the same records |
+| claim, worktree, budget, process supervision, final verification | **local runner** | moving a card does not atomically claim a worktree; an assignee cannot say whether an `omp` process died |
+| verified change | **PR with `Closes #N`** carrying the gate result and the tested SHA | merging closes the issue; `--match-head-commit` guards the head after verification |
+| transitions | **`gh`, by the coordinator only** | the 2026-11-07 decision: workers read with `gh`, writes are the coordinator's |
+
+**What is not true, and must not be assumed:** GitHub's hosted merge queue is **unavailable for private, personally owned
+repositories**, so the local fetch-rebase-retest cycle stays. The **Projects API could not be reached from this session**, so
+"one board with two views" is a decision, not a verified state. And the repositories checked carry **no standalone issues and
+two closed PRs (both Copilot experiments)** - today the ledger is doing nearly all the teamwork bookkeeping.
+
+**The success test for the pilot:** open one issue and answer *what was requested, what is blocking it, what changed, what
+passed, and where it landed* - without asking the conversation to reconstruct the story.
+
+## Order of work, and what is a prerequisite of what
+
+1. **Registry + project preflight** - **done** (`devloop.json`, `tools/devloop.ps1`). It refuses a repository that is not a
+   git work tree, has no remote, no ledger or a tracked dependency store - three of which were found on the first run.
+2. **Detached dispatch** (`-Detach`, run id, state from the ledger) - small, and the thing that frees the interface.
+3. **GitHub bridge, piloted on one row** - issue from row, PR on verify, `Closes #N`, tested SHA in the body.
+4. **Per-project slots with a global cap and a stop file** - medium; needs (2).
+5. **A refill policy per project** - a rule for where the next row comes from, because a worker with an empty queue is an idle
+   bill. This is a policy, not code, and it is the one thing no amount of machinery can supply.
+
+## Open, and honestly unverified
+
+- The **bump-subject** fix is queued and its gate is red for two measured reasons that each need their own gate first: a
+  commit message containing an apostrophe was rejected (`kind: feature' did not match any file(s)`), and a fixture round
+  wrote `Cargo.toml`/`Cargo.lock`/`README.md` without committing them, so the merge refused a dirty tree.
+- `rust_lessons` is called drivable but its test command was **not run** in this pass (`-RunTests` is off by design).
+- `zimage-scenes` and `rust_lessons` have **no gates**; only their test commands guard them. Drivable, unguarded.
+- The `iimage` binary is one version behind (`0.190.0` installed, `0.190.1` in the tree) because the app is running.
