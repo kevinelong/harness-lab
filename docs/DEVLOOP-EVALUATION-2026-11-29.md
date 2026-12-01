@@ -85,3 +85,25 @@ passed, and where it landed* - without asking the conversation to reconstruct th
 - `rust_lessons` is called drivable but its test command was **not run** in this pass (`-RunTests` is off by design).
 - `zimage-scenes` and `rust_lessons` have **no gates**; only their test commands guard them. Drivable, unguarded.
 - The `iimage` binary is one version behind (`0.190.0` installed, `0.190.1` in the tree) because the app is running.
+
+## Addendum, 2026-11-29 (late)
+
+What the pilot and the follow-on work actually landed, each with the gate that holds it:
+
+| landed | gate |
+|---|---|
+| `-Land pr`: push the branch, open the PR with the row, the bump, the **acceptance result** and the log, record the URL, **never merge** | `gate-land-pr` **13 checks** (branch on origin, gh asked, trunk unmoved, the body carries `Acceptance result: exit 0`, the round counts as `review`, the worktree is removed, the row names the URL, a non-github origin is refused without merging, the bump rides the branch) |
+| `-Detach`: a round starts in the background and returns `run: <id> pid <n> log <path>` | `gate-detach` 5 |
+| `logs/pause`: drain the row in flight, stop claiming | `gate-pause` 3 |
+| `verified_commit` on a done row, spliced not re-serialised | `gate-verified-commit` 3 |
+| preflight: released / deferred / unclassified / refused, one scan | `gate-preflight` 7 |
+| `delegate.ps1`: refuses a ledger row, reports a dead worker as `failed` | `gate-delegate` 3 |
+| the lifecycle suite green (291 checks), and the driver's log staging by kind | `gate-dispatch-suite` |
+| three trash rows: count, two-verb menu, per-item purge | `gate-trash-{count,menu,purge}` |
+| nightly: deterministic sweeps then the app-driven four, `devloop-nightly` at 02:30 | `tools/nightly.ps1`; first full run passed in 11 min (iimage 597 s + app-driven 41 s) |
+
+The pilot's own lesson, kept: a pull request that **could not be opened** used to fall through into the ordinary trunk
+merge, so a refused request merged anyway. Found by the worker documenting the path, not by me — and the same class as
+every other defect that week: a branch of code that reports and then keeps going.
+
+Retired: `kevinelong/agent-plan-loop` (archived, README points at `iimage`). Two homes for one engine is how two queues start.

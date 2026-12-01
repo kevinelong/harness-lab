@@ -22,3 +22,6 @@ DerivedData/
 .cache/
 .DS_Store
 Thumbs.db
+
+# dotnet sentinel artifact, not work
+.empty-sGvS/
