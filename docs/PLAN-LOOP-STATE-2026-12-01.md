@@ -69,8 +69,15 @@ merge — the rule that produced this page in the first place.
    parameter exists and is passed now (`-QuietMinutes 25`), but the default is wrong for a read-heavy row, and
    a supervisor that cannot tell reading from stalling will keep making that mistake.
 
-Both belong in `run-plan.ps1`'s supervision block. They are here so the next reader does not rediscover them
-as fresh observations.
+3. **An app-driven gate can leave the app running, and then the next rebuild fails.** Measured 2026-12-01: a
+   round's app-driven check started `target\release\iimage.exe` and never closed it, so the driver's own
+   `cargo build --release` returned *"Access is denied. (os error 5)"* and `gate-installed-binary` reported
+   the installed binary behind the tree. The round still landed (0.200.0) with the rebuild failing, which is
+   how a red gate can ride along with a green round. The harness must close what it starts, and the sweep
+   should fail naming a running `iimage.exe` rather than letting the next build discover it.
+
+All three belong in `run-plan.ps1`'s supervision block, and the third also in the harness that starts the
+app. They are here so the next reader does not rediscover them as fresh observations.
 
 ## Not published, and why
 
