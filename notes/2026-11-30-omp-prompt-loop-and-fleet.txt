@@ -131,3 +131,28 @@ added to docs/symbols.md -> exit 1 naming symbols.md:105 (then reverted).
 
 The rule that generalises: before a repository's first round, check that its README
 carries a line that STARTS "Version x.y.z". grep -n '^Version [0-9]' README.md.
+
+Round 3 - sim, landed by the driver itself
+-------------------------------------------
+claimed theta-sweep-preset 19:02, worker 639.1 s, then the driver did every step without
+help: version 0.1.0 -> 0.2.0 committed on Cargo.lock/Cargo.toml/README.md BEFORE the merge,
+merge, release binary rebuilt in 15 s, master smoke green, pushed, tree removed. That is the
+path working end to end - the README line I pre-empted at 4a3135d was what let it.
+
+Measured here after the landing: node --test -> 12 tests, 12 pass, 0 fail, 68.7 s (the
+row's two cases: the preset's list pinned, and ?sweep=theta selecting the preset rather
+than falling back to a scene). The page itself was not opened in a browser; the gate is
+the test suite, which extracts the real Solver from turbulence.html.
+
+Fleet result for the night: rounds=2 ran, 3 skipped, 0 failed - rust_lessons (blocked by
+the README rule, landed by hand at 0.25.1) and sim (done by the driver, 0.2.0).
+
+Two more defects to carry, both measured tonight:
+
+1. "kind": "bug" is not a recognised kind. The driver says so in one line - "'bug' is not
+   one of fix|feature|none, so it was read as a feature" - and a bug fix then earns a MINOR
+   bump. Use "fix". Worth catching at ledger-writing time rather than in a version history.
+2. The README line's summary is the FIRST SENTENCE of the merged entry's note. A note that
+   opens with a citation ("RESUME.md says, in the injection-spectrum entry: ...") therefore
+   ships that citation as the changelog line. Open every note with the sentence the changelog
+   should read; put the citation second.
