@@ -29,9 +29,30 @@ iimage-master-0950 NO            14 cargo      -          0 40     not a git wor
 
 - A project **has** an assigned worker; a running slot is only **occupied** while it has an eligible row. A project keeps its
   queue, worktree and history while idle or blocked, and releases the slot.
-- **No project gets a second worker before every ready project has one.** On this machine the global cap starts at **1** and is
-  raised deliberately: the measured constraint is not CPU, it is that one agent and one heavy workload (GPU / parent engine)
-  run at a time - `zimage-scenes` and `iimage` must not round simultaneously.
+- **No project gets a second worker before every ready project has one.** The cap is **1 by default** and raised
+  deliberately, and since 2026-12-01 it is a rule about **resource shape, not agent count**: local inference, renders and
+  benchmarks stay strictly exclusive (one model resident at a time, the runner's >=9 GiB free physical and >=8 GiB commit
+  headroom gates unchanged); at most **two** unattended workers, only on **disjoint repositories**, and none while local
+  inference is resident; a test suite may run alongside a worker unless it starts the app or needs a private desktop.
+  `zimage-scenes` and `iimage` still must not round simultaneously in the sense that matters - two heavy GPU/engine
+  workloads - but two CPU-only repositories may.
+
+  **Measured 2026-12-01, n = 2** (iimage's matrix-claims row + tile-lab's provenance-fixture row, both CPU-only, disjoint):
+
+  | sample | workers live | free physical GiB | commit headroom GiB | omp working set MB |
+  |---|---|---|---|---|
+  | 00:02:22 | 1 | 29.54 | 12.37 | 899.9 |
+  | 00:05:14 | 2 | 26.61 | 8.74 | 928.5 |
+  | 00:06:42 | 2 | 27.16 | 9.23 | 1196.9 |
+
+  The two **agents** cost about 0.3 GB of working set between them; the 2.4-3.6 GiB of movement in physical and commit
+  headroom is the work itself - `cargo test` (825 tests) plus a release rebuild in iimage. So the thing to measure before
+  raising the cap is the **row's workload**, not the number of sessions. No VRAM was touched: cloud sessions cost memory
+  and file locks, not GPU. What this machine's earlier cap protected was never agents competing for VRAM.
+
+  Two things this measurement does **not** license: a second worker on the *same* repository (two writers to one ledger -
+  measured twice on rust_lessons at 2026-11-30, both merges conflicting on `docs/PLAN.json`; that needs
+  `docs/PLAN-QUEUE-STORAGE-2026-12-01.md`'s shape first), and any row whose test starts the app.
 - The main loop (the conversation) **takes direction, sets priorities, dispatches, and reports** - what shipped, what is
   running, what needs a decision - and reads state from the ledger rather than asking a worker.
 
