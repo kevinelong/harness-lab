@@ -97,3 +97,37 @@ Two things to carry forward, because both cost a round here:
    or teach the checker; the answer was the checker's own existing mechanism (SKIP
    already carries docs/ROADMAP.md as a snapshot), so the row was rescoped with a
    scoped-skip acceptance before dispatch.
+
+Round 2 - rust_lessons, refused again, and the rule behind it
+--------------------------------------------------------------
+claimed stale-count-claims-and-outbound-records 19:01, worker exited 19:05 (3.8 min),
+commit "docs + checker: the last two stale counts, and a sent note read as a record".
+
+REFUSED for the second time in a row with the same sentence. The first fix (adding a
+README "Version x.y.z" line) was not enough because the landing's rule is ANCHORED:
+
+  plan-merge.ps1, Get-ReadmeLine:
+    (?m)^(?<lead>Version\s+)(?<version>\d+\.\d+\.\d+)...
+
+  `^` means column 0, so "**Version 0.25.0** — ..." reads as no line at all.
+
+Two things follow, and only the second is a repo change:
+
+1. The rule is narrower than the Python one beside it (PyReadmeRule matches "**Version
+   0.3.0**" anywhere in the line), so a Rust README that bolds its version is refused
+   while a version.py README that bolds it is not. That asymmetry is a driver defect
+   worth reporting, not something a repo should have to work around twice.
+2. The workaround is one character class: the line starts at the line. Done in
+   rust_lessons (fe913fd) and pre-emptively in sim (4a3135d) - sim had no version line
+   at all, so its queued round would have been refused identically.
+
+Landed round 2 by the integration owner, at 0.25.1 (a fix, so a patch): merge, README
+line, src/version.rs, Cargo.toml, Cargo.lock, docs/term-index.md and book/src regenerated.
+Measured after the bump: cargo test --offline -- --test-threads=1 -> 171 passed, 0 failed,
+1 ignored (172 total); python scripts/check_doc_counts.py -> exit 0, all 14 claims agree,
+and the outbound note printed under "not read (records, not claims)" with its reason.
+The scoped skip was checked negatively as the row's acceptance requires: "999 tests"
+added to docs/symbols.md -> exit 1 naming symbols.md:105 (then reverted).
+
+The rule that generalises: before a repository's first round, check that its README
+carries a line that STARTS "Version x.y.z". grep -n '^Version [0-9]' README.md.
