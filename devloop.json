@@ -13,6 +13,8 @@
       "sweep": "cargo test -- --test-threads=1" },
     { "name": "sim", "path": "C:\\Users\\kevin\\sim", "test": "node --test", "version": "cargo", "budget": 60, "branch": "master", "requires": [],
       "sweep": "node --test" },
+    { "name": "tile-lab", "path": "C:\\Users\\kevin\\tile-lab", "test": "python -m unittest discover -s tests", "version": "none", "budget": 60, "branch": "main", "requires": [],
+      "sweep": "python -m unittest discover -s tests" },
     { "name": "iimage-master-0950", "path": "C:\\Users\\kevin\\iimage-master-0950", "test": "cargo test -- --test-threads=1", "version": "cargo", "budget": 40, "branch": "master", "requires": [],
       "sweep": "" }
   ]
