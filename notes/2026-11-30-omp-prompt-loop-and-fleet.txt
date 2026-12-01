@@ -156,3 +156,28 @@ Two more defects to carry, both measured tonight:
    opens with a citation ("RESUME.md says, in the injection-spectrum entry: ...") therefore
    ships that citation as the changelog line. Open every note with the sentence the changelog
    should read; put the citation second.
+
+Round 4 - iimage fixed the two landing defects (0.197.2)
+---------------------------------------------------------
+Row: the-landing-reads-the-readme-the-way-the-readme-is-written (kind fix, so a patch).
+Worker 17.8 min; landed by the driver; master 0.197.2.
+
+What changed, from the worker's own commit message and measured again here:
+
+- Get-ReadmeLine and the version.py README rule now accept indentation and a matching marker
+  (** __ ` * _) around the number, and Set-ReadmeLine keeps both markers and the separator. The old
+  rule was anchored at column 0, which is why "**Version 0.25.0** - ..." read as no line at all.
+- Get-VersionKind returns refused for a declared kind outside fix|feature|none; the bump writers
+  refuse before writing, and Select-TaskToClaim refuses the same word before a claim with the ledger
+  left untouched - so a typo is a refusal, not a minor bump.
+
+Verified by me after the landing, not carried from the round:
+- `powershell -NoProfile -File scripts/test-plan-dispatch.ps1` -> all 314 checks passed, exit 0
+  (138 s; it runs a real driver round in a temp repo as one of the checks).
+- The real README it had to survive: iimage's own, where line 2205 is the current "Version 0.197.2"
+  and line 2217 is a bolded historical "Version 0.181.0" - the landing rewrote the current line and
+  left the history alone.
+- cargo test in the round: 825 passed, 0 failed, 3 ignored, plus 6 and 5 integration tests.
+
+Why this mattered: the two defects cost rust_lessons two rounds of green work earlier the same
+evening, and every repository driven from here on would have hit them again.
