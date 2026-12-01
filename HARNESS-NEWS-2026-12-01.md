@@ -65,7 +65,7 @@ sessions on Claude Code — and both facts land on the instrument our own skill 
   result was wrong with no warning"*.
 
 Commit counts in the window: `gstack` 40, `inspect_ai` 20, `gstack-evals` 16, `vercel-labs/skills` 15,
-`compact-engineering` 5, `cursor/plugins` 6, `g-harness-evals` 2, `mattpocock/skills` 1; **zero** in
+`compound-engineering-plugin` 5, `cursor/plugins` 6, `g-harness-evals` 2, `mattpocock/skills` 1; **zero** in
 `no-mistakes`, `anthropics/skills`, `addyosmani/agent-skills`, `obra/superpowers`, `agent-hooks-protocol`,
 `harnesseval`, `asb-skills`, `evals-skills`, `superpowers-evals`, `smevals`. `amd/gaia` returned the 100-commit
 page cap and was swept, not read (see §7).
@@ -420,9 +420,9 @@ Run in-window, on our own surfaces only. `iimage` and `local-llm-lab` were read,
   `evidence` and `discovered` beside the old fields; `logs/` holds **131** `plan-*.log`, **61** carry a `TIMEOUT:`
   line, **0** carry `session exited`, so the abnormal-end population is unchanged in size and still unclassified —
   `run-plan.ps1:1566` still returns `"session exited $($process.ExitCode)"`.
-- **`image-models-20261020`, read only, for comparison**: its merge-equivalence and startup/folder/refresh gates
-  are unchanged by today's reading; nothing in this scan's findings names a file there that is not already
-  proposed in `07`-`30`.
+- **`image-models-20261020` was not re-read today**, and no claim is made about it. Nothing in this scan's
+  findings names a file there that `07`-`30` does not already propose; the comparison this report leans on is
+  `iimage`'s driver, above, because that is the instrument today's sources are about.
 
 ---
 
