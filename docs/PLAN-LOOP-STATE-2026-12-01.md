@@ -76,8 +76,15 @@ merge — the rule that produced this page in the first place.
    how a red gate can ride along with a green round. The harness must close what it starts, and the sweep
    should fail naming a running `iimage.exe` rather than letting the next build discover it.
 
-All three belong in `run-plan.ps1`'s supervision block, and the third also in the harness that starts the
-app. They are here so the next reader does not rediscover them as fresh observations.
+4. **A round can land while its own rebuild failed, and say `done`.** Measured 2026-12-01 on 0.200.0: the log
+   carried `rebuild FAILED: cargo build --release exited 101`, `gate-installed-binary` reported the installed
+   binary behind the tree, and the row still landed and was recorded done. The rebuild is a *gate*, so this is
+   the same disease as a green gate over a violation: the verdict does not include one of its own checks. A
+   failed rebuild must block the row (or be recorded as red in the same line as `done`), otherwise every later
+   round judges a tree whose binary does not match it.
+
+All four belong in `run-plan.ps1`'s supervision and verdict code, and the third also in the harness that starts
+the app. They are here so the next reader does not rediscover them as fresh observations.
 
 ## Not published, and why
 
