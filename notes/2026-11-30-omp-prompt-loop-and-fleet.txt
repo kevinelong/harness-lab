@@ -1,0 +1,70 @@
+2026-11-30 - the looping fork of omp, installed, and the fleet runner
+=====================================================================
+
+What was installed, and from where (recorded because a revision that is not
+written down cannot be rebuilt):
+
+  Bun        1.4.5   https://bun.sh/install.ps1 (official installer)
+                     C:\Users\kevin\.bun\bin\bun.exe   ~13 s
+  the fork   kevinelong/oh-my-pi-prompt-loop @ 01e9fd16d0d245aa5d76aa114d0ee268be9e4c19
+             (public fork of can1357/oh-my-pi, branch main, package version 19.1.1)
+             D:\projects\omp-prompt-loop   306 MB working tree, node_modules 517 MB
+             `bun install` -> 300 packages, 18 s; smoke: `bun --cwd=packages/coding-agent
+             src/cli.ts --version` -> omp/19.1.1
+
+The fork's loop is `/autoprompt` (merged as PR #1, commits bceea91b..01e9fd16):
+it submits Composer-Prediction follow-ups automatically, bounded by turns
+(default 20), minutes (480), tokens (100 000) and additional spend ($5), and
+stops on a repeat or no useful prediction. It is a TUI command in ONE session
+on ONE working directory - it has no fan-out, so it cannot start another
+project's worker. Starting a worker in another directory is the plan loop's job
+(iimage/scripts/run-plan.ps1), which is what tools/rounds.ps1 below drives.
+
+Why the fork is not the daily driver: it sits at 19.1.1, the installed upstream
+binary is 19.4.0, and `strings` on that binary finds 0 occurrences of
+`autoprompt`. Using the fork for the loop means using it for everything.
+
+What was added here:
+
+  tools/rounds.ps1   One round per registered project, ONE AT A TIME - the
+                     machine's own rule (docs/DEVLOOP-EVALUATION-2026-11-29.md,
+                     Decision 1: the global cap starts at 1) enforced in code
+                     instead of by hand. Reads devloop.json: path, test,
+                     branch (trunk, default master), budget. Skips: no
+                     directory, frozen tree (`noRounds`), not a git work tree,
+                     no ledger, no pending row, no test command.
+  devloop.json       `runner`, `noRounds` (C:\Users\kevin\ai_bench - frozen
+                     evidence), `branch` per project, and `sim` registered
+                     (`node --test`).
+
+Measured - DryRun, 2026-11-30 18:49:
+
+  2026-11-30T18:49:32 sim: 1 pending row(s), trunk master, test 'node --test'
+  skipped - iimage: the ledger has no pending row
+  skipped - zimage-scenes: frozen evidence tree - read-only by rule
+  skipped - rust_lessons: the ledger has no pending row   (its one row was claimed by the live round)
+  skipped - iimage-master-0950: not a git work tree, so no round there could claim, test or land
+  rounds: 1 ran, 4 skipped, 0 failed, 60 min per round, 1 row(s) per project
+
+Ledgers written from each repository's own stated next work, never invented:
+
+  rust_lessons/docs/PLAN.json  a-stranger-can-record-section-01
+                               (ROADMAP Phase 4 item 10, the only unbuilt phase)
+  sim/docs/PLAN.json           theta-sweep-preset  (RESUME.md: the one sentence
+                               that says the theta preset is still not built)
+
+Survey of the rest - 30 repositories with an origin were inspected for a test
+command and an unblocked next item. Not drivable, with the reason, so nobody
+re-derives this: tc, textcrush-android, textcrush-ios (Kevin's standing
+exception - commit locally, never push; the loop lands by pushing), ai_bench
+and local-llm-lab (frozen lab/topic evidence), strata (its loop was stopped on
+purpose and the journals are the record), goproverbs (one inference workload,
+lab gates), micro (blocked on Kevin's purchase decisions), clvrclvr (next steps
+are decisions about hosting), inative-spike (README: a spike with no tests, to
+be read rather than run), iimage_upscale (an old copy of iimage), tile-lab (no
+unblocked row: T01-T09 complete, the release gate met, the next milestone not
+chosen), fc (package.json has no test script), and the docs-only repos
+(harness-lab, omp-config, retireclaude, score, score-dist, tyg, tradcomm,
+fc-app, arm-anatomy-3d, agent-plan-loop [retired], D:/Codex archives,
+D:/build engine builds) name no test that judges a change, so a round there
+would be a loop with no gate.

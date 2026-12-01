@@ -1,15 +1,19 @@
 {
-  "note": "The projects the plan loop can be pointed at, and what a nightly sweep of each means. Read by tools/devloop.ps1 (drivability, -Status) and tools/nightly.ps1 (the scheduled run). test = the one command that judges a round; version = where the number lives (cargo | version.py | none); budget = the band a row gets when it declares none; requires = what the machine must have. sweep = the deterministic command run nightly; sweepAppDriven = a sweep that starts the app, run nightly AFTER the deterministic one because it needs a private desktop.",
+  "note": "The projects the plan loop can be pointed at, and what a nightly sweep of each means. Read by tools/devloop.ps1 (drivability, -Status), tools/nightly.ps1 (the scheduled sweep) and tools/rounds.ps1 (the sequential fleet runner). test = the one command that judges a round; version = where the number lives (cargo | version.py | none); budget = the band a row gets when it declares none; branch = the trunk a round lands on (default master); requires = what the machine must have. sweep = the deterministic command run nightly; sweepAppDriven = a sweep that starts the app, run nightly AFTER the deterministic one because it needs a private desktop.",
+  "runner": "C:\\Users\\kevin\\iimage\\scripts\\run-plan.ps1",
+  "noRounds": ["C:\\Users\\kevin\\ai_bench"],
   "nightly": { "time": "02:30", "task": "devloop-nightly", "log": "logs/nightly.log" },
   "projects": [
-    { "name": "iimage", "path": "C:\\Users\\kevin\\iimage", "test": "cargo test -- --test-threads=1", "version": "cargo", "budget": 40, "requires": [],
+    { "name": "iimage", "path": "C:\\Users\\kevin\\iimage", "test": "cargo test -- --test-threads=1", "version": "cargo", "budget": 40, "branch": "master", "requires": [],
       "sweep": "powershell -NoProfile -File scripts/gates.ps1",
       "sweepAppDriven": "powershell -NoProfile -File scripts/gates.ps1 -AppDriven" },
-    { "name": "zimage-scenes", "path": "C:\\Users\\kevin\\ai_bench\\zimage-scenes", "test": "python tests.py", "version": "version.py", "budget": 240, "requires": [],
+    { "name": "zimage-scenes", "path": "C:\\Users\\kevin\\ai_bench\\zimage-scenes", "test": "python tests.py", "version": "version.py", "budget": 240, "branch": "master", "requires": [],
       "sweep": "python tests.py" },
-    { "name": "rust_lessons", "path": "C:\\Users\\kevin\\rust_lessons", "test": "cargo test -- --test-threads=1", "version": "cargo", "budget": 40, "requires": [],
+    { "name": "rust_lessons", "path": "C:\\Users\\kevin\\rust_lessons", "test": "cargo test -- --test-threads=1", "version": "cargo", "budget": 60, "branch": "main", "requires": [],
       "sweep": "cargo test -- --test-threads=1" },
-    { "name": "iimage-master-0950", "path": "C:\\Users\\kevin\\iimage-master-0950", "test": "cargo test -- --test-threads=1", "version": "cargo", "budget": 40, "requires": [],
+    { "name": "sim", "path": "C:\\Users\\kevin\\sim", "test": "node --test", "version": "cargo", "budget": 60, "branch": "master", "requires": [],
+      "sweep": "node --test" },
+    { "name": "iimage-master-0950", "path": "C:\\Users\\kevin\\iimage-master-0950", "test": "cargo test -- --test-threads=1", "version": "cargo", "budget": 40, "branch": "master", "requires": [],
       "sweep": "" }
   ]
 }
