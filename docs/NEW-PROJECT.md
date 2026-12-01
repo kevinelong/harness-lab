@@ -27,6 +27,11 @@ here and say what replaced it; a checklist nobody can falsify becomes a ritual.
    checker, a linter that actually fails. A repository with no gate cannot be driven by the loop, and a gate
    that has never been red is not evidence. Write down what makes it red.
 
+15a. **The gate that judges the artifact names the artifact's own state.** If the build produces a binary, the
+    gate reads the binary's version and age, not the source's - a stale installed binary is indistinguishable
+    from a correct one otherwise (iimage's `gate-installed-binary`, and the APK badging check in
+    `textcrush-android`, exist for this).
+
 ## Before the first task
 
 7. **A state note, tracked, updated every turn**: what is true now, what was measured, what is next, what is
@@ -55,7 +60,13 @@ here and say what replaced it; a checklist nobody can falsify becomes a ritual.
     >700 ms to start on this machine, so a 400 ms sleep opened a window on a tree the child had not touched -
     four checks failed on a machine that was merely slow to fork (2026-12-01).
 14. **Nothing merges into the trunk that a gate did not judge**, and a row that changes the gate itself lands
-    as a pull request with a person merging it - the gate cannot be its own only witness.
+    as a pull request with a person merging it - the gate cannot be its own only witness. Watch for the case
+    where the verdict *omits* one of its own checks: on 2026-12-01 a round landed as done while its log carried
+    `rebuild FAILED: cargo build --release exited 101` and the installed-binary gate was red (2026-12-01).
+15. **A harness closes every process it starts, and the sweep names a leaked one.** An app-driven check left
+    `target\release\iimage.exe` running; the next rebuild failed with *Access is denied (os error 5)* and the
+    gate reported the installed binary behind the tree, while the round still landed (2026-12-01). A leaked
+    process is not a flaky test - it is a lock on the artifact everything else is judged against.
 
 ## The files a new project should start with
 
