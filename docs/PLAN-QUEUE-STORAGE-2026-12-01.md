@@ -71,3 +71,29 @@ queue first; shape 2 follows only if a single repo ever needs two live claims at
   first thing a shape-1 change should measure rather than assert;
 - `gate-ledger-union.ps1` invocations per night: a gate that never fires after the change is the
   evidence the conflict class is gone.
+
+## Decision, 2026-12-01: shape 2, and the measurement that forced it
+
+Shape 2 - **specs as files in git, status in SQLite, index derived and uncommitted** - is adopted. What
+changed the answer was a plain question from Kevin: *three people read the queue, then each adds a row; does
+the last write destroy the first two?* Measured against the shape-1 implementation that had just landed:
+
+- three readers each see the same 134 rows; three writers each regenerate the index from what they read, so
+  writer three's file wins and rows one and two are **missing from the index** (their files survive; the
+  generated table forgets them). `Sync-PlanIndex` reads rows and state, builds text, and writes - it does
+  **not** take the ledger lock, and `Write-LedgerFile`'s temp-plus-rename is atomic replace, not
+  compare-and-swap.
+- the lock file, the temp-and-rename, the regeneration and `-Check` are a hand-rolled database: serialised
+  writers, atomic write, a materialised view, an integrity constraint - and the one thing missing is
+  isolation, which is exactly the failure above.
+
+So the split moves one layer: **files keep what git must merge and people must read** (the spec: id, title,
+acceptance, note, files, kind, size, budget), and **SQLite keeps what must never travel through a merge**
+(status, owner, claim time, measurements). The index becomes a query result.
+
+Toolchain, measured on this machine: no `sqlite3` on PATH, no `System.Data.SQLite`; **Bun 1.4.5 is installed**
+(`C:\Users\kevin\.bun\bin\bun.exe`) and carries `bun:sqlite`, so no native dependency enters the app's
+import table - the constraint `scripts/check-standalone.ps1` enforces.
+
+Shape 4 (a rendered `00_hold … 05_deployed` board) stays deferred and belongs with this: both want the store
+to be the only writer, so the board is a view, not a directory tree in git.
