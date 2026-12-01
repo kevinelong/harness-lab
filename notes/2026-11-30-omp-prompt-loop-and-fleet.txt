@@ -181,3 +181,30 @@ Verified by me after the landing, not carried from the round:
 
 Why this mattered: the two defects cost rust_lessons two rounds of green work earlier the same
 evening, and every repository driven from here on would have hit them again.
+
+Rounds 5-6, and the first two-worker window (2026-12-01)
+--------------------------------------------------------
+Two rounds ran at the same time on purpose, on disjoint repositories, both CPU-only:
+
+  iimage    the-matrix-names-tests-that-exist         claimed 00:03:11, landed 0.198.0
+  tile-lab  a-tracked-run-proves-the-provenance-rule  claimed 00:05:12, landed (27 tests)
+
+Both were merged and pushed by the driver; neither needed a hand landing, which is the first
+night that is true of every round after the README-line fix. The tile-lab fixture is labelled
+by its own manifest ("fixture: nothing was measured", "no number here is a measurement"), so a
+future reader cannot cite it as evidence.
+
+Memory, sampled during the overlap:
+  00:02:22  1 worker   free 29.54 GiB   commit headroom 12.37 GiB   omp WS 899.9 MB
+  00:05:14  2 workers  free 26.61       headroom        8.74          WS 928.5
+  00:06:42  2 workers  free 27.16       headroom        9.23          WS 1196.9
+  00:07:26  2 workers  free 27.54       headroom        9.46          WS 1223.1
+
+The agents cost ~0.3 GB; the rest is cargo test (825 tests) and a release rebuild in iimage. That
+measurement is what the 2026-12-01 rule change rests on: AGENTS.md and Decision 1 of
+docs/DEVLOOP-EVALUATION-2026-11-29.md now govern agents by resource shape rather than count - at
+most two, disjoint repositories, none while local inference is resident, default still one.
+
+Also settled this session, from the same question: where the queue should live
+(docs/PLAN-QUEUE-STORAGE-2026-12-01.md). Per-row spec files plus status outside git is the cheap
+shape; SQLite belongs to state only, git-ignored, and a committed .db is rejected outright.
