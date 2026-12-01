@@ -68,6 +68,13 @@ here and say what replaced it; a checklist nobody can falsify becomes a ritual.
     gate reported the installed binary behind the tree, while the round still landed (2026-12-01). A leaked
     process is not a flaky test - it is a lock on the artifact everything else is judged against.
 
+16. **Every file your tooling generates must be tested ABSENT, not only present.** A generated index, a view, a
+    build artifact: write the test that runs with the file deleted, because that is the state a fresh clone is
+    in. Measured 2026-12-01 on iimage: the split that made `docs/PLAN.json` derived and git-ignored passed
+    every test, then three code paths refused, staged, or required the file on the first real run - a preflight
+    refusing "there is no queue to drive", `git add` failing on an ignored path, and a guard reading a variable
+    as the app. Each was found by running, none by the suites, because every fixture had the file present.
+
 ## The files a new project should start with
 
     README.md            what it is, how to run it, and "Version 0.1.1" starting a line
