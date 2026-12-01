@@ -68,3 +68,32 @@ chosen), fc (package.json has no test script), and the docs-only repos
 fc-app, arm-anatomy-3d, agent-plan-loop [retired], D:/Codex archives,
 D:/build engine builds) name no test that judges a change, so a round there
 would be a loop with no gate.
+
+Round 1 - rust_lessons, and the landing defect it exposed
+--------------------------------------------------------
+claimed a-stranger-can-record-section-01 18:48, worker exited 18:55 (405.2 s), 2 commits,
+tree clean, suite 168 -> 172, non-vacuity measured by the worker against the old
+Session::load.
+
+The landing REFUSED: "the version could not be bumped: README.md states no 'Version
+x.y.z' line". The repository stated its version in src/version.rs and Cargo.toml only;
+the landing step writes the README's line from the merged entry's own note. So a round
+of green work was blocked by a document the row never had to touch.
+
+Landed by the integration owner instead, at 0.25.0: merge, README line, Cargo.toml,
+Cargo.lock, src/version.rs, and the generated pages regenerated rather than hand-edited
+(docs/term-index.md, book/src -> 30 files, 31 lines, version line only).
+Measured after the bump: `cargo test --offline -- --test-threads=1` -> 171 passed, 1
+ignored (172 total); `python scripts/check_doc_counts.py` -> exit 1 naming exactly the
+five stale 168s.
+
+Two things to carry forward, because both cost a round here:
+
+1. A repository driven by the loop must state "Version x.y.z" somewhere in its README,
+   in a shape the landing reads, before the first round - not after a refused one.
+   Check it when a ledger is added: grep -n 'Version [0-9]' README.md.
+2. A row whose note opens with a question for Kevin is decision-blocked and must not be
+   dispatched. The row discovered in this round asked whether to reword a sent message
+   or teach the checker; the answer was the checker's own existing mechanism (SKIP
+   already carries docs/ROADMAP.md as a snapshot), so the row was rescoped with a
+   scoped-skip acceptance before dispatch.
