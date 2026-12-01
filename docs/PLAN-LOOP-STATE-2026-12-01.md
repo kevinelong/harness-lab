@@ -53,6 +53,25 @@ rename. Not built; it belongs with decision 7, because both want the store to be
 | `state-moves-to-a-transactional-store` | queued (long, 90 min): the three-writer case, `kill -9` mid-claim, index leaves git |
 | `the-loop-lands-its-own-code-as-a-pull-request` | queued: default PR landing for `scripts\\*.ps1` rows, gate result in the PR body |
 
+## Known defects, recorded before they are queued
+
+Two, both measured tonight, both deliberately **not** queued: they live in the same code the row now
+running (`state-moves-to-a-transactional-store`) rewrites, and a second row touching it would conflict at
+merge — the rule that produced this page in the first place.
+
+1. **The driver lingers after a landing.** Twice tonight the round finished (0.199.1 and 0.199.2 both
+   merged and pushed) while the driver process stayed alive with a heartbeat 400+ seconds stale;
+   `run-plan-bg.ps1 -Action Status` reported *"the driver looks wedged"*, and each time the fix was a hand
+   `-Action Stop`. Until it is fixed, "landed" and "the driver exited" are different facts, and a watcher
+   keyed on the pid sees a round that never ends.
+2. **The quiet clock counts tree writes, not work.** `-QuietMinutes` defaults to 5; a row that must read five
+   scripts and 130 ledger rows was ended at five minutes while its own transcript had grown to 1 MB. The
+   parameter exists and is passed now (`-QuietMinutes 25`), but the default is wrong for a read-heavy row, and
+   a supervisor that cannot tell reading from stalling will keep making that mistake.
+
+Both belong in `run-plan.ps1`'s supervision block. They are here so the next reader does not rediscover them
+as fresh observations.
+
 ## Not published, and why
 
 - `tc` (1 local commit), `textcrush-android` (3: the gate fix, the eol pin, the state note) and
