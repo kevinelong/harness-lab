@@ -68,6 +68,16 @@ here and say what replaced it; a checklist nobody can falsify becomes a ritual.
     scripts/gates.ps1    one command that runs every gate, exit non-zero on any failure
     .github/workflows/   the gates on push and pull request, or say in the README why there are none
 
-A scaffold that copies this list lives at `kevinelong/project-template` (create with
-`gh repo create <name> --private --template kevinelong/project-template`). The template holds the files; the
-reasoning stays here, because a comment in a scaffold is read by nobody and ages badly.
+A scaffold that copies this list lives at `kevinelong/project-template` (private, marked as a template):
+`gh repo create <name> --private --template kevinelong/project-template`. It carries `.gitignore` (dependency
+block first), `LICENSE.md` (FSL-1.1-MIT, year and licensor filled), a README whose `Version 0.1.1` line starts
+the line, `version.py`, a state note, the `docs/rows/` shape explained, and a gate that is red until the README
+and `version.py` agree — which is the red-first rule as a working example rather than a paragraph.
+
+The reasoning stays here, because a comment in a scaffold is read by nobody and ages badly.
+
+**The scaffold cannot be trusted to stay true, so it is checked:** `harness-lab/tools/check-template.ps1`
+asserts nineteen things the checklist names — the files exist, the dependency block starts `.gitignore`, the
+README's line begins with `Version ` and matches `version.py`, the template's own gate passes inside the
+template, and `docs/rows/README.md` still explains the row shape and says status is not in git. It is a gate,
+not a reminder: run it when the checklist or the template changes, and it fails naming the item.
