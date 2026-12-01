@@ -208,3 +208,20 @@ most two, disjoint repositories, none while local inference is resident, default
 Also settled this session, from the same question: where the queue should live
 (docs/PLAN-QUEUE-STORAGE-2026-12-01.md). Per-row spec files plus status outside git is the cheap
 shape; SQLite belongs to state only, git-ignored, and a committed .db is rejected outright.
+
+Two driver defects the storage row exposed (2026-12-01)
+------------------------------------------------------
+The row "row-specs-become-files-and-status-leaves-git" failed twice on iimage, for two different
+reasons, and both are the driver's:
+
+1. `-QuietMinutes` defaults to 5 and the quiet clock measures *tree writes*, not work. This row has
+   to read five scripts and 130 ledger rows before it can write anything, so at five minutes the
+   driver ended a session that was working normally. Evidence: the session's own transcript for the
+   second attempt is 1,012,949 bytes of tool calls, while the driver logged "0 path(s) in it" and
+   "the tree is clean and nothing has been written". A read-heavy row needs a longer window; the
+   parameter exists (1-1440), so the fix is to pass it, and the default is wrong for large rows.
+2. The kill that follows failed: "stopped: the driver failed - ERROR: The process with PID 1175248
+   (child process of PID 1176952) could not be terminated." A driver that cannot stop its own child
+   is a supervision hole - the round ends with the tree kept and no verdict, which is the state the
+   platform's own rule ("a service pid is the wrapper, not the process tree") warns about. Worth a
+   row: kill the tree by parent link, wait, and report which PIDs survived.
