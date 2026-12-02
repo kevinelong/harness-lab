@@ -135,7 +135,8 @@ rather than argued.
 | 2026-12-02 10:15 UTC (02:15 PST) | the identical **piped** start on `0.201.5` | **1 s** (before the fix: blocked past 180 s); the round it started claimed its row 5 s later |
 | 2026-12-02 10:15-10:38 UTC (02:15-02:38 PST) | `the-launchers-warning-path-is-run-and-its-stop-is-timed` (position 142), fourth round | **23 min measured**; worker green (495 checks) — but the driver's gate verdict was **red with nothing written under it**, and master plus the tree measured green afterwards |
 | 2026-12-02 10:51 UTC (02:51 PST) | `0.201.6` landed by hand through the driver's own merge code | `Find-VersionEdits` clean → `Write-MergedVersion` `0.201.5 -> 0.201.6` → merge `5068c47`; post-merge `cargo test` exit 0; release build 1m 30s |
-| store | the queue now | 143 rows: 142 landed, 1 pending (position 143, the red verdict's evidence) |
+| 2026-12-02 17:21-18:05 UTC (09:21-10:05 PST) | `a-red-gate-keeps-its-reason` (position 143), fifth round | **43.64 min measured**; blocked with the same empty red; the kept tree measures **exit 0, 826 passed, 107.6 s**; its worker measured the 20 s WMI process enumeration that holds 7 pre-existing checks red |
+| store | the queue now | 144 rows: 142 landed, 1 blocked (143, tree kept), 1 pending (144, the twenty-second enumeration) |
 
 What those numbers say about cost: a medium row is **30-45 minutes of wall clock** and one worker session. The same row
 run by hand in an interactive session took 62.8 minutes and a person watching. The difference is not the work; it is
@@ -155,6 +156,7 @@ that nobody was waiting for a decision between steps.
 | 2026-12-02 | a merged pull request was a hand record; the queue could not say what the trunk carried | 0.201.4: `plan-status.ps1 -Finish`, one store write at the merge commit, refuses off-trunk, idempotent on retry |
 | 2026-12-02 | the launcher blocked its caller under a pipe for the round's whole life | 0.201.5: `Start-Process` inherits handles, so the driver held a copy of the caller's pipe (handle 3180, `TypeIndex 42 (File)`, inheritable); `Clear-InheritableHandles` before the spawn — piped start went from >180 s to **1 s** |
 | 2026-12-02 | a red verdict destroyed its own evidence and blocked a green row | **queued** as position 143, `a-red-gate-keeps-its-reason`: the output goes to a file the log names, an empty failure is reported as such, and a gate the round does not finish is `unfinished`, never `failed` |
+| 2026-12-02 | process enumeration through WMI costs ~20 s per call, so a Stop cannot meet its own bound | **queued** as position 144: read the tree natively (**0.4 s** vs 19.7 s for the same 620 rows) or with a filtered query, and never widen the bound |
 
 ### A red verdict with no reason (2026-12-02, the fourth round)
 
@@ -185,6 +187,28 @@ line said red, and the reason was thrown away. The row was landed by hand throug
 block (0.201.5, PR #7)…`, because that note opened with provenance rather than with what shipped. Nothing was pushed; the
 note was corrected and the landing redone. Whoever writes a row's note writes the changelog line, so it opens with the
 change.
+
+### The layer under it: process enumeration costs twenty seconds (2026-12-02)
+
+The row written to fix the empty verdict was itself blocked by a red gate with an empty tail — the second in a row — and
+its worker found the machine-level cause instead of guessing at the driver. Measured by the worker and repeated here:
+
+| query | rows | time |
+|---|---|---|
+| `Get-CimInstance Win32_Process` (unfiltered) | 620 | **19.7 s**, then **19.8 s** |
+| the same with a `-Filter` | 0 | 0.0 s |
+| `Get-Process` (native) | 620 | **0.4 s** |
+| `Get-CimInstance Win32_Service` | 313 | 0.3 s |
+
+Every child-process walk in the loop pays that twenty seconds **per call**: the launcher's `Stop` measured 36.8 s
+internally and 56.8 s to the caller's EOF against a 60 s bound, and seven pre-existing suite checks went red in a file
+the row was not allowed to edit. So the loop's supervision was, on that machine, priced by WMI's process provider rather
+than by the work — and a red gate is what that looks like from above.
+
+Two lessons, both now in the queue rather than in prose: **read process trees natively** (0.4 s vs 19.7 s), and **do not
+widen a bound to make a check pass** — a check made green by relaxing its window is the failure, not the fix. The row
+that fixes it (`process-enumeration-does-not-take-twenty-seconds`, iimage position 144) is queued *ahead* of the
+empty-verdict row, because that row's own acceptance cannot go green while this is true.
 
 ### Closed: defect 6, and the command that closes it
 
