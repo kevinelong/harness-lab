@@ -177,6 +177,15 @@ The replacement used `Get-Process -Id`, polled every 20 s, and printed `STILL AL
 its cap instead of an exit it had not seen. A watcher that cannot distinguish "gone" from "my probe is broken" reports
 the loop's most alarming fact as its most common one.
 
+**The launcher has the same shape of defect, measured the same night.** `scripts/run-plan-bg.ps1 -Action Start` behind a
+pipe does not return until the round is over: at 00:12 the driver started correctly (`pid 1164256`, its row claimed 5 s
+later, heartbeat live) while the caller's `… Start | tail -12` never saw EOF and its own tool killed the caller at
+**180 s**. `-Action Status` through the same pipe returns in **16 s**, so the pipe is not the cause — the successfully
+started detached tree keeps the caller's stdout open. Start it bare or redirect it to a file, and never put it behind a
+timeout that would kill the launcher mid-round; that class of accident is what `round-watch.ps1` exists to make visible.
+The mechanism is *unconfirmed* (the redirects should have separated the handles); the behaviour is measured once, with a
+control that returns, and the practical rule does not depend on the mechanism.
+
 ## What a person still decides
 
 Only four things, and each is a disclosure or resource decision rather than a code question:
