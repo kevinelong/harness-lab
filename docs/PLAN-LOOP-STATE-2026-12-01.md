@@ -86,6 +86,43 @@ merge — the rule that produced this page in the first place.
 All four belong in `run-plan.ps1`'s supervision and verdict code, and the third also in the harness that starts
 the app. They are here so the next reader does not rediscover them as fresh observations.
 
+## The row that fixed the four above was itself stranded, and landed by hand
+
+`the-supervisor-does-not-outlive-its-round` (defects 1-4 in one block of code) ran 15:33-17:25 on 2026-12-01 and its
+driver died before it could land. **Landed by hand at 19:10 as 0.201.2**, merge `1f4fe20` on `master`; the branch's own
+tree was `3df3512`, clean, with `scripts/test-plan-dispatch.ps1` all 386 checks exit 0 (twice) and
+`scripts/gates.ps1` 31 of 31 exit 0 in 994 s.
+
+**The driver's own stop was the failure** (`logs/driver-20261201-153304.log`):
+
+```
+stopped: the driver failed - ERROR: The process with PID 1035832 (child process of PID 1107280) could not be terminated.
+kept tree: C:\Users\kevin\iimage-work\the-supervisor-does-not-outlive-its-round
+... rounds=0 done=0 minutes=62.8
+```
+
+**Defect 5, measured 2026-12-01 16:35: `Stop-Session` fails with "could not be terminated", and that is not the shape
+the round had fixed.** The branch scoped `$ErrorActionPreference` around `taskkill` to survive *"The process ... not
+found"*; a child that cannot be killed - a different failure - still ends the round, and the driver then refuses its
+own verdict and keeps a **finished** tree. Two consequences worth stating:
+
+- **A round can be complete, green, and land nothing.** The work passed its own 386 checks and the 31-gate sweep and
+  still sat outside master, because the verdict was never formed.
+- **A dead driver does not stop its worker.** The session ran on unattended to 17:25, wrote its note and evidence, and
+  recorded the row `done` in the state store - so the queue said done while the trunk did not have the change, and the
+  row named no commit. `Set-VerifiedCommit` exists for exactly this and only the driver writes it. A row's `done` from a
+  worker is a claim, not a landing.
+
+**Recovery, and the order that matters** (the tree holds the only copy of the work): `cargo test` in the kept tree,
+`Find-VersionEdits` + `Write-MergedVersion` (dot-sourced from `scripts/plan-merge.ps1`, unchanged), `git merge --no-ff`,
+post-merge rebuild, then `verified_commit` and `minutes` in the state store. The next driver run would have REFUSED the
+row instead - "the kept tree ... holds 3 commit(s) changing scripts/..." - and passed to the next pending row, so the
+work would have been redone from scratch by a second paid session.
+
+**Not yet fixed, and it belongs in the next supervision row:** `Stop-Session` must treat "could not be terminated"
+the way it now treats "not found" - announce it, name the pid, and still form the verdict from the tree - and a worker
+must not be able to write `done` for a row nothing has verified.
+
 ## Not published, and why
 
 - `tc` (1 local commit), `textcrush-android` (3: the gate fix, the eol pin, the state note) and
