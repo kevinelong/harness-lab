@@ -123,6 +123,13 @@ work would have been redone from scratch by a second paid session.
 the way it now treats "not found" - announce it, name the pid, and still form the verdict from the tree - and a worker
 must not be able to write `done` for a row nothing has verified.
 
+**Queued 2026-12-01 as `a-done-row-names-a-trunk-commit-and-a-failed-stop-is-named`** (iimage position 139, medium,
+60 min, kind `fix`): the driver writes `done` itself after the push with `verified_commit` in the same store call; the
+store refuses a done row whose commit is absent or not an ancestor of the trunk; the brief stops telling a worker to
+record `done`; and the failed stop is announced with its pid while the verdict is still formed from the tree. Preflight
+refused it in the "green at base" direction (the acceptance command exits 0 at master, 386 checks, 317 s) - the shape of
+every row that grows the suite it names, recorded in the row's own note.
+
 ## Not published, and why
 
 - `tc` (1 local commit), `textcrush-android` (3: the gate fix, the eol pin, the state note) and
