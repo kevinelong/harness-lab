@@ -4,6 +4,11 @@ One page, so the record is not scattered across six repositories and a chat log.
 decided, the measurement it rests on, and **where the durable copy lives**. If something here is not in a
 file that is pushed, it says so.
 
+**This page is the case law; `LOOP-MANAGEMENT.md` is the map.** That page describes the six layers (wrapper,
+driver, policy functions, worker session, store, record), the six checks a round must pass before it may land, the
+five instruments that test the loop with their measured sizes, and the results so far. Read it first if you are
+picking the loop up rather than debugging one night of it.
+
 ## Where the record lives
 
 | repository | what it holds | state |
@@ -164,6 +169,14 @@ version is already committed on the branch, so no post-merge `WriteMergedVersion
 recorded by hand - `bun scripts/plan-state.ts set --repo . --row <id> --status done --note '<line>' --field
 verified_commit=<merge-sha>`, after checking the sha is on `origin/master`. That manual step is the defect, not the
 workaround.
+
+**Merged and recorded at 23:03 PST (2026-12-02T07:03:12Z), in that order:** `gh pr merge 5 --merge` → merge commit
+**`6844cd3`**; `master` fast-forwarded to it and the branch confirmed an ancestor
+(`git merge-base --is-ancestor 7dbb0c3 origin/master`); `cargo build --release` on the merged trunk **Finished in
+1m 22s**; then the record - which the merged tree itself now checks: `plan-state.ts` ran `refuseDone` (the 0.201.3
+rule) and accepted `verified_commit=6844cd3` only because the trunk carries it, returning the row `done`,
+`minutes=32.36`, `minutes_source=measured`. Defect 6's successor was queued the same night as position 140,
+`a-reviewed-row-is-recorded-at-its-merge` (five declared files, medium, 60 min), and pushed at `7609e98`.
 
 ## Not published, and why
 

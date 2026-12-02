@@ -1,0 +1,191 @@
+# Managing the loops that manage the loops
+
+What iimage's unattended plan loop actually is, layer by layer: what decides what, which invariant each layer holds,
+**how each layer is tested**, and the measured results so far. Written 2026-12-01, after the first round ran under the
+`land: pr` default, because the stack had grown to six layers and the only description of it was a run log.
+
+Companion pages: `docs/PLAN-LOOP-STATE-2026-12-01.md` (the defects and their measurements, as they happened),
+`docs/PARALLEL-WORKERS.md` (worktree-per-task mechanics), and iimage's own `docs/CONCURRENCY.md` (the four concurrency
+failures of 2026-11-12 and the rules they produced). This page is the map; those are the case law.
+
+Everything below is in `C:\Users\kevin\iimage` unless a path says otherwise.
+
+## The stack
+
+```mermaid
+flowchart TD
+    P["person (Kevin)<br/>starts, stops, merges PRs"] --> W["wrapper<br/>scripts/run-plan-bg.ps1<br/>detached process"]
+    W --> D["driver<br/>scripts/run-plan.ps1<br/>claim, supervise, gate, verdict, record"]
+    D -->|brief| S["worker session<br/>omp.exe, one row, one worktree"]
+    S -->|commits| B["branch plan/&lt;row&gt;"]
+    D -->|merge or open PR| T["master"]
+    D <-->|claim/set/done + verified_commit| Q[("logs/plan-state.db<br/>SQLite, git-ignored")]
+    R["rows<br/>docs/rows/&lt;id&gt;.json<br/>tracked content"] --> D
+    D -->|heartbeat, log| H["logs/plan-heartbeat.json<br/>logs/driver-*.log"]
+    V["watcher / reviewer session<br/>scripts/plan-status.ps1"] --> H
+    V --> Q
+    GH["GitHub PR review"] --> P
+    D -->|land: pr| GH
+```
+
+Read it as: a **person** starts a **detached wrapper**, which runs a **driver**; the driver hands one **row** to one
+**worker session** in its own **worktree**; the worker commits to a **branch**; the driver decides from the tree whether
+the branch may reach **master**, and writes the **record** to a store; a **watcher** (a script, or a second session)
+reads the heartbeat and the store without touching the tree.
+
+## The layers
+
+| # | layer | artefact | what it decides | invariant | how its health is visible |
+|---|---|---|---|---|---|
+| 1 | person | — | start/stop, merge PRs, publish, gate inference | nothing lands on master that a person has not read | `gh pr list`, the queue |
+| 2 | wrapper | `scripts/run-plan-bg.ps1` | that the driver is detached from any terminal | a session that kills its own parent cannot kill the driver | `logs/run-plan.pid`, `-Action Status` |
+| 3 | driver | `scripts/run-plan.ps1` (3,553 lines) | which row, how long, whether the round may land, who says `done` | a round's verdict comes from the tree and the transcript, never from the session's own claim | `logs/driver-*.log` |
+| 4 | policy | `scripts/plan-dispatch.ps1`, `plan-merge.ps1`, `plan-settle.ps1` | which row is claimable, what may be merged, when a tree has stopped moving | each decision is a testable function, not a paragraph inside the loop | `test-plan-dispatch.ps1` |
+| 5 | worker | `omp.exe` + the generated brief | one row, in one worktree, nothing else | a worker cannot commit outside its declared files, merge, or write `done` | its branch, its note, its evidence file |
+| 6 | store | `scripts/plan-state.ts` → `logs/plan-state.db` | a row's status, owner, minutes, `verified_commit` | a status write is one transaction, and `done` requires a commit the trunk carries | `plan-state.ts dump`, `plan-status.ps1` |
+| 7 | record | `docs/rows/<id>.json`, `notes/`, `docs/evidence/`, `docs/RESUME.md` | what the work was and what it proved | content is tracked; status is not | `git log`, the evidence files |
+
+The split between 6 and 7 is deliberate and dated 2026-12-01: row **specs** are content and live in git; row **status**
+is runtime state and lives where a merge cannot reach it. Before that split, a status was a tracked write, so two
+rounds merged each other's queue state.
+
+Layer 2 exists because of a specific failure (2026-11-05): the driver ran in a terminal as the parent of the session it
+drove, so a session that decided to stop the loop killed its own parent chain and the terminal exited with `-1`.
+
+## The verdict: what a round must pass
+
+In the order the driver applies them (`scripts/run-plan.ps1`, `Invoke-Task`):
+
+1. **The tree settled.** `scripts/plan-settle.ps1` reads the worktree twice, 500 ms apart, and needs two identical
+   readings — a session's process exits *before* its tree stops moving (the shell that ran it is still unlinking the file
+   it wrote). Measured form, tonight's round: `tree settled: ... read 2 time(s) over 616 ms`.
+2. **The acceptance command ran and exited 0.** It is the row's own command, extracted from the row's `acceptance` text;
+   a row whose acceptance is prose is run as prose and says so in the PR body.
+3. **The declared scope held.** A branch that changes a path the row never named is blocked by name, before the tests.
+4. **The version is the integration step's.** `Find-VersionEdits` refuses a branch that bumped `Cargo.toml`,
+   `Cargo.lock` or the README's `Version x.y.z` line on its own; `Write-MergedVersion` writes it once on the trunk.
+5. **The gate is green and included.** `cargo test -- --test-threads=1` in the worktree; the round's own release rebuild
+   is a gate too, because 0.200.0 landed with `rebuild FAILED ... exited 101` and still recorded `done`.
+6. **The trunk is read back.** After the push, `origin/master` is read; only then does `Set-RowDone` write
+   `status=done`, `verified_commit=<trunk sha>` and `finished` in **one** store call (`scripts/run-plan.ps1`).
+
+A stop that cannot kill its session does not end the round: `Get-TaskkillVerdict` + `Stop-Session` name the pid that
+survived and the round still forms its verdict from the tree (0.201.3, 2026-12-01).
+
+`done` has exactly one writer now. The brief no longer tells a worker to record a result, `plan-status.ps1` writes no
+status unless asked, and `plan-state.ts`'s `refuseDone` rejects a `done` whose row names no commit the trunk holds:
+
+```
+refused: '<id>' cannot be done - docs/CONCURRENCY.md rule 5 (a verdict must name its evidence):
+a row is done only when the trunk carries it, and this row names no commit
+```
+
+That refusal is what makes a hand-recorded landing honest: the person merging a PR must name the merge commit, and the
+store checks it is on the trunk (`git merge-base --is-ancestor`).
+
+## How the loop itself is tested
+
+Five instruments, all runnable by hand and in the unattended sweep. Numbers are from runs on this machine on
+2026-12-01 unless a different date is given.
+
+| instrument | size and wall | what it proves | a known-bad case it catches |
+|---|---|---|---|
+| `scripts/test-plan-dispatch.ps1` | **413 checks, 352.85 s** (402 at base; 386 on 0.201.2) | the dispatch policy *and* whole rounds, against throwaway repositories: claim, land decision, PR path, refused stop, store refusal, brief text | a row called `done` by a worker with `verified_commit` null while master holds nothing |
+| `scripts/test-run-plan-worktree.ps1` | **104/104, 162 s** | the per-round worktree lifecycle: create, exclusive claim, remove, reap leftovers under the root | a tree removed with the round's commits still uncommitted |
+| `scripts/test-plan-rows.ps1` | **88/88** | row/status split: `docs/rows/*.json` is the row set, `docs/PLAN.json` a generated view, status only in the store | a status written to a tracked file, so a merge carries it |
+| `scripts/gates.ps1` | **31 gates + `PASS plan-state check`, 842-994 s** | the product's own gates, including the installed-binary check and the app-driven ones (separate `-AppDriven` set) | the installed binary being *behind* the tree it claims to be |
+| `run-plan.ps1 -Preflight` | one row, its acceptance command | that a row is not *already* green at base — the shape of every row that grows the suite it names | tonight's row: refused in the green-at-base direction at 20:09, 386 checks |
+
+Two rules keep these instruments honest, both learned the hard way: a checker must catch one **known-bad** case
+(`harness-lab` README rule 7: 2026-11-07, a YAML scalar parsed as 2 characters and the checker reported clean), and a
+suite that grows is not "green at base" — the row that added the five cases tonight reported 402 checks before them.
+
+One property of `test-plan-rows.ps1` is worth knowing before you queue a row: it clones the **trunk** (tracked content
+only), copies the live store beside the clone, regenerates the view there, and compares its bytes with the working
+tree's. A row file that exists only in the working tree therefore makes it red — measured 2026-12-01: **85 of 88** with
+position 140 present as an untracked file and in the store, **88 of 88** once it was committed. The red was the
+instrument working, not a defect in the loop; commit the row instead of re-running around it.
+
+The dispatch suite's cases are the ones to read first if you port this: they are whole rounds against fixture
+repositories whose fake sessions commit, refuse to commit, or write a status, so the driver's decisions are measured
+rather than argued.
+
+## Results so far
+
+| when | what | number |
+|---|---|---|
+| 2026-12-01 12:02 | `test-plan-dispatch.ps1` after the acceptance-extractor row | 352 checks, exit 0 |
+| 2026-12-01 10:30 | `test-plan-dispatch.ps1` / worktree / gates, in one round | 345/345 (166 s), 104/104 (162 s), 31 gates (842 s) |
+| 2026-12-01 15:33-17:25 | `the-supervisor-does-not-outlive-its-round` ran 62.8 min, green, and **landed nothing** — the driver was ended by one of its own defects | landed by hand as 0.201.2 at 19:10 |
+| 2026-12-01 20:09 | `-Preflight` refused the next row in the green-at-base direction | 386 checks, 317 s |
+| 2026-12-01 22:07-22:50 | `a-done-row-names-a-trunk-commit-and-a-failed-stop-is-named`, first `land: pr` round: **42.7 min wall, 32.36 min measured**, `done=0 review=1` | PR #5, `MERGEABLE`, gate + acceptance exit 0; 413 checks (352.85 s) |
+| 2026-12-02 07:03 UTC | PR #5 merged by hand, then recorded | trunk `6844cd3`; `cargo build --release` on the merged trunk **Finished in 1m 22s**; the row recorded through the merged tree's own `refuseDone`, which accepted the sha only because the trunk carries it |
+| 2026-12-02 07:11 UTC | `test-plan-rows.ps1` on the committed trunk (`7609e98`) | **88/88** (85 of 88 while the new row file was untracked — see the instrument note above) |
+| store | the queue now | 140 rows: 139 landed, 1 pending (`a-reviewed-row-is-recorded-at-its-merge`, position 140) |
+
+What those numbers say about cost: a medium row is **30-45 minutes of wall clock** and one worker session. The same row
+run by hand in an interactive session took 62.8 minutes and a person watching. The difference is not the work; it is
+that nobody was waiting for a decision between steps.
+
+## What has failed, and what each failure closed
+
+| date | failure | closed by |
+|---|---|---|
+| 2026-11-11 | a finished task called a timeout — the clock was a verdict on the round, not the work | measured bands (small 25 / medium 40 / long 75 min), timeout commits and reports the branch's commit count |
+| 2026-11-12 | a refused merge read as a conflicted merge (`0 conflicted path(s)`) | zero conflicted paths means nothing was merged: the row returns to pending and the branch is kept |
+| 2026-11-12 | three rounds killed by a ledger write (`another process holds it`) | 200 × 250 ms writer retries, a reader that shares delete |
+| 2026-11-12 | two workers made each other's benches red | `--test-threads=1` **and** the named mutex `Global\iimage-plan-benches` across processes |
+| 2026-11-27 | the driver outlived its round on a stale heartbeat | 0.201.2: driver owns its pid, quiet clock counts work not tree writes, artifact holder named |
+| 2026-12-01 | a stop that could not kill its session ended the round | 0.201.3: `Get-TaskkillVerdict`, pid named, verdict still formed |
+| 2026-12-01 | a worker wrote `done` for a row nothing had landed | 0.201.3: `Set-RowDone` after the read-back; `refuseDone` in the store |
+
+### Open: defect 6
+
+`land: pr` opens a pull request, removes the tree, sets the row `blocked` with `review: pull request <url> awaits a
+merge`, and stops. **Nothing reads that back.** `Set-VerifiedCommit` has one caller — the driver's own merge — no code
+runs `gh pr view`, and `plan-status.ps1` takes no commit field. So a merged PR is a hand record, and the queue cannot
+tell "merged last night" from "waiting since Tuesday".
+
+It was held back until PR #5 merged, on purpose: its fix is in the same five files the row that opened PR #5 changed, and
+the rule that produced `PLAN-LOOP-STATE-2026-12-01.md` is that a second row over a row's files conflicts at merge.
+**Queued 2026-12-02 as position 140, `a-reviewed-row-is-recorded-at-its-merge`** (medium, 60 min, five declared files):
+one command turns a `review:` row `done` in a single store write at the commit its merge put on the trunk, refuses when
+`origin/master` does not carry the branch (naming the branch and what the trunk holds), is idempotent — a second run
+reports the row already done and writes nothing — and `plan-status.ps1` shows, per review row, its pull-request url and
+whether the trunk carries its branch, without a network call.
+
+## What a person still decides
+
+Only four things, and each is a disclosure or resource decision rather than a code question:
+
+1. **Merging a pull request.** `land: pr` is the default for any row that touches `scripts\*.ps1` (it judges every other
+   row) or declares more than a handful of files (`Get-TaskLandDecision`, `Test-TaskPrDriverFile`).
+2. **Whether to publish.** Visibility of a repository, a release, a site.
+3. **Whether local inference runs while a worker does.** One inference workload at a time; no model resident while a
+   round runs.
+4. **Starting and stopping the loop.** `-Action Start` / `-Action Stop` — a machine-wide commitment, not a per-row one.
+
+## Commands
+
+```powershell
+# start detached, two rounds at most, one hour
+powershell -NoProfile -File scripts/run-plan-bg.ps1 -Action Start -Arguments '-Max 2 -Minutes 60'
+
+# watch without touching the tree (safe while a round runs)
+powershell -NoProfile -File scripts/run-plan-bg.ps1 -Action Status
+powershell -NoProfile -File scripts/plan-status.ps1 -Repo C:\Users\kevin\iimage
+
+# queue work: a row spec is a tracked file, then the store syncs it
+bun scripts/plan-state.ts sync --repo .
+
+# record a person's merge (today this is the manual step defect 6 removes)
+bun scripts/plan-state.ts set --repo . --row <id> --status done --note '<one line>' --field verified_commit=<merge sha>
+
+# prove the loop
+powershell -NoProfile -File scripts/test-plan-dispatch.ps1
+powershell -NoProfile -File scripts/test-run-plan-worktree.ps1
+powershell -NoProfile -File scripts/test-plan-rows.ps1
+```
+
+A round replaces the shell's own authority on purpose: the acceptance command is the verdict, the trunk is the
+completion record, and the only claims that count are the ones the store can check against the tree.
