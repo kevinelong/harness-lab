@@ -135,7 +135,7 @@ record `done`; and the failed stop is announced with its pid while the verdict i
 refused it in the "green at base" direction (the acceptance command exits 0 at master, 386 checks, 317 s) - the shape of
 every row that grows the suite it names, recorded in the row's own note.
 
-## The first unattended `land: pr` round, and what it cannot finish (measured 2026-12-01)
+## The first unattended `land: pr` rounds, and what they could not finish (measured 2026-12-01 to 12-02)
 
 The row above was the first to run under the new default. Kevin started the driver himself
 (`scripts/run-plan-bg.ps1 -Action Start -Arguments '-Max 2 -Minutes 60'`) at 22:07:15; a second omp session watched it
@@ -177,6 +177,23 @@ workaround.
 rule) and accepted `verified_commit=6844cd3` only because the trunk carries it, returning the row `done`,
 `minutes=32.36`, `minutes_source=measured`. Defect 6's successor was queued the same night as position 140,
 `a-reviewed-row-is-recorded-at-its-merge` (five declared files, medium, 60 min), and pushed at `7609e98`.
+
+**0.201.4 closed it the next morning, and recorded itself (2026-12-02).** The same loop ran position 140 unattended
+00:12:32-00:45:11 (**32.7 min wall, 21.38 min measured**, worker `exit=0`), landed it as **PR #6** with
+`0.201.3 -> 0.201.4` on the branch, and it was merged by hand at 00:46 -> trunk **`fd128c658`**, rebuilt in **1m 16s**.
+Then the command the row shipped recorded the row:
+
+```
+scripts/plan-status.ps1 -Finish a-reviewed-row-is-recorded-at-its-merge
+recorded: ... is done at fd128c658, the merge commit origin/master holds for .../pull/6 - status, commit and finished in one write
+already:  ... is done at fd128c658, which origin/master carries - nothing was written
+```
+
+The first line and the second are two runs of the same command: `plan-state.ts finish` owns the rule (refuses while
+`origin/master` lacks the branch, naming the branch and what the trunk holds), writes status, `verified_commit` and
+`finished` in one transaction, and answers a retry without writing. That is the retry/idempotent/announce triple measured
+on the real store rather than a fixture. Named limits from the row's own evidence: a squash merge or a deleted head
+branch still needs the explicit `set` write, and the driver does not poll GitHub - the merge stays a person's act.
 
 ## Not published, and why
 

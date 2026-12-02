@@ -124,7 +124,10 @@ rather than argued.
 | 2026-12-01 22:07-22:50 | `a-done-row-names-a-trunk-commit-and-a-failed-stop-is-named`, first `land: pr` round: **42.7 min wall, 32.36 min measured**, `done=0 review=1` | PR #5, `MERGEABLE`, gate + acceptance exit 0; 413 checks (352.85 s) |
 | 2026-12-02 07:03 UTC | PR #5 merged by hand, then recorded | trunk `6844cd3`; `cargo build --release` on the merged trunk **Finished in 1m 22s**; the row recorded through the merged tree's own `refuseDone`, which accepted the sha only because the trunk carries it |
 | 2026-12-02 07:11 UTC | `test-plan-rows.ps1` on the committed trunk (`7609e98`) | **88/88** (85 of 88 while the new row file was untracked — see the instrument note above) |
-| store | the queue now | 140 rows: 139 landed, 1 pending (`a-reviewed-row-is-recorded-at-its-merge`, position 140) |
+| 2026-12-02 08:12-08:45 UTC (00:12-00:45 PST) | `a-reviewed-row-is-recorded-at-its-merge` (position 140), second `land: pr` round | **32.7 min wall, 21.38 min measured**, worker `exit=0`; PR #6, `0.201.3 -> 0.201.4` |
+| 2026-12-02 08:46 UTC (00:46 PST) | PR #6 merged, rebuilt, and recorded by the command it shipped | trunk `fd128c658`; rebuild **1m 16s**; `-Finish` wrote status, commit and `finished` in one call, and a second run answered "already … nothing was written" |
+| store | the queue then | 140 rows: 139 landed, 1 pending (position 140) |
+| store | the queue now | 141 rows: 140 landed, 1 pending (position 141, the launcher) |
 
 What those numbers say about cost: a medium row is **30-45 minutes of wall clock** and one worker session. The same row
 run by hand in an interactive session took 62.8 minutes and a person watching. The difference is not the work; it is
@@ -141,21 +144,35 @@ that nobody was waiting for a decision between steps.
 | 2026-11-27 | the driver outlived its round on a stale heartbeat | 0.201.2: driver owns its pid, quiet clock counts work not tree writes, artifact holder named |
 | 2026-12-01 | a stop that could not kill its session ended the round | 0.201.3: `Get-TaskkillVerdict`, pid named, verdict still formed |
 | 2026-12-01 | a worker wrote `done` for a row nothing had landed | 0.201.3: `Set-RowDone` after the read-back; `refuseDone` in the store |
+| 2026-12-02 | a merged pull request was a hand record; the queue could not say what the trunk carried | 0.201.4: `plan-status.ps1 -Finish`, one store write at the merge commit, refuses off-trunk, idempotent on retry |
+| 2026-12-02 | the launcher blocked its caller under a pipe for the round's whole life | **queued** as position 141, with the mechanism named as the thing that row must establish rather than assume |
 
-### Open: defect 6
+### Closed: defect 6, and the command that closes it
 
 `land: pr` opens a pull request, removes the tree, sets the row `blocked` with `review: pull request <url> awaits a
-merge`, and stops. **Nothing reads that back.** `Set-VerifiedCommit` has one caller — the driver's own merge — no code
-runs `gh pr view`, and `plan-status.ps1` takes no commit field. So a merged PR is a hand record, and the queue cannot
-tell "merged last night" from "waiting since Tuesday".
+merge`, and stops. Nothing read that back: `Set-VerifiedCommit` had one caller — the driver's own merge — no code ran
+`gh pr view`, and `plan-status.ps1` took no commit field. A merged PR was a hand record, and the queue could not tell
+"merged last night" from "waiting since Tuesday".
 
-It was held back until PR #5 merged, on purpose: its fix is in the same five files the row that opened PR #5 changed, and
-the rule that produced `PLAN-LOOP-STATE-2026-12-01.md` is that a second row over a row's files conflicts at merge.
-**Queued 2026-12-02 as position 140, `a-reviewed-row-is-recorded-at-its-merge`** (medium, 60 min, five declared files):
-one command turns a `review:` row `done` in a single store write at the commit its merge put on the trunk, refuses when
-`origin/master` does not carry the branch (naming the branch and what the trunk holds), is idempotent — a second run
-reports the row already done and writes nothing — and `plan-status.ps1` shows, per review row, its pull-request url and
-whether the trunk carries its branch, without a network call.
+It was held back until PR #5 merged, on purpose: its fix is in the same five files that row changed. **Queued 2026-12-02
+as position 140, ran 00:12:32-00:45:11 (21.38 min measured), landed as PR #6 and merged at `fd128c658` as
+`0.201.4`. The command it shipped:
+
+```
+scripts/plan-status.ps1 -Finish <row-id>
+recorded: <id> is done at fd128c658, the merge commit origin/master holds for .../pull/6 - status, commit and finished in one write
+already:  <id> is done at fd128c658, which origin/master carries - nothing was written
+```
+
+Those two lines are the first and second run of the command on its **own** row: the store (`plan-state.ts finish`) owns
+the rule, refuses when `origin/master` does not carry the branch while naming the branch and what the trunk holds, and
+answers a retry with "already … nothing was written" — the retry/idempotent/announce triple, measured on the real store
+rather than a fixture. `plan-status.ps1` also gained `== awaiting review ==`, which lists each `review:` row's
+pull-request url and whether the trunk carries its branch, from git and the store, with no network call.
+
+Limits the row named itself: a **squash merge** or a **deleted head branch** still needs the explicit `set` write, and
+the driver does not poll GitHub — so the merge is still a person's act, and now its record is a command instead of a
+transcription.
 
 ## Above the loop: the fleet layer
 
@@ -184,23 +201,28 @@ later, heartbeat live) while the caller's `… Start | tail -12` never saw EOF a
 started detached tree keeps the caller's stdout open. Start it bare or redirect it to a file, and never put it behind a
 timeout that would kill the launcher mid-round; that class of accident is what `round-watch.ps1` exists to make visible.
 The mechanism is *unconfirmed* (the redirects should have separated the handles); the behaviour is measured once, with a
-control that returns, and the practical rule does not depend on the mechanism.
+control that returns, and the practical rule does not depend on the mechanism. **Queued the same night as iimage
+position 141, `the-launcher-returns-while-its-round-runs`**, whose acceptance names the mechanism as the thing to
+establish rather than assume, and adds the instrument the wrapper never had: `test-plan-dispatch.ps1` launches the
+driver "the way `run-plan-bg.ps1` launches it" and had never run the wrapper itself.
 
 ## What a person still decides
 
 Only four things, and each is a disclosure or resource decision rather than a code question:
 
 1. **Merging a pull request.** `land: pr` is the default for any row that touches `scripts\*.ps1` (it judges every other
-   row) or declares more than a handful of files (`Get-TaskLandDecision`, `Test-TaskPrDriverFile`).
+   row) or declares more than a handful of files (`Get-TaskLandDecision`, `Test-TaskPrDriverFile`). Since 0.201.4 the
+   record is not part of the decision: `plan-status.ps1 -Finish <row>` writes it at the merge commit the trunk holds.
 2. **Whether to publish.** Visibility of a repository, a release, a site.
 3. **Whether local inference runs while a worker does.** One inference workload at a time; no model resident while a
    round runs.
 4. **Starting and stopping the loop.** `-Action Start` / `-Action Stop` — a machine-wide commitment, not a per-row one.
+   Start it **bare or redirected to a file**, never behind a pipe or a timeout (measured 2026-12-02, above).
 
 ## Commands
 
 ```powershell
-# start detached, two rounds at most, one hour
+# start detached, two rounds at most, one hour - bare, not piped
 powershell -NoProfile -File scripts/run-plan-bg.ps1 -Action Start -Arguments '-Max 2 -Minutes 60'
 
 # watch without touching the tree (safe while a round runs)
@@ -210,7 +232,11 @@ powershell -NoProfile -File scripts/plan-status.ps1 -Repo C:\Users\kevin\iimage
 # queue work: a row spec is a tracked file, then the store syncs it
 bun scripts/plan-state.ts sync --repo .
 
-# record a person's merge (today this is the manual step defect 6 removes)
+# record a merge you approved, once: status, merge commit and finished in one store write.
+# refused while origin/master lacks the branch; a retry answers "already ... nothing was written".
+powershell -NoProfile -File scripts/plan-status.ps1 -Finish <row-id>
+
+# the older explicit form, still needed after a squash merge or a deleted head branch
 bun scripts/plan-state.ts set --repo . --row <id> --status done --note '<one line>' --field verified_commit=<merge sha>
 
 # prove the loop
