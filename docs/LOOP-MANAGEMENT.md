@@ -49,6 +49,9 @@ The split between 6 and 7 is deliberate and dated 2026-12-01: row **specs** are 
 is runtime state and lives where a merge cannot reach it. Before that split, a status was a tracked write, so two
 rounds merged each other's queue state.
 
+Row 1 is the person, not code. The six rows under it are the machine, and above all seven sits a fleet layer that drives
+whole repositories one at a time (`harness-lab/tools/rounds.ps1` and its four siblings — see *Above the loop*, below).
+
 Layer 2 exists because of a specific failure (2026-11-05): the driver ran in a terminal as the parent of the session it
 drove, so a session that decided to stop the loop killed its own parent chain and the terminal exited with `-1`.
 
@@ -153,6 +156,26 @@ one command turns a `review:` row `done` in a single store write at the commit i
 `origin/master` does not carry the branch (naming the branch and what the trunk holds), is idempotent — a second run
 reports the row already done and writes nothing — and `plan-status.ps1` shows, per review row, its pull-request url and
 whether the trunk carries its branch, without a network call.
+
+## Above the loop: the fleet layer
+
+`scripts/run-plan.ps1` drives **one** repository. Four tools in `harness-lab/tools/` sit above it, and each exists
+because assembling a night by hand failed:
+
+| tool | question it answers | the failure behind it |
+|---|---|---|
+| `rounds.ps1` | every registered project, **one at a time**, one line per project | a night assembled by hand lost two things: a project whose round was running looked the same as one that had finished, and the machine's memory held two |
+| `devloop.ps1` | "is this repository drivable at all?" — read-only, one table | a project is queued as work and turns out to have no rows or no suite to judge them |
+| `nightly.ps1` | the deterministic gates first, then the app-driven ones | the app-driven gates start a process, so they run deliberately and never inside the unattended sweep |
+| `round-watch.ps1` | "is this round still making progress?" | measured 2026-12-01: a watcher that grepped for `done:` in the round's log saw an older `claim refused` line, and a caller's own timeout killed a working round; the watcher now reads the heartbeat and the tree, not a needle in a log |
+| `worker-dashboard.ps1` | one row per project, each carrying its heartbeat's age | `running` as a claim with a timestamp beside it, so a stale ping shows as stale |
+
+**A watcher is code with its own defects, and it must fail visibly.** Measured 2026-12-02 on the round above: the first
+watcher polled `tasklist //FI "PID eq <pid>"`, which this shell rejects as an invalid option — so its `grep` never
+matched, the loop fell through on the first poll, and it announced `DRIVER EXITED` five minutes into a healthy round.
+The replacement used `Get-Process -Id`, polled every 20 s, and printed `STILL ALIVE after N minutes` when it reached
+its cap instead of an exit it had not seen. A watcher that cannot distinguish "gone" from "my probe is broken" reports
+the loop's most alarming fact as its most common one.
 
 ## What a person still decides
 
