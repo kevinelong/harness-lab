@@ -139,7 +139,8 @@ rather than argued.
 | 2026-12-02 19:40-20:05 UTC (11:40-12:05 PST) | `process-enumeration-does-not-take-twenty-seconds` (144), sixth round | 24.8 min measured; blocked with the same empty red; suite **496/496** and `cargo test` exit 0 measured by hand in the kept tree |
 | 2026-12-02 20:18 UTC | `0.201.7` landed through the driver's own merge code | merge `fb3b811`; rebuild 1m 20s; worktree and branch removed |
 | 2026-12-02 20:32 UTC | `0.201.8` landed the same way | trunk merged into its branch first (clean); suite **520/520** on the merged branch; merge `ecd9e68`; rebuild 1m 18s |
-| store | the queue now | **144 rows: 144 landed, 0 pending, 0 blocked** |
+| 2026-12-02 20:45-20:58 UTC (12:45-12:58 PST) | `the-pin-has-a-chord` (145), seventh round - **the first landing nobody made** | 8.82 min measured, `done=1`; `Ctrl+Shift+P` through the same `toggle_pin`, `cargo test` exit 0 (829); smoke names its own file; **rebuild FAILED: `'cargo': The handle is invalid. (os error 6)`** while the same command by hand finished in 1m 31s |
+| store | the queue now | **146 rows: 145 landed, 1 pending (146, the landing's rebuild)** |
 
 What those numbers say about cost: a medium row is **30-45 minutes of wall clock** and one worker session. The same row
 run by hand in an interactive session took 62.8 minutes and a person watching. The difference is not the work; it is
@@ -160,6 +161,37 @@ that nobody was waiting for a decision between steps.
 | 2026-12-02 | the launcher blocked its caller under a pipe for the round's whole life | 0.201.5: `Start-Process` inherits handles, so the driver held a copy of the caller's pipe (handle 3180, `TypeIndex 42 (File)`, inheritable); `Clear-InheritableHandles` before the spawn — piped start went from >180 s to **1 s** |
 | 2026-12-02 | a red verdict destroyed its own evidence and blocked a green row | 0.201.8 (`ecd9e68`): the command's output goes to a named file, silence is reported as unwritten with its exit code, a cut-short gate is `unfinished` |
 | 2026-12-02 | process enumeration through WMI costs ~20 s per call, so a Stop cannot meet its own bound | 0.201.7 (`fb3b811`): the tree is read natively — child enumeration **20.3 → 0.26 s**, one Stop **38.1 → 1.4 s**; the 60 s bound untouched, suite 496/496 |
+| 2026-12-02 | a landing's rebuild could not spawn `cargo`, and the verdict recorded `done` beside `RED rebuild` | **queued** as position 146: the rebuild runs inside the round, a spawn failure blocks with the error named, and the verdict names the installed-binary gate |
+
+### The first landing nobody made (2026-12-02, seventh round)
+
+Position 145 (`the-pin-has-a-chord`, feature, small) ran 12:45:18-12:58:23 — **8.82 min measured**, `done=1 blocked=0`
+— and landed `0.202.0` itself: version bumped, merged, pushed, tree removed, and the row written `done` with
+`verified_commit=679cafc21` by `Set-RowDone`. First round in this record where a person did not land anything.
+
+The same log shows the two fixes that made the verdict trustworthy:
+
+```
+master smoke: passed - 'cargo test -- --test-threads=1' in C:\Users\kevin\iimage, exit 0 after 100.5 s,
+  870 line(s); full output: C:\Users\kevin\iimage\logs\gate-master-20261202-125826-394.txt
+master smoke: tests_ok=True
+```
+
+That is 0.201.8's rule doing its job — a verdict that names what it ran and where the output lives — and the false red
+is gone, which is 0.201.7's native walk. `tests_ok=True` had been `False` (or absent) for three rounds.
+
+**And one red thing shipped with it**, which is the next row: the rebuild the landing owes could not spawn cargo —
+
+```
+rebuild FAILED: cargo build --release exited 1: error: command failed: 'cargo': The handle is invalid. (os error 6)
+ - the installed binary is behind the tree, which gate-installed-binary reports
+row: the-pin-has-a-chord is done at 679cafc21
+done: the-pin-has-a-chord (... RED rebuild FAILED ...)
+```
+
+— where the identical command by hand on the same trunk finished in **1m 31s**. The verdict chose the branch 0.200.0's
+defect 4 allowed (record `RED` in the same line as `done`), and measured tonight that branch lets a landing ship a binary
+that does not match its tree. Queued as position 146.
 
 ### A red verdict with no reason (2026-12-02, the fourth round)
 
