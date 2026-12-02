@@ -195,6 +195,29 @@ The first line and the second are two runs of the same command: `plan-state.ts f
 on the real store rather than a fixture. Named limits from the row's own evidence: a squash merge or a deleted head
 branch still needs the explicit `set` write, and the driver does not poll GitHub - the merge stays a person's act.
 
+**The fourth round produced a red verdict with no reason, and a green row was landed by hand (2026-12-02).** Position
+142 (`the-launchers-warning-path-is-run-and-its-stop-is-timed`, small) ran 02:15:15-02:38:19, and its worker finished
+green: 495 checks on its own suite, `exit=0`, commits `071e44f`, `e2d704f`. The driver wrote
+
+```
+test: 'cargo test -- --test-threads=1' failed in the task tree; its last lines:
+
+blocked: the-launchers-warning-path-is-run-and-its-stop-is-timed - cargo test failed
+master smoke: tests_ok=False
+```
+
+with nothing under the header. Measured the same hour: master `cargo test -- --test-threads=1` exit 0 in 101 s; the kept
+tree exit 0, 826 tests, 175.8 s; and the driver's own call shape reproduced in that tree - `ok=True`, 863 output lines,
+100 s. The verdict was written **4 seconds** after the session ended, and a cold gate measures **175.8 s**, so the gate was
+cut short or never ran; neither was recorded. Landed by hand through the driver's own code: `Find-VersionEdits` (no version
+edits), `Write-MergedVersion` (`0.201.5 -> 0.201.6`, commit `7db7e03`), `git merge --no-ff` = **`5068c47`**, post-merge
+`cargo test` exit 0, release build 1m 30s. Queued as position 143, `a-red-gate-keeps-its-reason`.
+
+**One more rule, learned in that landing: the README's `Version x.y.z` line is the first sentence of the row's note.**
+The first landing shipped `Version 0.201.6 - Named by the row that fixed the pipe block (0.201.5, PR #7)...` because the
+note opened with provenance; master was reset before any push, the sentence was rewritten (`43be01a`) and the landing was
+redone. Whoever writes a row's note writes the changelog line.
+
 ## Not published, and why
 
 - `tc` (1 local commit), `textcrush-android` (3: the gate fix, the eol pin, the state note) and

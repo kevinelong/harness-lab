@@ -129,7 +129,9 @@ rather than argued.
 | store | the queue then | 140 rows: 139 landed, 1 pending (position 140) |
 | 2026-12-02 09:28-10:12 UTC (01:28-02:12 PST) | `the-launcher-returns-while-its-round-runs` (position 141), third `land: pr` round | **43.8 min wall, 30.66 min measured**, worker `exit=0`; PR #7 → `0.201.5`; rebuilt 1m 20s; recorded by `-Finish` in one write |
 | 2026-12-02 10:15 UTC (02:15 PST) | the identical **piped** start on `0.201.5` | **1 s** (before the fix: blocked past 180 s); the round it started claimed its row 5 s later |
-| store | the queue now | 142 rows: 141 landed, 1 running (position 142) |
+| 2026-12-02 10:15-10:38 UTC (02:15-02:38 PST) | `the-launchers-warning-path-is-run-and-its-stop-is-timed` (position 142), fourth round | **23 min measured**; worker green (495 checks) — but the driver's gate verdict was **red with nothing written under it**, and master plus the tree measured green afterwards |
+| 2026-12-02 10:51 UTC (02:51 PST) | `0.201.6` landed by hand through the driver's own merge code | `Find-VersionEdits` clean → `Write-MergedVersion` `0.201.5 -> 0.201.6` → merge `5068c47`; post-merge `cargo test` exit 0; release build 1m 30s |
+| store | the queue now | 143 rows: 142 landed, 1 pending (position 143, the red verdict's evidence) |
 
 What those numbers say about cost: a medium row is **30-45 minutes of wall clock** and one worker session. The same row
 run by hand in an interactive session took 62.8 minutes and a person watching. The difference is not the work; it is
@@ -148,6 +150,37 @@ that nobody was waiting for a decision between steps.
 | 2026-12-01 | a worker wrote `done` for a row nothing had landed | 0.201.3: `Set-RowDone` after the read-back; `refuseDone` in the store |
 | 2026-12-02 | a merged pull request was a hand record; the queue could not say what the trunk carried | 0.201.4: `plan-status.ps1 -Finish`, one store write at the merge commit, refuses off-trunk, idempotent on retry |
 | 2026-12-02 | the launcher blocked its caller under a pipe for the round's whole life | 0.201.5: `Start-Process` inherits handles, so the driver held a copy of the caller's pipe (handle 3180, `TypeIndex 42 (File)`, inheritable); `Clear-InheritableHandles` before the spawn — piped start went from >180 s to **1 s** |
+| 2026-12-02 | a red verdict destroyed its own evidence and blocked a green row | **queued** as position 143, `a-red-gate-keeps-its-reason`: the output goes to a file the log names, an empty failure is reported as such, and a gate the round does not finish is `unfinished`, never `failed` |
+
+### A red verdict with no reason (2026-12-02, the fourth round)
+
+Round four ran position 142 (small, 30 min) 02:15:15-02:38:19 — 23 minutes measured, `done=0 blocked=1` — and its worker
+finished green: 495 checks on its own suite, `exit=0`, commits `071e44f` and `e2d704f`. The driver then wrote
+
+```
+test: 'cargo test -- --test-threads=1' failed in the task tree; its last lines:
+
+blocked: the-launchers-warning-path-is-run-and-its-stop-is-timed - cargo test failed
+master smoke: tests_ok=False
+```
+
+The header has nothing under it: the only evidence of the red was not written anywhere. Measured the same hour, all
+three were green — **master** `cargo test -- --test-threads=1` exit 0 in 101 s; **the kept tree** exit 0, 826 tests,
+175.8 s; and **the driver's own call shape** reproduced in that tree (`Invoke-Expression`, `2>&1`, `$LASTEXITCODE`):
+`ok=True`, 863 output lines, 100 s. The round's own clock says why: the verdict was written **4 seconds** after the
+session ended, and a cold gate measured **175.8 s**, so the gate was cut short or never ran — and neither possibility was
+recorded.
+
+That is the worst shape a verdict can take for a loop whose whole claim is *the tree decides*: the tree said green, the
+line said red, and the reason was thrown away. The row was landed by hand through the driver's own code —
+`Find-VersionEdits` (the branch states no version), `Write-MergedVersion` (`0.201.5 -> 0.201.6`), `git merge --no-ff` =
+`5068c47`, post-merge `cargo test` exit 0, release build 1m 30s — which is the recovery this defect should not require.
+
+**And one rule about this machine's changelog, learned in the same landing:** the README's `Version x.y.z` line is the
+**first sentence of the row's note**. The first landing shipped `Version 0.201.6 — Named by the row that fixed the pipe
+block (0.201.5, PR #7)…`, because that note opened with provenance rather than with what shipped. Nothing was pushed; the
+note was corrected and the landing redone. Whoever writes a row's note writes the changelog line, so it opens with the
+change.
 
 ### Closed: defect 6, and the command that closes it
 
