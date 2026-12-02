@@ -130,6 +130,33 @@ foreach ($entry in $Projects) {
     Push-Location -LiteralPath $root
     try { $head = (& git log -1 --format='%h %s' 2>$null) -join '' } finally { Pop-Location }
 
+    # LAST THREE DONE (2026-12-02). The generated view carries no completion time, so its order is row order and not
+    # the order things finished (measured: 143 finished at 10:04, 144 at 12:05, 145 at 12:58, while the view lists
+    # them by position). The store carries `finished`, so the column reads plan-state.ts dump and says so; a
+    # repository with no store falls back to the view's own tail and the cell names that as the weaker source.
+    $lastThree = @()
+    $lastThreeSource = ''
+    $stateTool = Join-Path $root 'scripts\plan-state.ts'
+    if ((Test-Path -LiteralPath $stateTool) -and (Test-Path -LiteralPath (Join-Path $root 'logs\plan-state.db'))) {
+        $previous = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            $dump = (& bun $stateTool dump --repo $root 2>&1) -join "`n"
+            $parsed = $dump | ConvertFrom-Json
+            if ($parsed -and $parsed.rows) {
+                $lastThree = @($parsed.rows.PSObject.Properties.Value |
+                    Where-Object { $_.status -eq 'done' -and "$($_.finished)".Trim() } |
+                    Sort-Object finished | Select-Object -Last 3 | Sort-Object finished -Descending)
+                if ($lastThree.Count) { $lastThreeSource = 'store' }
+            }
+        } catch { } finally { $ErrorActionPreference = $previous }
+    }
+    if (-not $lastThree.Count -and $done.Count) {
+        $lastThree = @($done | Select-Object -Last 3 | Sort-Object -Descending { $_.id } |
+            ForEach-Object { [pscustomobject]@{ id = $_.id; finished = '' } })
+        $lastThreeSource = 'view order'
+    }
+
     $rows += [pscustomobject]@{
         Name     = $name
         Root     = $root
@@ -148,6 +175,8 @@ foreach ($entry in $Projects) {
         Data     = $viewAge
         DataStale = $viewStale
         ViewNote = $viewNote
+        LastThree = $lastThree
+        LastThreeSource = $lastThreeSource
         HasPlan  = ($tasks.Count -gt 0)
     }
 }
@@ -179,7 +208,7 @@ $html += '<!doctype html><meta charset="utf-8"><title>Worker dashboard</title>'
 $html += "<style>$css</style>"
 $html += '<h1>Worker dashboard</h1>'
 $html += ('<p class="sub">Generated {0}. Every "running" carries the age of its heartbeat: if the age is large, the worker is not running.</p>' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'))
-$html += '<table><tr><th>Project</th><th>Version</th><th>Running</th><th>Heartbeat</th><th>Data</th><th>Current task</th><th>Last done</th><th>Queue</th><th>Parked</th><th>Notes</th><th>Links</th></tr>'
+$html += '<table><tr><th>Project</th><th>Version</th><th>Running</th><th>Heartbeat</th><th>Data</th><th>Current task</th><th>Last done</th><th>Queue</th><th>Parked</th><th>Notes</th><th>Links</th><th>Last three done</th></tr>'
 foreach ($r in $rows) {
     $state = if ($r.Alive) { '<span class="on">running</span>' } else { '<span class="off">idle</span>' }
     if ($r.Alive -and $r.Ping -match 'h$') { $state = '<span class="stale">running, stale ping</span>' }
@@ -195,13 +224,25 @@ foreach ($r in $rows) {
     if ($r.ViewNote) { $dataNote = '<div class="small">{0}</div>' -f $r.ViewNote }
     $dataCell = if ($r.DataStale) { '<td class="stale">{0}{1}</td>' -f $r.Data, $dataNote } else { '<td>{0}{1}</td>' -f $r.Data, $dataNote }
     $html += $dataCell
-    $html += ('<td>{0}</td><td>{1}</td><td>{2} pending · {3} blocked · {4} done</td><td>{5}</td><td>{6}</td><td>{7}</td></tr>' -f `
+    $html += ('<td>{0}</td><td>{1}</td><td>{2} pending · {3} blocked · {4} done</td><td>{5}</td><td>{6}</td><td>{7}</td>' -f `
         $r.Running, $r.LastDone, $r.Pending, $r.Blocked, $r.Done, $r.Parked, $r.Notes, ($links -join ' · '))
+    # The column on the right: the three most recently finished rows, newest first, with the time each one finished.
+    # The source is named under it when it is the weaker one, so a row order cannot pass for a completion order.
+    $threeCell = @()
+    foreach ($t in @($r.LastThree)) {
+        $when = ''
+        $stamp = "$($t.finished)".Trim()
+        if ($stamp -match '^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}:\d{2})') { $when = ' <span class="small">' + $Matches[2] + '-' + $Matches[3] + ' ' + $Matches[4] + '</span>' }
+        $threeCell += ('<div>{0}{1}</div>' -f $t.id, $when)
+    }
+    if (-not $threeCell.Count) { $threeCell = @('<span class="off">none</span>') }
+    if ($r.LastThreeSource -and $r.LastThreeSource -ne 'store') { $threeCell += ('<div class="small">from {0}</div>' -f $r.LastThreeSource) }
+    $html += ('<td class="small">{0}</td></tr>' -f ($threeCell -join ''))
 }
 $html += '</table>'
 $html += '<p class="small">Read-only. Regenerate with <code>powershell -NoProfile -File tools/worker-dashboard.ps1</code>.</p>'
 
 [System.IO.File]::WriteAllText($Out, ($html -join "`n"), (New-Object System.Text.UTF8Encoding($false)))
 Write-Output ("dashboard: {0} ({1} projects, {2} bytes)" -f $Out, $rows.Count, (Get-Item -LiteralPath $Out).Length)
-$rows | ForEach-Object { Write-Output ("  {0,-22} v{1,-8} {2,-26} hb={3,-8} data={4,-8} {5} pending / {6} done / {7} blocked" -f `
-    $_.Name, $_.Version, $_.Running, $_.Ping, $_.Data, $_.Pending, $_.Done, $_.Blocked) }
+$rows | ForEach-Object { Write-Output ("  {0,-22} v{1,-8} {2,-26} hb={3,-8} data={4,-8} {5} pending / {6} done / {7} blocked | last: {8}" -f `
+    $_.Name, $_.Version, $_.Running, $_.Ping, $_.Data, $_.Pending, $_.Done, $_.Blocked, ((@($_.LastThree) | ForEach-Object { $_.id }) -join ', ')) }

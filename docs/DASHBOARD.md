@@ -17,6 +17,7 @@ Run: `powershell -NoProfile -File tools/worker-dashboard.ps1`, then open `dashbo
 | Last done | last `done` entry in the ledger |
 | Queue / Parked / Notes | pending+blocked+done counts, `### ` headings in `PLAN-BACKLOG.md`, files under `notes/` |
 | Links | README, `notes/INDEX.md`, `PLAN.json`, `PLAN-BACKLOG.md` as `file:///` links |
+| **Last three done** (rightmost) | the three most recently **finished** rows, newest first, with the time each finished — from `bun scripts/plan-state.ts dump`, because the view carries no completion time (2026-12-02: 143 finished 10:04, 144 at 12:05, 145 at 12:58, while the view lists them by position). A repository with no store falls back to the view's tail and the cell says `from view order`, so a row order cannot pass for a completion order. |
 
 ## Decisions
 
