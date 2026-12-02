@@ -109,6 +109,10 @@ tree's. A row file that exists only in the working tree therefore makes it red â
 position 140 present as an untracked file and in the store, **88 of 88** once it was committed. The red was the
 instrument working, not a defect in the loop; commit the row instead of re-running around it.
 
+The same clone makes it sensitive to a **repository being mutated underneath it**: measured 2026-12-02, **86 of 88** while
+a landed worktree was being removed and its branch deleted, then **88 of 88** ninety seconds later with no change to any
+row. Instruments that read a live repository need the same "one writer" discipline as the loop itself.
+
 The dispatch suite's cases are the ones to read first if you port this: they are whole rounds against fixture
 repositories whose fake sessions commit, refuse to commit, or write a status, so the driver's decisions are measured
 rather than argued.
