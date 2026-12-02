@@ -140,7 +140,9 @@ rather than argued.
 | 2026-12-02 20:18 UTC | `0.201.7` landed through the driver's own merge code | merge `fb3b811`; rebuild 1m 20s; worktree and branch removed |
 | 2026-12-02 20:32 UTC | `0.201.8` landed the same way | trunk merged into its branch first (clean); suite **520/520** on the merged branch; merge `ecd9e68`; rebuild 1m 18s |
 | 2026-12-02 20:45-20:58 UTC (12:45-12:58 PST) | `the-pin-has-a-chord` (145), seventh round - **the first landing nobody made** | 8.82 min measured, `done=1`; `Ctrl+Shift+P` through the same `toggle_pin`, `cargo test` exit 0 (829); smoke names its own file; **rebuild FAILED: `'cargo': The handle is invalid. (os error 6)`** while the same command by hand finished in 1m 31s |
-| store | the queue now | **146 rows: 145 landed, 1 pending (146, the landing's rebuild)** |
+| 2026-12-02 21:20-22:19 UTC (13:20-14:19 PST) | `the-landing-rebuild-runs` (146), eighth round - **the first refusal that named its check** | 42.32 min measured; `refused to land: … its acceptance fails on the branch :: CHECK FAILED: the version fixture has a lock file cargo wrote`; no PR opened; the kept tree re-ran **535/535** green, so the refusal was transient |
+| 2026-12-02 22:34 UTC | `0.202.1` landed by hand, branch as it stood | merge `3eb4356`; rebuild 1m 21s; row recorded with `verified_commit=3eb4356` |
+| store | the queue now | **150 rows: 146 landed, 4 pending** (147 page refresh, 148 market sweep, 149 re-vote, 150 silent fixture) |
 
 What those numbers say about cost: a medium row is **30-45 minutes of wall clock** and one worker session. The same row
 run by hand in an interactive session took 62.8 minutes and a person watching. The difference is not the work; it is
@@ -162,6 +164,7 @@ that nobody was waiting for a decision between steps.
 | 2026-12-02 | a red verdict destroyed its own evidence and blocked a green row | 0.201.8 (`ecd9e68`): the command's output goes to a named file, silence is reported as unwritten with its exit code, a cut-short gate is `unfinished` |
 | 2026-12-02 | process enumeration through WMI costs ~20 s per call, so a Stop cannot meet its own bound | 0.201.7 (`fb3b811`): the tree is read natively — child enumeration **20.3 → 0.26 s**, one Stop **38.1 → 1.4 s**; the 60 s bound untouched, suite 496/496 |
 | 2026-12-02 | a landing's rebuild could not spawn `cargo`, and the verdict recorded `done` beside `RED rebuild` | **queued** as position 146: the rebuild runs inside the round, a spawn failure blocks with the error named, and the verdict names the installed-binary gate |
+| 2026-12-02 | a fixture threw the failing command's output away, so even a named check arrived without a reason | **queued** as position 150: no fixture step whose success a Check asserts discards its output, and the suite names its fixture root |
 
 ### The first landing nobody made (2026-12-02, seventh round)
 
