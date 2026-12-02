@@ -136,7 +136,10 @@ rather than argued.
 | 2026-12-02 10:15-10:38 UTC (02:15-02:38 PST) | `the-launchers-warning-path-is-run-and-its-stop-is-timed` (position 142), fourth round | **23 min measured**; worker green (495 checks) — but the driver's gate verdict was **red with nothing written under it**, and master plus the tree measured green afterwards |
 | 2026-12-02 10:51 UTC (02:51 PST) | `0.201.6` landed by hand through the driver's own merge code | `Find-VersionEdits` clean → `Write-MergedVersion` `0.201.5 -> 0.201.6` → merge `5068c47`; post-merge `cargo test` exit 0; release build 1m 30s |
 | 2026-12-02 17:21-18:05 UTC (09:21-10:05 PST) | `a-red-gate-keeps-its-reason` (position 143), fifth round | **43.64 min measured**; blocked with the same empty red; the kept tree measures **exit 0, 826 passed, 107.6 s**; its worker measured the 20 s WMI process enumeration that holds 7 pre-existing checks red |
-| store | the queue now | 144 rows: 142 landed, 1 blocked (143, tree kept), 1 pending (144, the twenty-second enumeration) |
+| 2026-12-02 19:40-20:05 UTC (11:40-12:05 PST) | `process-enumeration-does-not-take-twenty-seconds` (144), sixth round | 24.8 min measured; blocked with the same empty red; suite **496/496** and `cargo test` exit 0 measured by hand in the kept tree |
+| 2026-12-02 20:18 UTC | `0.201.7` landed through the driver's own merge code | merge `fb3b811`; rebuild 1m 20s; worktree and branch removed |
+| 2026-12-02 20:32 UTC | `0.201.8` landed the same way | trunk merged into its branch first (clean); suite **520/520** on the merged branch; merge `ecd9e68`; rebuild 1m 18s |
+| store | the queue now | **144 rows: 144 landed, 0 pending, 0 blocked** |
 
 What those numbers say about cost: a medium row is **30-45 minutes of wall clock** and one worker session. The same row
 run by hand in an interactive session took 62.8 minutes and a person watching. The difference is not the work; it is
@@ -155,8 +158,8 @@ that nobody was waiting for a decision between steps.
 | 2026-12-01 | a worker wrote `done` for a row nothing had landed | 0.201.3: `Set-RowDone` after the read-back; `refuseDone` in the store |
 | 2026-12-02 | a merged pull request was a hand record; the queue could not say what the trunk carried | 0.201.4: `plan-status.ps1 -Finish`, one store write at the merge commit, refuses off-trunk, idempotent on retry |
 | 2026-12-02 | the launcher blocked its caller under a pipe for the round's whole life | 0.201.5: `Start-Process` inherits handles, so the driver held a copy of the caller's pipe (handle 3180, `TypeIndex 42 (File)`, inheritable); `Clear-InheritableHandles` before the spawn — piped start went from >180 s to **1 s** |
-| 2026-12-02 | a red verdict destroyed its own evidence and blocked a green row | **queued** as position 143, `a-red-gate-keeps-its-reason`: the output goes to a file the log names, an empty failure is reported as such, and a gate the round does not finish is `unfinished`, never `failed` |
-| 2026-12-02 | process enumeration through WMI costs ~20 s per call, so a Stop cannot meet its own bound | **queued** as position 144: read the tree natively (**0.4 s** vs 19.7 s for the same 620 rows) or with a filtered query, and never widen the bound |
+| 2026-12-02 | a red verdict destroyed its own evidence and blocked a green row | 0.201.8 (`ecd9e68`): the command's output goes to a named file, silence is reported as unwritten with its exit code, a cut-short gate is `unfinished` |
+| 2026-12-02 | process enumeration through WMI costs ~20 s per call, so a Stop cannot meet its own bound | 0.201.7 (`fb3b811`): the tree is read natively — child enumeration **20.3 → 0.26 s**, one Stop **38.1 → 1.4 s**; the 60 s bound untouched, suite 496/496 |
 
 ### A red verdict with no reason (2026-12-02, the fourth round)
 
@@ -209,6 +212,31 @@ Two lessons, both now in the queue rather than in prose: **read process trees na
 widen a bound to make a check pass** — a check made green by relaxing its window is the failure, not the fix. The row
 that fixes it (`process-enumeration-does-not-take-twenty-seconds`, iimage position 144) is queued *ahead* of the
 empty-verdict row, because that row's own acceptance cannot go green while this is true.
+
+### Three false reds, and how the loop got out (2026-12-02)
+
+Rounds four, five and six each ended the same way: the driver reported `cargo test failed` with **nothing under its last
+lines**, and each tree measured green when run by hand — 826 tests passing in 84, 107.6 and 84.1 s. The driver's own gate
+was the untrustworthy part, and it was writing no evidence about itself.
+
+Two rows were built against that, deliberately **ahead of** the one that fixes the verdict layer, and both were landed
+through the driver's own merge code after a person measured both gates:
+
+| version | merge | measured before the merge | after |
+|---|---|---|---|
+| `0.201.7` | `fb3b811` | suite **496/496** (436.9 s), `cargo test` exit 0 (826 passed, 84.1 s) | child enumeration 20.3 → **0.26 s**; one launcher `Stop` 38.1 → **1.4 s** |
+| `0.201.8` | `ecd9e68` | suite **520/520** (570 s), `cargo test` exit 0 (826 passed, 84.7 s) | a failing gate's output goes to a named file; silence is *unwritten* + exit code; a cut-short gate is `unfinished` |
+
+**The recovery rule, stated because it will happen again:** when the *verdict layer* is the defect, a retry is not a
+recovery. What worked was the driver's own merge code — `Find-VersionEdits`, `Write-MergedVersion`, `git merge --no-ff`
+— plus a measurement a person can re-run, and neither row was landed with a widened bound or a relaxed check. And the
+fix for the verdict layer had to land *despite* the verdict, which is why it went second: the row that records why a gate
+failed could not pass its own gate while the enumeration defect held seven checks red.
+
+One more measured correction, from the enumeration row: **a `-Filter` on `Win32_Process` is not a fix** (18.5 s, 20.7 s,
+19.3 s re-measured, against 0.3-0.4 s native). The premise in the acceptance that filtering was free was mine, and the
+row corrected it in its own note rather than only in its log.
+
 
 ### Closed: defect 6, and the command that closes it
 
