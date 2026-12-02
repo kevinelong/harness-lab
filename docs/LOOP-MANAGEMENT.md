@@ -127,7 +127,9 @@ rather than argued.
 | 2026-12-02 08:12-08:45 UTC (00:12-00:45 PST) | `a-reviewed-row-is-recorded-at-its-merge` (position 140), second `land: pr` round | **32.7 min wall, 21.38 min measured**, worker `exit=0`; PR #6, `0.201.3 -> 0.201.4` |
 | 2026-12-02 08:46 UTC (00:46 PST) | PR #6 merged, rebuilt, and recorded by the command it shipped | trunk `fd128c658`; rebuild **1m 16s**; `-Finish` wrote status, commit and `finished` in one call, and a second run answered "already … nothing was written" |
 | store | the queue then | 140 rows: 139 landed, 1 pending (position 140) |
-| store | the queue now | 141 rows: 140 landed, 1 pending (position 141, the launcher) |
+| 2026-12-02 09:28-10:12 UTC (01:28-02:12 PST) | `the-launcher-returns-while-its-round-runs` (position 141), third `land: pr` round | **43.8 min wall, 30.66 min measured**, worker `exit=0`; PR #7 → `0.201.5`; rebuilt 1m 20s; recorded by `-Finish` in one write |
+| 2026-12-02 10:15 UTC (02:15 PST) | the identical **piped** start on `0.201.5` | **1 s** (before the fix: blocked past 180 s); the round it started claimed its row 5 s later |
+| store | the queue now | 142 rows: 141 landed, 1 running (position 142) |
 
 What those numbers say about cost: a medium row is **30-45 minutes of wall clock** and one worker session. The same row
 run by hand in an interactive session took 62.8 minutes and a person watching. The difference is not the work; it is
@@ -145,7 +147,7 @@ that nobody was waiting for a decision between steps.
 | 2026-12-01 | a stop that could not kill its session ended the round | 0.201.3: `Get-TaskkillVerdict`, pid named, verdict still formed |
 | 2026-12-01 | a worker wrote `done` for a row nothing had landed | 0.201.3: `Set-RowDone` after the read-back; `refuseDone` in the store |
 | 2026-12-02 | a merged pull request was a hand record; the queue could not say what the trunk carried | 0.201.4: `plan-status.ps1 -Finish`, one store write at the merge commit, refuses off-trunk, idempotent on retry |
-| 2026-12-02 | the launcher blocked its caller under a pipe for the round's whole life | **queued** as position 141, with the mechanism named as the thing that row must establish rather than assume |
+| 2026-12-02 | the launcher blocked its caller under a pipe for the round's whole life | 0.201.5: `Start-Process` inherits handles, so the driver held a copy of the caller's pipe (handle 3180, `TypeIndex 42 (File)`, inheritable); `Clear-InheritableHandles` before the spawn — piped start went from >180 s to **1 s** |
 
 ### Closed: defect 6, and the command that closes it
 
@@ -203,10 +205,22 @@ timeout that would kill the launcher mid-round; that class of accident is what `
 The mechanism is *unconfirmed* (the redirects should have separated the handles); the behaviour is measured with a control
 that starts a round correctly, and the practical rule does not depend on the mechanism: the same command **unpiped**
 next morning returned in **1.11 s** with `started: pid 1120384` and its log path, and the round it started claimed its
-row 5 s later. Piped: blocked past 180 s. Unpiped: 1.11 s. **Queued the same night as iimage
-position 141, `the-launcher-returns-while-its-round-runs`**, whose acceptance names the mechanism as the thing to
-establish rather than assume, and adds the instrument the wrapper never had: `test-plan-dispatch.ps1` launches the
-driver "the way `run-plan-bg.ps1` launches it" and had never run the wrapper itself.
+row 5 s later. Piped: blocked past 180 s. Unpiped: 1.11 s.
+
+**Fixed the same night as 0.201.5, with the cause measured rather than assumed.** `Start-Process` creates the driver with
+`bInheritHandles` true, so the driver received every inheritable handle the launcher held — including a second copy of
+the launcher's stdout, which *is* the caller's pipe write end. The redirects were never at fault (the child's own output
+was in the log file in both shapes). The probe read a sleeper's handle table from outside with
+`NtQueryInformationProcess(ProcessHandleInformation)`: **handle 3180, `TypeIndex 42 (File)`**, inheritable, equal to the
+spawner's `GetStdHandle(-11)`. `Clear-InheritableHandles` clears `HANDLE_FLAG_INHERIT` on every handle before the spawn,
+and announces when the table cannot be read. The probe went from "no EOF in 8 s" to "EOF after 1.1 s" with the sleeper
+still alive; **the production path went from >180 s to 1 s** on the identical piped command. Four cases in
+`test-plan-dispatch.ps1` now cover Start behind a pipe, the single driver and its pid file, Stop behind a pipe, and the
+handle probe — the instrument the wrapper never had.
+
+**Still open, running as iimage position 142 at the time of writing:** the announce path is not exercised by any test,
+and `-Action Stop`'s 47.2 s under load (inside its 60 s bound by ~13 s) is an inference from a passing test rather than a
+number the launcher prints.
 
 ## What a person still decides
 
