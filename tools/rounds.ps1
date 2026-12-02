@@ -111,5 +111,20 @@ Write-Output ''
 foreach ($s in $skipped) { Write-Output ("skipped - {0}" -f $s) }
 foreach ($r in $ran) { Write-Output ("ran - {0}" -f $r) }
 Write-Output ("rounds: {0} ran, {1} skipped, {2} failed, {3} min per round, {4} row(s) per project" -f $ran.Count, $skipped.Count, $failed.Count, $Minutes, $Max)
+
+# THE PAGE IS REGENERATED WHEN THE FLEET STOPS (2026-12-02). Its own docs listed "regenerate after every merge" as an
+# open item, and the cost of that gap was measured: dashboard.html sat five days old and called a running loop idle. A
+# fleet run is the moment every project has just changed, so it is the cheapest correct place to say so. A failure here
+# is reported and does not change the run's exit code - the rounds are the work, the page is a view of them.
+$dashboard = Join-Path $PSScriptRoot 'worker-dashboard.ps1'
+if (Test-Path -LiteralPath $dashboard) {
+    try {
+        $page = @(& powershell -NoProfile -ExecutionPolicy Bypass -File $dashboard 2>&1)
+        Write-Output (($page | Where-Object { "$_".Trim() } | Select-Object -First 1))
+    } catch {
+        Write-Output ("dashboard: could not be regenerated - {0}" -f $_.Exception.Message)
+    }
+}
+
 if ($failed.Count) { exit 1 }
 exit 0
