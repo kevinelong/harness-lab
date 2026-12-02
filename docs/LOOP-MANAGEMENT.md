@@ -200,8 +200,10 @@ later, heartbeat live) while the caller's `… Start | tail -12` never saw EOF a
 **180 s**. `-Action Status` through the same pipe returns in **16 s**, so the pipe is not the cause — the successfully
 started detached tree keeps the caller's stdout open. Start it bare or redirect it to a file, and never put it behind a
 timeout that would kill the launcher mid-round; that class of accident is what `round-watch.ps1` exists to make visible.
-The mechanism is *unconfirmed* (the redirects should have separated the handles); the behaviour is measured once, with a
-control that returns, and the practical rule does not depend on the mechanism. **Queued the same night as iimage
+The mechanism is *unconfirmed* (the redirects should have separated the handles); the behaviour is measured with a control
+that starts a round correctly, and the practical rule does not depend on the mechanism: the same command **unpiped**
+next morning returned in **1.11 s** with `started: pid 1120384` and its log path, and the round it started claimed its
+row 5 s later. Piped: blocked past 180 s. Unpiped: 1.11 s. **Queued the same night as iimage
 position 141, `the-launcher-returns-while-its-round-runs`**, whose acceptance names the mechanism as the thing to
 establish rather than assume, and adds the instrument the wrapper never had: `test-plan-dispatch.ps1` launches the
 driver "the way `run-plan-bg.ps1` launches it" and had never run the wrapper itself.
