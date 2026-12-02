@@ -130,6 +130,41 @@ record `done`; and the failed stop is announced with its pid while the verdict i
 refused it in the "green at base" direction (the acceptance command exits 0 at master, 386 checks, 317 s) - the shape of
 every row that grows the suite it names, recorded in the row's own note.
 
+## The first unattended `land: pr` round, and what it cannot finish (measured 2026-12-01)
+
+The row above was the first to run under the new default. Kevin started the driver himself
+(`scripts/run-plan-bg.ps1 -Action Start -Arguments '-Max 2 -Minutes 60'`) at 22:07:15; a second omp session watched it
+and touched nothing in the tree (one writer per tree; a dirty main tree also fails the driver's own `Assert-CleanMain`).
+
+**What the loop did, from `logs/driver-20261201-220715.log`:** one round, 42.7 minutes, `done=0 review=1`. The worker
+session was ended by the quiet rule at 5 minutes ("the tree is clean and neither it nor the transcript (17 file(s)) has
+been written for 312 s") with the work already committed; the round then measured it (`1941.5 s`, ledger `32.36`
+minutes), wrote the version bump `0.201.2 -> 0.201.3` on the branch, and opened
+[PR #5](https://github.com/kevinelong/iimage/pull/5) - `MERGEABLE`, body carrying `Gate: cargo test -- --test-threads=1`
+exit 0 and `Acceptance: scripts/test-plan-dispatch.ps1` exit 0 (the branch's own evidence records 413 checks in 352.85 s
+against 402 at base). `origin/master` stayed at `7b96f2e`; only the round's bookkeeping commit `8dc0fa4` was left
+unpushed locally, and it is pushed now.
+
+**Defect 6, measured the same night: a row landed as a pull request has no completion path.** `land: pr` opens the PR,
+removes the tree, sets the row `blocked` with `review: pull request <url> awaits a merge` and commits that ledger line
+(`scripts/run-plan.ps1:2983-2987`), then stops - and nothing ever reads it again. `Set-VerifiedCommit` is called from
+exactly one place, the driver's own merge path (`scripts/run-plan.ps1:3263`); no code runs `gh pr view`, and
+`scripts/plan-status.ps1` takes no commit field on master. So the merge that completes a PR row is a hand write, and the
+queue cannot distinguish "merged last night" from "waiting since Tuesday": every `land: pr` row is a manual record
+forever, which is the same disease 0.201.2 fixed for the direct path - a result only a person can state.
+
+**It is deliberately not queued yet.** Its fix lives in `plan-state.ts`, `plan-status.ps1`, `run-plan.ps1` and
+`test-plan-dispatch.ps1` - the same five files PR #5 changes - and the rule that produced this page is that a second row
+over a row's files conflicts at merge. Order: merge #5, then queue "a reviewed row is recorded at its merge" with a case
+in `test-plan-dispatch.ps1` that a `review:` row is written `done` with the merge commit when `origin/master` carries the
+branch, and refused when it does not.
+
+**How a person merges #5 today, and why the record needs care:** GitHub's merge button is enough for the code (the
+version is already committed on the branch, so no post-merge `WriteMergedVersion` is owed), but the row then has to be
+recorded by hand - `bun scripts/plan-state.ts set --repo . --row <id> --status done --note '<line>' --field
+verified_commit=<merge-sha>`, after checking the sha is on `origin/master`. That manual step is the defect, not the
+workaround.
+
 ## Not published, and why
 
 - `tc` (1 local commit), `textcrush-android` (3: the gate fix, the eol pin, the state note) and
