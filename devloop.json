@@ -17,7 +17,9 @@
       "version": "cargo",
       "budget": 40,
       "branch": "master",
-      "requires": [],
+      "requires": [
+        "gpu"
+      ],
       "sweep": "powershell -NoProfile -File scripts/gates.ps1",
       "sweepAppDriven": "powershell -NoProfile -File scripts/gates.ps1 -AppDriven"
     },

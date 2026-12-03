@@ -57,6 +57,26 @@ $skipped = @()
 $failed = @()
 $stamp = (Get-Date).ToString('s')
 
+# THE GPU IS PROBED BEFORE ANY PROJECT THAT NEEDS IT (2026-12-03). On this night the card wedged during a render round:
+# nvidia-smi answered nothing, seven of its processes accumulated at four-minute intervals and none of them could be
+# killed (STILL ALIVE after Stop-Process -Force), and the driver spent forty minutes against a dead GPU before it wrote
+# "reboot required". A round that needs the GPU must be skipped by name rather than started into that state, so the probe
+# runs once per fleet pass, with a hard timeout, because the wedged command never returns on its own.
+$script:gpuHealthy = $null
+function Test-GpuHealthy {
+    if ($null -ne $script:gpuHealthy) { return $script:gpuHealthy }
+    $out = Join-Path $env:TEMP ('rounds-gpu-{0}.txt' -f $PID)
+    $ok = $false
+    try {
+        $proc = Start-Process -FilePath 'nvidia-smi.exe' -ArgumentList '--query-gpu=name,memory.used,memory.total','--format=csv,noheader' -NoNewWindow -PassThru -RedirectStandardOutput $out -RedirectStandardError "$out.err" -ErrorAction Stop
+        if ($proc.WaitForExit(12000)) { $ok = ($proc.ExitCode -eq 0) -and (Test-Path -LiteralPath $out) -and ((Get-Content -LiteralPath $out -Raw -ErrorAction SilentlyContinue) -match '\S') }
+        else { try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch { } }
+    } catch { $ok = $false }
+    finally { Remove-Item -LiteralPath $out, "$out.err" -ErrorAction SilentlyContinue }
+    $script:gpuHealthy = $ok
+    return $ok
+}
+
 foreach ($p in $projects) {
     $path = "$($p.path)"
     if (-not (Test-Path -LiteralPath $path)) { $skipped += ("{0}: the directory does not exist" -f $p.name); continue }
@@ -93,6 +113,12 @@ foreach ($p in $projects) {
 
     $branch = "$($p.branch)"
     if (-not $branch.Trim()) { $branch = 'master' }
+    # A project whose entry declares requires ["gpu"] is skipped, not started, when the card does not answer: the failure
+    # mode is a forty-minute round against a driver deadlock, and the honest verdict is a named skip.
+    if (@($p.requires) -contains 'gpu' -and -not (Test-GpuHealthy)) {
+        $skipped += ("{0}: needs the GPU, and nvidia-smi did not answer within 12 s - the card is wedged and a reboot is needed" -f $p.name)
+        continue
+    }
     $test = "$($p.test)"
     if (-not $test.Trim()) { $skipped += ("{0}: no test command in the registry" -f $p.name); continue }
 
