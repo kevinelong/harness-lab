@@ -303,6 +303,30 @@ Limits the row named itself: a **squash merge** or a **deleted head branch** sti
 the driver does not poll GitHub — so the merge is still a person's act, and now its record is a command instead of a
 transcription.
 
+## Porting a repository onto the loop (measured 2026-12-02, on fc)
+
+Being in `devloop.json` is not being drivable. `fc` was registered for weeks with `test = node tools/checks.mjs
+--strict` and still could not run a round, because it had a one-file ledger and no row/status split; and its work sat on
+an **unpushed branch of a second clone** (`projects/fc/fc`, `plan/agent-worker-platform`, 2 commits). The whole port took
+one worker pass and looked like this:
+
+1. **push the branch first**, from whichever clone holds it — an unpushed branch is work that does not exist;
+2. `powershell -File C:\Users\kevin\iimage\scripts\migrate-ledger-to-rows.ps1 -Repo <path> -Check` then `-Write`: one
+   `docs/rows/<id>.json` per row, and the index regenerated;
+3. `bun C:\Users\kevin\iimage\scripts\plan-state.ts sync --repo <path>` — the store starts empty and adopts the rows;
+4. **ignore both** the store and the view (`/logs/plan-state.db*`, `/docs/PLAN.json`), because status must not travel
+   through a merge;
+5. verify with `migrate-ledger-to-rows.ps1 -Check` (fc: *"108 row field(s) compared … byte-identical"*,
+   *"the index is in sync … reproduces all 12 row(s)"*), then `plan-status.ps1 -Repo <path>`
+   (`pending 11 | done 1 | blocked 0 of 12`), then the project's own gate (`node tools/checks.mjs --strict` → **31
+   passed, 0 failed, 0 skipped of 31**, exit 0).
+
+**The one trap, and it bit on the first try: `.gitignore` does not untrack a file, and a merge resurrects it.** The
+canonical clone ran `git rm --cached docs/PLAN.json`, then merged the branch — which still *tracked* the view — and git
+auto-resolved by **restoring the file to the index**. The fix is to `git rm --cached` again *after* the merge and amend
+the merge commit; a port that stops at the merge ships a tracked view and the collision the split exists to prevent comes
+back with it.
+
 ## Above the loop: the fleet layer
 
 `scripts/run-plan.ps1` drives **one** repository. Four tools in `harness-lab/tools/` sit above it, and each exists
