@@ -1,5 +1,7 @@
 # Managing the loops that manage the loops
 
+**The management layer now has a loop too**: `docs/MANAGER-CYCLE.md` is the contract for one unattended manager cycle (what it may decide, what it must not, and why a question becomes a file rather than a pause), and `%TEMP%\omp-scratch\manager-loop.ps1` spawns it with a budget and a lock.
+
 **After a reboot, read `docs/STATE-2026-12-03.md` first** - it carries the fleet's live state, the first five commands to run, and the failure catalogue (every checker defect found on 2026-12-03 with its measurement and fix).
 
 What iimage's unattended plan loop actually is, layer by layer: what decides what, which invariant each layer holds,
