@@ -73,44 +73,34 @@
       "sweep": "python -m unittest discover -s tests"
     },
     {
-      "name": "iimage-master-0950",
-      "path": "C:\\Users\\kevin\\iimage-master-0950",
-      "test": "cargo test -- --test-threads=1",
-      "version": "cargo",
-      "budget": 40,
-      "branch": "master",
-      "requires": [],
-      "sweep": ""
-    },
-    {
       "name": "model-pack-safety",
       "path": "C:\\Users\\kevin\\model-pack-safety",
-      "test": "powershell -NoProfile -File scripts/check-findings.ps1",
+      "test": "powershell -NoProfile -File scripts/check-findings.ps1 -Sources",
       "version": "none",
       "budget": 45,
       "branch": "main",
       "requires": [],
-      "sweep": "powershell -NoProfile -File scripts/check-findings.ps1"
+      "sweep": "powershell -NoProfile -File scripts/check-findings.ps1 -Sources"
     },
     {
       "name": "local-video-models",
       "path": "C:\\Users\\kevin\\local-video-models",
-      "test": "powershell -NoProfile -File scripts/check-findings.ps1",
+      "test": "powershell -NoProfile -File scripts/check-findings.ps1 -Sources",
       "version": "none",
       "budget": 45,
       "branch": "main",
       "requires": [],
-      "sweep": "powershell -NoProfile -File scripts/check-findings.ps1"
+      "sweep": "powershell -NoProfile -File scripts/check-findings.ps1 -Sources"
     },
     {
       "name": "local-voice-models",
       "path": "C:\\Users\\kevin\\local-voice-models",
-      "test": "powershell -NoProfile -File scripts/check-findings.ps1",
+      "test": "powershell -NoProfile -File scripts/check-findings.ps1 -Sources",
       "version": "none",
       "budget": 45,
       "branch": "main",
       "requires": [],
-      "sweep": "powershell -NoProfile -File scripts/check-findings.ps1"
+      "sweep": "powershell -NoProfile -File scripts/check-findings.ps1 -Sources"
     }
   ]
 }
