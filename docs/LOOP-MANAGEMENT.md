@@ -437,3 +437,14 @@ powershell -NoProfile -File scripts/test-plan-rows.ps1
 
 A round replaces the shell's own authority on purpose: the acceptance command is the verdict, the trunk is the
 completion record, and the only claims that count are the ones the store can check against the tree.
+
+## The unattended keeper rotates over the registry (2026-12-03)
+
+`%TEMP%\omp-scratch\keep-going.ps1` no longer knows two projects by name. It reads `harness-lab/devloop.json`, starts
+after the project it ran last (persisted in `keeper-turn.txt`), and takes the first entry with a pending row. Two
+consequences that were measured on the first night: a repository added to the registry is picked up without restarting
+anything, and an entry that is not a git work tree costs one skip line per rotation (`iimage-master-0950`, 14 pending rows
+in an archive, was removed from the registry rather than run).
+
+Stopping it is a file, not a one-liner: `stop-keepers.ps1` assembles its match pattern from pieces (`'keep' + '-going.ps1'`)
+because a `powershell -Command` that contains the pattern it searches for matches itself and dies mid-line.

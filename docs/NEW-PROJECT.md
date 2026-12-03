@@ -99,3 +99,25 @@ asserts nineteen things the checklist names — the files exist, the dependency 
 README's line begins with `Version ` and matches `version.py`, the template's own gate passes inside the
 template, and `docs/rows/README.md` still explains the row shape and says status is not in git. It is a gate,
 not a reminder: run it when the checklist or the template changes, and it fails naming the item.
+
+## A research repository: the shape that let the loop run one (2026-12-03)
+
+A topic nobody's product owns still gets a repository, and it needs the same four things as a code project or the loop
+cannot touch it. Measured on the first three (`model-pack-safety`, `local-video-models`, `local-voice-models`):
+
+1. **Rows in git** (`docs/rows/<id>.json`) — the row spec is content. **Never commit `docs/PLAN.json`**: it is a generated
+   view, and a generated view that travels is a merge conflict waiting. The row's status is runtime state in
+   `logs/plan-state.db`, which `.gitignore` excludes.
+2. **A gate that judges structure, not truth** — `scripts/check-findings.ps1`: a dated findings file whose every claim
+   carries an `https://` source and a read date, plus a hardware sentence and a limitation sentence. A machine can check
+   that shape; it cannot check that a claim is true, and pretending otherwise is the failure this gate exists to avoid.
+   A well-formed but wrong file is a reader's job — an unstructured one is always useless.
+3. **A registry entry** — `harness-lab/devloop.json`: `test` = the gate command, `version: none`, `branch: main`,
+   `budget` in minutes. `version: none` is what tells the driver this row ships nothing and must not touch the number.
+4. **One repository per unrelated topic.** Kevin's classification (2026-12-02): agent-process items change our process,
+   items related to an existing project feed it, and unrelated topics get their own repository and a worker.
+
+Two things this shape broke on its first night, both now fixed and worth knowing because they fail silently:
+the round driver demanded `docs/PLAN.json` and skipped a repository that had rows and a store (`rounds.ps1` now asks the
+store when the index is absent), and the keeper had two hard-coded projects so a newly registered repository was never
+reached (it now rotates over every registry entry with pending rows and persists its turn).
