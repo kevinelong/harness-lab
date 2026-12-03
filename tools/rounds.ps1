@@ -68,14 +68,28 @@ foreach ($p in $projects) {
     if (-not $isRepo) { $skipped += ("{0}: not a git work tree, so no round there could claim, test or land" -f $p.name); continue }
 
     $ledger = Join-Path $path 'docs\PLAN.json'
-    if (-not (Test-Path -LiteralPath $ledger)) { $skipped += ("{0}: no docs/PLAN.json" -f $p.name); continue }
-
+    $rowsDir = Join-Path $path 'docs\rows'
     $pending = 0
-    try {
-        $d = Get-Content -Raw -Encoding utf8 -LiteralPath $ledger | ConvertFrom-Json
-        $pending = @($d.tasks | Where-Object { "$($_.status)" -eq 'pending' }).Count
-    } catch { $skipped += ("{0}: the ledger does not parse - {1}" -f $p.name, $_.Exception.Message); continue }
-    if ($pending -eq 0) { $skipped += ("{0}: the ledger has no pending row" -f $p.name); continue }
+    if (Test-Path -LiteralPath $ledger) {
+        try {
+            $d = Get-Content -Raw -Encoding utf8 -LiteralPath $ledger | ConvertFrom-Json
+            $pending = @($d.tasks | Where-Object { "$($_.status)" -eq 'pending' }).Count
+        } catch { $skipped += ("{0}: the ledger does not parse - {1}" -f $p.name, $_.Exception.Message); continue }
+    } elseif (Test-Path -LiteralPath $rowsDir) {
+        # A ROWS-ONLY repository, which is the shape the loop itself moved to on 2026-12-01: row specs are content in
+        # git, the index (docs/PLAN.json) is a generated view that is never committed, and status is runtime state in
+        # the store. This file demanded docs/PLAN.json and therefore skipped a repository that had rows and a store -
+        # measured 2026-12-03 00:05:31, model-pack-safety: "no docs/PLAN.json" five seconds after its row was seeded.
+        # Ask the store instead of the file; the driver below already accepts docs/rows as the ledger.
+        $stateTool = 'C:\Users\kevin\iimage\scripts\plan-state.ts'
+        try {
+            $dump = ((& bun $stateTool dump --repo $path 2>$null) -join '') | ConvertFrom-Json
+            $pending = @($dump.rows.PSObject.Properties | Where-Object { "$($_.Value.status)" -eq 'pending' }).Count
+        } catch { $skipped += ("{0}: docs/rows exists but the store could not be read - {1}" -f $p.name, $_.Exception.Message); continue }
+    } else {
+        $skipped += ("{0}: neither docs/PLAN.json nor docs/rows - nothing to claim" -f $p.name); continue
+    }
+    if ($pending -eq 0) { $skipped += ("{0}: no pending row" -f $p.name); continue }
 
     $branch = "$($p.branch)"
     if (-not $branch.Trim()) { $branch = 'master' }
