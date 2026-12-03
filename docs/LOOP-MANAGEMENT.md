@@ -487,3 +487,22 @@ top three processes by RAM. It warns — and never kills, because no script on t
 Two habits that came out of the same night: **WSL is shut down when idle** (it held 774 MB after the reboot and
 `wsl --shutdown` returned 3 GiB to the free figure), and a GPU-needing registry entry is skipped by name when the probe
 fails rather than started into a dead card.
+
+## The keeper-landing audit, attempted on 2026-12-03 and what it can honestly say
+
+The plan was to compare keeper-landed merges against hand-landed ones by defect and revert rate. The measurements:
+
+- **Zero reverts** since 2026-12-02 (`git log --grep=Revert` over the repository that has the traffic, iimage), across the
+  eight merges in that window, six of them keeper-landed (#8-#13).
+- **Counting "follow-up commits" by touched file does not work here**: every merge bumps `Cargo.toml`, `Cargo.lock` and
+  the README's version line, so the number is a count of bumps, not of repairs. The naive query returned 9-21 per merge
+  and meant nothing; it is written down so nobody runs it again and believes the number.
+- **What did fail, failed in the verdict layer, not in the landed code**: three blocks in one morning, all false - a
+  transient 502 on one citation, a declaration compared against the trunk instead of the branch, and a gate's own flags
+  dropped by the acceptance extractor. Each was fixed at the checker; none was a worker's defect. One merge (#13) needed
+  a hand merge for the same reason (a false red), not because its change was wrong.
+
+**The honest verdict on the audit itself: inconclusive, and the sample is the reason.** Six merged pull requests cannot
+support a defect rate. What the data does support is narrower and worth keeping: no landed change has been reverted, and
+every stop in the window was a checker mistake - which is the opposite of the risk the audit was written to look for
+(a keeper merging bad work), and argues that the next effort belongs in the verdict layer rather than in more supervision.
