@@ -63,16 +63,25 @@ $stamp = (Get-Date).ToString('s')
 # "reboot required". A round that needs the GPU must be skipped by name rather than started into that state, so the probe
 # runs once per fleet pass, with a hard timeout, because the wedged command never returns on its own.
 $script:gpuHealthy = $null
+# TWO ATTEMPTS, FIVE SECONDS APART (2026-12-03 08:36). The first probe after a reboot failed at 12 s and the fleet skipped
+# iimage as "wedged" - while a direct nvidia-smi answered in under a second two minutes later. The first call after boot
+# waits on driver/WDDM initialisation, so one slow answer is not evidence of a deadlock; a wedged card fails both attempts.
 function Test-GpuHealthy {
     if ($null -ne $script:gpuHealthy) { return $script:gpuHealthy }
-    $out = Join-Path $env:TEMP ('rounds-gpu-{0}.txt' -f $PID)
     $ok = $false
-    try {
-        $proc = Start-Process -FilePath 'nvidia-smi.exe' -ArgumentList '--query-gpu=name,memory.used,memory.total','--format=csv,noheader' -NoNewWindow -PassThru -RedirectStandardOutput $out -RedirectStandardError "$out.err" -ErrorAction Stop
-        if ($proc.WaitForExit(12000)) { $ok = ($proc.ExitCode -eq 0) -and (Test-Path -LiteralPath $out) -and ((Get-Content -LiteralPath $out -Raw -ErrorAction SilentlyContinue) -match '\S') }
-        else { try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch { } }
-    } catch { $ok = $false }
-    finally { Remove-Item -LiteralPath $out, "$out.err" -ErrorAction SilentlyContinue }
+    for ($attempt = 1; $attempt -le 2 -and -not $ok; $attempt++) {
+        if ($attempt -gt 1) { Start-Sleep -Seconds 5 }
+        $out = Join-Path $env:TEMP ('rounds-gpu-{0}-{1}.txt' -f $PID, $attempt)
+        try {
+            $proc = Start-Process -FilePath 'nvidia-smi.exe' -ArgumentList '--query-gpu=name,memory.used,memory.total','--format=csv,noheader' -NoNewWindow -PassThru -RedirectStandardOutput $out -RedirectStandardError "$out.err" -ErrorAction Stop
+            # The ANSWER IS THE TEXT, not the exit code: measured 2026-12-03 08:39, $proc.ExitCode came back empty from a
+            # Start-Process -PassThru object that had already exited (waited=True, out size=46, exit=), so `-eq 0` was
+            # false on a perfectly healthy card and the fleet skipped iimage. A query that printed a GPU line answered.
+            if ($proc.WaitForExit(12000)) { $ok = ((Get-Content -LiteralPath $out -Raw -ErrorAction SilentlyContinue) -match '\S') }
+            else { try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch { } }
+        } catch { $ok = $false }
+        finally { Remove-Item -LiteralPath $out, "$out.err" -ErrorAction SilentlyContinue }
+    }
     $script:gpuHealthy = $ok
     return $ok
 }
@@ -116,7 +125,7 @@ foreach ($p in $projects) {
     # A project whose entry declares requires ["gpu"] is skipped, not started, when the card does not answer: the failure
     # mode is a forty-minute round against a driver deadlock, and the honest verdict is a named skip.
     if (@($p.requires) -contains 'gpu' -and -not (Test-GpuHealthy)) {
-        $skipped += ("{0}: needs the GPU, and nvidia-smi did not answer within 12 s - the card is wedged and a reboot is needed" -f $p.name)
+        $skipped += ("{0}: needs the GPU, and nvidia-smi did not answer twice (12 s each) - the card is wedged or the driver did not initialise; a reboot is the fix" -f $p.name)
         continue
     }
     $test = "$($p.test)"
