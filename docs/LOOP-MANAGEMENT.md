@@ -465,3 +465,25 @@ Everything else is still landed unattended. Verified: `scripts\gate-land-pr.ps1`
 Lesson for any future supervisor: **a policy a machine writes into a log is not a policy the machine obeys.** If an
 actor must not do something, the refusal has to be visible to that actor (a label, a field, an exit code) — prose in a
 log file is read only by the person who was asleep.
+
+## The fleet shares one machine: what to watch while it runs (2026-12-03)
+
+The 08:24 reboot was not only a GPU event: **Kevin reports runaway python, bun and chrome processes alongside extreme
+slowness**, and a wedged `nvidia-smi` was the symptom I happened to see. Renders are the heaviest thing a round can start
+(a candidate render row pulled ComfyUI up at 6.3 GB and ran `tools/render.py --seeds 101,102` under an omp worker), so a
+fleet run is watched, not trusted.
+
+`%TEMP%\omp-scratch\cpu-gpu-monitor.ps1` writes one line a minute to `cpu-gpu-monitor.log`: CPU %, free physical, commit,
+GPU used/total/util/temperature, the counts and RAM of `python`, `bun`, `chrome`, `node`, `msedge`, `powershell`, and the
+top three processes by RAM. It warns — and never kills, because no script on this machine stops an unrelated app — when:
+
+| threshold | why it is the number it is |
+|---|---|
+| free physical < **6 GiB** | the lab's own gates start at 9 GiB for inference; 6 GiB is the point where Windows starts to page |
+| python total > **12 GiB** | ComfyUI plus a render model sat at 6.3 GB healthy; 12 GB is where last night's growth became the problem |
+| chrome > **30 processes** | the browser is the usual co-culprit in "extreme slowness" reports |
+| `nvidia-smi` silent for 8 s | the card is wedged (it was, 02:07-08:24) — stop the fleet rather than write verdicts into it |
+
+Two habits that came out of the same night: **WSL is shut down when idle** (it held 774 MB after the reboot and
+`wsl --shutdown` returned 3 GiB to the free figure), and a GPU-needing registry entry is skipped by name when the probe
+fails rather than started into a dead card.
