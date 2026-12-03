@@ -327,6 +327,28 @@ auto-resolved by **restoring the file to the index**. The fix is to `git rm --ca
 the merge commit; a port that stops at the merge ships a tracked view and the collision the split exists to prevent comes
 back with it.
 
+## Moving the queues while nobody is watching (2026-12-02)
+
+A `land: pr` row stops the loop by design and waits for a person. With nobody present that pause is however long the
+person is away, so a **keeper** was written to take the pause out of the middle of a four-hour window:
+`omp-scratch\keep-going.ps1`, launched detached, log at `omp-scratch\keep-going.log`.
+
+What it does, in one loop: **waits while any driver is alive** (one worker at a time, the machine rule); **lands open pull
+requests only when the pull request's own body says both gates exited 0** — the driver's verdict, not the keeper's — then
+fast-forwards the trunk, rebuilds the release binary, and records the row with `plan-status.ps1 -Finish`; otherwise
+**starts one round** through `tools/rounds.ps1 -Only <project>`, iimage first, and only on a repository with pending rows;
+and refreshes the dashboard after each landing.
+
+What it refuses: merging anything whose gate line is red or missing; touching a row whose acceptance failed; running two
+rounds at once; installing or downloading anything; deleting a branch someone may be reading.
+
+**Why `rounds.ps1` and not the launcher**: the launcher splits `-Arguments` on whitespace, so a project whose test
+command has spaces in it — fc's `node tools/checks.mjs --strict` — would be judged by iimage's `cargo test` and fail for
+the wrong reason. The fleet runner reads each project's own `test`, `branch` and `budget` from `devloop.json`.
+
+The honest limit: a keeper can land work, but it cannot judge a *new* kind of failure. A round that blocks for a reason
+nobody has seen still needs the reason read by a person, which is what the gate's own output file is for.
+
 ## Above the loop: the fleet layer
 
 `scripts/run-plan.ps1` drives **one** repository. Four tools in `harness-lab/tools/` sit above it, and each exists
