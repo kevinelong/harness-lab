@@ -142,7 +142,9 @@ rather than argued.
 | 2026-12-02 20:45-20:58 UTC (12:45-12:58 PST) | `the-pin-has-a-chord` (145), seventh round - **the first landing nobody made** | 8.82 min measured, `done=1`; `Ctrl+Shift+P` through the same `toggle_pin`, `cargo test` exit 0 (829); smoke names its own file; **rebuild FAILED: `'cargo': The handle is invalid. (os error 6)`** while the same command by hand finished in 1m 31s |
 | 2026-12-02 21:20-22:19 UTC (13:20-14:19 PST) | `the-landing-rebuild-runs` (146), eighth round - **the first refusal that named its check** | 42.32 min measured; `refused to land: … its acceptance fails on the branch :: CHECK FAILED: the version fixture has a lock file cargo wrote`; no PR opened; the kept tree re-ran **535/535** green, so the refusal was transient |
 | 2026-12-02 22:34 UTC | `0.202.1` landed by hand, branch as it stood | merge `3eb4356`; rebuild 1m 21s; row recorded with `verified_commit=3eb4356` |
-| store | the queue now | **150 rows: 146 landed, 4 pending** (147 page refresh, 148 market sweep, 149 re-vote, 150 silent fixture) |
+| 2026-12-02 23:19-23:52 UTC (15:19-15:52 PST) | `a-fixture-that-fails-says-why` (150), ninth round | **timed out at 30 min with 1 commit** ("the clock is not a verdict on the work"); the smoke then ran one second later and reported **2 failures on a green trunk** — the same suite alone: 829 passed, exit 0, 110.8 s, and the two tests alone: 8 passed. Re-queued at medium/45 with its half-done tree dropped |
+| 2026-12-03 00:06-00:19 UTC (16:06-16:19 PST) | `the-count-is-not-a-hostage-of-the-base` (151), tenth round — **the first landing whose rebuild ran** | 7.62 min measured, `done=1`; counts stay live with a base armed because one upload yields **N distinct seeds** (the refusal's premise was false); rebuild **exit 0 in 82 s**, installed-binary **4/4** — 0.202.1's handle fix working; smoke exit 0, 873 lines; trunk `94b218e`, `0.202.2` |
+| store | the queue now | **157 rows: 147 landed, 10 pending** (147 page refresh, 148 market sweep, 149 re-vote, 150 silent fixture, 152 smoke race, 153-156 image models, 157 changelog line) |
 
 What those numbers say about cost: a medium row is **30-45 minutes of wall clock** and one worker session. The same row
 run by hand in an interactive session took 62.8 minutes and a person watching. The difference is not the work; it is
@@ -165,6 +167,7 @@ that nobody was waiting for a decision between steps.
 | 2026-12-02 | process enumeration through WMI costs ~20 s per call, so a Stop cannot meet its own bound | 0.201.7 (`fb3b811`): the tree is read natively — child enumeration **20.3 → 0.26 s**, one Stop **38.1 → 1.4 s**; the 60 s bound untouched, suite 496/496 |
 | 2026-12-02 | a landing's rebuild could not spawn `cargo`, and the verdict recorded `done` beside `RED rebuild` | **queued** as position 146: the rebuild runs inside the round, a spawn failure blocks with the error named, and the verdict names the installed-binary gate |
 | 2026-12-02 | a fixture threw the failing command's output away, so even a named check arrived without a reason | **queued** as position 150: no fixture step whose success a Check asserts discards its output, and the suite names its fixture root |
+| 2026-12-02 | the master smoke ran one second after a timeout and raced the orphaned session's own tests, reporting two failures on a green trunk | **queued** as position 152: the smoke waits for the timed-out session's cargo/rustc to be gone and takes the same `Global\iimage-plan-benches` desk the gate takes |
 
 ### The first landing nobody made (2026-12-02, seventh round)
 
