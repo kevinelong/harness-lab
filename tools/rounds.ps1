@@ -137,9 +137,15 @@ foreach ($p in $projects) {
 
     # The round runs in this process so its exit code is this file's verdict. -Main is passed explicitly because
     # the runner's default is master and three of the five registered repositories land on main.
+    # A GATE THAT NEEDS AN IGNORED STORE MUST GET IT (2026-12-03). fc's `node tools/checks.mjs --strict` passes 31/31 in
+    # the main checkout and fails in a fresh worktree, because node_modules, apid and huntd are ignored/untracked; the
+    # driver links what a registry entry names, and until now nothing passed those names on.
+    $storeArg = ''
+    $stores = @($p.dependencyStores | Where-Object { "$_".Trim() })
+    if ($stores.Count) { $storeArg = " -DependencyStore '" + ($stores -join ',') + "'" }
     $code = 1
     try {
-        & powershell -NoProfile -ExecutionPolicy Bypass -Command "& '$runner' -Repo '$path' -Main '$branch' -Max $Max -Minutes $Minutes -Test '$test'"
+        & powershell -NoProfile -ExecutionPolicy Bypass -Command "& '$runner' -Repo '$path' -Main '$branch' -Max $Max -Minutes $Minutes -Test '$test'$storeArg"
         $code = $LASTEXITCODE
     } catch {
         Write-Output ("{0}: the runner threw - {1}" -f $p.name, $_.Exception.Message)
