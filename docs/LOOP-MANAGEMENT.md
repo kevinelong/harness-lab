@@ -336,8 +336,9 @@ person is away, so a **keeper** was written to take the pause out of the middle 
 What it does, in one loop: **waits while any driver is alive** (one worker at a time, the machine rule); **lands open pull
 requests only when the pull request's own body says both gates exited 0** — the driver's verdict, not the keeper's — then
 fast-forwards the trunk, rebuilds the release binary, and records the row with `plan-status.ps1 -Finish`; otherwise
-**starts one round** through `tools/rounds.ps1 -Only <project>`, iimage first, and only on a repository with pending rows;
-and refreshes the dashboard after each landing.
+**starts one round** through `tools/rounds.ps1 -Only <project>`, **alternating iimage and fc**, with the turn kept in
+`keeper-turn.txt` so a restart cannot put one project ahead for ever — trying iimage first every cycle starved fc for four
+hours on 2026-12-02 while iimage had nine pending rows; and refreshes the dashboard after each landing.
 
 What it refuses: merging anything whose gate line is red or missing; touching a row whose acceptance failed; running two
 rounds at once; installing or downloading anything; deleting a branch someone may be reading.
