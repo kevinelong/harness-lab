@@ -506,3 +506,19 @@ The plan was to compare keeper-landed merges against hand-landed ones by defect 
 support a defect rate. What the data does support is narrower and worth keeping: no landed change has been reverted, and
 every stop in the window was a checker mistake - which is the opposite of the risk the audit was written to look for
 (a keeper merging bad work), and argues that the next effort belongs in the verdict layer rather than in more supervision.
+
+## Queued 2026-12-03: the fleet does not pass -FrozenTests
+
+`run-plan.ps1` can freeze the trunk's test files before the gate (`-FrozenTests`), and it now refuses a branch that
+**deletes** an assertion or a `#[test]` by name - that half is always on. The frozen half is not: `tools/rounds.ps1`
+never passes the flag, so every unattended round still runs the tests the branch carries, and the protection is only
+against deletion, not against a weakened body that keeps the assert and loosens it.
+
+**The row:** `rounds.ps1` passes `-FrozenTests` for every project, with an opt-out in the registry (`"frozenTests": false`)
+for a project whose gate cannot work that way; a round's finish line then carries `tests frozen at <base sha>` for every
+project, which is what makes "which tests judged this branch" answerable from the log alone. Acceptance: a fixture round
+whose branch weakens an assertion inside a test body lands RED with that test named, and one that adds a test lands
+unchanged.
+
+**Why it waits:** it changes the gate every round runs, and a red gate where the branch was green is the intended effect -
+worth doing deliberately, with the first rounds watched, not in the middle of a queue of unrelated rows.
