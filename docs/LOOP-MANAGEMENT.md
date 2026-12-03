@@ -1,5 +1,7 @@
 # Managing the loops that manage the loops
 
+**After a reboot, read `docs/STATE-2026-12-03.md` first** - it carries the fleet's live state, the first five commands to run, and the failure catalogue (every checker defect found on 2026-12-03 with its measurement and fix).
+
 What iimage's unattended plan loop actually is, layer by layer: what decides what, which invariant each layer holds,
 **how each layer is tested**, and the measured results so far. Written 2026-12-01, after the first round ran under the
 `land: pr` default, because the stack had grown to six layers and the only description of it was a run log.
