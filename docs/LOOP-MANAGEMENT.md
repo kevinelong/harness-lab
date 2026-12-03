@@ -448,3 +448,20 @@ in an archive, was removed from the registry rather than run).
 
 Stopping it is a file, not a one-liner: `stop-keepers.ps1` assembles its match pattern from pieces (`'keep' + '-going.ps1'`)
 because a `powershell -Command` that contains the pattern it searches for matches itself and dies mid-line.
+
+## The seam the keeper must not cross: a PR that changes the judge (2026-12-03)
+
+`keep-going.ps1` lands any open iimage PR whose own body carries a clean verdict. On its first night it landed **#13**,
+a change to `scripts\measure-models.ps1` — the script that judges every row. The driver had refused it on purpose and
+said "a person merges it" in the log, but nothing told the keeper to skip it, so the supervisor approved a change to its
+own judge. That is the seam a score's machinery must not cross, and one of the few seats Anthropic's Python-to-Rust talk
+kept a human in (transcript 01: an engineer review on every inner-loop PR).
+
+The fix is a label, not a sentence in a log: the driver diffs the branch against the trunk and adds **`needs-human`** to
+any PR touching `scripts\` or `.github\`; the keeper skips labelled PRs by name and writes "left for a person" to its log.
+Everything else is still landed unattended. Verified: `scripts\gate-land-pr.ps1` 13/13, and a probe branch touching
+`scripts\__probe.txt` is classified judge-touched.
+
+Lesson for any future supervisor: **a policy a machine writes into a log is not a policy the machine obeys.** If an
+actor must not do something, the refusal has to be visible to that actor (a label, a field, an exit code) — prose in a
+log file is read only by the person who was asleep.
