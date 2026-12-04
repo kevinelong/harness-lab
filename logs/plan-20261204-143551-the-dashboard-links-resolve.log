@@ -26,3 +26,6 @@ Working...
 exit=0 minutes=2
 measured: the-dashboard-links-resolve ran 90.9 s - the ledger records 1.52 minute(s), minutes_source=measured
 bookkeeping: committed logs/brief-the-dashboard-links-resolve-20261204-143553.md, logs/plan-20261204-143551-the-dashboard-links-resolve.log, logs/plan-heartbeat.json, logs/plan-state.db as 'plan: bookkeeping (measured the-dashboard-links-resolve)'
+bookkeeping: committed logs/gate-the-dashboard-links-resolve-20261204-143726-247.txt, logs/plan-20261204-143551-the-dashboard-links-resolve.log, logs/plan-state.db as 'plan: bookkeeping (before merging the-dashboard-links-resolve)'
+installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
+row: the-dashboard-links-resolve is done at 7696a2773, the commit master carries - the status and its evidence in one write
