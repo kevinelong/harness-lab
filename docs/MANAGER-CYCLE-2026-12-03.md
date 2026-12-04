@@ -403,3 +403,79 @@ checkout was clean at 17:19 and the trunk carried `0.213.2`. The row's files (`s
 - Budget 15 minutes; stopped at the wall clock (17:25) after the push and the store sync.
 - Nothing was published, released or deleted; no gate lowered; no row status written; the running round's trunk was not
   touched beyond adding two row files and one push, which the driver's own trunk-merge handles.
+
+---
+
+# Manager cycle 6, 2026-12-03 (brief says "6 of 6", started 17:30:37, budget 15 min)
+
+Brief: `%TEMP%\omp-scratch\manager-brief-20261203-173037.md`. Contract: `docs/MANAGER-CYCLE.md`.
+
+## What was measured
+
+| read | result |
+|---|---|
+| `gh pr list --state open` iimage and fc | **`[]` and `[]`** - nothing held, so step 1 had no candidate |
+| `plan-status.ps1` iimage 17:30 | **pending 3 | running 1 | done 169 | blocked 0 of 173**; next `a-landing-names-the-version-it-carries` (167); running `a-declared-store-present-in-the-tree-is-checked-not-assumed` (medium, owner w1), started 16:51:12, elapsed 2,391 s |
+| the running round's process tree | `rounds.ps1` pid 59876 (16:51:04) -> driver 21584 (16:51:05) -> worker `omp.exe` 2872 (16:51:12) -> acceptance child powershell in the worktree at **17:31:02**, ten seconds before its 40-minute budget expired
+  (16:51:12 + 40 min = 17:31:12): the round was mid-acceptance, not idle |
+| `plan-status.ps1` fc 17:30 | **pending 8 | running 0 | done 5 | blocked 0 of 13**; next `c1-4-register-the-guard`; 4 uncommitted paths, all `logs/` ledger writes |
+| free physical / commit headroom 17:36 | **31.27 GiB / 29.10 GiB** - gates clear |
+| `nvidia-smi` | 2,510 of 12,227 MiB, answers - no wedge |
+| monitor / WSL | `cpu-gpu-monitor.ps1` pid 45956 alive (240 min, started 14:16); `wsl --list --running` = no running distribution |
+| sim / tile-lab / model-pack-safety | 0 pending each (1, 2, 1 done) - no queue to add to without a record to justify a row |
+
+Question 1 did **not** reproduce this pass: one `rounds.ps1`, one driver (21584), one worker (2872) on iimage. The pid
+61044 `plan-status` printed at 17:30:53 did not exist on the next read - that is row 168's defect (a machine-wide
+`run-plan` match reported as the repository's driver), already queued, not a new one.
+
+## Decision 1 - merge nothing
+
+No open pull request existed in either repository; the `needs-human` question had no object.
+
+## Decision 2 - fix no checker
+
+`blocked 0` in both repositories, so there is no false block to repair - the evidence step 2 requires. Today's two
+checker defects are already rows (167 version claims, 168 repository-scoped status); the third artifact of the same
+class (the transient pid) is 168's case (3).
+
+## Decision 3 - queued one fc row: the driver's live ledgers are tracked content
+
+Position **13**, `the-live-ledgers-are-not-content` (fix, small, 25 min), commit **`d8540ff`** in fc, pushed
+(`git ls-remote --heads origin main` = `d8540ffd4481…`), store synced (`{"added":1,"pruned":[]}`).
+
+Evidence, all measured today in `C:\Users\kevin\fc`:
+
+- after the `c1-3-json-cli` round landed (16:47), `git status --porcelain` listed `M logs/plan-notify.txt`,
+  `M logs/rounds.log`, `D logs/run-plan.pid`, `M logs/runs.log`; `git ls-files logs` shows all four **tracked** beside
+  the real evidence (`logs/brief-*.md`, `logs/gate-*.txt`);
+- fc's own `.gitignore` carries "The plan loop: status is runtime state and must not travel through a merge
+  (2026-12-02)" and then ignores only `logs/plan-state.db` and `docs/PLAN.json` - the ledgers the driver rewrites every
+  round were left out of that split;
+- the cost is measured in this manager's own reads: every `plan-status` since shows `uncommitted: 4 path(s)`, cycle 4
+  had to write "fc's four uncommitted `logs/` paths belong to the driver's own bookkeeping; not staged", and the record
+  carries bookkeeping commits such as `ccad610` that exist only to carry ledger noise.
+
+Acceptance is `node tools/plan-ledgers-test.mjs` with four cases: no live ledger tracked; all four ignored; briefs and
+gate outputs still tracked; and the same assertions red on a fixture repository built to be bad. The row does not touch
+`checks.mjs`, so it does not change the judge.
+
+**The band rule puts it first**: the claim takes the earliest **small** row before any medium one
+(`scripts/plan-dispatch.ps1`, "WHICH TASK, AND WHY"), so `plan-status` now reads `next: the-live-ledgers-are-not-content
+(8 passed over)` and the medium `c1-4` chain resumes after it. That is the loop's designed order, not a reordering by the
+manager, and it is why the row is declared small rather than forced behind the chain.
+
+## Left for Kevin
+
+- Questions 1-5 stand unchanged (`docs/QUESTIONS-2026-12-03.md`); no new question this cycle.
+- The iimage round 165 was **mid-acceptance at its own budget line** when read (17:31:02 against a 16:51:12 + 40 min
+  deadline). Whatever the verdict, it will be the driver's; the manager did not intervene, and did not write iimage's
+  tree - a worker round writing the same tree is a stop rule, so the row went to idle fc instead.
+- Nothing was merged, published, released or deleted; no gate lowered; no row status written; no inference started.
+
+## Limits
+
+- Budget 15 minutes; the row, the push and the store sync were done by ~17:43 and the note followed. Three full
+  `plan-status` runs and one CIM process walk account for most of it.
+- The fc row's acceptance was checked for shape and red-at-base reasoning (`git ls-files` currently lists all four
+  ledgers, so case (1) fails at base), not run: `-Preflight` would run the fc gate for a row whose product is a 5 s
+  script, and iimage's round held the machine's single worker.
