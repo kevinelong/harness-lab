@@ -552,3 +552,20 @@ suite to 104/104 - a check list that is red on master cannot guard anything.
 
 **Why it matters more than the number:** this is the third red-but-unnoticed artefact today after the audit's method and the
 `-FrozenTests` default. Our own instruments are not covered by the gates they serve.
+
+## Prove a project is drivable before the fleet points at it (2026-12-04)
+
+`tools/check-project-drivable.ps1` creates a throwaway worktree at a project's trunk, links the stores its registry entry
+declares, runs its gate there, and compares the result with the same gate in the main checkout. A gate that passes in main
+and skips or fails in the tree is the verdict **NO**, with the skip count named.
+
+Built because fc blocked **three rows in a row** for three different environment defects and none for its own code: no
+`node_modules` in a bare tree (31 skips read as failures), the registry naming the tracked `apid/` instead of the ignored
+`apid/node_modules`, and a deregistered directory left by a surviving junction. Each was found by a person reading a block,
+after the row had been spent. Measured on fc 2026-12-04: **36 passed, 0 failed, 0 skipped in main and in a task tree** -
+drivable, in four minutes, before a round.
+
+Its own three bugs are the same lesson again, and are written in its comments: `WaitForExit(ms)` returns false while
+redirects drain, `Start-Process -PassThru` leaves `ExitCode` empty, and a command string passed through `-Command` is split
+on spaces (`node` sat in a REPL for the timeout). **The output is the verdict; the exit code is a convenience that PowerShell
+5.1 sometimes withholds.**
