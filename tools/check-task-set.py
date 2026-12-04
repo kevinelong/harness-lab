@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""The task set is machine-read, and a score settled by a manager model is scored by a stated rule or refused.
+
+Two jobs, because both are facts about the same file that nothing else checks.
+
+1. Default mode (no flags): validate the task set, docs/rows/<id>.json - the files the plan loop dispatches from.
+   A row whose id does not match its filename, whose declared files are absolute or climb out of the tree, whose
+   status is not one the loop understands, or which is missing the fields the driver reads, is a row the loop will
+   mis-dispatch. That is machine-checkable, so it is checked here. Whether an acceptance line is a *good* gate is a
+   prose judgement and is deliberately not attempted.
+
+2. --score-rule: apply the scoring rule for manager-arbitrated runs to score-comparison records.
+
+     python tools/check-task-set.py --score-rule                 print the rule; prove it refuses a manager run
+                                                                compared without it (built-in fixtures)
+     python tools/check-task-set.py --score-rule --scores X      also judge X: one record, a list of records,
+                                                                or a directory of *.json
+
+   A comparison record is JSON:
+
+     {
+       "protocol": "manager-arbitrated/v1",
+       "runs": [
+         {"id": "five-27b+manager", "kind": "ensemble", "manager": true,  "score_kind": "final", "score": 84.4},
+         {"id": "fable-5",          "kind": "single",   "manager": false, "score_kind": "final", "score": 87.4}
+       ]
+     }
+
+   The rule it applies to manager-arbitrated runs:
+
+     An ensemble whose answers are settled by a manager model is scored on the answers the manager settles, by the
+     same grader and under the same protocol id as a single model, with every side of the comparison declaring
+     score_kind "final". The ensemble's self-aggregated accuracy - its members' votes, or its own reported number -
+     is not a score and is never compared. A manager-arbitrated run compared without that rule is refused.
+
+   Why (transcript a-h8IioS_pE, docs/MARKET-SWEEP-2026-12-04.md): five 27B models together report 92.4 % against
+   Claude Fable 5's 90.4 %, while under the official protocol the manager-arbitrated ensemble scores 84.4 against
+   87.4. The 8-point swing is the scoring rule, not the models; a comparison that drops the rule reports the
+   ensemble beating the single model when it lost. Our task set had no such rule, so nothing refused it.
+
+Usage: python tools/check-task-set.py [--root .] [--score-rule] [--scores PATH]
+Exit 0 when every row (or every record) holds; 1 otherwise, naming each failure.
+"""
+import argparse
+import json
+import os
+import sys
+
+RULE_NAME = 'manager-arbitrated/v1'
+RULE = ('an ensemble whose answers are settled by a manager model is scored on the answers the manager settles, '
+        'by the same grader and under the same protocol id as a single model, with every side of the comparison '
+        "declaring score_kind 'final'; the ensemble's self-aggregated accuracy (its members' votes, or its own "
+        'reported number) is not a score and is never compared')
+RULE_ONE_LINE = ' '.join(RULE.split())
+
+STATUSES = ('pending', 'active', 'done', 'blocked')
+REQUIRED = ('id', 'title', 'acceptance', 'files', 'status')
+
+# The comparison the transcript published: five 27B models "together" at 92.4 % against 90.4 %, no protocol stated.
+# Corrected under the rule it becomes the second fixture - the same runs, scored on what the manager settled.
+BAD_RECORD = {
+    'runs': [
+        {'id': 'five-27b', 'kind': 'ensemble', 'manager': True, 'score_kind': 'self-reported', 'score': 92.4},
+        {'id': 'fable-5', 'kind': 'single', 'manager': False, 'score_kind': 'final', 'score': 90.4},
+    ]
+}
+GOOD_RECORD = {
+    'protocol': RULE_NAME,
+    'runs': [
+        {'id': 'five-27b+manager', 'kind': 'ensemble', 'manager': True, 'score_kind': 'final', 'score': 84.4},
+        {'id': 'fable-5', 'kind': 'single', 'manager': False, 'score_kind': 'final', 'score': 87.4},
+    ]
+}
+
+
+def check_record(record, where='<record>'):
+    """Return a list of refusal strings; empty means the record is scored under a stated rule."""
+    fails = []
+    if not isinstance(record, dict):
+        return ['%s: not a JSON object' % where]
+    runs = record.get('runs')
+    if not isinstance(runs, list):
+        return ['%s: no "runs" list - a comparison names the runs it compares' % where]
+    if len(runs) < 2:
+        fails.append('%s: %d run(s) - a comparison compares at least two' % (where, len(runs)))
+
+    arbitrated = False
+    protocol = record.get('protocol')
+    for i, run in enumerate(runs):
+        tag = '%s: run[%d]%s' % (where, i, (' ' + repr(run.get('id'))) if isinstance(run, dict) else '')
+        if not isinstance(run, dict):
+            fails.append('%s: not a JSON object' % tag)
+            continue
+        if not isinstance(run.get('id'), str) or not run.get('id').strip():
+            fails.append('%s: no id' % tag)
+        score = run.get('score')
+        if not isinstance(score, (int, float)) or isinstance(score, bool):
+            fails.append('%s: score %r is not a number' % (tag, score))
+        if not isinstance(run.get('manager'), bool):
+            fails.append('%s: no "manager" flag - a comparison with an ensemble side must say whether a manager '
+                         'arbitrated it' % tag)
+        elif run['manager']:
+            arbitrated = True
+            if run.get('score_kind') != 'final':
+                fails.append('%s: score_kind %r is not "final" - a manager-arbitrated ensemble is scored on the '
+                             "answers the manager settles, never its own aggregate"
+                             % (tag, run.get('score_kind')))
+        if 'protocol' in run and run['protocol'] != protocol:
+            fails.append('%s: protocol %r differs from the record\'s %r - both sides are scored under one rule'
+                         % (tag, run.get('protocol'), protocol))
+
+    if arbitrated and not (isinstance(protocol, str) and protocol.strip()):
+        fails.append('%s: a manager-arbitrated run is compared with no protocol - refused: a manager score is '
+                     'accepted only under a stated rule (%s)' % (where, RULE_NAME))
+    return fails
+
+
+def load_records(path):
+    """Yield (label, record) for a file holding one record or a list of them."""
+    with open(path, encoding='utf-8') as fh:
+        data = json.load(fh)
+    if isinstance(data, list):
+        for i, rec in enumerate(data):
+            yield '%s[%d]' % (os.path.basename(path), i), rec
+    else:
+        yield os.path.basename(path), data
+
+
+def check_rows(root):
+    rows_dir = os.path.join(root, 'docs', 'rows')
+    fails = []
+    if not os.path.isdir(rows_dir):
+        return 0, ['docs/rows: missing - the task set is the list of rows the loop dispatches']
+    seen = {}
+    names = sorted(f for f in os.listdir(rows_dir) if f.lower().endswith('.json'))
+    for name in names:
+        path = os.path.join(rows_dir, name)
+        rel = 'docs/rows/' + name
+        try:
+            with open(path, encoding='utf-8') as fh:
+                row = json.load(fh)
+        except (ValueError, OSError) as e:
+            fails.append('%s: not readable JSON (%s)' % (rel, e))
+            continue
+        if not isinstance(row, dict):
+            fails.append('%s: not a JSON object' % rel)
+            continue
+        for key in REQUIRED:
+            if key not in row:
+                fails.append('%s: missing "%s"' % (rel, key))
+        rid = row.get('id')
+        if not isinstance(rid, str) or not rid.strip():
+            fails.append('%s: id is not a non-empty string' % rel)
+        elif rid != os.path.splitext(name)[0]:
+            fails.append('%s: id %r does not match the filename' % (rel, rid))
+        elif rid in seen:
+            fails.append('%s: id %r already used by %s' % (rel, rid, seen[rid]))
+        else:
+            seen[rid] = rel
+        for key in ('title', 'acceptance'):
+            val = row.get(key)
+            if key in row and (not isinstance(val, str) or not val.strip()):
+                fails.append('%s: "%s" is empty' % (rel, key))
+        status = row.get('status')
+        if 'status' in row and status not in STATUSES:
+            fails.append('%s: status %r not one the loop understands %s' % (rel, status, STATUSES))
+        files = row.get('files')
+        if 'files' in row:
+            if not isinstance(files, list) or not files:
+                fails.append('%s: "files" must be a non-empty list - a row declares what it may change' % rel)
+            else:
+                for entry in files:
+                    if not isinstance(entry, str) or not entry.strip():
+                        fails.append('%s: files entry %r is not a path' % (rel, entry))
+                        continue
+                    if os.path.isabs(entry) or entry.startswith(('/', '\\')) or ':' in entry:
+                        fails.append('%s: files entry %r is absolute - rows are relative to the repo root'
+                                     % (rel, entry))
+                    elif '..' in entry.split('/'):
+                        fails.append('%s: files entry %r climbs out of the tree' % (rel, entry))
+        for key, kind in (('position', int), ('budget', int), ('size', str), ('origin', str), ('kind', str)):
+            if key in row and not isinstance(row[key], kind):
+                fails.append('%s: "%s" is %r, expected %s' % (rel, key, row[key], kind.__name__))
+    return len(names), fails
+
+
+def main():
+    ap = argparse.ArgumentParser(description='Validate the task set, and the score rule for manager-arbitrated runs.')
+    ap.add_argument('--root', default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    ap.add_argument('--score-rule', action='store_true',
+                    help='print the rule applied to manager-arbitrated runs, and judge score records')
+    ap.add_argument('--scores', default=None,
+                    help='a score record, a list of them, or a directory of *.json to judge under the rule')
+    a = ap.parse_args()
+    root = os.path.abspath(a.root)
+
+    if a.score_rule:
+        print('check-task-set: rule %s for manager-arbitrated runs: %s' % (RULE_NAME, RULE_ONE_LINE))
+        fails = []
+        # Non-vacuity (README rule 7): the built-in bad fixture is the published comparison with its rule dropped,
+        # and it must be refused; the same runs scored under the rule must be accepted.
+        good = check_record(GOOD_RECORD, '<fixture:accepted>')
+        bad = check_record(BAD_RECORD, '<fixture:refused>')
+        if good:
+            fails.append('<fixture:accepted>: the corrected comparison was refused: ' + '; '.join(good))
+        if not bad:
+            fails.append('<fixture:refused>: a manager run compared to a single model with no protocol and a '
+                         'self-reported ensemble score was ACCEPTED - the rule is not being applied')
+        else:
+            print('check-task-set: refused the built-in fixture (%d reason(s)), e.g. %s' % (len(bad), bad[0]))
+        if a.scores:
+            paths = []
+            if os.path.isdir(a.scores):
+                paths = [os.path.join(a.scores, f) for f in sorted(os.listdir(a.scores)) if f.lower().endswith('.json')]
+                if not paths:
+                    fails.append('%s: no *.json records to judge' % a.scores)
+            else:
+                paths = [a.scores]
+            for p in paths:
+                try:
+                    for label, rec in load_records(p):
+                        fails.extend(check_record(rec, label))
+                except (ValueError, OSError) as e:
+                    fails.append('%s: %s' % (p, e))
+        for f in fails:
+            print('  FAIL ' + f)
+        if fails:
+            sys.exit(1)
+        print('check-task-set: score rule ok')
+        return
+
+    count, fails = check_rows(root)
+    print('check-task-set: %d row(s) under %s' % (count, os.path.join(root, 'docs', 'rows')))
+    for f in fails:
+        print('  FAIL ' + f)
+    if fails:
+        sys.exit(1)
+    print('check-task-set: ok')
+
+
+if __name__ == '__main__':
+    main()
