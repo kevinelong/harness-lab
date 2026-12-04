@@ -29,3 +29,4 @@ bookkeeping: committed logs/brief-the-dashboard-links-resolve-20261204-143553.md
 bookkeeping: committed logs/gate-the-dashboard-links-resolve-20261204-143726-247.txt, logs/plan-20261204-143551-the-dashboard-links-resolve.log, logs/plan-state.db as 'plan: bookkeeping (before merging the-dashboard-links-resolve)'
 installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
 row: the-dashboard-links-resolve is done at 7696a2773, the commit master carries - the status and its evidence in one write
+bookkeeping: committed logs/gate-the-dashboard-links-resolve-merged-20261204-143727-600.txt, logs/plan-20261204-143551-the-dashboard-links-resolve.log, logs/plan-heartbeat.json, logs/plan-state.db as 'plan: bookkeeping (done the-dashboard-links-resolve at 7696a2773, runner dc1f2cfd5)'
