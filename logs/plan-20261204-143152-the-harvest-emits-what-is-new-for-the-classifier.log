@@ -24,3 +24,4 @@ Working...
 
 exit=0 minutes=2
 measured: the-harvest-emits-what-is-new-for-the-classifier ran 110.6 s - the ledger records 1.84 minute(s), minutes_source=measured
+bookkeeping: committed logs/brief-the-harvest-emits-what-is-new-for-the-classifier-20261204-143153.md, logs/plan-20261204-142108-the-loop-reclaims-an-empty-plan-worktree.log, logs/plan-20261204-143152-the-harvest-emits-what-is-new-for-the-classifier.log, logs/plan-heartbeat.json, logs/plan-state.db as 'plan: bookkeeping (measured the-harvest-emits-what-is-new-for-the-classifier)'
