@@ -1,0 +1,12 @@
+# The harvest writes a machine-readable list of new videos, so classification stops re-reading filenames - the-harvest-emits-what-is-new-for-the-classifier
+
+Task: the-harvest-emits-what-is-new-for-the-classifier
+Started: 2026-12-04 14:31
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
