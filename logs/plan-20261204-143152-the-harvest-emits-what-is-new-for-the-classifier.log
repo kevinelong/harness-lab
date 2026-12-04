@@ -1,1 +1,26 @@
 task the-harvest-emits-what-is-new-for-the-classifier: The harvest writes a machine-readable list of new videos, so classification stops re-reading filenames
+budget: 30 minute(s) for the-harvest-emits-what-is-new-for-the-classifier (size small; the loop's -Minutes is 60)
+wall: the-harvest-emits-what-is-new-for-the-classifier ran 110.6 s (session start to exit)
+tree settled: the-harvest-emits-what-is-new-for-the-classifier was read 2 time(s) over 972 ms and gave two identical readings 500 ms apart; 0 path(s) in it
+Committed `6181af5` on `plan/the-harvest-emits-what-is-new-for-the-classifier`; tree clean.
+
+**Change** — `tools/watch-later-harvest/harvest.py` only (plus evidence/notes/row bookkeeping):
+- `--since <ISO date>`, valid only with `--list-only`, reads the manifest and emits NDJSON per row with `first_seen >= since`: `id, title, index, first_seen`. Returns before `cookie_args`/`list_items`, so no yt-dlp, cookies or network.
+- Playlist order (index 1 first, unknown last, then `first_seen`, `id`); `index: null` for legacy rows; harvest now records `index` on write.
+- Bad date / `--since` without `--list-only` ? exit 2 naming the reason.
+
+**Checks after last edit**
+- Fixture manifest, `--since 2026-12-02`: 3 lines (boundary included, 12-01 excluded, index-less last as `null`), exit 0.
+- Real manifest, `--since 2026-12-03`: 40 stdout lines, exit 0 (counted; titles not quoted).
+- Missing manifest: 0 lines, exit 0. Invalid date and missing `--list-only`: exit 2. Basic ISO `20261204` normalizes. `PATH=/c/Windows` (no yt-dlp): still emits, exit 0.
+- `python tools/check-docs.py --root .` ? `ok`, exit 0. `python tools/check-claims.py --root .` ? `ok`, exit 0.
+- Result note recorded via `plan-status.ps1 -Set` (no status), store write only.
+
+Evidence: `docs/evidence/the-harvest-emits-what-is-new-for-the-classifier.md`.
+
+Summary: harvest now emits the manifest's new videos as NDJSON on `--list-only --since`, no network.
+
+Working...
+
+exit=0 minutes=2
+measured: the-harvest-emits-what-is-new-for-the-classifier ran 110.6 s - the ledger records 1.84 minute(s), minutes_source=measured
