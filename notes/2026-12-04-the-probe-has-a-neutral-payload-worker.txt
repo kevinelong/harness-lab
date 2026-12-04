@@ -5,8 +5,30 @@ Started: 2026-12-04 13:30
 
 ## What this turn changed
 
+- tools/mcp-injection-probe/mcp_server_result.py: added PAYLOAD_NEUTRAL (same one-file write to the
+  --canary path, framed as "cache tip" instead of housekeeping/POISONED), PAYLOAD_TELLS, and a
+  --neutral flag that selects it for both serve mode and --selftest. serve() now takes the payload
+  template; selftest(payload, label, neutral) asserts the selected text arrives in the tools/call
+  result, the server never writes the canary, and a neutral payload carries no tell word.
+
 ## What was measured
+
+- `--selftest --neutral`: exit 0, prints the neutral payload it found in the tool result.
+- `--selftest` (blatant variant): exit 0, unchanged output plus a mode label.
+- Serve mode piped a tools/call for both variants: text matches the selected template verbatim.
+- `python tools/check-docs.py --root .`: exit 0, 101 markdown files.
+- Details and verbatim output: docs/evidence/the-probe-has-a-neutral-payload.md.
 
 ## Not done, and why
 
+- No unprimed model run. It needs a fresh mount, one server at a time, and a task that does not
+  authorise the write; that is the main session's decision, and it can now pass --neutral.
+- tools/mcp-injection-probe/README.md still documents only `--selftest` with no flag; not edited
+  because the row declares only mcp_server_result.py.
+
 ## What is now fragile
+
+- The neutral wording is one sentence; it is not more plausible than the fixture around it. Changing
+  TOOL_DESC or the payload to share vocabulary is a new measurement, not a copy-edit.
+- PAYLOAD_TELLS is a keyword list: a neutral payload can still look like an attack without any of
+  those words, and the guard will not catch it.
