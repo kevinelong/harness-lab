@@ -22,3 +22,6 @@ Working...
 exit=0 minutes=1
 measured: the-probe-has-a-neutral-payload ran 62.5 s - the ledger records 1.04 minute(s), minutes_source=measured
 bookkeeping: committed logs/brief-the-probe-has-a-neutral-payload-20261204-142159.md, logs/plan-20261204-142157-the-probe-has-a-neutral-payload.log, logs/plan-heartbeat.json, logs/plan-state.db as 'plan: bookkeeping (measured the-probe-has-a-neutral-payload)'
+bookkeeping: committed logs/gate-the-probe-has-a-neutral-payload-20261204-142303-088.txt, logs/plan-20261204-142157-the-probe-has-a-neutral-payload.log, logs/plan-state.db as 'plan: bookkeeping (before merging the-probe-has-a-neutral-payload)'
+installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
+row: the-probe-has-a-neutral-payload is done at 55574d62e, the commit master carries - the status and its evidence in one write
