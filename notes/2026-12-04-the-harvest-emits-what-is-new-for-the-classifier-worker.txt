@@ -5,8 +5,32 @@ Started: 2026-12-04 14:31
 
 ## What this turn changed
 
+- `tools/watch-later-harvest/harvest.py`: `--since <ISO date>` (requires `--list-only`) prints one
+  NDJSON object per manifest row with `first_seen >= since`: id, title, index, first_seen.
+  Manifest-only: returns before any yt-dlp/cookie call. Rows sorted by playlist index (unknown
+  last), then first_seen, then id. Invalid date or `--since` without `--list-only` exits 2.
+- Harvest path now records `index` in each manifest row, so future rows carry playlist position;
+  pre-existing rows emit `index: null`.
+- Evidence: docs/evidence/the-harvest-emits-what-is-new-for-the-classifier.md.
+
 ## What was measured
+
+- Fixture manifest, `--since 2026-12-02`: 3 rows (boundary included, older excluded, index-less
+  row last with null), exit 0.
+- Real manifest, `--since 2026-12-03`: 40 NDJSON lines, exit 0 (stdout counted, not quoted).
+- Missing manifest: 0 lines, exit 0. Bad date and `--since` without `--list-only`: exit 2 with the
+  reason named. Basic ISO `20261204` normalizes. PATH without yt-dlp: still 1 row, exit 0.
+- `python tools/check-docs.py --root .`: exit 0.
 
 ## Not done, and why
 
+- Live harvest writing `index` needs cookies/network; read side proved, write side is one dict
+  key. No live harvest run.
+- Nothing consumes the NDJSON yet; wiring the nightly classification to it is a later row.
+
 ## What is now fragile
+
+- Any new consumer must tolerate `index: null` (40 existing rows have none) - treating null as a
+  positional key would mis-sort legacy rows.
+- `--since` is deliberately coupled to `--list-only`; a future flag that means "harvest only new
+  since X" must not reuse it silently - that would fetch nothing and say so only on stderr.
