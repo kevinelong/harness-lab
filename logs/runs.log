@@ -144,3 +144,4 @@
 2026-12-04T14:49:48 summary: rounds=1 done=0 review=0 blocked=1 refused=0 minutes=16 runner=dc1f2cfd5c14fc9929cf11974199bcff948bb60a
 2026-12-04T14:52:25 summary: rounds=1 done=0 review=0 blocked=1 refused=1 minutes=10.4 runner=dc1f2cfd5c14fc9929cf11974199bcff948bb60a
 2026-12-04T15:00:16 summary: rounds=0 done=0 review=0 blocked=0 refused=0 minutes=6.8 runner=dc1f2cfd5c14fc9929cf11974199bcff948bb60a
+2026-12-04T15:03:02 summary: rounds=1 done=0 review=0 blocked=1 refused=2 minutes=11.7 runner=dc1f2cfd5c14fc9929cf11974199bcff948bb60a

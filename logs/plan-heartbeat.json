@@ -1,9 +1,9 @@
 {
-    "task":  "token-saving-fine-tunes-report-two-numbers",
-    "branch":  "plan/token-saving-fine-tunes-report-two-numbers",
-    "tree":  "C:\\Users\\kevin\\harness-lab-work\\token-saving-fine-tunes-report-two-numbers",
-    "started":  "2026-12-04 14:51:27",
-    "elapsed":  692,
-    "pid":  39460,
+    "task":  "the-loop-transformer-costs-latency",
+    "branch":  "plan/the-loop-transformer-costs-latency",
+    "tree":  "C:\\Users\\kevin\\harness-lab-work\\the-loop-transformer-costs-latency",
+    "started":  "2026-12-04 15:01:26",
+    "elapsed":  181,
+    "pid":  50304,
     "alive":  true
 }
