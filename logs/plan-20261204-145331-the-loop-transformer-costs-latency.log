@@ -1,1 +1,25 @@
 task the-loop-transformer-costs-latency: Inkling 2 Mini decodes at a measured rate, so "a loop thinking longer" is a number and not a claim
+budget: 30 minute(s) for the-loop-transformer-costs-latency (size medium; the loop's -Minutes is 60)
+wall: the-loop-transformer-costs-latency ran 398.4 s (session start to exit)
+tree settled: the-loop-transformer-costs-latency was read 2 time(s) over 597 ms and gave two identical readings 500 ms apart; 0 path(s) in it
+Done. Branch `plan/the-loop-transformer-costs-latency`, commit `8119015`, tree clean, nothing pushed.
+
+**Measured** (RTX 5070, `llama-bench` b13000 `8b8de44c2`, Win CUDA 13.5, driver 617.24, `-t 16 -fa 1`):
+- preflight **first**: `check-packs.ps1 -Path D:/models/inkling-2-mini` ? PASS on both files, rc 0, before any load
+- `-ngl 99 -p 512 -n 128`: **pp512 2561.92 ± 24.67**, **tg128 104.54 ± 0.66**, backend CUDA; rerun of the bare acceptance command: 104.33 ± 0.53
+- `-ngl 0`: 542.81 / 15.43 ? 6.8× card/CPU
+
+**The loop, priced.** Header (not the video): `block_count 24`, `loop.start 6`, `loop.end 18`, `loop.count 3` ? 48 layer applications + output per token (engine `n_slot = 24 + 2*12`, loader logs 49/49). From the tensor table: 2,493.0 MiB/token vs 1,363.8 for a single pass = **1.83×** — that is what "thinks longer" costs. It is still **1.61× Ternary Bonsai 27B dense (64.80)**, because an application reads 47.05 MiB (8 of 128 experts, 1,152 wide) vs Bonsai's 108.8: 254.5 GiB/s = 41 % of the card's 626 GiB/s peak against Bonsai's 70 %.
+
+**Two judgement calls, both recorded:**
+- Engine b13000, not the on-disk b12611: b12611 predates `#33504` (short-conv fusion an Inkling loop hits every layer), which the lab measured worth ~10 % of decode — a rate row on the wrong tag is 10 % low. Downloaded 661 MB to `D:/build/llamacpp-b13000`, both archive sha256s in the evidence (123 GiB free on D:).
+- Acceptance corrected: "gpu.py record" names a tool that exists nowhere on C: or D: and that this row's declared file set cannot add; it now names `docs/evidence/the-loop-transformer-costs-latency.md`, which carries both numbers. Recorded in the row note and the evidence.
+
+**Checks after the last edit:** `tools/check-docs.py --root .` ? 114 files ok, rc 0; `tools/check-task-set.py` ? 10 rows ok, rc 0; acceptance command reproduced the number within its spread. Ledger note written via `plan-status.ps1 -Set` (no status change).
+
+Summary: Inkling 2 Mini decodes at 104.54 tok/s on the card — the loop transformer buys 48 layer applications from 24 blocks (1.83× bytes/token) and is still 1.61× the dense 27B baseline, with evidence, engine provenance and gates committed on the branch.
+
+Working...
+
+exit=0 minutes=7
+measured: the-loop-transformer-costs-latency ran 398.4 s - the ledger records 6.64 minute(s), minutes_source=measured
