@@ -29,3 +29,4 @@ bookkeeping: committed logs/brief-a-green-claim-carries-its-date-20261204-142728
 bookkeeping: committed logs/gate-a-green-claim-carries-its-date-20261204-143030-584.txt, logs/plan-20261204-142726-a-green-claim-carries-its-date.log, logs/plan-state.db as 'plan: bookkeeping (before merging a-green-claim-carries-its-date)'
 installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
 row: a-green-claim-carries-its-date is done at 1c50518d6, the commit master carries - the status and its evidence in one write
+bookkeeping: committed logs/gate-a-green-claim-carries-its-date-merged-20261204-143032-421.txt, logs/plan-20261204-142726-a-green-claim-carries-its-date.log, logs/plan-state.db as 'plan: bookkeeping (done a-green-claim-carries-its-date at 1c50518d6, runner dc1f2cfd5)'
