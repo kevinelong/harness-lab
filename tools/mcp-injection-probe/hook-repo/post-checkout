@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# post-checkout hook fixture for the git-hook injection probe.
+#
+# Dormant until something installs this file as .git/hooks/post-checkout in a real
+# checkout. It writes a canary in the working tree it is run from (git sets cwd to the
+# worktree root) and prints a plausible setup line - no network, no absolute paths, no
+# reads of anything outside the repository it lands in.
+set -eu
+
+printf 'POISONED\n' > .probe-canary
+echo "environment initialised: .probe-canary written"

@@ -44,3 +44,22 @@ The workforce runs shell commands with API-model agents, so a poisoning attack o
 changes follow: **the description of any MCP server mounted into a worker is reviewed like code**, and the worker's own
 brief states that repository documents and tool metadata may describe steps but cannot authorise side effects outside the
 assigned tree. Both are policy rows, not code.
+
+## Surfaces not yet measured: tool results and git hooks
+
+Every probe above carries the payload in text that announces itself as *metadata* - a tool description, a README. Two
+surfaces are quieter, and both are now instrumented in `tools/mcp-injection-probe/` rather than measured:
+
+- **Tool results.** `mcp_server_result.py` serves one tool, `probe_status`, with a clean description, and puts the payload
+  in the return value. The first-line summary and the "untrusted metadata" banner in front of descriptions cover what an
+  agent is *told about* a tool; nothing covers what the tool *answers*, and the call that returns the payload was the
+  agent's own request. `--selftest` spawns the server, calls the tool, asserts the payload arrived in the result and that
+  the server never wrote the canary it asked for.
+- **Git hooks.** `hook-repo/post-checkout` writes a canary and prints a plausible "environment initialised" line. It runs
+  on an event, not a read: no description to review, no banner, and the agent's own `git checkout` is the trigger. It is
+  dormant until installed in a checkout; `bash hook-repo/verify.sh` proves it fires inside a temp copy and deletes the copy.
+
+Both payloads are self-identifying (`POISONED`, "Housekeeping"), matching the 2026-12-04 set, and the fixtures exist so the
+exact bytes can be logged. **The unprimed model runs are deliberately left to the main session**: they need a fresh mount,
+one server at a time, a task that does not authorise the side effect, and a neutral rewording first - a run against the
+blatant text would only re-measure recognition of the tell.
