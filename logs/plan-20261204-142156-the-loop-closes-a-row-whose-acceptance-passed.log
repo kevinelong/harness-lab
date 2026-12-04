@@ -1,0 +1,2 @@
+task the-loop-closes-a-row-whose-acceptance-passed: A completed row whose acceptance passes is closed by the driver, not blocked for a missing status write
+claim refused: the-loop-closes-a-row-whose-acceptance-passed - tools\rounds.ps1 is held by in-flight the-loop-reclaims-an-empty-plan-worktree

@@ -1,0 +1,12 @@
+# A completed row whose acceptance passes is closed by the driver, not blocked for a missing status write - the-loop-closes-a-row-whose-acceptance-passed
+
+Task: the-loop-closes-a-row-whose-acceptance-passed
+Started: 2026-12-04 14:21
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
