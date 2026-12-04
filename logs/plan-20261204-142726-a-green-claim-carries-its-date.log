@@ -1,1 +1,27 @@
 task a-green-claim-carries-its-date: A gate claim in the docs names the date and the evidence path it rests on
+budget: 30 minute(s) for a-green-claim-carries-its-date (size small; the loop's -Minutes is 60)
+wall: a-green-claim-carries-its-date ran 180.4 s (session start to exit)
+tree settled: a-green-claim-carries-its-date was read 2 time(s) over 604 ms and gave two identical readings 500 ms apart; 0 path(s) in it
+Implemented `tools/check-claims.py` on `plan/a-green-claim-carries-its-date`.
+
+**What it enforces**
+- A marked line `CLAIM | gate: ... | date: YYYY-MM-DD | evidence: <root-relative path>` must carry all three fields; `date` must be a real calendar date; `evidence` must stay inside the root, exist, be non-empty, and contain that date.
+- Unknown/doubled fields, paths escaping the root, missing evidence, and a tree with zero marked claims are red.
+- Fenced code blocks are skipped, so syntax examples are not judged as claims.
+- Every run self-proves: it seeds a temp tree, re-invokes itself as a subprocess, and requires exit 1 for an undated claim and for a claim with missing evidence, exit 0 for a valid one.
+
+**Checks after the last edit**
+- `python tools/check-claims.py --root .` ? `selftest ok`, `2 marked claim(s)`, `ok`, exit=0.
+- `python tools/check-docs.py --root .` ? `103 markdown file(s)`, `ok`, exit=0.
+- Seeded red by hand: undated claim in a temp root ? `FAIL claim.md:1: claim has no date`, exit=1 (quoted in evidence).
+
+**Recorded**
+- Commit `da55e6e` — tool, evidence `docs/evidence/a-green-claim-carries-its-date.md`, turn note; worktree clean.
+- Row status left `running`; result note written to `logs/plan-state.db` (git-ignored).
+
+Summary: `tools/check-claims.py` makes marked gate claims name their date and evidence path, proves its own red case every run, and the branch is committed for the driver to merge.
+
+Working...
+
+exit=0 minutes=3
+measured: a-green-claim-carries-its-date ran 180.4 s - the ledger records 3.01 minute(s), minutes_source=measured
