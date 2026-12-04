@@ -2,7 +2,7 @@
  "id": "the-loop-reclaims-an-empty-plan-worktree",
  "title": "A plan worktree with no diff is reclaimed, not treated as in-flight",
  "acceptance": "powershell -NoProfile -File tools/rounds.ps1 -DryRun must exit 0 and python tools/check-docs.py --root . must exit 0, and the row must add a test that builds an empty plan worktree for a pending row and proves the round reclaims it",
- "note": "Measured 2026-12-04: the first round refused every row as \"held by in-flight\", the state database had owner=NULL, and the hold was an empty plan/* tree left by an attempt that exited without committing.",
+ "note": "Measured 2026-12-04: the first round refused every row as \"held by in-flight\", the state database had owner=NULL, and the hold was an empty plan/* tree left by an attempt that exited without committing. tools/rounds.ps1 now reclaims it as a pre-flight before the runner starts: a plan/<id> tree or branch for a pending row is removed only when the branch has no commit outside the trunk, the tree has no uncommitted path, and no plan-claims record names a live pid; anything with work or a live owner is left alone, the removal is announced on stdout and in logs/rounds.log, and -DryRun only prints it. The proof is the file's own -SelfTest, which builds an empty plan worktree for a pending row in a throwaway repository, runs one real round against it, and asserts the tree and branch are gone while a tree holding uncommitted work survives.",
  "files": [
   "tools/rounds.ps1"
  ],
