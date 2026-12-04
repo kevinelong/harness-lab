@@ -1,0 +1,1 @@
+task the-ensemble-correction-is-a-rule: A score from an ensemble with a manager is either accepted by a stated rule or refused, never silently compared to a single model

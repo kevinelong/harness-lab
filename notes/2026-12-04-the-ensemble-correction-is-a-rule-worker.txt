@@ -1,0 +1,12 @@
+# A score from an ensemble with a manager is either accepted by a stated rule or refused, never silently compared to a single model - the-ensemble-correction-is-a-rule
+
+Task: the-ensemble-correction-is-a-rule
+Started: 2026-12-04 14:39
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
