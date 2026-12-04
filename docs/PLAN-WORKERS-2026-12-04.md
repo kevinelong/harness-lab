@@ -65,3 +65,23 @@ So:
 
 Row for the loop's own repo: *"a `plan/*` worktree with no diff is reclaimed, not treated as in-flight"* - acceptance: create
 an empty worktree for a pending row, run one round, and the round starts that row and removes the empty tree itself.
+
+## Measured defect 2: correct work, blocked row (2026-12-04)
+
+The round then ran `the-tensor-types-are-checked-against-this-engine` for **109 s** and the worker did exactly the row: GGUF
+fixture with tensor type 144, refusal quoting the id and the name, case 5 of the selftest, `5/5 passed`, findings gate green,
+evidence file committed as `67dfb68`. The driver then **blocked** the row:
+
+> *the session finished without recording a result in the ledger*
+
+because the worker called `plan-state.ts set --note` and deliberately **left `status` pending**. Nothing in the row, the
+acceptance or the brief told it that the status is the driver's signal. The result: a finished, tested, committed row counted
+as a failure, and a human (or this session) had to merge the kept tree, re-run both acceptance commands and write the ledger.
+
+The fix has to be one of two, and it must be written down because the cost recurs every round:
+- **the brief states the closing move** (set `status` to done with the commit, or whatever the driver reads), or
+- **the driver infers it**: a kept tree whose acceptance passes on the branch is *verified*, not blocked - the loop already runs
+  the gate on the branch, so the verdict is in hand before the session exits.
+
+Row: *"a completed row whose acceptance passes is closed by the driver, not blocked for a missing status write"* - acceptance:
+a worker that commits and exits without touching the ledger still ends with the row `done` and the tree merged.
