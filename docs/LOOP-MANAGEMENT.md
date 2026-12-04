@@ -537,3 +537,18 @@ the tree does not carry is a record that lies - one such commit exists today (`f
 The rule: **read the version from the tree at the moment you bump it, replace exactly what you read, and verify the
 subject matches `Cargo.toml` before committing.** If a bump seems not to have taken, `git show <commit>:Cargo.toml` says
 what actually landed; do not assume the working tree was the one you edited.
+
+## Queued 2026-12-03: the worktree suite is 6 of 104 red on master
+
+`scripts/test-run-plan-worktree.ps1` - the suite that covers the driver's own worktree lifecycle - reports **6 of 104
+checks FAILED** on master, and the same six on the parent commit (measured twice at 17:06 and 17:08, the failing sets
+identical apart from a temp path in one message). The loop's gate is `cargo test`, not this suite, so a red suite has been
+invisible: any regression it *would* catch is already covered by noise.
+
+The six, as they stand: "the round still finishes a task", "the third task ran in its own tree", "the work that failed is
+still readable in the kept branch", and three more in the same family. **The row:** each is either a stale expectation
+(the driver's behaviour changed and the fixture did not) or a real defect; say which, per check, in the file, and bring the
+suite to 104/104 - a check list that is red on master cannot guard anything.
+
+**Why it matters more than the number:** this is the third red-but-unnoticed artefact today after the audit's method and the
+`-FrozenTests` default. Our own instruments are not covered by the gates they serve.
