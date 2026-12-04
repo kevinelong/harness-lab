@@ -16,6 +16,26 @@ From the Watch Later harvest (manifest diff: 34 known, 6 new; one had no caption
 3. **Token-saving fine-tunes need two numbers, not one.** "43 % tokens at 100.5 % accuracy" is measurable on the existing instrument: `knowledge_deep.py --forms facts,paper` plus token counts per reply. Our own gpt-oss run already showed the failure mode this claim hides — 15 of 25 facts at 60 % of the asked count. Row filed; Lane C.
 4. **The 20 GB figure is checkable without trusting the video.** Load `inkling-2-mini` in `llama-server` and read the loader's model-buffer size, the way today's Bonsai and Coder runs did (7,307 MiB and 15,604 MiB). Row filed; Lane C, cheap.
 
+## Measured: item 4's "~20 GB" against the loader, 2026-12-04
+
+`llama-server` b12611, `D:/models/inkling-2-mini/Inkling-2-Mini-UD-IQ2_XXS.gguf` (8,486,237,632 B, sha256 `2f953a44…`,
+`file size = 7.89 GiB (2.60 BPW)`, `model params = 26.07 B`), `-c 4096 -ub 128 -t 16`, killed once it listened:
+
+| load | `CPU_Mapped model buffer size` | model buffer elsewhere | total across buffers |
+|---|---|---|---|
+| `-ngl 0` | **8,081.68 MiB** | - | 13,037.30 MiB (incl. 768.00 KV, 4,161.39 CUDA0 compute) |
+| `-ngl 99` | 234.65 MiB | CUDA0 7,847.07 MiB | 9,022.23 MiB (incl. 768.00 KV, 146.59 CUDA0 compute) |
+
+**The claim is not reproduced for our quant, and the difference is the quant, not the model.** 8,081.68 MiB is 42 % of
+20 GB; at 26.07 B params, 20 GB implies **6.14 bits/weight**, where this pack is **2.60 BPW**. The publisher's original
+is a mixed NVFP4 + MXFP8 checkpoint of **~20 GB** (`local-llm-lab/INKLING-2-MINI-2026-11-21.md` §2) - which is the
+quantity a "20 GB resident" sentence describes. Context is the only route to 20 GB with this pack, by arithmetic: the KV
+pair is 768.00 MiB at 4,096 cells and scales with `n_ctx`, so the claimed 1,048,576 context implies ~32 GiB of KV.
+
+Two method notes, both measured today: a load at the default verbosity **logs no buffer size at all** (10 lines, zero
+`CPU_Mapped`), so `-lv 4` is part of the method; and a `-ngl 0` load still reserved a 4.16 GiB CUDA0 compute buffer - the
+weights are on the CPU, the compute graph is not. Full log excerpts: `docs/evidence/the-resident-size-is-read-from-the-loader.md`.
+
 ## Discipline
 
 Every number above is `UNVERIFIED` until one of our own runs reproduces it. Two of the four rows are scoring-only and can run tonight; the other two are Lane C because they load a model on the card, and the machine's rule keeps them out of the workers' way.
