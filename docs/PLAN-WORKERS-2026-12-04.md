@@ -47,3 +47,21 @@ These need the card, so they run **after** A and B finish, one at a time, with t
 One worker by default; two only on **disjoint repositories**; **none while local inference is resident**. So Lane A (loop) and
 Lane B (one worker) may run together only because they touch different repos and neither loads a model - and Lane C waits for
 both to finish.
+
+## Measured defect, found by running this plan (2026-12-04)
+
+The first round did **0 tasks** and refused all three rows with *"scripts\check-packs.ps1 is held by in-flight
+the-architecture-is-checked-against-this-engine"*. The state database had **no claim** on that row (`owner = NULL`,
+`status = pending`); what held it was an **empty `plan/*` worktree** left by an attempt that exited without committing.
+So:
+
+- **An empty worktree deadlocks its row.** The driver derives "in-flight" from the tree's existence, not from the state
+  store, and nothing reaps a tree that has no diff. `git worktree remove --force` + `git branch -D plan/<row>` cleared it and
+  the next round claimed the row normally.
+- **The refusal message names the row and the file, which is what made this a two-minute fix** rather than a database
+  archaeology exercise - the message design is doing real work.
+- **Removing the tree can fail with `Permission denied` even when no process holds it** (a Windows path leftover); git pruned
+  the worktree record anyway and the round proceeded, so a partially failed removal is not necessarily a blocker.
+
+Row for the loop's own repo: *"a `plan/*` worktree with no diff is reclaimed, not treated as in-flight"* - acceptance: create
+an empty worktree for a pending row, run one round, and the round starts that row and removes the empty tree itself.
