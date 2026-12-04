@@ -1,0 +1,15 @@
+{
+ "id": "the-harvest-emits-what-is-new-for-the-classifier",
+ "title": "The harvest writes a machine-readable list of new videos, so classification stops re-reading filenames",
+ "acceptance": "python tools/watch-later-harvest/harvest.py --list-only --since <ISO date> must print one NDJSON object per new video (id, title, index, first_seen) and exit 0; python tools/check-docs.py --root . must exit 0",
+ "note": "Measured 2026-12-04: with no manifest the \"what is new\" answer was reconstructed from filenames and two of three reconstructions were wrong before one held. The manifest exists now; this row is its machine-readable face.",
+ "files": [
+  "tools/watch-later-harvest/harvest.py"
+ ],
+ "kind": "none",
+ "size": "small",
+ "budget": 30,
+ "origin": "measured",
+ "status": "pending",
+ "position": 5
+}
