@@ -210,6 +210,7 @@ instead (`logs/plan-20261203-161353-the-delete-burst-is-measured.log:23`).
 | last iimage landing (position 164, 16:22) | `rebuild: ... exit 0, built in 59 s` then `installed-binary: gate: 1 of 4 checks failed (exit 1)` |
 | `gate-installed-binary.ps1` by hand | **1 of 4 failed**: `it reports the manifest version - isolated -CliOnly exited 1` |
 | `isolated.ps1 -CliOnly` | `CHECK FAILED: a script under scripts/ launches the app outside a private desktop` naming `test-plan-dispatch.ps1:3377` |
+| `plan-status.ps1` iimage again at 17:39 | **running 1, pending 1** - the keeper claimed a row between reads; this cycle started no round |
 
 ### The checker defect, reproduced
 
