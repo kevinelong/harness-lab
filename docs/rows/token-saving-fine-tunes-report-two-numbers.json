@@ -2,7 +2,7 @@
  "id": "token-saving-fine-tunes-report-two-numbers",
  "title": "A \"fewer tokens, same accuracy\" fine-tune is measured on both axes on the same prompts",
  "acceptance": "python instruments/tokens_vs_accuracy.py --selftest must exit 0 (it counts tokens and calls knowledge_deep), and a run against a served model must print tokens-per-reply and the facts/pdf grounding side by side; python tools/check-docs.py --root . must exit 0",
- "note": "Transcript rMKN2_ZuH7U claims token use down to 43% at 100.5% accuracy retained. Our own gpt-oss run shows the trap: 15 of 25 facts requested, 328 words of 550 asked. One axis without the other is not a result. Lane C for the model run; the script is writable now.",
+ "note": "Transcript rMKN2_ZuH7U claims token use down to 43% at 100.5% accuracy retained. Our own gpt-oss run shows the trap: 15 of 25 facts requested, 328 words of 550 asked. One axis without the other is not a result. instruments/tokens_vs_accuracy.py now prints tokens-per-reply and the facts/paper grounding side by side with facts-or-words kept vs requested, and names whether each token count is the engine's usage or an approximation; Lane C for the model run.",
  "files": [
   "instruments/tokens_vs_accuracy.py"
  ],
