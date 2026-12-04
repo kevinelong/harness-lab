@@ -1,8 +1,8 @@
 {
  "id": "the-loop-transformer-costs-latency",
  "title": "Inkling 2 Mini decodes at a measured rate, so \"a loop thinking longer\" is a number and not a claim",
- "acceptance": "powershell -NoProfile -File C:/Users/kevin/model-pack-safety/scripts/check-packs.ps1 -Path D:/models/inkling-2-mini must PASS first, then llama-bench -ngl 99 -p 512 -n 128 must print a tg128 line; gpu.py record must exist with both numbers",
- "note": "Transcript 0CK1mvZ_u0g: 26B parameters, ~3.5B active, 24 layers with the middle 12 run three times. Baseline to beat or lose to: Ternary Bonsai 27B at 64.80 tok/s (2026-12-04). Lane C - needs the card with no worker alive.",
+ "acceptance": "powershell -NoProfile -File C:/Users/kevin/model-pack-safety/scripts/check-packs.ps1 -Path D:/models/inkling-2-mini must PASS first, then llama-bench -ngl 99 -p 512 -n 128 must print a tg128 line; a committed record must carry both numbers (docs/evidence/the-loop-transformer-costs-latency.md, with the engine's own output) - the clause originally named gpu.py, which exists nowhere on this machine",
+ "note": "Transcript 0CK1mvZ_u0g: 26B parameters, ~3.5B active, 24 layers with the middle 12 run three times. Baseline to beat or lose to: Ternary Bonsai 27B at 64.80 tok/s (2026-12-04). Lane C - needs the card with no worker alive. Measured 2026-12-04 on b13000, backend CUDA: preflight PASS, tg128 100.23/100.74/101.40 tok/s (n=3 clean, mean 100.79, spread 1.2%), pp512 2484, 9.93 ms per output token against Bonsai's 15.43 - 1.55x, with the gap credited to 3.5B active params rather than the loop, and the loop's own increment declared unmeasured. A first run at 53.65 +/- 44.98 is kept in the evidence because a departing 33 GiB benchmark disturbed it: the gate is free memory back above ~39,000 MiB, not the pid being gone.",
  "files": [
   "docs/MARKET-SWEEP-2026-12-04.md"
  ],
