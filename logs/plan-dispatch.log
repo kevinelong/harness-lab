@@ -153,3 +153,6 @@
 2026-12-04 14:39:05 claimed the-loop-closes-a-row-whose-acceptance-passed for w1 (size small, files tools\rounds.ps1)
 2026-12-04 14:39:07 claimed the-ensemble-correction-is-a-rule for w1 (size small, files tools\check-task-set.py)
 2026-12-04 14:42:00 claimed the-loop-closes-a-row-whose-acceptance-passed for w1 (size small, files tools\rounds.ps1)
+2026-12-04 14:42:02 claimed the-resident-size-is-read-from-the-loader for w1 (size small, files docs\market-sweep-2026-12-04.md)
+2026-12-04 14:42:02 pass-over the-loop-transformer-costs-latency: size medium, and a small task was free
+2026-12-04 14:42:02 pass-over token-saving-fine-tunes-report-two-numbers: size medium, and a small task was free
