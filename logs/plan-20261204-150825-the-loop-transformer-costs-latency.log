@@ -1,3 +1,29 @@
 task the-loop-transformer-costs-latency: Inkling 2 Mini decodes at a measured rate, so "a loop thinking longer" is a number and not a claim
 archived: the-loop-transformer-costs-latency - the kept tree held 2 commit(s) changing docs/MARKET-SWEEP-2026-12-04.md, docs/evidence/the-loop-transformer-costs-latency.md, docs/rows/the-loop-transformer-costs-latency.json, docs/rows/the-record-command-exists-where-the-brief-names-it.json, logs/brief-the-loop-transformer-costs-latency-20261204-150126.md; its commits are on plan-stale/the-loop-transformer-costs-latency-20261204-150826, the tree is gone, and the row starts fresh
 budget: 30 minute(s) for the-loop-transformer-costs-latency (size medium; the loop's -Minutes is 60)
+wall: the-loop-transformer-costs-latency ran 301.8 s (session start to exit)
+tree settled: the-loop-transformer-costs-latency was read 2 time(s) over 554 ms and gave two identical readings 500 ms apart; 0 path(s) in it
+Done. Measured, recorded, committed on `plan/the-loop-transformer-costs-latency` (fb0e882).
+
+**Acceptance, run in order**
+
+1. `check-packs.ps1 -Path D:/models/inkling-2-mini` ? **PASS** both files (`tensor-end=8486237632 file-size=8486237632 padding=0`, template sha 53a9035f…; `mmproj-F16.gguf` pass, no template), exit 0. Ran before any load.
+2. `llama-bench -ngl 99 -p 512 -n 128` (+ declared pins `-t 16 -fa 1`) on `D:/build/llamacpp-b13000`, build `8b8de44c2 (13000)`, arch `inkling2_loop` IQ2_XXS 2.0625 bpw 26.07 B 7.89 GiB, **backend column CUDA**:
+   - `tg128` **100.74 / 100.23 / 101.40** tok/s (n=3 clean, mean 100.79, spread 1.2 %)
+   - `pp512` **2468.57 / 2489.79 / 2493.47**
+3. Record with both numbers: `docs/evidence/the-loop-transformer-costs-latency.md` (committed; engine output reproduced verbatim) — plus the engine's own `bench-ngl99.log` beside the build.
+
+**Findings worth the row**
+
+- **9.93 ms/token vs Bonsai's 15.43 ms** at 64.80 tok/s ? 1.55x. Caveats stated, not hidden: Bonsai was `b12994`, this `b13000`; and the gap is credibly 3.5B-active-vs-dense-27B, **not** the loop. The loop's own increment is unmeasurable here (no run of these weights with the middle layers executed once), so it is declared unmeasured rather than inferred from the 1.55x.
+- **A first run at 53.65 ± 44.98 is kept in the evidence, not dropped.** It started 65 s after another session's `gpt-oss-120b` bench (33 GiB working set) lost its pid but was still being torn down. Lane C's gate therefore becomes *free physical memory back above ~39,000 MiB*, not *pid gone* — measured, dated, written into the evidence and the row note.
+- **The acceptance named a file that does not exist**: `gpu.py` is nowhere on this machine (unrestricted `fd -uuu` over ai_bench, local-llm-lab, harness-lab, model-pack-safety, .omp, D:/build). Row's third clause corrected to name the committed record; both numbers still required, so the bar is not lowered.
+
+**Checks after last edit**: `python tools/check-docs.py --root .` ? `ok` (116 files); `git status --short` clean; `git show HEAD:docs/evidence/…` contains both numbers; row JSON parses. Row result recorded via `plan-status.ps1 -Set … -Note …` (no `-Status`); `logs/PLAN.json` untouched, nothing pushed.
+
+One-line: Inkling 2 Mini decodes at **100.79 tok/s** `tg128` (n=3, backend CUDA, b13000) after a passing pack preflight — 1.55x the dense-27B baseline, with the loop's own cost declared unmeasured and a disturbed first run preserved as the gate's evidence.
+
+Working...
+
+exit=0 minutes=5
+measured: the-loop-transformer-costs-latency - kept, because it already records 6.64 minute(s) measured; this round's 301.8 s is not recorded (the first measurement stands)
