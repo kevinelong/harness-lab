@@ -2,7 +2,7 @@
  "id": "the-dashboard-links-resolve",
  "title": "Every link the dashboard renders points at a file that exists",
  "acceptance": "python tools/check-dashboard-links.py must exit 0 against dashboard.html, and must exit 1 on a seeded dead link in the same run; python tools/check-docs.py --root . must exit 0",
- "note": "The dashboard is generated and read by a person; a dead link looks exactly like a live one until clicked.",
+ "note": "Added tools/check-dashboard-links.py: it resolves every local href/src the generated page carries and fails naming each target that no longer exists, and it plants a dead link in a temporary copy so the same run proves the gate rejects one. The dashboard is generated and read by a person; a dead link looks exactly like a live one until clicked.",
  "files": [
   "tools/check-dashboard-links.py",
   "dashboard.html"
