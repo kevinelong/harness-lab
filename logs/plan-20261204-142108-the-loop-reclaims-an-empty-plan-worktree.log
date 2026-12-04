@@ -1261,3 +1261,4 @@ tree settled: the-loop-reclaims-an-empty-plan-worktree was read 2 time(s) over 1
 [6A[4L[38;2;127;148;135m[3mGÇ+ recap: Goal: make tools/rounds.ps1 reclaim an empty plan worktree for a[0m[K[B[3;38;2;127;148;135mpending row instead of treating it as in-flight. Done and committed on the task[0m[K[B[3;38;2;127;148;135mbranch, with both acceptance gates green. Next: the driver merges the branch.[23m[39m[0m[K[?7h[4B[4G[?2026l]11;?[c]11;?[c]11;?[c]11;?[c]11;?[c]11;?[c]11;?[c]11;?[c]11;?[c]11;?[c
 exit=1 minutes=13
 measured: the-loop-reclaims-an-empty-plan-worktree ran 756 s - the ledger records 12.6 minute(s), minutes_source=measured
+bookkeeping: committed logs/plan-20261204-142108-the-loop-reclaims-an-empty-plan-worktree.log, logs/plan-20261204-143152-the-harvest-emits-what-is-new-for-the-classifier.log, logs/plan-state.db as 'plan: bookkeeping (measured the-loop-reclaims-an-empty-plan-worktree)'
