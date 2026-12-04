@@ -5,8 +5,37 @@ Started: 2026-12-04 14:27
 
 ## What this turn changed
 
+- Added `tools/check-claims.py`. A gate claim is now a marked line -
+  `CLAIM | gate: ... | date: YYYY-MM-DD | evidence: <path>` - and the checker requires the
+  gate, a real calendar date, and a root-relative evidence path that exists, is non-empty and
+  contains the claim's date. Unknown or doubled fields, paths that leave the root, and a tree
+  with zero marked claims fail too.
+- Claims inside fenced code blocks are ignored: the syntax example in the docstring/evidence
+  is not itself a claim.
+- Every run seeds a temporary tree and re-invokes itself as a subprocess to prove exit 1 on
+  an undated claim and on a claim whose evidence is missing, and exit 0 on a valid one.
+- Wrote `docs/evidence/a-green-claim-carries-its-date.md` with the two real claims for this
+  row's acceptance, both dated 2026-12-04 and citing that evidence file.
+
 ## What was measured
+
+`python tools/check-claims.py --root .` -> selftest ok, 2 claims, exit 0 (2026-12-04).
+`python tools/check-docs.py --root .` -> 103 markdown files, ok, exit 0 (2026-12-04).
+Seeded red, same day: an undated claim in a temp root -> `FAIL claim.md:1: claim has no date`,
+exit 1. Both outputs are quoted in the evidence file.
 
 ## Not done, and why
 
+- The checker does not execute a claim's `gate:` command; it checks the claim's bookkeeping,
+  not its truth. Re-running the named gate is the reader's move, now that the path is named.
+- No staleness rule: a claim dated months ago passes if its date and evidence exist. The row
+  asks that the date be named, not that it be recent.
+- Prose that asserts a gate result without the CLAIM marker is not scanned; marking is the
+  adoption decision, and broad sentence scanning would red-flag the old reports that quote runs.
+
 ## What is now fragile
+
+- Adding a claim inside a fenced block makes it invisible to the checker by design; a future
+  fixture that expects a fenced claim to be judged must use an unfenced line.
+- The evidence path must literally contain the claim's date; evidence written only as
+  "today's run" or with a localized date will be refused.
