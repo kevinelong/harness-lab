@@ -1,1 +1,27 @@
 task the-dashboard-links-resolve: Every link the dashboard renders points at a file that exists
+budget: 30 minute(s) for the-dashboard-links-resolve (size small; the loop's -Minutes is 60)
+wall: the-dashboard-links-resolve ran 90.9 s (session start to exit)
+tree settled: the-dashboard-links-resolve was read 2 time(s) over 616 ms and gave two identical readings 500 ms apart; 0 path(s) in it
+Done. Branch `plan/the-dashboard-links-resolve`, commit `247a4a0`.
+
+**Change**
+- `tools/check-dashboard-links.py` (new): parses every `href`/`src` in the generated page, resolves `file:///` URLs and relative paths (percent-decoded, fragment/query dropped), exits 1 naming each dead target; skips `http(s)`, `mailto`, `javascript`, `data`, `tel`.
+- Default run also plants a dead link in a temporary copy beside the page (same dir, so relative links resolve identically) and requires its check to report it — the clean-page 0 and the seeded-link 1 are proved in one run. `--seed` does only the seeded half and exits 1.
+- Row note updated to state the change and the reasoning; evidence in `docs/evidence/the-dashboard-links-resolve.md`; turn notes in `notes/2026-12-04-the-dashboard-links-resolve-worker.txt`.
+- `dashboard.html` itself is generated and git-ignored; the gate does not generate it, so a missing page fails rather than being papered over.
+
+**Checks run after the last edit**
+- `python tools/check-dashboard-links.py` ? 23 local links, `ok`, self-test planted link `rejected`, rc=0.
+- `python tools/check-dashboard-links.py --seed` ? 24 local links, planted target named `DEAD`, rc=1.
+- Throwaway page (live relative, `missing.md#x`, https): 2 local links, dead one reported, rc=1.
+- `python tools/check-docs.py --root .` ? 108 markdown files, `ok`, rc=0; `py_compile` ok.
+- Tree clean; temp copies removed.
+
+**Deviation:** the brief's `scripts/plan-status.ps1` does not exist in this repository (no `scripts/` dir on trunk). Recorded the one-line result through the store's own writer instead: `bun C:/Users/kevin/iimage/scripts/plan-state.ts set --repo C:\Users\kevin\harness-lab --row the-dashboard-links-resolve --note '…'` (status left `running`, rc=0).
+
+Summary: the dashboard now has a gate that fails on a dead rendered link, proved clean on a freshly generated page and red on a seeded dead one in the same run.
+
+Working...
+
+exit=0 minutes=2
+measured: the-dashboard-links-resolve ran 90.9 s - the ledger records 1.52 minute(s), minutes_source=measured
