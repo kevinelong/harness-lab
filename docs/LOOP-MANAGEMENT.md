@@ -526,3 +526,14 @@ unchanged.
 
 **Why it waits:** it changes the gate every round runs, and a red gate where the branch was green is the intended effect -
 worth doing deliberately, with the first rounds watched, not in the middle of a queue of unrelated rows.
+
+## Do not hand-bump a version while the loop is running (2026-12-03)
+
+Twice this afternoon a hand-made version bump collided with the driver's own. The loop merges a row and bumps
+`Cargo.toml`, `Cargo.lock` and the README's version line as part of that merge; a session that read the file *before* the
+merge and replaced a literal afterwards changes nothing (the literal is gone), and a commit whose subject names a version
+the tree does not carry is a record that lies - one such commit exists today (`f4fb05f`, subject 0.212.1, tree 0.213.1).
+
+The rule: **read the version from the tree at the moment you bump it, replace exactly what you read, and verify the
+subject matches `Cargo.toml` before committing.** If a bump seems not to have taken, `git show <commit>:Cargo.toml` says
+what actually landed; do not assume the working tree was the one you edited.
