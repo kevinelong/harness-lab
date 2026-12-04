@@ -5,8 +5,35 @@ Started: 2026-12-04 14:35
 
 ## What this turn changed
 
+- New `tools/check-dashboard-links.py`: resolves every `href`/`src` in the generated dashboard that is a local file
+  claim (`file:///` URL or relative path, percent-decoded, fragment/query dropped), exits 1 naming each target that
+  does not exist, skips http(s)/mailto/javascript/data/tel.
+- Default run also plants a dead link in a temporary copy beside the page (same directory, so relative links resolve
+  identically) and requires its own check to report it; exits 0 only if the real page is clean and the planted link was
+  caught. `--seed` runs only that half and exits 1, demonstrating the failure path without editing the real page.
+- Row note in `docs/rows/the-dashboard-links-resolve.json` updated to say what the change is and why. Evidence in
+  `docs/evidence/the-dashboard-links-resolve.md`.
+
 ## What was measured
+
+- Generator: `powershell -NoProfile -File tools/worker-dashboard.ps1 -Out <worktree>/dashboard.html` -> 11 projects,
+  9996 bytes, 2.3 s. That page has 23 local links, all live.
+- `python tools/check-dashboard-links.py` -> 23 local links, ok, self-test planted link rejected, rc=0.
+- `python tools/check-dashboard-links.py --seed` -> 24 local links, the planted target named DEAD, rc=1.
+- Throwaway page with one live relative link, one dead `missing.md#x` and one https link -> 2 local links, dead one
+  named with the fragment stripped, rc=1.
+- `python tools/check-docs.py --root .` -> 108 markdown files, ok, rc=0.
+- No temporary copy left behind; `dashboard.html` is git-ignored and not a tracked write.
 
 ## Not done, and why
 
+- No change to `tools/worker-dashboard.ps1`: it is outside this row's declared files, and its links were already
+  correct at generation time. The defect this row names is the page having no gate after generation, not the emitter.
+
 ## What is now fragile
+
+- The checker needs a generated page; on a fresh checkout without one it exits 1 with "no dashboard at …" rather than
+  generating a page, deliberately (a gate must not manufacture what it checks). Regenerate with the documented command
+  before running it.
+- The gate trusts `os.path.exists`, i.e. the filesystem's name lookup. A link to a path that exists but is not the
+  intended file (case-insensitive Windows match, reparse point) is not caught.
