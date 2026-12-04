@@ -1,0 +1,2 @@
+﻿check-docs: 105 markdown file(s) under C:\Users\kevin\harness-lab-work\the-harvest-emits-what-is-new-for-the-classifier
+check-docs: ok
