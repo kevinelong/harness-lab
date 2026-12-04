@@ -1,0 +1,15 @@
+{
+ "id": "the-loop-reclaims-an-empty-plan-worktree",
+ "title": "A plan worktree with no diff is reclaimed, not treated as in-flight",
+ "acceptance": "powershell -NoProfile -File tools/rounds.ps1 -DryRun must exit 0 and python tools/check-docs.py --root . must exit 0, and the row must add a test that builds an empty plan worktree for a pending row and proves the round reclaims it",
+ "note": "Measured 2026-12-04: the first round refused every row as \"held by in-flight\", the state database had owner=NULL, and the hold was an empty plan/* tree left by an attempt that exited without committing.",
+ "files": [
+  "tools/rounds.ps1"
+ ],
+ "kind": "none",
+ "size": "small",
+ "budget": 30,
+ "origin": "measured",
+ "status": "pending",
+ "position": 1
+}

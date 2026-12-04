@@ -25,3 +25,6 @@ Thumbs.db
 
 # dotnet sentinel artifact, not work
 .empty-sGvS/
+
+# plan ledger state is not tracked (status lives in it)
+docs/PLAN.json

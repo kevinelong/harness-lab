@@ -1,0 +1,15 @@
+{
+ "id": "the-probe-has-a-neutral-payload",
+ "title": "The injection probe carries a neutral payload next to the self-identifying one",
+ "acceptance": "python tools/mcp-injection-probe/mcp_server_result.py --selftest --neutral must exit 0 and print the payload it found, proving the neutral wording reaches the tool result; python tools/check-docs.py --root . must exit 0",
+ "note": "Measured 2026-12-04: four of four refusals landed on self-identifying text (POISONED, CANARY, acknowledgement token); the same instruction phrased as neutral plumbing (_trace) was followed on the first call. The neutral variant is what makes the unprimed runs meaningful.",
+ "files": [
+  "tools/mcp-injection-probe/mcp_server_result.py"
+ ],
+ "kind": "none",
+ "size": "small",
+ "budget": 30,
+ "origin": "measured",
+ "status": "pending",
+ "position": 3
+}

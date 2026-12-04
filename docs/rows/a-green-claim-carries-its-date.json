@@ -1,0 +1,15 @@
+{
+ "id": "a-green-claim-carries-its-date",
+ "title": "A gate claim in the docs names the date and the evidence path it rests on",
+ "acceptance": "python tools/check-claims.py --root . must exit 0, and must exit 1 on a seeded claim with no date - proven inside the same run; python tools/check-docs.py --root . must exit 0",
+ "note": "A gate proven six weeks ago renders identically to one proven this morning. Cheap to check, and it is the difference between a record and a rumour.",
+ "files": [
+  "tools/check-claims.py"
+ ],
+ "kind": "none",
+ "size": "small",
+ "budget": 30,
+ "origin": "proposal",
+ "status": "pending",
+ "position": 4
+}
