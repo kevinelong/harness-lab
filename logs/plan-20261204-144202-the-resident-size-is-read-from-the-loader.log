@@ -21,3 +21,4 @@ Working...
 
 exit=0 minutes=10
 measured: the-resident-size-is-read-from-the-loader ran 618.5 s - the ledger records 10.31 minute(s), minutes_source=measured
+bookkeeping: committed logs/brief-token-saving-fine-tunes-report-two-numbers-20261204-145127.md, logs/plan-20261204-144202-the-resident-size-is-read-from-the-loader.log, logs/plan-20261204-145125-token-saving-fine-tunes-report-two-numbers.log, logs/plan-heartbeat.json, logs/plan-state.db as 'plan: bookkeeping (measured the-resident-size-is-read-from-the-loader)'
