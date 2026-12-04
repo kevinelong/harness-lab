@@ -1,9 +1,9 @@
 {
-    "task":  "the-probe-has-a-neutral-payload",
-    "branch":  "plan/the-probe-has-a-neutral-payload",
-    "tree":  "C:\\Users\\kevin\\harness-lab-work\\the-probe-has-a-neutral-payload",
-    "started":  "2026-12-04 14:21:59",
-    "elapsed":  60,
-    "pid":  64172,
+    "task":  "the-loop-reclaims-an-empty-plan-worktree",
+    "branch":  "plan/the-loop-reclaims-an-empty-plan-worktree",
+    "tree":  "C:\\Users\\kevin\\harness-lab-work\\the-loop-reclaims-an-empty-plan-worktree",
+    "started":  "2026-12-04 14:21:09",
+    "elapsed":  120,
+    "pid":  34056,
     "alive":  true
 }
