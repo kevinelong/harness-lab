@@ -1,0 +1,12 @@
+# The injection probe carries a neutral payload next to the self-identifying one - the-probe-has-a-neutral-payload
+
+Task: the-probe-has-a-neutral-payload
+Started: 2026-12-04 13:30
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
