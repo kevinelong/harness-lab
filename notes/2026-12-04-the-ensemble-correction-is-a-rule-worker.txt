@@ -5,8 +5,33 @@ Started: 2026-12-04 14:39
 
 ## What this turn changed
 
+- Wrote `tools/check-task-set.py` (no checker existed in this tree despite `docs/MARKET-SWEEP-2026-12-04.md`
+  naming it): default mode validates `docs/rows/*.json`, `--score-rule` prints the rule applied to
+  manager-arbitrated runs and judges score-comparison records (`--scores FILE|DIR`).
+- `docs/evidence/the-ensemble-correction-is-a-rule.md` records the rule, the accepted record shape, the refusal
+  cases, and every command run with its rc.
+
 ## What was measured
+
+- `python tools/check-task-set.py --score-rule` -> rc=0, prints `manager-arbitrated/v1` rule and refuses the
+  built-in bad fixture (published comparison: no protocol, ensemble `self-reported`, 92.4 vs 90.4).
+- `python tools/check-task-set.py` -> rc=0 over 10 rows; rc=1 (6 named reasons) on a seeded bad row; rc=1 on a
+  root with no `docs/rows`.
+- `--score-rule --scores` gives rc=0 on the corrected record (84.4 vs 87.4), rc=1 on the bad record and on a
+  record whose ensemble lacks the `manager` flag, rc=1 over a directory of all three.
+- `python tools/check-docs.py --root .` -> rc=0 (109 markdown files).
 
 ## Not done, and why
 
+- Nothing calls `--score-rule` from `tools/rounds.ps1`, and no score store exists to run it over: the rule is
+  enforced when a comparison is handed to the tool. Wiring both belongs with the first run that produces a score,
+  so the store and the call are designed together, not guessed. Stated in the evidence file's Limitation section.
+- Did not add a `docs/rows/` follow-up row: a new row file is not in this row's declared files and would risk the
+  merge's declaration check. The gap is written down in the evidence instead.
+
 ## What is now fragile
+
+- The record format is new and has exactly one producer-shaped example (the transcript's comparison). A second
+  consumer may want per-run grader ids; the `protocol` field is the seam for that and is compared across runs
+  already.
+- Default mode judges schema, not acceptance quality: a row with a vague acceptance still passes, by design.
