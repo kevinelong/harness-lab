@@ -1,17 +1,17 @@
 {
-    "finished":  "2026-12-04 14:15:48",
+    "finished":  "2026-12-04 14:16:05",
     "repo":  "C:\\Users\\kevin\\harness-lab",
     "work_root":  "C:\\Users\\kevin\\harness-lab-work",
     "tasks":  0,
-    "tests_ok":  true,
-    "tests_kind":  "passed",
-    "tests_exit":  0,
+    "tests_ok":  false,
+    "tests_kind":  "failed",
+    "tests_exit":  101,
     "tests_seconds":  0.5,
-    "tests_output":  "C:\\Users\\kevin\\harness-lab\\logs\\gate-master-20261204-141548-440.txt",
+    "tests_output":  "C:\\Users\\kevin\\harness-lab\\logs\\gate-master-20261204-141604-558.txt",
     "tests_desk_wait":  0,
     "tests_orphans_waited":  null,
     "tests_orphans_from":  null,
-    "tail":  "check-docs: 99 markdown file(s) under C:\\Users\\kevin\\harness-lab\ncheck-docs: ok",
+    "tail":  "error: could not find `Cargo.toml` in `C:\\Users\\kevin\\harness-lab` or any parent directory",
     "ledger":  10,
     "kept_trees":  [
 
