@@ -30,3 +30,13 @@ A line here is a question the unattended manager did not stop for; each carries 
    (fix, small), acceptance `powershell -NoProfile -File scripts/gate-version-claims.ps1` exits 0 with fixture cases -
    subject/Cargo.toml/README all `0.301.2` passes; subject `0.301.2` against a tree at `0.213.1` fails naming the sha and
    both numbers; the f4fb05f walk-back shape fails naming the parent; a subject with no version prefix is not judged.
+
+5. **Is a misreporting signal a checker defect the manager may fix in place?** Measured 2026-12-03 17:19:
+   `scripts/plan-status.ps1 -Repo C:\Users\kevin\fc` printed `driver alive: True` with pids 21584 and 9828 - both
+   iimage's - while fc read `running 0` and had deleted its own `logs/run-plan.pid`; the processes section matches any
+   `run-plan` command line with no repository term, so every repository's status reports the whole machine's drivers.
+   The contract's step 2 covers "a block ... proven a CHECKER defect"; this is a false *signal*, not a block, and it
+   needs a test rather than a one-line patch, so it was queued as iimage position 168
+   (`the-status-command-names-only-its-own-repository`) instead of being edited during a live round. Question: should a
+   proven false signal be patchable in place by the manager (with its fixture in the same commit), or always go through a
+   row? Conservative choice taken: queued, not patched.

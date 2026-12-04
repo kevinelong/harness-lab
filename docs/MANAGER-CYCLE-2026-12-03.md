@@ -337,3 +337,69 @@ resolving it by hand would be a second writer on the round's branch.
 - fc's four uncommitted `logs/` paths belong to the driver's own bookkeeping (last commit `ccad610`); not staged.
 - The `f4fb05f` finding rests on `git show` of the two commits and the working tree at 17:07:41; whether the person
   intended the second step to be part of the same landing is theirs to say, which is why it is a question and not a fix.
+
+---
+
+# Manager cycle 5, 2026-12-03 (brief says "5 of 6", started 17:18, budget 15 min)
+
+## What was read
+
+- `gh pr list --state open` in **iimage** and **fc**: `[]` in both. Nothing held, so step 1 of the brief had no
+  candidate; the brief's own "held pull requests: none" is confirmed by the API rather than taken on trust.
+- `plan-status.ps1` with a correct `-Repo`: **iimage** `pending 1 | running 1 | done 169 | blocked 0 of 171`, next
+  `the-next-market-sweep-files-sourced-rows`, running `a-declared-store-present-in-the-tree-is-checked-not-assumed`
+  (owner w1, driver pid 21584); iimage's main checkout **clean** (0 uncommitted) and its trunk at `c4d6daa`
+  (`0.213.2`), i.e. the mid-landing writer cycle 4 deferred to had finished.
+- **fc** `pending 8 | running 0 | done 5 | blocked 0 of 13`, next `c1-4-register-the-guard`; 4 uncommitted paths, all
+  the driver's own `logs/` bookkeeping.
+
+## Step 2: no block to fix, but one checker defect measured
+
+No row is `blocked` in either repository, so there was no false block to repair. The cycle found a checker defect that
+does not block anything but misinforms every reader of it, and measured it rather than argued it:
+
+```
+plan-status.ps1 -Repo C:\Users\kevin\fc
+  driver alive: True
+  driver pid 21584
+  driver pid 9828            <- both iimage's; fc read "running 0" and had deleted its own logs/run-plan.pid
+```
+
+`scripts/plan-status.ps1` `Section 'processes'` filters `Get-CimInstance Win32_Process` on `CommandLine -match
+'run-plan'` with **no repository term**, so every fleet member's status reports the whole machine's drivers. That is the
+read this manager uses to decide whether a repository is busy: one live round made every other repository look held, and
+the two drivers on iimage measured at 10:52 (pids 60700, 55292) cannot be told apart by name. It is queued as a row
+rather than patched in place, because the fix needs its three fixtures (foreign process / own pid file / stale pid) and
+the running round holds the same trunk.
+
+## Decisions: two rows queued, one of them the row cycle 4 designed
+
+| position | row | shape | why now |
+|---|---|---|---|
+| 167 | `a-landing-names-the-version-it-carries` | fix, small, 30 min | question 4's design, queued at the first cycle with a clean iimage trunk |
+| 168 | `the-status-command-names-only-its-own-repository` | fix, small, 30 min | the measurement above |
+
+Commit **`bc043101`**, pushed; `git ls-remote --heads origin master` reads `bc043101dc6d…`. Store synced
+(`{"added":2,"pruned":[]}`); `plan-status` then reads **pending 3, running 1, done 169, blocked 0 of 173**, next
+`a-landing-names-the-version-it-carries` ("1 passed over" while the running row holds the claim).
+
+Both acceptances are machine-runnable and both carry a **known-bad case**: 167 fails when the subject names a version
+the tree does not carry (both fixture shapes, including the `f4fb05f` walk-back) and 168 fails when a foreign `run-plan`
+process is read as the repository's own driver.
+
+Cycle 4's stated reason not to queue 167 - another writer mid-landing on the same trunk - no longer holds: iimage's
+checkout was clean at 17:19 and the trunk carried `0.213.2`. The row's files (`scripts/gate-version-claims.ps1`,
+`scripts/gates.ps1`) do not overlap the running row's, so a later merge has no path to conflict on.
+
+## Left for Kevin
+
+- **Questions 1-3 stand unchanged.** Question 4's conservative choice is discharged: its row is queued as 167.
+- Question 5 is new (`docs/QUESTIONS-2026-12-03.md`): a status read that reports another repository's driver is a
+  *signal* defect, not a blocked row, so the contract's "fix a checker when a block is proven false" did not cover it;
+  the manager queued it. Whether signals should be patchable in place, or always go through a row, is his call.
+
+## Limits
+
+- Budget 15 minutes; stopped at the wall clock (17:25) after the push and the store sync.
+- Nothing was published, released or deleted; no gate lowered; no row status written; the running round's trunk was not
+  touched beyond adding two row files and one push, which the driver's own trunk-merge handles.
