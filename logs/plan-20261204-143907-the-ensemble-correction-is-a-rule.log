@@ -1,1 +1,26 @@
 task the-ensemble-correction-is-a-rule: A score from an ensemble with a manager is either accepted by a stated rule or refused, never silently compared to a single model
+budget: 30 minute(s) for the-ensemble-correction-is-a-rule (size small; the loop's -Minutes is 60)
+wall: the-ensemble-correction-is-a-rule ran 91.8 s (session start to exit)
+tree settled: the-ensemble-correction-is-a-rule was read 2 time(s) over 599 ms and gave two identical readings 500 ms apart; 0 path(s) in it
+**What landed** — `tools/check-task-set.py` (new). Two modes:
+
+- default: validates `docs/rows/*.json` (id matches filename, unique; driver-read fields present; status in `pending|active|done|blocked`; `files` non-empty, repo-relative, no absolute/`..`; types of `position`/`budget`/`size`/`origin`/`kind`).
+- `--score-rule`: prints rule `manager-arbitrated/v1` and judges score-comparison records (`--scores FILE|DIR`). Refuses a manager run with no `protocol`, a manager run whose `score_kind` is not `final`, a run with no `manager` flag, differing `protocol` across runs, <2 runs, non-numeric score.
+
+Non-vacuity is inside the run (README rule 7): seeds the published comparison (no protocol, ensemble `self-reported` 92.4 vs 90.4) and exits 0 only if it is refused **and** the same runs scored under the rule (84.4 vs 87.4) are accepted.
+
+**Checks run after the last edit**
+- `python tools/check-task-set.py --score-rule` ? rc=0, rule printed, built-in bad fixture refused (2 reasons)
+- `python tools/check-task-set.py` ? rc=0 over 10 rows; rc=1 with 6 named defects on a seeded bad row; rc=1 on a root with no `docs/rows`
+- `--score-rule --scores` ? rc=0 good record, rc=1 bad record (2 reasons), rc=1 record missing the `manager` flag, rc=1 over a directory naming both bad files
+- `python tools/check-docs.py --root .` ? rc=0 (110 md files)
+- tool source is ASCII; tree clean; committed `911fcf6` on `plan/the-ensemble-correction-is-a-rule`
+
+**Limitation recorded** in `docs/evidence/the-ensemble-correction-is-a-rule.md`: nothing calls `--score-rule` yet and there is no score store, so the rule is enforced when a comparison is handed to the tool; wiring it into `rounds.ps1` belongs with the first run that produces a score. Result note set via `iimage/scripts/plan-status.ps1` (the brief's `scripts/` path does not exist in either tree).
+
+Row `the-ensemble-correction-is-a-rule`: a manager-arbitrated score is now accepted only under `manager-arbitrated/v1` (manager-settled answers, same grader/protocol, `score_kind: final`) or refused with a named reason.
+
+Working...
+
+exit=0 minutes=2
+measured: the-ensemble-correction-is-a-rule ran 91.8 s - the ledger records 1.53 minute(s), minutes_source=measured
