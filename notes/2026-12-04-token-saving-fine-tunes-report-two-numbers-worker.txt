@@ -1,0 +1,12 @@
+# A "fewer tokens, same accuracy" fine-tune is measured on both axes on the same prompts - token-saving-fine-tunes-report-two-numbers
+
+Task: token-saving-fine-tunes-report-two-numbers
+Started: 2026-12-04 14:51
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
