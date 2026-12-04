@@ -1,0 +1,12 @@
+# Every link the dashboard renders points at a file that exists - the-dashboard-links-resolve
+
+Task: the-dashboard-links-resolve
+Started: 2026-12-04 14:35
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
