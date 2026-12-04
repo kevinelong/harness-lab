@@ -1,1 +1,2 @@
 task the-resident-size-is-read-from-the-loader: A model's "runs in N GB" claim is replaced by the loader's own buffer size for our quant
+budget: 30 minute(s) for the-resident-size-is-read-from-the-loader (size small; the loop's -Minutes is 60)
