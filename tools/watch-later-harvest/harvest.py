@@ -7,6 +7,8 @@ seen), so the next run's diff is a set difference rather than archaeology.
 
 Usage:
   python harvest.py --list-only            # show the playlist order and what would be new
+  python harvest.py --list-only --since 2026-12-01
+                                           # NDJSON of manifest rows first seen on/after the date (no network)
   python harvest.py --limit 40             # harvest items 1..40 (default 25)
   python harvest.py --browser chrome       # cookie source (Chrome/Edge must be fully closed, see README)
   python harvest.py --cookies-copy DIR     # or a copied profile dir (Local State + Default/Network/Cookies)
@@ -30,6 +32,41 @@ PLAYLIST = 'https://www.youtube.com/playlist?list=WL'
 def state_dir():
     base = os.environ.get('LOCALAPPDATA') or os.path.expanduser('~/.local/share')
     return os.path.join(base, 'omp', 'watch-later')
+
+
+def load_manifest(path):
+    if not os.path.exists(path):
+        return {'videos': {}}
+    with open(path, encoding='utf-8') as f:
+        manifest = json.load(f)
+    manifest.setdefault('videos', {})
+    return manifest
+
+
+def print_new_ndjson(manifest, since):
+    """One NDJSON object per video first seen on/after `since`, in playlist order.
+
+    Reads only the manifest: classification must not need the network, a cookie jar, or a
+    re-reading of transcript filenames. `index` is null for rows recorded before the
+    manifest carried playlist position.
+    """
+    rows, undated = [], 0
+    for vid, rec in manifest['videos'].items():
+        first = rec.get('first_seen') or ''
+        if not first:
+            undated += 1
+            continue
+        if first < since:
+            continue
+        rows.append({'id': vid, 'title': rec.get('title', ''),
+                     'index': rec.get('index'), 'first_seen': first})
+    # Playlist order (1 = newest added); unknown positions last, then date, then id.
+    rows.sort(key=lambda r: (r['index'] is None, r['index'] or 0, r['first_seen'], r['id']))
+    for r in rows:
+        print(json.dumps(r, ensure_ascii=False))
+    if undated:
+        sys.stderr.write('harvest: %d manifest row(s) with no first_seen skipped\n' % undated)
+    return len(rows)
 
 
 def run(cmd, **kw):
@@ -104,14 +141,29 @@ def main():
     ap.add_argument('--cookies-copy', default='', help='a copied profile dir with Local State + Default/Network/Cookies')
     ap.add_argument('--cookies-file', default='', help='Netscape cookies.txt, exported once')
     ap.add_argument('--list-only', action='store_true')
+    ap.add_argument('--since', default='', help='ISO date; requires --list-only, prints NDJSON of rows first seen on/after it')
     ap.add_argument('--zip-dir', default=os.path.join(os.path.expanduser('~'), 'Downloads'))
     ap.add_argument('--state', default='', help='state directory (default %%LOCALAPPDATA%%\\omp\\watch-later)')
     a = ap.parse_args()
 
+    if a.since:
+        if not a.list_only:
+            ap.error('--since is only valid with --list-only: it reads the manifest, it does not harvest')
+        try:
+            since = dt.date.fromisoformat(a.since).isoformat()
+        except ValueError:
+            ap.error('--since must be an ISO date (YYYY-MM-DD): %r' % a.since)
+        sd = a.state or state_dir()
+        man_path = os.path.join(sd, 'manifest.json')
+        n = print_new_ndjson(load_manifest(man_path), since)
+        sys.stderr.write('harvest: %d new video(s) first seen on/after %s (manifest %s)\n'
+                         % (n, since, man_path))
+        return
+
     sd = a.state or state_dir()
     os.makedirs(sd, exist_ok=True)
     man_path = os.path.join(sd, 'manifest.json')
-    manifest = json.load(open(man_path, encoding='utf-8')) if os.path.exists(man_path) else {'videos': {}}
+    manifest = load_manifest(man_path)
     videos = manifest['videos']
 
     cookies = cookie_args(a)
@@ -136,7 +188,7 @@ def main():
         else:
             safe, text = res
             got.append({'id': it['id'], 'title': it['title'], 'safe': safe, 'text': text, **m})
-        videos[it['id']] = {'title': it['title'], 'first_seen': today, **m}
+        videos[it['id']] = {'title': it['title'], 'first_seen': today, 'index': it['index'], **m}
         json.dump(manifest, open(man_path, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
 
     json.dump(manifest, open(man_path, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
