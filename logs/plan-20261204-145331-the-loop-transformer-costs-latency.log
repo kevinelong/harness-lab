@@ -24,3 +24,5 @@ Working...
 exit=0 minutes=7
 measured: the-loop-transformer-costs-latency ran 398.4 s - the ledger records 6.64 minute(s), minutes_source=measured
 bookkeeping: committed logs/brief-the-loop-transformer-costs-latency-20261204-145333.md, logs/plan-20261204-145331-the-loop-transformer-costs-latency.log, logs/plan-heartbeat.json, logs/plan-state.db as 'plan: bookkeeping (measured the-loop-transformer-costs-latency)'
+bookkeeping: committed logs/gate-the-loop-transformer-costs-latency-20261204-150013-672.txt, logs/plan-20261204-145331-the-loop-transformer-costs-latency.log, logs/plan-heartbeat.json, logs/plan-state.db as 'plan: bookkeeping (before merging the-loop-transformer-costs-latency)'
+union refused: the-loop-transformer-costs-latency - git failed the merge and no path conflicts
