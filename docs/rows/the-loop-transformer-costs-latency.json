@@ -1,0 +1,15 @@
+{
+ "id": "the-loop-transformer-costs-latency",
+ "title": "Inkling 2 Mini decodes at a measured rate, so \"a loop thinking longer\" is a number and not a claim",
+ "acceptance": "powershell -NoProfile -File C:/Users/kevin/model-pack-safety/scripts/check-packs.ps1 -Path D:/models/inkling-2-mini must PASS first, then llama-bench -ngl 99 -p 512 -n 128 must print a tg128 line; gpu.py record must exist with both numbers",
+ "note": "Transcript 0CK1mvZ_u0g: 26B parameters, ~3.5B active, 24 layers with the middle 12 run three times. Baseline to beat or lose to: Ternary Bonsai 27B at 64.80 tok/s (2026-12-04). Lane C - needs the card with no worker alive.",
+ "files": [
+  "docs/MARKET-SWEEP-2026-12-04.md"
+ ],
+ "kind": "none",
+ "size": "medium",
+ "budget": 30,
+ "origin": "market",
+ "status": "pending",
+ "position": 8
+}

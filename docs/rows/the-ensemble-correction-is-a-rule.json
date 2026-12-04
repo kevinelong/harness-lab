@@ -1,0 +1,15 @@
+{
+ "id": "the-ensemble-correction-is-a-rule",
+ "title": "A score from an ensemble with a manager is either accepted by a stated rule or refused, never silently compared to a single model",
+ "acceptance": "python tools/check-task-set.py --score-rule must exit 0 and print the rule it applies to manager-arbitrated runs, and must exit 1 on a fixture where a manager run is compared to a single-model run without that rule; python tools/check-docs.py --root . must exit 0",
+ "note": "Transcript a-h8IioS_pE: five 27B models together claim 92.4% against Claude 90.4%, but under the official protocol the manager-arbitrated ensemble scores 84.4 against 87.4. The difference is a scoring rule, not a model. Our task set has no such rule today.",
+ "files": [
+  "tools/check-task-set.py"
+ ],
+ "kind": "none",
+ "size": "small",
+ "budget": 30,
+ "origin": "market",
+ "status": "pending",
+ "position": 7
+}

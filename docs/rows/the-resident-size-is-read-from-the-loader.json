@@ -1,0 +1,15 @@
+{
+ "id": "the-resident-size-is-read-from-the-loader",
+ "title": "A model's \"runs in N GB\" claim is replaced by the loader's own buffer size for our quant",
+ "acceptance": "llama-server loading D:/models/inkling-2-mini must log a CPU_Mapped model buffer size, that number must be recorded in docs/, and it must be within 10% of the transcript's 20 GB or the discrepancy named; python tools/check-docs.py --root . must exit 0",
+ "note": "Transcript says ~20 GB resident for 26B/3.5B active. Today we read 7,307 MiB for Bonsai Q2_0 and 15,604 MiB for Coder IQ4_XS straight from the loader - the same method settles this one.",
+ "files": [
+  "docs/MARKET-SWEEP-2026-12-04.md"
+ ],
+ "kind": "none",
+ "size": "small",
+ "budget": 30,
+ "origin": "market",
+ "status": "pending",
+ "position": 10
+}
