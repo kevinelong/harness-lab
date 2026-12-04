@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""Watch Later harvest: list, diff against a manifest, fetch the new transcripts, zip them.
+
+Built 2026-12-04 after two hand-run harvests (12-02, 12-03) whose "what is new" question had to be answered by
+reverse-engineering filenames. The manifest is the missing piece: every run records (id -> title, upload date, first
+seen), so the next run's diff is a set difference rather than archaeology.
+
+Usage:
+  python harvest.py --list-only            # show the playlist order and what would be new
+  python harvest.py --limit 40             # harvest items 1..40 (default 25)
+  python harvest.py --browser chrome       # cookie source (Chrome/Edge must be fully closed, see README)
+  python harvest.py --cookies-copy DIR     # or a copied profile dir (Local State + Default/Network/Cookies)
+
+State (NOT committed - it is the user's viewing history):
+  %LOCALAPPDATA%\\omp\\watch-later\\manifest.json
+"""
+import argparse
+import datetime as dt
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+import zipfile
+
+PLAYLIST = 'https://www.youtube.com/playlist?list=WL'
+
+
+def state_dir():
+    base = os.environ.get('LOCALAPPDATA') or os.path.expanduser('~/.local/share')
+    return os.path.join(base, 'omp', 'watch-later')
+
+
+def run(cmd, **kw):
+    return subprocess.run(cmd, capture_output=True, text=True, **kw)
+
+
+def yt(args, cookies):
+    cmd = ['yt-dlp', '--no-warnings'] + cookies + args
+    p = run(cmd)
+    if p.returncode != 0:
+        sys.stderr.write(p.stderr[-800:] + '\n')
+        raise SystemExit('yt-dlp failed: %s' % ' '.join(args[:2]))
+    return p.stdout
+
+
+def cookie_args(a):
+    if a.cookies_copy:
+        return ['--cookies-from-browser', 'chrome:' + a.cookies_copy]
+    if a.cookies_file:
+        return ['--cookies', a.cookies_file]
+    return ['--cookies-from-browser', a.browser]
+
+
+def list_items(cookies, limit):
+    out = yt(['--flat-playlist', '--playlist-items', '1-%d' % limit,
+              '--print', '%(playlist_index)s|%(id)s|%(title)s', PLAYLIST], cookies)
+    items = []
+    for line in out.splitlines():
+        parts = line.split('|', 2)
+        if len(parts) == 3 and re.fullmatch(r'[A-Za-z0-9_-]{11}', parts[1].strip()):
+            items.append({'index': int(parts[0]), 'id': parts[1].strip(), 'title': parts[2].strip()})
+    return items
+
+
+def meta(cookies, vid):
+    out = yt(['--skip-download', '--print', '%(upload_date)s|%(duration)s', 'https://www.youtube.com/watch?v=' + vid], cookies)
+    up, dur = (out.strip().split('|') + ['', ''])[:2]
+    return {'upload_date': up, 'duration': dur}
+
+
+def vtt_to_text(path):
+    keep = []
+    for line in open(path, encoding='utf-8', errors='replace'):
+        line = line.strip()
+        if not line or line == 'WEBVTT' or line.startswith(('Kind:', 'Language:', 'NOTE')) or '-->' in line:
+            continue
+        if re.match(r'^\d{2}:\d{2}', line):
+            continue
+        line = re.sub(r'<[^>]+>', '', line)
+        if not keep or keep[-1] != line:
+            keep.append(line)
+    return '\n'.join(keep)
+
+
+def fetch(cookies, vid, title, workdir):
+    safe = re.sub(r'[\\/:*?"<>|]', ' ', title)[:80].strip()
+    yt(['--skip-download', '--write-subs', '--write-auto-subs', '--sub-langs', 'en.*',
+        '--convert-subs', 'srt', '-o', os.path.join(workdir, '%(id)s.%(ext)s'),
+        'https://www.youtube.com/watch?v=' + vid], cookies)
+    srt = glob.glob(os.path.join(workdir, vid + '*.srt'))
+    if not srt:
+        return None
+    lines = []
+    for line in open(srt[0], encoding='utf-8', errors='replace'):
+        t = line.strip()
+        if not t or '-->' in t or t.isdigit():
+            continue
+        lines.append(re.sub(r'<[^>]+>', '', t))
+    return safe, '\n'.join(lines)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--limit', type=int, default=25, help='playlist items 1..N (Watch Later is ordered by date added)')
+    ap.add_argument('--browser', default='chrome')
+    ap.add_argument('--cookies-copy', default='', help='a copied profile dir with Local State + Default/Network/Cookies')
+    ap.add_argument('--cookies-file', default='', help='Netscape cookies.txt, exported once')
+    ap.add_argument('--list-only', action='store_true')
+    ap.add_argument('--zip-dir', default=os.path.join(os.path.expanduser('~'), 'Downloads'))
+    ap.add_argument('--state', default='', help='state directory (default %%LOCALAPPDATA%%\\omp\\watch-later)')
+    a = ap.parse_args()
+
+    sd = a.state or state_dir()
+    os.makedirs(sd, exist_ok=True)
+    man_path = os.path.join(sd, 'manifest.json')
+    manifest = json.load(open(man_path, encoding='utf-8')) if os.path.exists(man_path) else {'videos': {}}
+    videos = manifest['videos']
+
+    cookies = cookie_args(a)
+    items = list_items(cookies, a.limit)
+    today = dt.date.today().isoformat()
+    new = [it for it in items if it['id'] not in videos]
+
+    print('playlist items %d, known %d, new %d' % (len(items), len(items) - len(new), len(new)))
+    for it in new:
+        print('  NEW  %2d  %s  %s' % (it['index'], it['id'], it['title'][:80]))
+    if a.list_only:
+        return
+
+    work = os.path.join(sd, 'work-' + today)
+    os.makedirs(work, exist_ok=True)
+    got = []
+    for it in new:
+        m = meta(cookies, it['id'])
+        res = fetch(cookies, it['id'], it['title'], work)
+        if not res:
+            print('  no captions: %s %s' % (it['id'], it['title'][:60]))
+        else:
+            safe, text = res
+            got.append({'id': it['id'], 'title': it['title'], 'safe': safe, 'text': text, **m})
+        videos[it['id']] = {'title': it['title'], 'first_seen': today, **m}
+        json.dump(manifest, open(man_path, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
+
+    json.dump(manifest, open(man_path, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
+    if not got:
+        print('nothing to zip')
+        return
+
+    zpath = os.path.join(a.zip_dir, 'watch-later-transcripts-%s.zip' % today)
+    with zipfile.ZipFile(zpath, 'w', zipfile.ZIP_DEFLATED) as z:
+        rows = ['| id | title | uploaded | words |', '|---|---|---|---|']
+        for g in got:
+            name = '%s [%s].txt' % (g['safe'], g['id'])
+            z.writestr('transcripts/' + name, g['text'])
+            rows.append('| %s | %s | %s | %d |' % (g['id'], g['title'], g.get('upload_date', ''), len(g['text'].split())))
+        mani = ['# Watch Later transcripts - %s' % today, '',
+                'Read from the playlist in **date-added order** (`--playlist-items 1-%d`), diffed against the manifest at' % a.limit,
+                '`%s`.' % man_path, '', *rows, '',
+                'Manifest records every video ever harvested, with the date it was first seen.']
+        z.writestr('MANIFEST.md', '\n'.join(mani) + '\n')
+    print('zip: %s (%d transcripts)' % (zpath, len(got)))
+
+
+if __name__ == '__main__':
+    main()
