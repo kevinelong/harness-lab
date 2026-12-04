@@ -1,2 +1,23 @@
 task the-resident-size-is-read-from-the-loader: A model's "runs in N GB" claim is replaced by the loader's own buffer size for our quant
 budget: 30 minute(s) for the-resident-size-is-read-from-the-loader (size small; the loop's -Minutes is 60)
+wall: the-resident-size-is-read-from-the-loader ran 618.5 s (session start to exit)
+tree settled: the-resident-size-is-read-from-the-loader was read 2 time(s) over 604 ms and gave two identical readings 500 ms apart; 0 path(s) in it
+**Measured.** `llama-server` b12611 (commit 690b87d88) loading `D:/models/inkling-2-mini/Inkling-2-Mini-UD-IQ2_XXS.gguf` (8,486,237,632 B, sha256 `2f953a44…`, `file size = 7.89 GiB (2.60 BPW)`, `model params = 26.07 B`) logs:
+
+- `load_tensors: CPU_Mapped model buffer size = 8081.68 MiB` at `-ngl 0`
+- `CPU_Mapped 234.65 MiB` + `CUDA0 7847.07 MiB` at `-ngl 99` — the same 8,081.7 MiB, split by `-ngl`
+
+**Against the transcript's 20 GB: 42 %, outside the 10 % band, discrepancy named** — 20 GB at 26.07 B params implies 6.14 bits/weight; this pack is 2.60 BPW, and ~20 GB is the publisher's mixed NVFP4 + MXFP8 checkpoint, not the 2-bit GGUF. Context is the only route to 20 GB with this pack: KV is 768.00 MiB at 4,096 cells and scales with `n_ctx`.
+
+Two method findings worth keeping: the load at default verbosity logs **no** buffer size (10 lines, zero `CPU_Mapped`) — `-lv 4` is part of the method; and `-ngl 0` still reserved a **4,161.39 MiB CUDA0 compute buffer**, so "CPU-only" describes the weights, not the footprint (totals 13,037.30 MiB vs 9,022.23 MiB). Gates at load: 39.50 GiB free physical, 42.66 GiB commit headroom; both runs sequential, killed at "listening", no request sent.
+
+Recorded in `docs/MARKET-SWEEP-2026-12-04.md` (declared file) with verbatim log excerpts, engine build, the `cudart64_12`/`cublas*_12` DLL fix the build required, and the arithmetic in `docs/evidence/the-resident-size-is-read-from-the-loader.md`. Ledger note set (`-Set`, no `-Status`); result note reads back in `plan-state.db`.
+
+Checks after the last edit: `python tools/check-docs.py --root .` ? `check-docs: 112 markdown file(s)`, `ok`, exit 0; tree clean at `10d5f6a`.
+
+One-line summary: the loader gives 8,081.68 MiB for our IQ2_XXS pack — 42 % of the video's 20 GB, and the gap is the quant (2.60 BPW against the ~6.1 bpw original), now recorded with logs.
+
+Working...
+
+exit=0 minutes=10
+measured: the-resident-size-is-read-from-the-loader ran 618.5 s - the ledger records 10.31 minute(s), minutes_source=measured

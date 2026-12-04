@@ -1,1 +1,2 @@
 task token-saving-fine-tunes-report-two-numbers: A "fewer tokens, same accuracy" fine-tune is measured on both axes on the same prompts
+budget: 45 minute(s) for token-saving-fine-tunes-report-two-numbers (size medium; the loop's -Minutes is 30)
