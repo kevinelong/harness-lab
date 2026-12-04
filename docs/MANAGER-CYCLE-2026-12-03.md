@@ -259,3 +259,81 @@ found above it stays an offender: conservative by default.
 - The guard's nearest-assignment rule is a text heuristic; a launch inside a function that shadows `$exe` from an outer
   scope the file binds app-shaped will read as app-shaped (function parameters are not modelled). That errs toward
   refusing, which is the safe direction, and the four fixtures pin both directions.
+
+---
+
+# Manager cycle 4, 2026-12-03 (brief says "4 of 6", started 17:05:30, budget 15 min)
+
+Brief: `%TEMP%\omp-scratch\manager-brief-20261203-170530.md`. Contract: `docs/MANAGER-CYCLE.md`.
+
+## What was measured
+
+| read | result |
+|---|---|
+| `gh pr list` iimage and fc, open | **[] and []** - no held PR, nothing to review or merge |
+| free physical / commit headroom (17:05) | **32.79 GiB / 49.67 GiB** - gates clear |
+| `nvidia-smi` twice, 5 s apart | 2661 MiB then 2568 MiB of 12227 - answers, no wedge |
+| `plan-status.ps1` iimage 17:05 | **pending 1 | running 1 | done 169 | blocked 0 of 171**; next `the-next-market-sweep-files-sourced-rows`; running `a-declared-store-present-in-the-tree-is-checked-not-assumed` (owner w1), log started 16:51:09 |
+| iimage driver processes | `plan-status` printed two driver pids (21584, 38412); 38412 **did not exist** on the next read, and 21584's command line is the round's (`-Max 1 -Minutes 60 -Test 'cargo test -- --test-threads=1'`, created 16:51:05). Question 1 is **not** reproducing |
+| `plan-status.ps1` fc 17:06 | **pending 7 | running 0 | done 5 | blocked 0 of 12**; next `c1-4-register-the-guard`; `awaiting review: none` |
+| fc's last round (c1-3-json-cli) | `done at 11905b30a, the commit main carries`, gate `exit=0` - cycle 2's registry fix held through a whole round |
+
+## Decision 1 - merge nothing
+
+No open PR existed in either repository. The `needs-human` question had no object this cycle.
+
+## Decision 2 - fix no checker
+
+Both repositories read **blocked 0**: there is no block to prove false, which is the evidence step 2 requires.
+fc's `c1-3-json-cli` block of 16:24 was closed by cycle 2's own registry fix (`e3c245f`) and landed in this cycle's
+first read (`done at 11905b30a`), so nothing was left to fix.
+
+## Decision 3 - queued one fc row, the handoff cycle 3 named
+
+Position **12**, `the-gate-runs-beside-a-gate` (fix, medium, 40 min), from question 3 - the measured collision
+(two `node tools/checks.mjs --strict` runs in one checkout: `EADDRINUSE` 8095 and 8097, `401 not signed in` on a shared
+`apid/data`), with the port literals named by file and line so the acceptance is not prose:
+`app-api-e2e.mjs:24` (8096/8095/9336), `share-e2e.mjs:20` and `a11y-check.mjs:28` (8097). Acceptance is the gate's own
+shape: `node tools/gate-parallel-test.mjs` with three cases, each red at base - two concurrent gates not sharing a
+listening port, a per-run `apid` data directory, and no harness binding a literal port.
+
+Commit **`024c3af`**, pushed; `git ls-remote --heads origin main` reads `024c3af1801c…`. Store synced
+(`{"added":1,"pruned":[]}`); `plan-status` then reads **pending 8, done 5, blocked 0 of 13**, next `c1-4-register-the-guard`.
+Cycle 3's note said "the next cycle with fc idle queues it" - fc was idle (running 0) and the row is now in the store.
+
+## Decision 4 - the iimage row this cycle found is recorded, not queued
+
+At 17:05:47 the iimage main checkout held an **uncommitted** 43/11 edit to `scripts/run-plan.ps1` (a tree-cleanup fix in
+`Remove-TaskTree`/`Remove-DependencyStores`); at 17:06:38 it was committed as **`f4fb05f`** with subject
+`0.212.1: A task tree that git worktree remove deregisters is cleared, junction or not`, **no version bump** in the
+commit (`git show f4fb05f:Cargo.toml` = `0.213.1`, the same as its parent `7170915`), and the subject naming a version
+that is in **neither** commit. At 17:07:41 the working tree held a bump to `0.213.2` in `Cargo.toml`, `Cargo.lock` and
+the README, uncommitted - a second landing step by whoever holds the checkout.
+
+That is two defects the loop's own rule would have refused: a landing with no bump (`Write-MergedVersion` once, on the
+trunk), and a subject naming a version the tree never carried (`AGENTS.md`: never walk a version backwards). A gate over
+the newest landing commit - subject `x.y.z:` equals `Cargo.toml` at that sha and the README's `Version x.y.z` line, proved
+against fixture repos with a known-bad walk-back - is queueable and cheap.
+
+It was **not queued this cycle**: another writer was mid-landing in the same trunk during the whole window, so a row file
+left uncommitted would make `test-plan-rows.ps1` red while it sat there (cycle 3's own measurement: 85 of 88) and a
+committed one would race that landing's push. Recorded as question 4 with the exact shape; the next cycle with iimage
+idle queues it.
+
+Also recorded, not acted on: the running round rewrites the same two functions `f4fb05f` just landed, so its merge into
+the trunk may conflict in `scripts/run-plan.ps1`. That is the safety net working (a refused merge names the paths), and
+resolving it by hand would be a second writer on the round's branch.
+
+## Left for Kevin
+
+- **Question 4** (`docs/QUESTIONS-2026-12-03.md`): a landing's subject names a version the tree does not carry, and the
+  bump arrives as a separate uncommitted step. The row is designed and named there.
+- Questions 1-3 stand unchanged; question 3 now has a row in fc. Nothing was published, deleted or released; no gate was
+  lowered; no row status was written.
+
+## Limits
+
+- Budget 15 minutes; the cycle ran to the wall clock of the note (~17:12) and stopped there. One push, one store sync.
+- fc's four uncommitted `logs/` paths belong to the driver's own bookkeeping (last commit `ccad610`); not staged.
+- The `f4fb05f` finding rests on `git show` of the two commits and the working tree at 17:07:41; whether the person
+  intended the second step to be part of the same landing is theirs to say, which is why it is a question and not a fix.
