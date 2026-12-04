@@ -1,5 +1,5 @@
 {
-    "finished":  "2026-12-04 13:46:12",
+    "finished":  "2026-12-04 13:46:41",
     "repo":  "C:\\Users\\kevin\\harness-lab",
     "work_root":  "C:\\Users\\kevin\\harness-lab-work",
     "tasks":  0,
@@ -7,7 +7,7 @@
     "tests_kind":  "passed",
     "tests_exit":  0,
     "tests_seconds":  0.5,
-    "tests_output":  "C:\\Users\\kevin\\harness-lab\\logs\\gate-master-20261204-134611-809.txt",
+    "tests_output":  "C:\\Users\\kevin\\harness-lab\\logs\\gate-master-20261204-134640-806.txt",
     "tests_desk_wait":  0,
     "tests_orphans_waited":  null,
     "tests_orphans_from":  null,
