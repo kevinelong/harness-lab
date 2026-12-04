@@ -28,3 +28,4 @@ bookkeeping: committed logs/brief-the-ensemble-correction-is-a-rule-20261204-143
 bookkeeping: committed logs/gate-the-ensemble-correction-is-a-rule-20261204-144043-985.txt, logs/plan-20261204-143907-the-ensemble-correction-is-a-rule.log, logs/plan-state.db as 'plan: bookkeeping (before merging the-ensemble-correction-is-a-rule)'
 installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
 row: the-ensemble-correction-is-a-rule is done at 5291bf4d8, the commit master carries - the status and its evidence in one write
+bookkeeping: committed logs/gate-the-ensemble-correction-is-a-rule-merged-20261204-144045-313.txt, logs/plan-20261204-143907-the-ensemble-correction-is-a-rule.log, logs/plan-state.db as 'plan: bookkeeping (done the-ensemble-correction-is-a-rule at 5291bf4d8, runner dc1f2cfd5)'
