@@ -1,0 +1,2 @@
+task the-loop-reclaims-an-empty-plan-worktree: A plan worktree with no diff is reclaimed, not treated as in-flight
+claim refused: the-loop-reclaims-an-empty-plan-worktree - tools\rounds.ps1 is held by in-flight the-loop-reclaims-an-empty-plan-worktree
