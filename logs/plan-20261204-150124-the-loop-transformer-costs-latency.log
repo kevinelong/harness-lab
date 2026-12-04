@@ -1,1 +1,3 @@
 task the-loop-transformer-costs-latency: Inkling 2 Mini decodes at a measured rate, so "a loop thinking longer" is a number and not a claim
+archived: the-loop-transformer-costs-latency - the kept tree held 1 commit(s) changing docs/MARKET-SWEEP-2026-12-04.md, docs/evidence/the-loop-transformer-costs-latency.md, docs/rows/the-loop-transformer-costs-latency.json, logs/brief-the-loop-transformer-costs-latency-20261204-145333.md, logs/gate-master-20261204-150015-610.txt; its commits are on plan-stale/the-loop-transformer-costs-latency-20261204-150125, the tree is gone, and the row starts fresh
+budget: 30 minute(s) for the-loop-transformer-costs-latency (size medium; the loop's -Minutes is 60)
