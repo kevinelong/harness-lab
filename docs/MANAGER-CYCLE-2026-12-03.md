@@ -193,3 +193,68 @@ Both come from the fleet's own record:
 
 - The cycle's decision rests on two `plan-status` reads and the round logs; it did not re-run the fc gate while the
   round holds the checkout, because that is the collision question 3 describes.
+
+## Cycle 3 of 6, second pass (17:05-17:35) - the installed-binary red was the guard's, not the tree's
+
+The brief's counter and this file disagree (cycle 3 wrote at 16:40); the pass is labelled by time. Nothing was held and
+nothing was blocked, so steps 1 and 2 had no queue to work on - and step 2's evidence arrived from the last landing line
+instead (`logs/plan-20261203-161353-the-delete-burst-is-measured.log:23`).
+
+### What was measured
+
+| read | value |
+|---|---|
+| `gh pr list` iimage and fc, open | **none** - no held PR to review, nothing left for a person |
+| `plan-status.ps1` iimage | **pending 2 | running 0 | done 169 | blocked 0 of 171**; next `a-declared-store-present-in-the-tree-is-checked-not-assumed` |
+| `plan-status.ps1` fc | **pending 7 | running 0 | done 5 | blocked 0 of 12**; next `c1-4-register-the-guard`; driver not alive |
+| last iimage landing (position 164, 16:22) | `rebuild: ... exit 0, built in 59 s` then `installed-binary: gate: 1 of 4 checks failed (exit 1)` |
+| `gate-installed-binary.ps1` by hand | **1 of 4 failed**: `it reports the manifest version - isolated -CliOnly exited 1` |
+| `isolated.ps1 -CliOnly` | `CHECK FAILED: a script under scripts/ launches the app outside a private desktop` naming `test-plan-dispatch.ps1:3377` |
+
+### The checker defect, reproduced
+
+Line 3377 is a fixture that copies `powershell.exe` to a file named `cargo.exe` and starts it as a fake orphaned cargo
+(position 152's row). It never touches the app. Two defects in `scripts/private-desktop-guard.ps1` produced the red:
+
+1. `$launch` has **one** capture group and the app-shaped test read `Groups[2]`, so that branch never ran and every
+   `Start-Process ... $exe` was an offender whatever `$exe` held - the 2026-12-01 fix for the bun false positive was
+   dead code.
+2. the scan collected **every** `$exe =` assignment in the file, so one app-shaped binding anywhere made every launch
+   in that file an offender. The binding that governs line 3377 is the one above it.
+
+The fix judges the **nearest assignment at or above the launch** (and does the same for the `& $exe` call operator,
+which exposed `plan-dispatch.ps1:912` - `$exe = Get-PlanBun` - as a second false positive). A launch with no binding
+found above it stays an offender: conservative by default.
+
+### What it cost, and what proves it
+
+- `scripts/gate-private-desktop-guard.ps1` (new, auto-discovered by `gates.ps1`'s `gate-*.ps1` glob) feeds the guard four
+  fixture directories with known answers: a cargo fixture **must pass**, the same launch beside a distant app binding
+  **must pass**, the app through `$exe` **must fail with its file:line named**, the app by literal name **must fail** -
+  then runs the guard on the real `scripts/`.
+- `gate-private-desktop-guard.ps1`: **all 5 checks passed**, 2.34 s.
+- `private-desktop-guard.ps1` on the real tree: **all 4 checks passed**, 83 scripts checked, 8 reaching the app only
+  through `private-app.ps1`.
+- `gate-installed-binary.ps1`: **all 4 checks passed** (was 1 of 4 red).
+
+### Commits
+
+- iimage `0.213.1` = `717091551c170d868413f31da335851c69c2b76d` - `scripts/private-desktop-guard.ps1` (nearest-binding
+  judgement), `scripts/gate-private-desktop-guard.ps1` (new), `Cargo.toml`/`Cargo.lock`/README version line; release
+  binary rebuilt in 1m 16s so the installed-binary gate compares the new manifest against the new binary. Pushed;
+  `git ls-remote --heads origin master` reads `7170915`.
+- harness-lab - this note and `docs/STATE-2026-12-03.md`.
+
+### Left for Kevin, and why
+
+- **Nothing was merged, published or released**; no gate lowered, no branch deleted, no row status touched.
+- The two queue rows (165 store completeness, 166 market sweep) are untouched and still pending - a manager fixing a
+  checker does not spend the queue.
+- The `rounds.ps1` duplicate-driver question stays open: the runner lives in a repository no plan queue covers, so it
+  cannot be a row and it is not this cycle's to fix by hand under a time budget.
+
+### Limits
+
+- The guard's nearest-assignment rule is a text heuristic; a launch inside a function that shadows `$exe` from an outer
+  scope the file binds app-shaped will read as app-shaped (function parameters are not modelled). That errs toward
+  refusing, which is the safe direction, and the four fixtures pin both directions.
