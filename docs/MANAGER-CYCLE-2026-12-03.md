@@ -128,3 +128,68 @@ run is recorded as invalid rather than green; the store set is what it proves.
 Budget was 15 minutes; the cycle took **~55**. Two full gate runs (92 s and 110 s) plus one invalidated by the driver
 removing its kept tree mid-run account for most of it. The first fc proof attempt (junctions in the kept tree) was
 destroyed by the 16:25 round's own `Remove-TaskTree`; the proof was redone in a worktree I owned and then removed.
+
+---
+
+# Manager cycle 3, 2026-12-03 (brief says "2 of 6", started 16:38, budget 15 min)
+
+Brief: `%TEMP%\omp-scratch\manager-brief-20261203-163833.md`. Contract: `docs/MANAGER-CYCLE.md`.
+
+## What was measured
+
+| read | result |
+|---|---|
+| held PRs (brief, 16:38) | **none** - so step 1 (review and merge a held PR) had nothing to act on |
+| `sh gh pr list` at cycle 2's close | `[]` for both iimage and fc; nothing new was pushed between |
+| `plan-status.ps1 -Repo iimage` 16:47 | pending **0**, running 0, done 169 of 169, blocked 0; master `64024e5` = 0.213.0 (delete burst landed) |
+| `plan-status.ps1 -Repo fc` 16:49 | pending **7**, running **1** (`c1-3-json-cli`, owner w1, started 16:31:55, driver pid 64348), done 4, blocked 0; `next: nothing claimable - every pending task is held by its depends_on`; worktree has 3 bookkeeping paths uncommitted |
+| fc store links this round | all four stores linked from the main checkout (`node_modules`, `apid/node_modules`, `huntd/node_modules`, `spec/port/spike/target`) - cycle 2's registry fix is holding |
+
+Cycle 2's own budget overran to ~55 minutes; this cycle started from a 15-minute brief and stopped at the write.
+
+## Decision 1 - merge nothing
+
+No open PR existed in either repository at 16:38; there was no `needs-human` question to answer.
+
+## Decision 2 - fix no checker
+
+No blocked row exists (fc blocked 0, iimage blocked 0), so MANAGER-CYCLE step 2 has no reproduction to act on. fc's
+one running round is writing `C:\Users\kevin\fc`, which is a stop rule for writing that tree: its gate-port collision
+(questions 3) and its rows were left alone.
+
+## Decision 3 - queued two iimage rows (step 3)
+
+Both come from the fleet's own record:
+
+- position **165** `a-declared-store-present-in-the-tree-is-checked-not-assumed` (fix, medium, 40 min). Cycle 2's
+  measured defect: `Add-DependencyStores` (`scripts/run-plan.ps1:1586-1601`) answers `exists = true` for any path
+  present in the tree, so a tracked `apid/` read as a linked store, the log said "linked nothing for it", and the gate
+  skipped 19 checks. The registry half was fixed in fc (`devloop.json`, `e3c245f`); this row fixes the driver half -
+  verify against the source, link the ignored child the tree lacks (`apid/node_modules`), name it, and say when a store
+  is complete. Acceptance is a named case in `scripts/test-plan-dispatch.ps1` with both directions.
+- position **166** `the-next-market-sweep-files-sourced-rows` (feature, medium, 45 min). Kevin's 2026-12-02 rule: when
+  the queue of our own defects runs dry the next candidates are other products' issue trackers, each with product,
+  version, date, URL and a check against our surface; the sweep is itself a row. 0.213.0 landed and positions 163/164
+  were the 2026-12-02 sweep's last unfiled items, so the queue had no own defect and no sweep after that one.
+
+## Commits
+
+- iimage `8076464` - "plan: queue the store-completeness fix and the next dated market sweep" (2 row files, pushed;
+  `git ls-remote --heads origin master` = `80764640afc9e23e627a8774c153b5e9623baf04`). Store synced
+  (`{"added":2,"pruned":[]}`); `plan-status` then reads **pending 2, next `a-declared-store-present-in-the-tree…`,
+  0 passed over**.
+
+## Left for Kevin
+
+- **The fc gate-port row is not queued yet.** Question 3 (two `node tools/checks.mjs --strict` runs colliding on
+  8095/8097 and `apid/data`) has a known fix shape - the same named-desk mutex the benches take, `Global\...`, cheaper
+  than ephemeral ports - but writing `C:\Users\kevin\fc` while `c1-3-json-cli` is resident is forbidden by the cycle's
+  stop rule. The next cycle with fc idle queues it.
+- **`rounds.ps1` duplicate driver** (two pids on one repo, 10:52) stays question 1; the runner lives in a repository no
+  plan queue covers.
+- Nothing was published, deleted, or released; no gate was lowered.
+
+## Limits
+
+- The cycle's decision rests on two `plan-status` reads and the round logs; it did not re-run the fc gate while the
+  round holds the checkout, because that is the collision question 3 describes.
