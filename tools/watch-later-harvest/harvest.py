@@ -65,7 +65,7 @@ def list_items(cookies, limit):
 
 
 def meta(cookies, vid):
-    out = yt(['--skip-download', '--print', '%(upload_date)s|%(duration)s', 'https://www.youtube.com/watch?v=' + vid], cookies)
+    out = yt(['--skip-download', '--ignore-no-formats-error', '--print', '%(upload_date)s|%(duration)s', 'https://www.youtube.com/watch?v=' + vid], cookies)
     up, dur = (out.strip().split('|') + ['', ''])[:2]
     return {'upload_date': up, 'duration': dur}
 
@@ -86,19 +86,15 @@ def vtt_to_text(path):
 
 def fetch(cookies, vid, title, workdir):
     safe = re.sub(r'[\\/:*?"<>|]', ' ', title)[:80].strip()
-    yt(['--skip-download', '--write-subs', '--write-auto-subs', '--sub-langs', 'en.*',
-        '--convert-subs', 'srt', '-o', os.path.join(workdir, '%(id)s.%(ext)s'),
+    # No --convert-subs: that needs ffmpeg, which this Windows yt-dlp cannot find (measured 2026-12-04), and the
+    # VTT parse below is already what the lab's transcripts use.
+    yt(['--skip-download', '--ignore-no-formats-error', '--write-subs', '--write-auto-subs', '--sub-langs', 'en.*',
+        '-o', os.path.join(workdir, '%(id)s.%(ext)s'),
         'https://www.youtube.com/watch?v=' + vid], cookies)
-    srt = glob.glob(os.path.join(workdir, vid + '*.srt'))
-    if not srt:
+    vtt = sorted(glob.glob(os.path.join(workdir, vid + '*.vtt')))
+    if not vtt:
         return None
-    lines = []
-    for line in open(srt[0], encoding='utf-8', errors='replace'):
-        t = line.strip()
-        if not t or '-->' in t or t.isdigit():
-            continue
-        lines.append(re.sub(r'<[^>]+>', '', t))
-    return safe, '\n'.join(lines)
+    return safe, vtt_to_text(vtt[0])
 
 
 def main():
