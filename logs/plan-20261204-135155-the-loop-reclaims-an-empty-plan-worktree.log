@@ -1,0 +1,1 @@
+task the-loop-reclaims-an-empty-plan-worktree: A plan worktree with no diff is reclaimed, not treated as in-flight
