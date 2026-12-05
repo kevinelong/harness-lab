@@ -1414,3 +1414,6 @@ tree settled: a-task-is-a-seeded-defect-not-a-validator was read 2 time(s) over 
 exit=1 minutes=13
 measured: a-task-is-a-seeded-defect-not-a-validator ran 782.1 s - the ledger records 13.04 minute(s), minutes_source=measured
 bookkeeping: committed logs/brief-a-task-is-a-seeded-defect-not-a-validator-20261205-120407.md, logs/plan-20261205-120405-a-task-is-a-seeded-defect-not-a-validator.log, logs/plan-heartbeat.json, logs/plan-state.db as 'plan: bookkeeping (measured a-task-is-a-seeded-defect-not-a-validator)'
+bookkeeping: committed logs/gate-a-task-is-a-seeded-defect-not-a-validator-20261205-121711-029.txt, logs/plan-20261205-120405-a-task-is-a-seeded-defect-not-a-validator.log, logs/plan-state.db as 'plan: bookkeeping (before merging a-task-is-a-seeded-defect-not-a-validator)'
+installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
+row: a-task-is-a-seeded-defect-not-a-validator is done at 4e5f00c7d, the commit master carries - the status and its evidence in one write
