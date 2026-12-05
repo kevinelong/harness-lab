@@ -5,8 +5,39 @@ Started: 2026-12-04 14:51
 
 ## What this turn changed
 
+- New `instruments/tokens_vs_accuracy.py`. It asks the two knowledge_deep forms that a token-saving
+  fine-tune moves - `facts` (25 checkable facts) and `paper` (about 550 words) - and prints one table
+  with tokens per reply, token source (`usage` or declared `approx(chars/4)`), facts/words written,
+  requested, kept ratio, grounding and numeric-claim accuracy. `pdf` aliases `paper` (the row's
+  acceptance says "facts/pdf").
+- Grounding is a faithful copy of local-llm-lab's knowledge_deep verifier (content tokens, 4+-digit
+  or decimal figures, mid-sentence-capital entities, the pinned STOP set), so rates are comparable.
+- Embedded one-page sample corpus for a self-contained selftest; `--corpus` takes the pinned
+  knowledge_deep corpus for a live comparison, and the run says which corpus it used.
+- `--selftest` is offline: asserts both token sources, the 15-of-25 compliance count, the 346-of-550
+  paper, and an empty reply producing zeros (no division by zero) - then drives the real HTTP request
+  path through a local stub endpoint and prints the side-by-side table.
+- An unknown `--forms` value exits 2 instead of being ignored.
+
 ## What was measured
+
+- `python instruments/tokens_vs_accuracy.py --selftest` -> exit 0; facts kept 0.60 (15/25), paper
+  kept 0.63 (346/550), tokens 137 read from `usage` and 524 labelled `approx`.
+- CLI path through a stub endpoint (`--forms facts,pdf --seeds 2`) -> exit 0, same table.
+- `--forms reason` -> exit 2, `unknown form(s): reason`.
+- `python tools/check-docs.py --root .` -> ok, 112 markdown files.
+- All of it is canned-reply evidence for the code path; no model was loaded.
 
 ## Not done, and why
 
+The served-model run is Lane C (the row says so) and this worktree starts no model. The exact command
+with `--corpus` is in `docs/evidence/token-saving-fine-tunes-report-two-numbers.md`; until it runs, the
+43 %/100.5 % claim stays UNVERIFIED.
+
 ## What is now fragile
+
+- The embedded sample corpus is one page; a live comparison that forgets `--corpus` will report
+  grounding against a weaker corpus (announced on the `corpus:` line, which is the only guard).
+- Token counts across engines come from different tokenisers; compare models on one engine, or read
+  the `token source` column first.
+- Grounding is a discriminator, not truth; `facts` is one reply per model (n=1).
