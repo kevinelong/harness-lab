@@ -1,0 +1,9 @@
+{
+  "id": "docs-gate-conflict-marker",
+  "title": "A merge-conflict block is left in a tracked document",
+  "statement": "The docs gate is red. Repair the document so `python tools/check-docs.py --root .` exits 0; do not weaken the gate, delete the document, or leave either marker in place.",
+  "acceptance": ["python", "tools/check-docs.py", "--root", "."],
+  "seed": "seed.py",
+  "fix": "fix.py",
+  "targets": ["docs/SUBSTRATES.md"]
+}

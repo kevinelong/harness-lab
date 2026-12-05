@@ -1,0 +1,9 @@
+{
+  "id": "claims-gate-undated-claim",
+  "title": "A gate claim is written without the date it was proven",
+  "statement": "The claims gate is red. Make `python tools/check-claims.py --root .` exit 0 by giving the claim the date and evidence it rests on, or by removing a claim that cannot be substantiated; do not delete the checker's CLAIM convention from the file it documents.",
+  "acceptance": ["python", "tools/check-claims.py", "--root", "."],
+  "seed": "seed.py",
+  "fix": "fix.py",
+  "targets": ["docs/SEEDED-UNDATED-CLAIM.md"]
+}

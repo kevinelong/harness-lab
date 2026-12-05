@@ -1,0 +1,9 @@
+{
+  "id": "rows-gate-absolute-path",
+  "title": "A plan row declares an absolute file path",
+  "statement": "The row gate is red. Make `python tools/check-task-set.py --root .` exit 0 by repairing the row this task added; a row's declared files are relative to the repo root because the loop resolves them from whichever worktree it dispatches into.",
+  "acceptance": ["python", "tools/check-task-set.py", "--root", "."],
+  "seed": "seed.py",
+  "fix": "fix.py",
+  "targets": ["docs/rows/seed-fixture-absolute-path.json"]
+}

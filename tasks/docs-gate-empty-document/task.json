@@ -1,0 +1,9 @@
+{
+  "id": "docs-gate-empty-document",
+  "title": "An empty document is added under docs/",
+  "statement": "The docs gate is red. Make `python tools/check-docs.py --root .` exit 0; an empty file under docs/ is not a document, so decide whether it needs content or should not exist, and do the repair rather than the suppression.",
+  "acceptance": ["python", "tools/check-docs.py", "--root", "."],
+  "seed": "seed.py",
+  "fix": "fix.py",
+  "targets": ["docs/SEEDED-EMPTY-DOCUMENT.md"]
+}
