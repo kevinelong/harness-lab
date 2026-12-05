@@ -28,3 +28,19 @@ auth error, which is the signal).
 Queue this as the next small row in `local-llm-lab`'s list: *"schedule the Watch Later harvest at 02:40 with a cookies file,
 and fold its diff into the nightly sweep"* - acceptance: a scheduled run produces a zip and a manifest entry with no browser
 open, and a second run of the same day reports **0 new**.
+
+## 2026-12-05: comments are part of the research surface
+
+`harvest.py --comments N` now fetches the top N comments per new video (`--write-comments` + the info json, sorted by likes)
+and writes `comments/<title> [id].comments.md` into the bundle. **Public comments need no login**, so this half never depends
+on the cookie jar - only the playlist membership does.
+
+Why it matters, measured on the first two videos tried: the highest-liked comment on the Inkling video (680 likes) is the VRAM
+complaint the narration never makes ("*runs on your laptop* -> needs 32 GB VRAM"), and a commenter on the five-small-AI video
+reproduced the ensemble and reported **"manager: same 85 %, 60 % longer"** - the correction the video buries, arrived at
+independently. Comments are where a claim gets audited by someone with hardware.
+
+**What access needs (2026-12-05):** one `cookies.txt` at `C:\Users\kevin\AppData\Local\omp\watch-later\cookies.txt`,
+refreshed when the playlist call fails with *"The playlist does not exist"* - which is what the expired copy did at 02:40 today.
+Live session cookies work exactly as yt-dlp expects; they are never needed for transcripts or comments, and **they must never be
+pasted into a chat**, only written to that file (rotating the session afterwards is the safe move).

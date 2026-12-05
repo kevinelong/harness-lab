@@ -1,0 +1,15 @@
+{
+ "id": "the-comments-feed-the-sweep",
+ "title": "Comments are harvested with the transcripts and classified, because the correction usually lives there",
+ "acceptance": "python tools/watch-later-harvest/harvest.py --comments N --limit M against a served manifest must write comments/<title> [id].comments.md into the zip for each new video that has comments, and python tools/check-docs.py --root . must exit 0",
+ "note": "Measured 2026-12-05: the top comment on the Inkling video (680 likes) is the VRAM complaint the video does not make, and a commenter on the five-small-AI video reproduced the ensemble and reported \"manager: same 85%, 60% longer\" - the corrected result the video itself buries. Comments on public videos need no login, so this half of the harvest never depends on the cookie jar.",
+ "files": [
+  "tools/watch-later-harvest/harvest.py"
+ ],
+ "kind": "none",
+ "size": "small",
+ "budget": 30,
+ "origin": "measured",
+ "status": "pending",
+ "position": 13
+}

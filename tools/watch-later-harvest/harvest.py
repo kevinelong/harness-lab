@@ -121,6 +121,29 @@ def vtt_to_text(path):
     return '\n'.join(keep)
 
 
+def fetch_comments(cookies, vid, workdir, limit):
+    """Top comments for one video: --write-comments plus the info json. A public video needs no login for its comments."""
+    path = os.path.join(workdir, vid + '.info.json')
+    args = ['--skip-download', '--write-info-json', '--write-comments',
+            '--extractor-args', 'youtube:comment_sort=top;max_comments=%d,all,%d' % (limit * 4, limit),
+            '-o', os.path.join(workdir, vid + '.%(ext)s'),
+            'https://www.youtube.com/watch?v=' + vid]
+    try:
+        yt(args, cookies)
+    except SystemExit:
+        return None
+    if not os.path.exists(path):
+        return None
+    import json as _json
+    info = _json.load(open(path, encoding='utf-8'))
+    rows = sorted(info.get('comments') or [], key=lambda c: -(c.get('like_count') or 0))[:limit]
+    if not rows:
+        return None
+    out = ['# Comments: %s' % info.get('title', vid), '', 'id: %s | fetched: %d' % (vid, len(rows)), '']
+    out += ['- (%s likes) %s' % (c.get('like_count', 0), ' '.join((c.get('text') or '').split())[:600]) for c in rows]
+    return '\n'.join(out)
+
+
 def fetch(cookies, vid, title, workdir):
     safe = re.sub(r'[\\/:*?"<>|]', ' ', title)[:80].strip()
     # No --convert-subs: that needs ffmpeg, which this Windows yt-dlp cannot find (measured 2026-12-04), and the
@@ -142,6 +165,8 @@ def main():
     ap.add_argument('--cookies-file', default='', help='Netscape cookies.txt, exported once')
     ap.add_argument('--list-only', action='store_true')
     ap.add_argument('--since', default='', help='ISO date; requires --list-only, prints NDJSON of rows first seen on/after it')
+    ap.add_argument('--comments', type=int, default=0,
+                    help='also fetch this many top comments per new video (0 = off); public comments need no login')
     ap.add_argument('--zip-dir', default=os.path.join(os.path.expanduser('~'), 'Downloads'))
     ap.add_argument('--state', default='', help='state directory (default %%LOCALAPPDATA%%\\omp\\watch-later)')
     a = ap.parse_args()
@@ -180,6 +205,7 @@ def main():
     work = os.path.join(sd, 'work-' + today)
     os.makedirs(work, exist_ok=True)
     got = []
+    got_comments = []
     for it in new:
         m = meta(cookies, it['id'])
         res = fetch(cookies, it['id'], it['title'], work)
@@ -207,6 +233,8 @@ def main():
                 'Read from the playlist in **date-added order** (`--playlist-items 1-%d`), diffed against the manifest at' % a.limit,
                 '`%s`.' % man_path, '', *rows, '',
                 'Manifest records every video ever harvested, with the date it was first seen.']
+        for c in got_comments:
+            z.writestr('comments/%s [%s].comments.md' % (c['title'][:80], c['id']), c['text'])
         z.writestr('MANIFEST.md', '\n'.join(mani) + '\n')
     print('zip: %s (%d transcripts)' % (zpath, len(got)))
 
