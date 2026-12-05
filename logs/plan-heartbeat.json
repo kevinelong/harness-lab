@@ -1,9 +1,9 @@
 {
-    "task":  "a-task-is-a-seeded-defect-not-a-validator",
-    "branch":  "plan/a-task-is-a-seeded-defect-not-a-validator",
-    "tree":  "C:\\Users\\kevin\\harness-lab-work\\a-task-is-a-seeded-defect-not-a-validator",
-    "started":  "2026-12-05 12:04:07",
-    "elapsed":  782,
-    "pid":  27088,
+    "task":  "the-determinism-gate-runs-first",
+    "branch":  "plan/the-determinism-gate-runs-first",
+    "tree":  "C:\\Users\\kevin\\harness-lab-work\\the-determinism-gate-runs-first",
+    "started":  "2026-12-05 12:48:58",
+    "elapsed":  783,
+    "pid":  11740,
     "alive":  true
 }

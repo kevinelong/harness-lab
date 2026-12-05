@@ -1,0 +1,2 @@
+﻿check-docs: 142 markdown file(s) under C:\Users\kevin\harness-lab-work\the-determinism-gate-runs-first
+check-docs: ok
