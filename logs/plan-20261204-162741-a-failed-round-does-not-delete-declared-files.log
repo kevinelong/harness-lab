@@ -22,3 +22,4 @@ Working...
 
 exit=0 minutes=5
 measured: a-failed-round-does-not-delete-declared-files ran 319.7 s - the ledger records 5.33 minute(s), minutes_source=measured
+bookkeeping: committed logs/brief-a-failed-round-does-not-delete-declared-files-20261204-162743.md, logs/plan-20261204-162741-a-failed-round-does-not-delete-declared-files.log, logs/plan-heartbeat.json, logs/plan-state.db as 'plan: bookkeeping (measured a-failed-round-does-not-delete-declared-files)'

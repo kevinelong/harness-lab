@@ -1,0 +1,2 @@
+﻿check-docs: 122 markdown file(s) under C:\Users\kevin\harness-lab-work\a-failed-round-does-not-delete-declared-files
+check-docs: ok
