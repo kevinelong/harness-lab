@@ -1,1 +1,7 @@
 task the-loop-closes-a-row-whose-acceptance-passed: A completed row whose acceptance passes is closed by the driver, not blocked for a missing status write
+budget: 45 minute(s) for the-loop-closes-a-row-whose-acceptance-passed (size small; the loop's -Minutes is 30)
+wall: the-loop-closes-a-row-whose-acceptance-passed ran 2705.8 s (session start to exit, at its deadline)
+orphaned tests: none - no cargo or rustc process started with the-loop-closes-a-row-whose-acceptance-passed was still running after it ended
+tree settled: the-loop-closes-a-row-whose-acceptance-passed was read 2 time(s) over 583 ms and gave two identical readings 500 ms apart; 1 path(s) in it
+TIMEOUT: the-loop-closes-a-row-whose-acceptance-passed after 45 minutes, fatal: not a git repository (or any of the parent directories): .git commit(s) on the branch
+measured: the-loop-closes-a-row-whose-acceptance-passed - kept, because it already records 15.58 minute(s) measured; this round's 2705.8 s is not recorded (the first measurement stands)
