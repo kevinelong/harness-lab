@@ -1,0 +1,1 @@
+task the-comment-record-contains-an-outlier: The comment record is proved to hold low-liked comments, so a popularity filter cannot silently return

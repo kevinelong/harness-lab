@@ -1,0 +1,12 @@
+# The comment record is proved to hold low-liked comments, so a popularity filter cannot silently return - the-comment-record-contains-an-outlier
+
+Task: the-comment-record-contains-an-outlier
+Started: 2026-12-05 11:31
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
