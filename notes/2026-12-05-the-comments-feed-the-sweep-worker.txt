@@ -5,8 +5,39 @@ Started: 2026-12-05 05:13
 
 ## What this turn changed
 
+tools/watch-later-harvest/harvest.py - the comment half was dead code: fetch_comments() existed, got_comments was
+created and handed to the zip loop, and nothing ever called fetch_comments. Wired it:
+
+- every new video is asked for comments when --comments is not 0/off/none, after (not inside) the caption fetch, so a
+  video with no subtitles still contributes comments - public comments need no cookie;
+- zip gains comments/<title> [id].comments.md (20 most liked) and comments/<title> [id].jsonl (the record); the
+  acceptance fixed the page name at .comments.md, replacing the .top.md the previous commit used;
+- safe_name() factored out of fetch() so transcript and comment files share one sanitized title;
+- --comments validated early (all | off/none -> 0 | digits), anything else exits 2 naming the value;
+- the "nothing to zip" early return now also checks got_comments, so a comments-only bundle is written.
+
 ## What was measured
+
+Served-manifest harness (harvest.run stubbed; main(), arg parsing, manifest diff, zip, names real):
+- --comments 2 --limit 5 -> zip holds comments/<title> [id].comments.md and .jsonl for the commented videos, none for
+  the uncommented one; the caption-less commented video still gets both; md body is the like-sorted page, JSONL keeps
+  the reply the page drops; max_comments=2 carried on every comment call.
+- second run: 0 new, nothing to zip, one yt-dlp call (the playlist), no comment fetch.
+- --comments 0: no comments/ entries and no --write-comments call.
+- --comments all: max_comments=all carried.
+- --comments soon: exit 2, message names the value.
+Gates after the last edit: check-docs 127 md files ok rc=0; check-claims ok rc=0; check-task-set 13 rows ok rc=0.
 
 ## Not done, and why
 
+- No live YouTube run: needs the playlist cookies; the comment half is public and the previous round already measured
+  a real fetch (five-AI video: 40 comments, 13 KB, 5 s).
+- README.md line 32 and docs/WATCH-LATER-HARVEST-2026-12-04.md still say .top.md. Both are outside this row's
+  declared files, so filed as docs/rows/the-harvest-readme-names-the-comments-page.json (pending, origin worker).
+
 ## What is now fragile
+
+The zip name for a given date is still overwritten on a second harvest of the same day (pre-existing; manifest diff
+means usually zero new items). yt-dlp's info json is one file per video id in the work dir, shared by meta/subs and
+comments calls - fine today because the comments call is last, but a future --write-info-json added to fetch() would
+race it.

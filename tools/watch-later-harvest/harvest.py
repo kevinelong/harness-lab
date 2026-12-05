@@ -156,8 +156,13 @@ def fetch_comments(cookies, vid, workdir, limit):
     return chr(10).join(jsonl), chr(10).join(md)
 
 
+def safe_name(title):
+    """One title, one filename: the transcript and its comments must land under the same name."""
+    return re.sub(r'[\\/:*?"<>|]', ' ', title)[:80].strip()
+
+
 def fetch(cookies, vid, title, workdir):
-    safe = re.sub(r'[\\/:*?"<>|]', ' ', title)[:80].strip()
+    safe = safe_name(title)
     # No --convert-subs: that needs ffmpeg, which this Windows yt-dlp cannot find (measured 2026-12-04), and the
     # VTT parse below is already what the lab's transcripts use.
     yt(['--skip-download', '--ignore-no-formats-error', '--write-subs', '--write-auto-subs', '--sub-langs', 'en.*',
@@ -169,6 +174,18 @@ def fetch(cookies, vid, title, workdir):
     return safe, vtt_to_text(vtt[0])
 
 
+def comments_arg(v):
+    """--comments as yt-dlp will see it: 'all' or a non-negative integer, refused early rather than by yt-dlp."""
+    s = str(v).strip().lower()
+    if s in ('', 'all'):
+        return 'all'
+    if s in ('off', 'none'):
+        return '0'
+    if s.isdigit():
+        return s
+    raise argparse.ArgumentTypeError("--comments takes 'all' or a non-negative integer, got %r" % v)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--limit', type=int, default=25, help='playlist items 1..N (Watch Later is ordered by date added)')
@@ -177,7 +194,7 @@ def main():
     ap.add_argument('--cookies-file', default='', help='Netscape cookies.txt, exported once')
     ap.add_argument('--list-only', action='store_true')
     ap.add_argument('--since', default='', help='ISO date; requires --list-only, prints NDJSON of rows first seen on/after it')
-    ap.add_argument('--comments', default='all',
+    ap.add_argument('--comments', default='all', type=comments_arg,
                     help="'all' (default) fetches every comment, N fetches up to N, '0' disables. No popularity cap: a "
                          "useful outlier is exactly what a like-sorted head throws away")
     ap.add_argument('--zip-dir', default=os.path.join(os.path.expanduser('~'), 'Downloads'))
@@ -219,6 +236,7 @@ def main():
     os.makedirs(work, exist_ok=True)
     got = []
     got_comments = []
+    comments_on = str(a.comments).strip().lower() not in ('', '0', 'off', 'none')
     for it in new:
         m = meta(cookies, it['id'])
         res = fetch(cookies, it['id'], it['title'], work)
@@ -227,11 +245,20 @@ def main():
         else:
             safe, text = res
             got.append({'id': it['id'], 'title': it['title'], 'safe': safe, 'text': text, **m})
+        if comments_on:
+            c = fetch_comments(cookies, it['id'], work, a.comments)
+            if c:
+                jsonl, md = c
+                got_comments.append({'id': it['id'], 'title': safe_name(it['title']),
+                                     'jsonl': jsonl, 'md': md})
+                print('  comments: %s %d' % (it['id'], len(jsonl.splitlines())))
+            else:
+                print('  comments unavailable: %s %s' % (it['id'], it['title'][:60]))
         videos[it['id']] = {'title': it['title'], 'first_seen': today, 'index': it['index'], **m}
         json.dump(manifest, open(man_path, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
 
     json.dump(manifest, open(man_path, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
-    if not got:
+    if not got and not got_comments:
         print('nothing to zip')
         return
 
@@ -247,10 +274,10 @@ def main():
                 '`%s`.' % man_path, '', *rows, '',
                 'Manifest records every video ever harvested, with the date it was first seen.']
         for c in got_comments:
-            z.writestr('comments/%s [%s].jsonl' % (c['title'][:80], c['id']), c['jsonl'])
-            z.writestr('comments/%s [%s].top.md' % (c['title'][:80], c['id']), c['md'])
+            z.writestr('comments/%s [%s].jsonl' % (c['title'], c['id']), c['jsonl'])
+            z.writestr('comments/%s [%s].comments.md' % (c['title'], c['id']), c['md'])
         z.writestr('MANIFEST.md', '\n'.join(mani) + '\n')
-    print('zip: %s (%d transcripts)' % (zpath, len(got)))
+    print('zip: %s (%d transcripts, %d with comments)' % (zpath, len(got), len(got_comments)))
 
 
 if __name__ == '__main__':

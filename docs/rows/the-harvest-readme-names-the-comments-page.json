@@ -1,0 +1,16 @@
+{
+ "id": "the-harvest-readme-names-the-comments-page",
+ "title": "The harvest docs name the comments page the zip actually carries",
+ "acceptance": "tools/watch-later-harvest/README.md and docs/WATCH-LATER-HARVEST-2026-12-04.md name comments/<title> [id].comments.md (not .top.md) as the reading page the zip carries, and python tools/check-docs.py --root . must exit 0",
+ "note": "Discovered 2026-12-05 while wiring the comment fetch: the row the-comments-feed-the-sweep fixes the zip name at comments/<title> [id].comments.md, and two documents still describe the earlier .top.md. Both files were outside that row's declared files, so the correction was filed instead of made.",
+ "files": [
+  "tools/watch-later-harvest/README.md",
+  "docs/WATCH-LATER-HARVEST-2026-12-04.md"
+ ],
+ "kind": "none",
+ "size": "small",
+ "budget": 15,
+ "origin": "worker",
+ "status": "pending",
+ "position": 14
+}
