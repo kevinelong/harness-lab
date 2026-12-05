@@ -5,8 +5,37 @@ Started: 2026-12-05 11:35
 
 ## What this turn changed
 
+- Added `tools/check-min-build.py`. For each pack it reads `<pack>.min-build.json` (the sidecar a
+  download writes) and the DECLARED table, applies every matching requirement, and refuses by name
+  when the installed build is below the strictest one. It opens no tensor and runs no engine.
+- The declared table records `ternary-bonsai-*-q2_0*.gguf` -> `b11556`, sourced to the publisher
+  README read 2026-12-04 and `local-llm-lab/BONSAI-2026-12-04.md`.
+- A sidecar that names another pack, is not JSON, or omits `min_build` is a refusal; a bad or
+  ambiguous `--build` is a usage error (exit 2), never a guess.
+- Evidence: `docs/evidence/a-pack-declares-the-engine-it-needs.md`.
+
 ## What was measured
+
+- `python tools/check-min-build.py --selftest` -> exit 0: on installed b12000 one fixture refused
+  by name (`new-engine.gguf`, needs b20000) and one accepted (`old-engine.gguf`, needs b11556);
+  b11556 boundary accepted; declared Bonsai Q2_0 refused on b10883 and accepted on b12994;
+  misplaced and malformed sidecars refused.
+- Real run, `D:/models/bonsai/Ternary-Bonsai-2.5-27B-Q2_0.gguf`: b10883 -> REFUSED, exit 1,
+  quoting b11556; b12994 -> PASS, exit 0. Directory run catches the `-mtp` variant too (2 refused
+  on b10883, 2 accepted on b12994).
+- `python tools/check-docs.py --root .` -> exit 0, 135 markdown files.
+- No `--build` and a missing pack each exit 2.
 
 ## Not done, and why
 
+- No downloader writes the sidecar yet; the declared table is the live signal for the two staged
+  Bonsai files. The schema is fixed in the tool so a downloader can write it.
+- GGUF metadata is not parsed for a minimum build: it cannot carry one (the row's measured premise).
+- Integrity/architecture/template checks stay in `model-pack-safety/scripts/check-packs.ps1`.
+
 ## What is now fragile
+
+- A pack whose name does not match the declared pattern and that has no sidecar is accepted
+  (`requires=none`); the tool is a name/sidecar check, not a universal proof.
+- Adding a table entry without a source and read date would defeat the provenance rule in the
+  comment above DECLARED.
