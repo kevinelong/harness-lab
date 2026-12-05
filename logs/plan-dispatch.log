@@ -170,3 +170,4 @@
 2026-12-04 16:27:41 claimed a-failed-round-does-not-delete-declared-files for w1 (size medium, files tools\run-plan-fixture)
 2026-12-04 17:31:48 claimed the-loop-closes-a-row-whose-acceptance-passed for w1 (size small, files tools\rounds.ps1)
 2026-12-05 05:13:05 claimed the-comments-feed-the-sweep for w1 (size small, files tools\watch-later-harvest\harvest.py)
+2026-12-05 05:26:55 claimed the-harvest-readme-names-the-comments-page for w1 (size small, files tools\watch-later-harvest\readme.md, docs\watch-later-harvest-2026-12-04.md)
