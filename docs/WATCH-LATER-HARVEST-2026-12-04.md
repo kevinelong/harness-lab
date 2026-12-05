@@ -31,8 +31,10 @@ open, and a second run of the same day reports **0 new**.
 
 ## 2026-12-05: comments are part of the research surface
 
-`harvest.py --comments N` now fetches the top N comments per new video (`--write-comments` + the info json, sorted by likes)
-and writes `comments/<title> [id].comments.md` into the bundle. **Public comments need no login**, so this half never depends
+`harvest.py --comments all` (the default) now fetches every comment per new video (`--write-comments` + the info json) and
+writes two files into the bundle: `comments/<title> [id].jsonl` (the record) and `comments/<title> [id].comments.md` (a
+reading page: the 20 most liked, never the record). `--comments N` caps the fetch, `--comments 0` disables it.
+**Public comments need no login**, so this half never depends
 on the cookie jar - only the playlist membership does.
 
 Why it matters, measured on the first two videos tried: the highest-liked comment on the Inkling video (680 likes) is the VRAM

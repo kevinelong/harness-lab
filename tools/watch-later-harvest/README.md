@@ -29,4 +29,5 @@ failed with *"Could not copy Chrome cookie database"*. The working orders:
 `--comments all` (the default) fetches **every** comment, because a like-sorted head is a popularity filter and the useful
 outlier is what it discards. Measured on the five-small-AI video: 40 comments, 13 KB of JSONL, 5 s. Each video yields
 `comments/<title> [id].jsonl` (the record: id, parent, author, likes, timestamp, text) and
-`comments/<title> [id].top.md` (a reading aid: the 20 most liked). `--comments N` caps, `--comments 0` disables.
+`comments/<title> [id].comments.md` (a reading aid: the 20 most liked, never the record). `--comments N` caps,
+`--comments 0` disables.
