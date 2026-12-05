@@ -1,9 +1,9 @@
 {
-    "task":  "the-determinism-gate-runs-first",
-    "branch":  "plan/the-determinism-gate-runs-first",
-    "tree":  "C:\\Users\\kevin\\harness-lab-work\\the-determinism-gate-runs-first",
-    "started":  "2026-12-05 12:48:58",
-    "elapsed":  783,
-    "pid":  11740,
+    "task":  "the-comment-record-contains-an-outlier",
+    "branch":  "plan/the-comment-record-contains-an-outlier",
+    "tree":  "C:\\Users\\kevin\\harness-lab-work\\the-comment-record-contains-an-outlier",
+    "started":  "2026-12-05 13:03:54",
+    "elapsed":  722,
+    "pid":  21480,
     "alive":  true
 }
