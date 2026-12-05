@@ -458,3 +458,4 @@ bookkeeping: committed logs/brief-the-harvest-readme-names-the-comments-page-202
 bookkeeping: committed logs/gate-the-harvest-readme-names-the-comments-page-20261205-053729-420.txt, logs/plan-20261205-052655-the-harvest-readme-names-the-comments-page.log, logs/plan-state.db as 'plan: bookkeeping (before merging the-harvest-readme-names-the-comments-page)'
 installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
 row: the-harvest-readme-names-the-comments-page is done at 6f93d3cbb, the commit master carries - the status and its evidence in one write
+bookkeeping: committed logs/gate-the-harvest-readme-names-the-comments-page-merged-20261205-053730-313.txt, logs/plan-20261205-052655-the-harvest-readme-names-the-comments-page.log, logs/plan-state.db as 'plan: bookkeeping (done the-harvest-readme-names-the-comments-page at 6f93d3cbb, runner 0692140f9)'
