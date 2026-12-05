@@ -168,3 +168,4 @@
 2026-12-04 15:08:25 claimed the-loop-transformer-costs-latency for w1 (size medium, files docs\market-sweep-2026-12-04.md)
 2026-12-04 15:12:22 claimed the-loop-transformer-costs-latency for w1 (size medium, files docs\market-sweep-2026-12-04.md)
 2026-12-04 16:27:41 claimed a-failed-round-does-not-delete-declared-files for w1 (size medium, files tools\run-plan-fixture)
+2026-12-04 17:31:48 claimed the-loop-closes-a-row-whose-acceptance-passed for w1 (size small, files tools\rounds.ps1)
