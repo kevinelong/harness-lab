@@ -26,3 +26,4 @@ bookkeeping: committed logs/brief-a-failed-round-does-not-delete-declared-files-
 bookkeeping: committed logs/gate-a-failed-round-does-not-delete-declared-files-20261204-163304-469.txt, logs/plan-20261204-162741-a-failed-round-does-not-delete-declared-files.log, logs/plan-state.db as 'plan: bookkeeping (before merging a-failed-round-does-not-delete-declared-files)'
 installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
 row: a-failed-round-does-not-delete-declared-files is done at 67e04990f, the commit master carries - the status and its evidence in one write
+bookkeeping: committed logs/gate-a-failed-round-does-not-delete-declared-files-merged-20261204-163305-399.txt, logs/plan-20261204-162741-a-failed-round-does-not-delete-declared-files.log, logs/plan-state.db as 'plan: bookkeeping (done a-failed-round-does-not-delete-declared-files at 67e04990f, runner c3ef10fd1)'
