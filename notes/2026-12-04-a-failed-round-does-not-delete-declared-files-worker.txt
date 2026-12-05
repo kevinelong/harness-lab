@@ -5,8 +5,38 @@ Started: 2026-12-04 16:27
 
 ## What this turn changed
 
+- Added `tools/run-plan-fixture/Test-FailedRoundKeepsFiles.ps1`: one real round of the fleet's driver
+  (`devloop.json` -> `runner`, today `C:/Users/kevin/iimage/scripts/run-plan.ps1` at `c3ef10f`) against a throwaway
+  repository with a bare origin, a single pending row declaring `scripts/check-packs.ps1`, a gate that exits 1 on
+  purpose, and a fake `omp` that only records being started. The main tree is deliberately dirty, so the round stops
+  at the pre-start cleanliness gate - the refusal the measured failure carried.
+- Assertions: the round says `stopped before starting: the working tree is not clean`; no session and no task tree;
+  the declared file's SHA256 is unchanged; `git status --porcelain -- scripts/check-packs.ps1` is empty; the whole main
+  tree status is exactly what it was; and a negative control deletes then edits the file and requires the same checker
+  to report both.
+- Added `tools/run-plan-fixture/README.md`; evidence in `docs/evidence/a-failed-round-does-not-delete-declared-files.md`;
+  the row's `note` now states the change and the limitation.
+
 ## What was measured
+
+- `powershell -NoProfile -ExecutionPolicy Bypass -File tools/run-plan-fixture/Test-FailedRoundKeepsFiles.ps1`:
+  11 checks, 0 failed, exit 0, 5.2-5.5 s per run. Verbatim output is in the evidence file.
+- `python tools/check-docs.py --root .`: 122 markdown files, ok, exit 0.
+- The first version of the test read only the per-task `plan-*.log` and failed at 11:1: the stop line is on the
+  driver's console, not in that file. The test now reads both and was re-run green.
+- Environment: Windows PowerShell 5.1.26100.10068, git 2.55.0.windows.4, driver c3ef10fd15cd0bcbf29229f1adc27f0455b94a7a.
 
 ## Not done, and why
 
+- The step that deleted `scripts/check-packs.ps1` on `model-pack-safety` is still not identified; the logs for those
+  rounds (16:19-16:26 in `model-pack-safety/logs`) show refusals at a kept dirty tree, not at the cleanliness gate,
+  and no command in the session transcripts touches that main-tree path. The row's acceptance is the guard, not the
+  archaeology; this limitation is stated in the evidence.
+
 ## What is now fragile
+
+- The test depends on the driver's console wording `stopped before starting: the working tree is not clean`. A driver
+  that rewords that line makes the test fail by name rather than silently pass, which is the intended direction, but
+  the string must be updated with the driver.
+- The fixture's gate is red by design, so the round's closing `master smoke` line says failed; the test does not read
+  that verdict and must not start doing so.
