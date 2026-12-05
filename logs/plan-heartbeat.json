@@ -1,9 +1,9 @@
 {
-    "task":  "a-pack-declares-the-engine-it-needs",
-    "branch":  "plan/a-pack-declares-the-engine-it-needs",
-    "tree":  "C:\\Users\\kevin\\harness-lab-work\\a-pack-declares-the-engine-it-needs",
-    "started":  "2026-12-05 11:35:31",
-    "elapsed":  752,
-    "pid":  29176,
+    "task":  "the-harnesses-are-compared-on-our-tasks",
+    "branch":  "plan/the-harnesses-are-compared-on-our-tasks",
+    "tree":  "C:\\Users\\kevin\\harness-lab-work\\the-harnesses-are-compared-on-our-tasks",
+    "started":  "2026-12-05 11:49:48",
+    "elapsed":  286,
+    "pid":  53964,
     "alive":  true
 }
