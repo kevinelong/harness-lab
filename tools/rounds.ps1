@@ -28,8 +28,193 @@ param(
     [int]$Max = 1,
     [int]$Minutes = 60,
     [string[]]$Only = @(),
-    [switch]$DryRun
+    [switch]$DryRun,
+    # The reclaim's own test: builds a throwaway repository with an empty plan worktree for a pending row, runs one
+    # round against it through this same file, and asserts the tree and branch are gone while a tree holding real work
+    # is left alone. It is a switch rather than a separate test file because this row declares tools/rounds.ps1 only.
+    [switch]$SelfTest
 )
+
+# --- A WORKTREE WITH NO WORK IS NOT IN-FLIGHT (2026-12-04) ------------------------------------------------------
+# Measured this day: the first round refused every row as "held by in-flight <row>", the state database said
+# owner=NULL / status=pending, and what held the row was an EMPTY plan/* worktree left by an attempt that exited
+# without committing. A driver that derives "in-flight" from the existence of a path deadlocks that row until a person
+# runs `git worktree remove --force` by hand, and nothing in the driver reaps a tree that carries nothing.
+#
+# So this file reclaims it as the fleet's PRE-FLIGHT, before the runner is asked to start: a worktree (or a bare
+# branch) named plan/<id> for a row still pending is removed when the part is certain - the branch has no commit the
+# trunk does not have, the tree has no uncommitted path, and no claim record in <git-common-dir>/plan-claims names a
+# pid that is still alive. Anything with work in it, or with a live owner, is left alone and is not this file's to
+# destroy. The reclaim is announced on stdout and in the project's logs/rounds.log, because a removal that is not
+# recorded is a mystery later.
+function Get-GitText([string]$Repo, [string[]]$GitArgs) {
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $lines = @(& git -C $Repo @GitArgs 2>$null)
+        $code = $LASTEXITCODE
+    } finally { $ErrorActionPreference = $previous }
+    return [pscustomobject]@{ code = $code; text = (($lines | ForEach-Object { "$_" }) -join "`n").Trim() }
+}
+
+function Get-PlanClaimsDir([string]$Repo) {
+    $r = Get-GitText $Repo @('rev-parse', '--git-common-dir')
+    if ($r.code -ne 0 -or -not $r.text) { return $null }
+    $common = $r.text
+    if (-not [System.IO.Path]::IsPathRooted($common)) { $common = Join-Path $Repo $common }
+    return (Join-Path $common 'plan-claims')
+}
+
+# The same rule the driver's own reader applies: a record whose pid is gone constrains nothing, so it is not evidence
+# of an owner. A record we cannot parse is not evidence either; it is a stale line, not a lock.
+function Test-LiveClaim([string]$ClaimsDir, [string]$Id) {
+    if (-not $ClaimsDir) { return $false }
+    $file = Join-Path $ClaimsDir ("{0}.json" -f $Id)
+    if (-not (Test-Path -LiteralPath $file)) { return $false }
+    try { $record = Get-Content -Raw -LiteralPath $file | ConvertFrom-Json } catch { return $false }
+    $claimed = 0
+    if (-not [int]::TryParse("$($record.pid)".Trim(), [ref]$claimed) -or $claimed -le 0) { return $false }
+    try { return $null -ne (Get-Process -Id $claimed -ErrorAction Stop) } catch { return $false }
+}
+
+function Invoke-PlanWorktreeReclaim([string]$Name, [string]$Repo, [string[]]$Ids, [string]$Trunk, [switch]$DryRun) {
+    $messages = @()
+    $ids = @($Ids | Where-Object { "$_".Trim() })
+    if (-not $ids.Count) { return $messages }
+
+    # The trunk in origin is the base a task tree is cut from; a repository without that remote falls back to the
+    # local trunk, which is what a fixture (and a fresh clone before its first fetch) has.
+    $trunkRef = $Trunk
+    if ((Get-GitText $Repo @('rev-parse', '--verify', '--quiet', "refs/remotes/origin/$Trunk")).code -eq 0) { $trunkRef = "origin/$Trunk" }
+
+    $claimsDir = Get-PlanClaimsDir $Repo
+    $trees = @{}
+    $path = $null
+    foreach ($line in @((Get-GitText $Repo @('worktree', 'list', '--porcelain')).text -split "`n")) {
+        if ($line -like 'worktree *') { $path = $line.Substring(9).Trim(); $trees[$path] = '' }
+        elseif ($path -and $line -like 'branch refs/heads/*') { $trees[$path] = $line.Trim().Substring(18) }
+    }
+    $byBranch = @{}
+    foreach ($tree in @($trees.Keys)) { if ($trees[$tree] -like 'plan/*') { $byBranch[$trees[$tree]] = $tree } }
+
+    foreach ($id in $ids) {
+        $branch = "plan/$id"
+        $tree = if ($byBranch.ContainsKey($branch)) { $byBranch[$branch] } else { $null }
+        $hasBranch = ($null -ne $tree) -or ((Get-GitText $Repo @('rev-parse', '--verify', '--quiet', "refs/heads/$branch")).code -eq 0)
+        if (-not $hasBranch) { continue }
+        # "No diff" is read from git, not from a clock or a name: no commit the trunk lacks, and no uncommitted path.
+        $count = (Get-GitText $Repo @('rev-list', '--count', "$trunkRef..$branch")).text
+        $clean = $true
+        if ($tree) { $clean = -not (Get-GitText $tree @('status', '--porcelain')).text }
+        if ($count -ne '0' -or -not $clean) { continue }
+        if (Test-LiveClaim $claimsDir $id) { continue }
+
+        if ($DryRun) {
+            $messages += ("reclaim: {0}: would remove the empty worktree for pending row {1} at {2} and its branch {3}" -f $Name, $id, ($(if ($tree) { $tree } else { '(none, branch only)' })), $branch)
+            continue
+        }
+        $removed = $true
+        if ($tree) {
+            $r = Get-GitText $Repo @('worktree', 'remove', '--force', $tree)
+            if ($r.code -ne 0 -or (Test-Path -LiteralPath $tree)) {
+                $removed = $false
+                $messages += ("reclaim: {0}: the empty worktree at {1} could not be removed ({2}) - kept, and its branch left in place" -f $Name, $tree, (($r.text -split "`n" | Select-Object -First 1) -join ''))
+            }
+        }
+        if (-not $removed) { continue }
+        $b = Get-GitText $Repo @('branch', '-D', $branch)
+        if ($b.code -ne 0) {
+            $messages += ("reclaim: {0}: the empty worktree was removed but branch {1} could not be deleted ({2})" -f $Name, $branch, $b.text)
+        } else {
+            $messages += ("reclaim: {0}: removed the empty worktree for pending row {1} and its branch {2} - no commit outside the trunk and no uncommitted path, so it was not in-flight" -f $Name, $id, (($(if ($tree) { $tree } else { 'none' }))))
+        }
+        $null = Get-GitText $Repo @('worktree', 'prune')
+    }
+
+    if (-not $DryRun -and $messages.Count) {
+        $logDir = Join-Path $Repo 'logs'
+        if (-not (Test-Path -LiteralPath $logDir)) { New-Item -ItemType Directory -Path $logDir -Force | Out-Null }
+        $stamp = (Get-Date).ToString('s')
+        foreach ($m in $messages) {
+            [System.IO.File]::AppendAllText(
+                (Join-Path $logDir 'rounds.log'),
+                ("{0} {1}`r`n" -f $stamp, $m),
+                (New-Object System.Text.UTF8Encoding($false)))
+        }
+    }
+    return $messages
+}
+
+# The test the row asks for: an empty plan worktree for a pending row, one round, and the round reclaims it. The
+# fixture is a real git repository in %TEMP%; the round is this file invoked as the fleet invokes it, with a stub
+# runner that records it was reached, so a reclaim that happened only because nothing else ran cannot pass.
+function Invoke-ReclaimSelfTest {
+    $root = Join-Path $env:TEMP ('rounds-reclaim-selftest-{0}' -f ([guid]::NewGuid().ToString('N').Substring(0, 8)))
+    $repo = Join-Path $root 'fixture-repo'
+    $emptyTree = Join-Path $root 'empty-tree'
+    $workingTree = Join-Path $root 'working-tree'
+    $marker = Join-Path $root 'runner-ran.txt'
+    $stub = Join-Path $root 'stub-runner.ps1'
+    $registry = Join-Path $root 'registry.json'
+    $out = $null
+    $problems = @()
+    try {
+        New-Item -ItemType Directory -Force -Path (Join-Path $repo 'docs') | Out-Null
+        [System.IO.File]::WriteAllText((Join-Path $repo 'docs\PLAN.json'), (@{ tasks = @(
+            @{ id = 'empty-tree-row'; status = 'pending'; title = 'fixture: an empty plan worktree'; files = @('x.txt') },
+            @{ id = 'working-tree-row'; status = 'pending'; title = 'fixture: a tree holding work'; files = @('y.txt') }
+        ) } | ConvertTo-Json -Depth 6))
+        [System.IO.File]::WriteAllText((Join-Path $repo 'README.md'), "fixture repository for the reclaim self-test`n")
+        [System.IO.File]::WriteAllText($stub, @'
+param([string]$Repo = '', [string]$Main = '', [int]$Max = 1, [int]$Minutes = 1, [string]$Test = '', [string]$DependencyStore = '')
+[System.IO.File]::WriteAllText((Join-Path $env:ROUNDS_SELFTEST_ROOT 'runner-ran.txt'), ("round reached the runner in {0} with '{1}'" -f $Repo, $Test))
+exit 0
+'@)
+        [System.IO.File]::WriteAllText($registry, (@{ runner = $stub; projects = @(@{ name = 'fixture'; path = $repo; test = 'echo ok'; branch = 'master' }) } | ConvertTo-Json -Depth 6))
+
+        $null = & git -C $repo init -q -b master 2>&1
+        $null = & git -C $repo config user.name rounds-selftest 2>&1
+        $null = & git -C $repo config user.email selftest@example.invalid 2>&1
+        $null = & git -C $repo add -A 2>&1
+        $null = & git -C $repo commit -q -m 'fixture: base' 2>&1
+        $null = & git -C $repo worktree add -q -b plan/empty-tree-row $emptyTree master 2>&1
+        $null = & git -C $repo worktree add -q -b plan/working-tree-row $workingTree master 2>&1
+        [System.IO.File]::WriteAllText((Join-Path $workingTree 'work-in-progress.txt'), "uncommitted work`n")
+
+        $env:ROUNDS_SELFTEST_ROOT = $root
+        try {
+            $out = @(& powershell -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -Registry $registry -Only fixture -Max 1 -Minutes 1 2>&1)
+            $code = $LASTEXITCODE
+        } finally { Remove-Item Env:ROUNDS_SELFTEST_ROOT -ErrorAction SilentlyContinue }
+        $text = ($out | ForEach-Object { "$_" }) -join "`n"
+
+        if ($code -ne 0) { $problems += ("the round exited {0}, not 0" -f $code) }
+        if ($text -notmatch 'reclaim') { $problems += "the round printed no reclaim line" }
+        if (Test-Path -LiteralPath $emptyTree) { $problems += ("the empty plan worktree at {0} survived" -f $emptyTree) }
+        $null = & git -C $repo rev-parse --verify --quiet refs/heads/plan/empty-tree-row 2>$null
+        if ($LASTEXITCODE -eq 0) { $problems += "the empty row's branch plan/empty-tree-row survived" }
+        if (-not (Test-Path -LiteralPath $marker)) { $problems += "the round never reached the runner, so the reclaim was not a pre-flight of a real round" }
+        if (-not (Test-Path -LiteralPath $workingTree)) { $problems += "the tree holding uncommitted work was removed - a reclaim must not delete work" }
+        $null = & git -C $repo rev-parse --verify --quiet refs/heads/plan/working-tree-row 2>$null
+        if ($LASTEXITCODE -ne 0) { $problems += "the working row's branch plan/working-tree-row was deleted" }
+    } finally {
+        if (Test-Path -LiteralPath $repo) {
+            $null = & git -C $repo worktree remove --force $emptyTree 2>&1
+            $null = & git -C $repo worktree remove --force $workingTree 2>&1
+            $null = & git -C $repo worktree prune 2>&1
+        }
+        Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    if ($out) { foreach ($line in $out) { Write-Host "$line" } }
+    if ($problems.Count) {
+        foreach ($p in $problems) { Write-Host ("selftest: FAIL {0}" -f $p) }
+        return 1
+    }
+    Write-Host "selftest: PASS - the round reclaimed the empty plan worktree of a pending row and left the tree holding work alone"
+    return 0
+}
+
+if ($SelfTest) { exit (Invoke-ReclaimSelfTest) }
 
 $ErrorActionPreference = 'Stop'
 if (-not $Registry) { $Registry = Join-Path (Split-Path -Parent $PSScriptRoot) 'devloop.json' }
@@ -99,10 +284,13 @@ foreach ($p in $projects) {
     $ledger = Join-Path $path 'docs\PLAN.json'
     $rowsDir = Join-Path $path 'docs\rows'
     $pending = 0
+    $pendingIds = @()
     if (Test-Path -LiteralPath $ledger) {
         try {
             $d = Get-Content -Raw -Encoding utf8 -LiteralPath $ledger | ConvertFrom-Json
-            $pending = @($d.tasks | Where-Object { "$($_.status)" -eq 'pending' }).Count
+            $pend = @($d.tasks | Where-Object { "$($_.status)" -eq 'pending' })
+            $pending = $pend.Count
+            $pendingIds = @($pend | ForEach-Object { "$($_.id)".Trim() } | Where-Object { $_ })
         } catch { $skipped += ("{0}: the ledger does not parse - {1}" -f $p.name, $_.Exception.Message); continue }
     } elseif (Test-Path -LiteralPath $rowsDir) {
         # A ROWS-ONLY repository, which is the shape the loop itself moved to on 2026-12-01: row specs are content in
@@ -113,7 +301,9 @@ foreach ($p in $projects) {
         $stateTool = 'C:\Users\kevin\iimage\scripts\plan-state.ts'
         try {
             $dump = ((& bun $stateTool dump --repo $path 2>$null) -join '') | ConvertFrom-Json
-            $pending = @($dump.rows.PSObject.Properties | Where-Object { "$($_.Value.status)" -eq 'pending' }).Count
+            $pend = @($dump.rows.PSObject.Properties | Where-Object { "$($_.Value.status)" -eq 'pending' })
+            $pending = $pend.Count
+            $pendingIds = @($pend | ForEach-Object { "$($_.Name)".Trim() } | Where-Object { $_ })
         } catch { $skipped += ("{0}: docs/rows exists but the store could not be read - {1}" -f $p.name, $_.Exception.Message); continue }
     } else {
         $skipped += ("{0}: neither docs/PLAN.json nor docs/rows - nothing to claim" -f $p.name); continue
@@ -130,6 +320,10 @@ foreach ($p in $projects) {
     }
     $test = "$($p.test)"
     if (-not $test.Trim()) { $skipped += ("{0}: no test command in the registry" -f $p.name); continue }
+
+    # THE PRE-FLIGHT THAT STOPS AN EMPTY TREE FROM LOOKING IN-FLIGHT (2026-12-04): reclaimed here, before the runner
+    # is asked to claim, because the driver reads a plan/<row> tree as a hold and never reaps one that carries no work.
+    foreach ($m in (Invoke-PlanWorktreeReclaim -Name "$($p.name)" -Repo $path -Ids $pendingIds -Trunk $branch -DryRun:$DryRun)) { Write-Output $m }
 
     $line = ("{0} {1}: {2} pending row(s), trunk {3}, test '{4}'" -f $stamp, $p.name, $pending, $branch, $test)
     Write-Output $line
@@ -172,7 +366,7 @@ Write-Output ("rounds: {0} ran, {1} skipped, {2} failed, {3} min per round, {4} 
 # fleet run is the moment every project has just changed, so it is the cheapest correct place to say so. A failure here
 # is reported and does not change the run's exit code - the rounds are the work, the page is a view of them.
 $dashboard = Join-Path $PSScriptRoot 'worker-dashboard.ps1'
-if (Test-Path -LiteralPath $dashboard) {
+if (-not $env:ROUNDS_SELFTEST_ROOT -and (Test-Path -LiteralPath $dashboard)) {
     try {
         $page = @(& powershell -NoProfile -ExecutionPolicy Bypass -File $dashboard 2>&1)
         Write-Output (($page | Where-Object { "$_".Trim() } | Select-Object -First 1))

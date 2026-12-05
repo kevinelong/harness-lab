@@ -5,8 +5,32 @@ Started: 2026-12-04 13:27
 
 ## What this turn changed
 
+- tools/rounds.ps1: a reclaim pre-flight (`Invoke-PlanWorktreeReclaim`) runs before any project's round is started.
+  A `plan/<id>` worktree or branch is removed only when the row is pending, the branch carries no commit the trunk
+  lacks, the tree has no uncommitted path, and no `plan-claims/<id>.json` record names a live pid. Everything with
+  work or a live owner is left alone; the removal is printed and appended to the project's logs/rounds.log;
+  `-DryRun` prints `would remove` and deletes nothing.
+- tools/rounds.ps1: `-SelfTest` builds a throwaway repository with an empty plan worktree for a pending row (and a
+  second tree holding uncommitted work), runs one real round through this same script with a stub runner, and
+  asserts the empty tree and branch are gone while the dirty tree survives.
+- docs/rows/the-loop-reclaims-an-empty-plan-worktree.json: note states what changed and where the proof is.
+- docs/evidence/the-loop-reclaims-an-empty-plan-worktree.md: measurements and acceptance output.
+
 ## What was measured
+
+- `powershell -NoProfile -File tools/rounds.ps1 -SelfTest` -> `selftest: PASS ...`, exit 0 (2026-12-04 14:23).
+- `powershell -NoProfile -File tools/rounds.ps1 -DryRun` -> exit 0, no `reclaim:` line against the real registry.
+- `python tools/check-docs.py --root .` -> `check-docs: ok`, exit 0.
+- Separate dry-run fixture: `would remove ...` printed, `tree-survived=True`, `branch-survived=True`.
 
 ## Not done, and why
 
+- The driver itself (iimage's scripts/run-plan.ps1) still derives in-flight from the tree; this row is the fleet
+  pre-flight in harness-lab, per its declared file. A repository under a different runner gets the same protection
+  from that runner's own claim rule.
+
 ## What is now fragile
+
+- The live-owner guard depends on the claim registry (`<git-common-dir>/plan-claims`). A runner that starts work
+  without writing a claim is protected only by the fleet's one-round-at-a-time discipline, which this file enforces
+  but does not detect across machines.
