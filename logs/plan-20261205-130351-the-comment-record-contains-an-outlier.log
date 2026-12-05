@@ -1540,3 +1540,4 @@ measured: the-comment-record-contains-an-outlier - kept, because it already reco
 bookkeeping: committed logs/brief-the-comment-record-contains-an-outlier-20261205-130354.md, logs/gate-the-comment-record-contains-an-outlier-20261205-131557-962.txt, logs/plan-20261205-130351-the-comment-record-contains-an-outlier.log, logs/plan-heartbeat.json, logs/plan-state.db as 'plan: bookkeeping (before merging the-comment-record-contains-an-outlier)'
 installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
 row: the-comment-record-contains-an-outlier is done at b4bb92d65, the commit master carries - the status and its evidence in one write
+bookkeeping: committed logs/gate-the-comment-record-contains-an-outlier-merged-20261205-131558-993.txt, logs/plan-20261205-130351-the-comment-record-contains-an-outlier.log, logs/plan-state.db as 'plan: bookkeeping (done the-comment-record-contains-an-outlier at b4bb92d65, runner 47615a3a5)'
