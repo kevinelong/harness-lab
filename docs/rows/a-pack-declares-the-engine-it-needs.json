@@ -1,0 +1,15 @@
+{
+ "id": "a-pack-declares-the-engine-it-needs",
+ "title": "A pack whose published engine requirement is newer than the installed build is refused before it loads",
+ "acceptance": "python tools/check-min-build.py --selftest must exit 0 with one pack refused by name and one accepted, and a real run must refuse Ternary Bonsai Q2_0 on a build below b11556 while accepting it on b12994; python tools/check-docs.py --root . must exit 0",
+ "note": "Measured 2026-12-04: Q2_0 on b10883 loads WITHOUT A WARNING and answers nonsense; only the publisher README knew. The GGUF metadata cannot carry a minimum build, so the check reads the sidecar we write on download plus a declared table, and refuses by name.",
+ "files": [
+  "tools/check-min-build.py"
+ ],
+ "kind": "none",
+ "size": "small",
+ "budget": 45,
+ "origin": "measured",
+ "status": "pending",
+ "position": 16
+}

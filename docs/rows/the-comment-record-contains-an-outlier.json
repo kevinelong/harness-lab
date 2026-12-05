@@ -1,0 +1,15 @@
+{
+ "id": "the-comment-record-contains-an-outlier",
+ "title": "The comment record is proved to hold low-liked comments, so a popularity filter cannot silently return",
+ "acceptance": "python tools/check-comments.py --selftest must exit 0 and must exit 1 on a JSONL whose likes are all above the median-plus-band; a real cached comments/*.jsonl must pass, and python tools/check-docs.py --root . must exit 0",
+ "note": "The user's objection on 2026-12-05: popularity may occlude a useful outlier. The harvester now takes every comment, but nothing proves the record still contains the tails. This check asserts the distribution, not the count.",
+ "files": [
+  "tools/check-comments.py"
+ ],
+ "kind": "none",
+ "size": "small",
+ "budget": 30,
+ "origin": "requested",
+ "status": "pending",
+ "position": 15
+}

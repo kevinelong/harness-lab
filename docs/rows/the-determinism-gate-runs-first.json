@@ -1,0 +1,15 @@
+{
+ "id": "the-determinism-gate-runs-first",
+ "title": "A claim about accuracy runs the same input twice and refuses to report when the outputs differ",
+ "acceptance": "python tools/check-determinism.py --selftest must exit 0, proving a stub responder that flips one token is REFUSED by name and a stable one passes; the tool must exit 1 on a real run whose two replies differ, and python tools/check-docs.py --root . must exit 0",
+ "note": "Measured 2026-12-04: f16 against itself produced two different 25-fact lists at temperature 0 on 16 CPU threads, so a single-run A/B on sampled text cannot attribute anything. This is the cheapest standard we are missing: twenty seconds before any accuracy claim.",
+ "files": [
+  "tools/check-determinism.py"
+ ],
+ "kind": "none",
+ "size": "small",
+ "budget": 30,
+ "origin": "measured",
+ "status": "pending",
+ "position": 14
+}
