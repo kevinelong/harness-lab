@@ -135,6 +135,12 @@
       "path": "C:\\Users\\kevin\\kevin-long-resume-project",
       "test": "python tools/check-resume.py --root .",
       "branch": "main"
+    },
+    {
+      "name": "freecad-keeper",
+      "path": "C:\\Users\\kevin\\freecad-keeper",
+      "test": "python tools/check-freecad.py --root .",
+      "branch": "main"
     }
   ]
 }
