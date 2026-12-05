@@ -1,0 +1,12 @@
+# Four harnesses drive one local model over the 12-gate task set, scored by first-run pass, minutes and cost - the-harnesses-are-compared-on-our-tasks
+
+Task: the-harnesses-are-compared-on-our-tasks
+Started: 2026-12-05 11:49
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
