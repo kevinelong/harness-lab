@@ -1044,3 +1044,6 @@ tree settled: the-comments-feed-the-sweep was read 2 time(s) over 622 ms and gav
 exit=1 minutes=12
 measured: the-comments-feed-the-sweep ran 722.9 s - the ledger records 12.05 minute(s), minutes_source=measured
 bookkeeping: committed logs/brief-the-comments-feed-the-sweep-20261205-051307.md, logs/plan-20261205-051305-the-comments-feed-the-sweep.log, logs/plan-heartbeat.json, logs/plan-state.db as 'plan: bookkeeping (measured the-comments-feed-the-sweep)'
+bookkeeping: committed logs/gate-the-comments-feed-the-sweep-20261205-052512-084.txt, logs/plan-20261205-051305-the-comments-feed-the-sweep.log, logs/plan-state.db as 'plan: bookkeeping (before merging the-comments-feed-the-sweep)'
+installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
+row: the-comments-feed-the-sweep is done at f453a5448, the commit master carries - the status and its evidence in one write
