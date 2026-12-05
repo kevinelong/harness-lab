@@ -74,7 +74,9 @@ def run(cmd, **kw):
 
 
 def yt(args, cookies):
-    cmd = ['yt-dlp', '--no-warnings'] + cookies + args
+    # Pacing: YouTube answered HTTP 429 on the second video of a run (2026-12-05). One request per 1.5 s with a
+    # retry backoff is slower and finishes, which is the trade a nightly job wants.
+    cmd = ['yt-dlp', '--no-warnings', '--sleep-requests', '1.5', '--retry-sleep', '5'] + cookies + args
     p = run(cmd)
     if p.returncode != 0:
         sys.stderr.write(p.stderr[-800:] + '\n')
@@ -173,13 +175,28 @@ def safe_name(title):
     return re.sub(r'[\\/:*?"<>|]', ' ', title)[:80].strip()
 
 
+def cache_comments(vid, jsonl, md):
+    """Comments are cached per video, not per run: a run that finds nothing new must still be able to bundle them.
+
+    Measured 2026-12-05: a partial run fetched 99 comments for one video, was interrupted, and the next run counted that
+    video as known and produced a bundle without them. The cache is the record; the run is just a fetch.
+    """
+    d = os.path.join(state_dir(), 'comments')
+    os.makedirs(d, exist_ok=True)
+    open(os.path.join(d, vid + '.jsonl'), 'w', encoding='utf-8', newline='').write(jsonl)
+    open(os.path.join(d, vid + '.top.md'), 'w', encoding='utf-8', newline='').write(md)
+
+
 def fetch(cookies, vid, title, workdir):
     safe = safe_name(title)
     # No --convert-subs: that needs ffmpeg, which this Windows yt-dlp cannot find (measured 2026-12-04), and the
     # VTT parse below is already what the lab's transcripts use.
-    yt(['--skip-download', '--ignore-no-formats-error', '--write-subs', '--write-auto-subs', '--sub-langs', 'en.*',
-        '-o', os.path.join(workdir, '%(id)s.%(ext)s'),
-        'https://www.youtube.com/watch?v=' + vid], cookies)
+    try:
+        yt(['--skip-download', '--ignore-no-formats-error', '--write-subs', '--write-auto-subs', '--sub-langs', 'en.*',
+            '-o', os.path.join(workdir, '%(id)s.%(ext)s'),
+            'https://www.youtube.com/watch?v=' + vid], cookies)
+    except SystemExit:
+        return None
     vtt = sorted(glob.glob(os.path.join(workdir, vid + '*.vtt')))
     if not vtt:
         return None
@@ -235,7 +252,9 @@ def main():
     manifest = load_manifest(man_path)
     videos = manifest['videos']
 
-    cookies = cookie_args(a)
+    # With --lister browser the playlist comes from the profile, and captions/comments on public videos need no
+    # cookies at all. Passing the Chrome jar here made yt-dlp fail on a locked database (measured 2026-12-05).
+    cookies = [] if a.lister == 'browser' else cookie_args(a)
     if a.lister == 'browser':
         import subprocess as _sp
         bp = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'browser.py')
