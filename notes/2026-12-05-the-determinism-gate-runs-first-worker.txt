@@ -1,12 +1,58 @@
 # A claim about accuracy runs the same input twice and refuses to report when the outputs differ - the-determinism-gate-runs-first
 
 Task: the-determinism-gate-runs-first
-Started: 2026-12-05 11:19
+Started: 2026-12-05 12:48
 
 ## What this turn changed
 
+- tools/check-determinism.py (new, 318 lines): one prompt into one responder command
+  (prompt on stdin, reply on stdout) `--repeat` times (default 2). Identical replies exit 0;
+  divergent replies exit 1 REFUSED with the character position and the differing token on each
+  side; a responder that crashes or times out exits 2 and is never green. `--report PATH` writes a
+  JSON record (command, input sha256, run count, reply sha256 and text) only when the runs agree -
+  a refusal writes nothing, which is the "refuses to report" half made concrete.
+- Every invocation runs its own selftest unless `--no-selftest`: temporary stub responders, run
+  through this same CLI as a subprocess, must show that a stable responder passes and writes its
+  report, a one-token flip is REFUSED by name (`REFUSED flip`, `token '42'` vs `token '24'`) and
+  writes no report, a crashing responder exits 2, `--repeat 3` compares three runs, and two empty
+  replies are refused.
+- docs/evidence/the-determinism-gate-runs-first.md records this gate's design, the selftest, a
+  real divergent run (exit 1, no report), a real stable run (exit 0, report), the crash/empty/
+  missing-argument edge cases, and the repository gates.
+
+The implementation began as the prior attempt's commit af440ed (that session exited -1 before the
+row could land, and the branch was released). This turn adopted it, re-ran every acceptance
+command in this worktree, and corrected the evidence file to the numbers and transcripts observed
+here.
+
 ## What was measured
+
+- `python tools/check-determinism.py --selftest` -> exit 0; all seven selftest checks ok.
+- Real alternating responder, `--no-selftest`, `--input` file, `--report` requested -> exit 1,
+  `REFUSED alternating-real`, first difference at character 14, `token '42'` vs `token '24'`,
+  report file absent.
+- Real stable responder, same path -> exit 0, `identical across 2 run(s) - deterministic`, report
+  written with `"deterministic": true` and the input/reply sha256 values.
+- Empty responder -> exit 1 `every run returned an empty reply`; crashing responder -> exit 2
+  `responder FAILED on run 1: exited 3`; missing `--cmd` -> argparse exit 2.
+- `python tools/check-docs.py --root .` -> exit 0, 142 markdown files.
+- `python tools/check-claims.py --root .` -> exit 0, 10 marked claims.
 
 ## Not done, and why
 
+- No live model was run through the gate: the row's acceptance asks for a stub flip and a real
+  divergent subprocess, both proven; a local model load is a separate resource decision
+  (one-inference-workload and memory gates) and is not needed to prove the gate refuses.
+- The gate does not choose the prompt, and it does not prove an engine deterministic beyond the
+  runs made; `--repeat` is the knob and the evidence says so.
+
 ## What is now fragile
+
+- The comparison normalises line endings and trailing blank lines only; any other character
+  difference is a refusal, so a responder that emits a timestamp or a varying path will (correctly)
+  be refused until the prompt makes that output stable.
+- The responder is invoked through the shell so `--cmd` can include arguments; on Windows that is
+  cmd.exe quoting, and a command with unusual quoting should be tested with `--label` to see the
+  exact command in the refusal line.
+- `--repeat 2` passes a responder that flips rarely; the evidence file states that limit rather
+  than hiding it.
