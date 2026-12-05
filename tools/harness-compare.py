@@ -127,6 +127,82 @@ def run_argv(argv, cwd, timeout=None, env=None):
     return rc, out.strip(), time.time() - start
 
 
+def machine_load():
+    """The processes the lab's inference rule names, and the memory its gates read.
+
+    Measured 2026-12-05: two plan worker sessions had been resident for two hours while their rounds' budgets were
+    45 and 60 minutes, and nothing on the machine said so. A comparison started into that runs slower for a reason
+    no number in the report would explain, so --run reads this first and refuses, naming the pids.
+    """
+    load = {'free_physical_gib': None, 'commit_headroom_gib': None, 'supervisors': [], 'workers': [],
+            'inference': []}
+    state = memory_state()
+    if state:
+        load['free_physical_gib'] = state['free_physical_gib']
+        load['commit_headroom_gib'] = state['commit_headroom_gib']
+    ps = ('$out = @(); Get-CimInstance Win32_Process | ForEach-Object { $c = $_.CommandLine; if (-not $c) { return }; '
+          "$k = ''; if ($_.Name -in @('llama-server.exe','llama-cli.exe','llama-bench.exe')) { $k = 'inference' } "
+          "elseif ($c -match 'run-plan\\.ps1') { $k = 'supervisor' } "
+          "elseif ($_.Name -eq 'omp.exe' -and $c -match '--cwd' -and $c -match '-work') { $k = 'worker' }; "
+          'if ($k) { $out += [pscustomobject]@{ kind = $k; pid = $_.ProcessId } } }; '
+          '$out | ConvertTo-Json -Compress')
+    rc, out, _ = run_argv(['powershell.exe', '-NoProfile', '-Command', ps], HERE, timeout=120)
+    if rc == 0 and out.strip():
+        try:
+            found = json.loads(out)
+            if isinstance(found, dict):
+                found = [found]
+            for item in found:
+                if item.get('kind') in load:
+                    load[item['kind']].append(int(item.get('pid') or 0))
+        except (ValueError, TypeError):
+            pass
+    return load
+
+
+def preflight_problems(load, model_path, port, names, tasks_ok):
+    """Every reason --run must refuse before it loads a model, in the lab's own terms."""
+    problems = []
+    if load['inference']:
+        problems.append('an inference process is already resident (pid %s) - the lab runs one at a time'
+                        % ', '.join(str(p) for p in load['inference']))
+    if load['workers']:
+        problems.append('%d plan worker session(s) resident (pid %s) - no local inference runs while a worker is'
+                        % (len(load['workers']), ', '.join(str(p) for p in load['workers'])))
+    if load['free_physical_gib'] is not None and load['free_physical_gib'] < MIN_FREE_GIB:
+        problems.append('%.1f GiB free physical, the load gate is %.0f GiB'
+                        % (load['free_physical_gib'], MIN_FREE_GIB))
+    if load['commit_headroom_gib'] is not None and load['commit_headroom_gib'] < MIN_COMMIT_GIB:
+        problems.append('%.1f GiB commit headroom, the gate is %.0f GiB'
+                        % (load['commit_headroom_gib'], MIN_COMMIT_GIB))
+    if model_path and not os.path.isfile(model_path):
+        problems.append('no model at %s' % model_path)
+    if port and is_port_open(port):
+        problems.append('port %d is already serving; a fixed model needs the port it names' % port)
+    installed = installed_harnesses(names)
+    if len(installed) < 2:
+        problems.append('%d of %d requested harness(es) installed - a comparison needs at least two'
+                        % (len(installed), len(names)))
+    if not tasks_ok:
+        problems.append('the task set is not seeded work (`python tools/check-task-set.py --seed-selftest` must '
+                        'exit 0)')
+    return problems
+
+
+def installed_harnesses(names):
+    """The requested harnesses whose binary answers --version, so a missing CLI is named before a 12-task run."""
+    out = []
+    scratch = tempfile.mkdtemp(prefix='harness-compare-probe-')
+    try:
+        for name in names:
+            probe = HARNESS_CLASSES[name](name, scratch, 'probe', Server('http://127.0.0.1:1/v1', 1, '', ''))
+            if 'not installed' not in probe.version():
+                out.append(name)
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+    return out
+
+
 def memory_state():
     """Physical free and commit headroom, GiB. The lab's load gates are read here, never assumed."""
     class MEMORYSTATUSEX(ctypes.Structure):
@@ -147,6 +223,7 @@ def memory_state():
 class Server:
     def __init__(self, base_url, port, model, build, model_info=''):
         self.base_url = base_url.rstrip('/')
+        self.root = re.sub(r'/v1$', '', self.base_url)
         self.port = port
         self.model = model
         self.build = build
@@ -165,7 +242,7 @@ class Server:
     def metrics(self):
         """Read the server's own token counters, or None when this server does not publish them."""
         try:
-            text = urllib.request.urlopen(self.base_url + '/metrics', timeout=10).read().decode('utf-8', 'replace')
+            text = urllib.request.urlopen(self.root + '/metrics', timeout=10).read().decode('utf-8', 'replace')
         except (urllib.error.URLError, OSError):
             return None
         out = {'prompt_tokens': None, 'predicted_tokens': None}
@@ -189,7 +266,7 @@ class Server:
         """Does this endpoint speak the Anthropic Messages API? Status of POST /v1/messages, or None."""
         body = json.dumps({'model': self.model, 'max_tokens': 8,
                            'messages': [{'role': 'user', 'content': 'ping'}]}).encode()
-        req = urllib.request.Request(self.base_url + '/messages', data=body,
+        req = urllib.request.Request(self.root + '/v1/messages', data=body,
                                      headers={'Content-Type': 'application/json',
                                               'x-api-key': 'local', 'anthropic-version': '2023-06-01'})
         try:
@@ -326,7 +403,8 @@ class StubServer(Server):
         self.httpd.counter = {'prompt': 0, 'predicted': 0}
         self.httpd.count_request = self._count_request
         self.port = self.httpd.server_address[1]
-        self.base_url = 'http://127.0.0.1:%d/v1' % self.port
+        self.root = 'http://127.0.0.1:%d' % self.port
+        self.base_url = self.root + '/v1'
         self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
         self.thread.start()
 
@@ -337,14 +415,12 @@ class StubServer(Server):
             self.httpd.counter['predicted'] += 5
 
     def metrics(self):
-        with self._lock:
-            return {'prompt_tokens': self.httpd.counter['prompt'],
-                    'predicted_tokens': self.httpd.counter['predicted']}
+        return Server.metrics(self)
 
     def probe_anthropic(self):
         body = json.dumps({'model': 'stub-model', 'max_tokens': 8,
                            'messages': [{'role': 'user', 'content': 'ping'}]}).encode()
-        req = urllib.request.Request(self.base_url + '/messages', data=body,
+        req = urllib.request.Request(self.root + '/v1/messages', data=body,
                                      headers={'Content-Type': 'application/json', 'x-api-key': 'local',
                                               'anthropic-version': '2023-06-01'})
         try:
@@ -407,10 +483,10 @@ class LlamaServer(Server):
             if self.proc.poll() is not None:
                 return False
             try:
-                with urllib.request.urlopen(self.base_url + '/health', timeout=3) as r:
+                with urllib.request.urlopen(self.root + '/health', timeout=3) as r:
                     if r.status == 200:
                         try:
-                            props = json.loads(urllib.request.urlopen(self.base_url + '/props', timeout=5).read())
+                            props = json.loads(urllib.request.urlopen(self.root + '/props', timeout=5).read())
                             if props.get('model_path'):
                                 self.model_info = 'path=%s %s' % (props['model_path'], self.model_info)
                         except (urllib.error.URLError, ValueError, OSError):
@@ -792,8 +868,23 @@ def render_report(root, meta, rows, tasks, price_in, price_out):
                  % (price_in, price_out,
                     'a local server, so a zero cost is a stated price, not a missing number'
                     if price_in == 0 and price_out == 0 else 'the stated price used for cost_usd'))
-    lines.append('- **Task set**: %d tasks under `tasks/`, each red after its seed and green after its reference '
-                 'fix (`python tools/check-task-set.py --seed-selftest`)' % len(tasks))
+    lines.append('- **Task set**: %d task(s) under `tasks/`, each red after its seed and green after its reference '
+                 'fix (`python tools/check-task-set.py --seed-selftest`)%s'
+                 % (len(tasks), ' - a named subset, so this is not the whole set'
+                    if meta.get('tasks_named') else ''))
+    if meta.get('ctx'):
+        lines.append('- **Sessions**: up to %.0f s each, at most 2 per task, served at a %s-token context'
+                     % (meta.get('timeout') or 0, meta.get('ctx')))
+    machine = meta.get('machine')
+    if machine:
+        workers = len(machine.get('workers') or [])
+        inference = len(machine.get('inference') or [])
+        lines.append('- **Machine at start**: %.1f GiB free physical, %.1f GiB commit headroom, %d plan worker(s), '
+                     '%d inference process(es) resident%s'
+                     % (machine.get('free_physical_gib') or 0.0, machine.get('commit_headroom_gib') or 0.0,
+                        workers, inference,
+                        ' - PREFLIGHT WAS OVERRIDDEN, so contention is part of this measurement'
+                        if meta.get('override') else ''))
     lines.append('')
     lines.append('| harness | version | first_run | assisted | minutes | cost_usd | tokens in/out |')
     lines.append('|---|---|---|---|---|---|---|')
@@ -943,6 +1034,44 @@ def selftest(root):
             broken_text = render_report(root, meta, broken, tasks, 2.0, 6.0)
             _assert('unavailable (no token counters)' in broken_text,
                     'the incomplete cell is not named in the report', fails)
+
+            # Preflight: every reason a run must refuse is named, and a clean machine passes.
+            clean = {'free_physical_gib': 30.0, 'commit_headroom_gib': 25.0, 'supervisors': [], 'workers': [],
+                     'inference': []}
+            _assert(preflight_problems(clean, __file__, 0, ['omp', 'opencode'], True) == [],
+                    'preflight refused a clean machine', fails)
+            _assert(any('worker' in p for p in preflight_problems(dict(clean, workers=[123]), __file__, 0,
+                                                                  ['omp', 'opencode'], True)),
+                    'preflight accepted a resident plan worker', fails)
+            _assert(any('free physical' in p for p in preflight_problems(dict(clean, free_physical_gib=1.0),
+                                                                          __file__, 0, ['omp'], True)),
+                    'preflight accepted 1 GiB free physical', fails)
+            _assert(any('already resident' in p for p in preflight_problems(dict(clean, inference=[9]), __file__,
+                                                                            0, ['omp'], True)),
+                    'preflight accepted a resident inference process', fails)
+            _assert(any('no model' in p for p in preflight_problems(clean, 'Z:/nope.gguf', 0, ['omp'], True)),
+                    'preflight accepted a missing model file', fails)
+            _assert(any('seeded' in p for p in preflight_problems(clean, __file__, 0, ['omp'], False)),
+                    'preflight accepted a task set whose seeds were never proven', fails)
+            import socket as _sock
+            busy = _sock.socket()
+            busy.bind(('127.0.0.1', 0))
+            busy.listen(1)
+            try:
+                _assert(any('port' in p for p in preflight_problems(clean, __file__, busy.getsockname()[1],
+                                                                    ['omp'], True)),
+                        'preflight accepted a port that is already serving', fails)
+            finally:
+                busy.close()
+            # The task subset is exact, and an unknown id is refused rather than silently shrinking the set.
+            pick = ['docs-gate-not-utf8', 'rows-gate-bad-status']
+            _assert([t['id'] for t in select_tasks(root, pick)] == pick,
+                    'select_tasks did not honour a named subset in order', fails)
+            try:
+                select_tasks(root, ['no-such-task'])
+                fails.append('select_tasks accepted an unknown task id instead of refusing it')
+            except SystemExit:
+                pass
         finally:
             server.close()
 
@@ -1024,8 +1153,44 @@ def raise_(message):
     raise SystemExit('harness-compare: ' + message)
 
 
-def run(root, model_path, port, names, threads, ctx, timeout, price_in, price_out, selftest_home, keep):
+def select_tasks(root, wanted):
+    """All seeded tasks, or the named subset. An unknown id is an error, never a silently smaller set."""
     tasks = load_tasks(root)
+    if not wanted:
+        return tasks
+    ids = [t['id'] for t in tasks]
+    missing = [w for w in wanted if w not in ids]
+    if missing:
+        raise SystemExit('harness-compare: no such task(s): %s (known: %s)' % (', '.join(missing), ', '.join(ids)))
+    return [t for t in tasks if t['id'] in wanted]
+
+
+def task_set_is_seeded(root):
+    """Run the task set's own proof, the way a run must: a task whose acceptance passes on a clean tree is no work."""
+    rc, out, _ = run_argv([sys.executable, os.path.join(HERE, 'check-task-set.py'), '--seed-selftest',
+                           '--root', root], root, timeout=1800)
+    print(out.strip()[-1200:])
+    return rc == 0
+
+
+def run(root, model_path, port, names, threads, ctx, timeout, price_in, price_out, selftest_home, keep,
+        wanted=None, force=False, out_path=None):
+    tasks = select_tasks(root, wanted)
+    load = machine_load()
+    seeded = task_set_is_seeded(root)
+    problems = preflight_problems(load, model_path, port, names, seeded)
+    for p in problems:
+        print('preflight: ' + p)
+    if problems and not force:
+        print('harness-compare: refusing to load a model - %d preflight failure(s); '
+              '--force runs anyway and the report says so' % len(problems))
+        return 2
+    if problems:
+        print('harness-compare: OVERRIDE - %d preflight failure(s) set aside on request' % len(problems))
+    print('harness-compare: machine at start - %.1f GiB free, %.1f GiB commit headroom, %d worker(s), '
+          '%d inference process(es), %d supervisor(s)'
+          % (load['free_physical_gib'] or -1, load['commit_headroom_gib'] or -1, len(load['workers']),
+             len(load['inference']), len(load['supervisors'])))
     date = time.strftime('%Y-%m-%d')
     scratch_parent = selftest_home or tempfile.gettempdir()
     scratch = tempfile.mkdtemp(prefix='harness-compare-%s-' % date, dir=scratch_parent)
@@ -1043,9 +1208,12 @@ def run(root, model_path, port, names, threads, ctx, timeout, price_in, price_ou
         server.close()
     price_rows(rows, price_in, price_out)
     meta = {'date': date, 'model': server.model, 'model_info': server.model_info, 'build': server.build,
-            'port': server.port, 'base_url': server.base_url, 'scratch': scratch, 'scratch_kept': True}
+            'port': server.port, 'base_url': server.base_url, 'scratch': scratch, 'scratch_kept': True,
+            'machine': load, 'override': bool(problems), 'tasks_named': bool(wanted), 'ctx': ctx,
+            'timeout': timeout}
     text = render_report(root, meta, rows, tasks, price_in, price_out)
-    out = free_report_name(root, date)
+    out = os.path.abspath(out_path) if out_path else free_report_name(root, date)
+    os.makedirs(os.path.dirname(out) or '.', exist_ok=True)
     with open(out, 'w', encoding='utf-8', newline='\n') as fh:
         fh.write(text)
     print('harness-compare: wrote %s' % out)
@@ -1067,6 +1235,13 @@ def main():
     ap.add_argument('--selftest', action='store_true', help='stub model and stub harnesses; proves the pipeline')
     ap.add_argument('--smoke', action='store_true', help='point each real harness at the stub model once')
     ap.add_argument('--only', default='', help='with --smoke: a comma list of harnesses to try')
+    ap.add_argument('--preflight', action='store_true',
+                    help='check everything --run needs and load nothing; exit 0 only when the run may start')
+    ap.add_argument('--tasks', default='', help='with --run/--preflight: a comma list of task ids (default all)')
+    ap.add_argument('--out', default=None,
+                    help='with --run: write the report here instead of docs/HARNESS-COMPARE-<date>.md (pilots)')
+    ap.add_argument('--force', action='store_true',
+                    help='with --run: set the preflight aside; the report records the override')
     ap.add_argument('--run', action='store_true', help='start llama-server and drive the real harnesses')
     ap.add_argument('--model', default=None, help='the GGUF to serve (--run)')
     ap.add_argument('--port', type=int, default=8099)
@@ -1085,6 +1260,24 @@ def main():
         return selftest(root)
     if a.smoke:
         return smoke(root, a.only)
+    if a.preflight:
+        load = machine_load()
+        seeded = task_set_is_seeded(root)
+        wanted = [t.strip() for t in a.tasks.split(',') if t.strip()]
+        tasks = select_tasks(root, wanted)
+        names = [n.strip() for n in a.harnesses.split(',') if n.strip()]
+        problems = preflight_problems(load, a.model, a.port, names, seeded)
+        print('preflight: %d task(s) selected, %.1f GiB free, %.1f GiB commit headroom, %d plan worker(s) %s, '
+              '%d inference process(es), %d supervisor(s)'
+              % (len(tasks), load['free_physical_gib'] or -1, load['commit_headroom_gib'] or -1,
+                 len(load['workers']), load['workers'], len(load['inference']), len(load['supervisors'])))
+        for p in problems:
+            print('  FAIL ' + p)
+        if problems:
+            print('preflight: the run may not start (%d failure(s))' % len(problems))
+            return 1
+        print('preflight: the run may start')
+        return 0
     if a.run:
         if not a.model:
             ap.error('--run needs --model <gguf>')
@@ -1092,8 +1285,9 @@ def main():
         unknown = [n for n in names if n not in HARNESS_CLASSES]
         if unknown:
             ap.error('unknown harness(es): %s' % ', '.join(unknown))
+        wanted = [t.strip() for t in a.tasks.split(',') if t.strip()]
         return run(root, a.model, a.port, names, a.threads, a.ctx, a.timeout, a.price_in, a.price_out,
-                   None, not a.prune_scratch)
+                   None, not a.prune_scratch, wanted=wanted, force=a.force, out_path=a.out)
     ap.print_help()
     return 2
 

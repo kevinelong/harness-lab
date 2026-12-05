@@ -123,6 +123,47 @@ of `master`, so no implementation was at risk; the tree and branch were removed 
 The tool now writes scratch to %TEMP% and `--selftest` proves the tree is untouched, so the shape that blocked the
 row cannot recur from this tool.
 
+
+## The run gate (`--preflight`, enforced by `--run`)
+
+`--run` now loads nothing until a preflight passes, in the lab's terms: no inference process resident, **zero plan
+worker sessions** (the rule is one inference workload with no worker resident), >=9 GiB free physical, >=8 GiB commit
+headroom, the port free, the model file present, at least two harness binaries installed, and the task set proven by
+`check-task-set.py --seed-selftest`. `--preflight` prints the same checks without loading anything; `--force` runs
+anyway and the report carries "PREFLIGHT WAS OVERRIDDEN", so a contended measurement cannot pass as a clean one.
+The selftest exercises every refusal on synthetic loads (a worker pid, an inference pid, 1 GiB free, a busy port, a
+missing model, an unproven task set) and one clean machine.
+
+Measured 2026-12-05 15:40, before the pilot: `preflight: 12 task(s) selected, 28.7 GiB free, 24.5 GiB commit headroom,
+0 plan worker(s) [], 0 inference process(es), 0 supervisor(s)` - `the run may start`. At 14:45 the same check would
+have refused with two worker pids, which is the state this row was deferred in.
+
+## The pilot, and the two defects it found (2026-12-05 16:00)
+
+One task (`docs-gate-empty-document`), two harnesses, the real GGUF servable model at port 8099:
+
+```
+harness-compare: omp       docs-gate-empty-document         first_run     (1.44 min, acceptance exit 0)
+harness-compare: opencode  docs-gate-empty-document         assisted      (session 1: `exit=1 minutes=6.404`)
+harness-compare: wrote ...\hc-pilot.md
+  incomplete omp: cost_usd is unavailable
+  incomplete opencode: cost_usd is unavailable
+rc=1
+```
+
+1. **`cost_usd` was unavailable, and the stub could not have caught it.** The server publishes
+   `llamacpp:prompt_tokens_total 142520` and `llamacpp:tokens_predicted_total 12159` at `/metrics`, but this tool read
+   `http://host:port/v1/metrics`, which is a 404. The selftest passed because the stub's `metrics()` returned its
+   in-process counter instead of taking the HTTP path. Fixed: `Server.root` (no `/v1`) for `/metrics`, `/props` and
+   `/health`, and the stub now answers through the same HTTP call, so a wrong path fails `--selftest`. The refusal
+   itself worked: an unfillable cost column exits 1 and names the cell, rather than printing a zero.
+2. **opencode's first session spent 6.4 min and produced no edit** because its exploration outgrew a 16k context:
+   `Error: request (19033 tokens) exceeds the available context size (16384 tokens)`, repeated. The run therefore
+   serves a **32768-token context** and the report states the context and the per-session budget, because a context
+   that truncates a harness is a property of the measurement, not of the harness.
+
+Both defects are exactly the class this row exists to expose, and neither was visible from the stub alone.
+
 ## Not done, and why
 
 **The real run has not been started.** It is one inference workload of 12 tasks x 3 drivable harnesses (up to two
@@ -134,8 +175,11 @@ offload on a 12 GB card) or `D:/models/bonsai/Ternary-Bonsai-2.5-27B-Q2_0.gguf` 
 The command is ready:
 
 ```
-python tools/harness-compare.py --run --model D:/models/qwen3-coder-30b/Qwen3-Coder-30B-A3B-Instruct.i1-IQ4_XS.gguf --port 8099
+python tools/harness-compare.py --run --model D:/models/qwen3-coder-30b/Qwen3-Coder-30B-A3B-Instruct.i1-IQ4_XS.gguf --port 8099 --ctx 32768 --timeout 300
 ```
+
+The pilot above is this command restricted to one task and two harnesses (`--tasks ... --harnesses omp,opencode
+--out %TEMP%/hc-pilot.md`), and it drove the real model end to end.
 
 **Claude Code is unavailable on this wire** and will be a row carrying the 404, with the reason, unless a translating
 proxy is built. That is a finding, not a missing number.
