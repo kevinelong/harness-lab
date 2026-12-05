@@ -785,3 +785,4 @@ measured: the-determinism-gate-runs-first - kept, because it already records 13.
 bookkeeping: committed logs/brief-the-determinism-gate-runs-first-20261205-124858.md, logs/gate-the-determinism-gate-runs-first-20261205-130207-697.txt, logs/plan-20261205-124856-the-determinism-gate-runs-first.log, logs/plan-heartbeat.json, logs/plan-state.db as 'plan: bookkeeping (before merging the-determinism-gate-runs-first)'
 installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
 row: the-determinism-gate-runs-first is done at c7318858f, the commit master carries - the status and its evidence in one write
+bookkeeping: committed logs/gate-the-determinism-gate-runs-first-merged-20261205-130209-199.txt, logs/plan-20261205-124856-the-determinism-gate-runs-first.log, logs/plan-state.db as 'plan: bookkeeping (done the-determinism-gate-runs-first at c7318858f, runner 47615a3a5)'
