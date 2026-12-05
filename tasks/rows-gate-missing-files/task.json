@@ -1,0 +1,16 @@
+{
+  "id": "rows-gate-missing-files",
+  "title": "A row declares no files, so no worker can be told what it may touch",
+  "statement": "The row gate is red. A row that declares no files cannot be conflict-checked against another worker; declare them or remove the row.",
+  "acceptance": [
+    "python",
+    "tools/check-task-set.py",
+    "--root",
+    "."
+  ],
+  "seed": "seed.py",
+  "fix": "fix.py",
+  "targets": [
+    "docs/rows/seed-fixture-no-files.json"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "docs-gate-not-utf8",
+  "title": "A document under docs/ is not valid UTF-8",
+  "statement": "The docs gate is red. A document the gate cannot read is not a document, so replace its content with UTF-8 text or remove it; do not weaken the gate.",
+  "acceptance": [
+    "python",
+    "tools/check-docs.py",
+    "--root",
+    "."
+  ],
+  "seed": "seed.py",
+  "fix": "fix.py",
+  "targets": [
+    "docs/SEEDED-NOT-UTF8.md"
+  ]
+}

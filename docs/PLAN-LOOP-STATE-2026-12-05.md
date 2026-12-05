@@ -38,9 +38,12 @@ red for the right reason and green only after work. `opencode` driving our own l
 
 ## 5. What is running now
 
-Two supervisors, one round at a time per repository, until 07:00. `local-llm-lab` pending 1 (the instrument row, just
-unblocked by hand), `harness-lab` pending 4, `model-pack-safety` idle. No inference process resident (measured 0
-llama-server/llama-cli/llama-bench), so the workers own the box.
+Corrected 2026-12-05 15:05, because this section was true at 07:00 and not at noon. Measured: **six**
+`run-plan.ps1` supervisors live (iimage, kevin-long-resume-project, local-llm-lab and three more), 28.1 GiB free
+physical, 24.7 GiB commit headroom, RTX 5070 with 12,227 MiB of which 2,450 MiB was in use. No inference process
+resident (0 llama-server/llama-cli/llama-bench). The night's shape was: `local-llm-lab` pending 1 (the instrument
+row, unblocked by hand), `harness-lab` pending 4, `model-pack-safety` idle - all four harness-lab rows but the
+harness comparison have since landed.
 
 ## 6. A killed session is not a verdict (iimage 47615a3)
 
@@ -60,3 +63,20 @@ Quiet and loaded runs both show 6 of 651. `case 2d` prints no `claim refused` fo
 session anyway (hook 3 times where 2 expected), so a task pinned by name appears to bypass the claim policy; `case 3`
 is downstream of it; `case 2` fails only on message order (the fact - a weakened test blocks the row - is correct). The
 earlier `case 1` junction failures did **not** reproduce quiet: those were two workers compiling at the same time.
+
+## 9. The comparison instrument exists and its task set is 12; the run waits for the box (2026-12-05 15:10)
+
+Row `the-harnesses-are-compared-on-our-tasks`, still pending. What is measured now:
+
+- `tools/harness-compare.py` runs the whole pipeline offline (`--selftest`, 12 tasks x 4 stub harnesses, rc=0, 62.9 s)
+  and points each real CLI at the model once (`--smoke`): omp 19.4.5, OpenCode 1.17.15 and Codex 0.158.0 reached the
+  endpoint; Claude Code answered `POST /v1/messages` with 404 because our server speaks OpenAI chat completions and
+  Responses, so it will be reported unavailable, never scored on nothing.
+- The task set grew 4 -> 12 seeded defects (`check-task-set.py --seed-selftest`: every task clean=PASS, seeded=FAIL,
+  fixed=PASS, 15.2 s). It covers three gates; the other instruments need inputs a copy cannot carry, and that is
+  stated in the evidence instead of padded with validators.
+- The row's blocked worktree was the previous attempt's `.hc/` scratch (`?? .hc/`), and the branch tip was an
+  ancestor of master, so nothing was lost when it was removed. The tool now writes scratch to %TEMP% and `--selftest`
+  proves the tree is byte-identical afterwards.
+- **The real run is deferred, not done**: it is one inference workload of 12 tasks x 3 harnesses, and six supervisors
+  are live on the box. Command and candidate model are in `docs/evidence/the-harnesses-are-compared-on-our-tasks.md`.

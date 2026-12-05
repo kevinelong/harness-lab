@@ -1,16 +1,16 @@
 {
- "id": "the-harnesses-are-compared-on-our-tasks",
- "title": "Four harnesses drive one local model over the 12-gate task set, scored by first-run pass, minutes and cost",
- "acceptance": "python tools/harness-compare.py --selftest must exit 0 on a stub model, and a real run must write docs/HARNESS-COMPARE-<date>.md with one row per harness carrying first_run, assisted, minutes and cost_usd from the transcripts - and it must name the model, its build and the port it was served on; python tools/check-docs.py --root . must exit 0",
- "note": "The side-chat read \"13-harness comparison: Pi 73.2, OpenCode 74.7, Hermes 64.8\" and asked for our own. omp is Pi-based (docs/LOCAL-HARNESS-LINEAGE.md, 813 pi-ai strings), so omp-vs-Pi is a sibling comparison; the informative set is omp, OpenCode (1.17.15), Codex (0.158.0) and Claude Code, all three installed, against our own llama-server so the model is held fixed. Reuses the task set, the first-run metric and the cost reader built this week, which is what makes it cheap.",
- "files": [
-  "tools/harness-compare.py",
-  "docs/LOCAL-HARNESS-LINEAGE.md"
- ],
- "kind": "none",
- "size": "large",
- "budget": 60,
- "origin": "requested",
- "status": "pending",
- "position": 17
+  "id": "the-harnesses-are-compared-on-our-tasks",
+  "title": "Four harnesses drive one local model over the 12-task seeded set, scored by first-run pass, assisted pass, minutes and cost",
+  "acceptance": "python tools/harness-compare.py --selftest must exit 0 on a stub model, and a real run must write docs/HARNESS-COMPARE-<date>.md with one row per harness carrying first_run, assisted, minutes and cost_usd from the transcripts - and it must name the model, its build and the port it was served on; python tools/check-docs.py --root . must exit 0",
+  "note": "The side-chat read \"13-harness comparison: Pi 73.2, OpenCode 74.7, Hermes 64.8\" and asked for our own. omp is Pi-based (docs/LOCAL-HARNESS-LINEAGE.md, 813 pi-ai strings), so omp-vs-Pi is a sibling comparison; the informative set is omp, OpenCode (1.17.15), Codex (0.158.0) and Claude Code, all installed, against our own llama-server so the model is held fixed. Reuses the task set, the first-run metric and the cost reader built this week.\n\nMeasured 2026-12-05: tools/harness-compare.py exists with --selftest (12 tasks x 4 stub harnesses, rc=0), --smoke (omp, OpenCode and Codex reach the endpoint; Claude Code answers /v1/messages with 404 because the server speaks OpenAI chat completions and Responses only, so it is reported unavailable), and --run. The task set is 12 seeded tasks over three gates (check-claims, check-docs, check-task-set) - the other instruments need inputs outside a copy (a comments cache, a GGUF plus build, the generated dashboard, vendored skills, a responder) and get no task rather than a validator. The real run is still open: one inference workload of 12 tasks x 3 drivable harnesses, deferred because six run-plan supervisors were live and the lab runs one inference workload at a time with no workers resident. Evidence: docs/evidence/the-harnesses-are-compared-on-our-tasks.md.",
+  "files": [
+    "tools/harness-compare.py",
+    "docs/LOCAL-HARNESS-LINEAGE.md"
+  ],
+  "kind": "none",
+  "size": "large",
+  "budget": 60,
+  "origin": "requested",
+  "status": "pending",
+  "position": 17
 }

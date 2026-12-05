@@ -1,0 +1,16 @@
+{
+  "id": "tasks-gate-missing-seed",
+  "title": "A task manifest declares a seed script that does not exist",
+  "statement": "The task-set gate is red. A task whose seed script is missing cannot plant its defect, so a harness is handed a task that may already pass; write the script or remove the task.",
+  "acceptance": [
+    "python",
+    "tools/check-task-set.py",
+    "--root",
+    "."
+  ],
+  "seed": "seed.py",
+  "fix": "fix.py",
+  "targets": [
+    "tasks/seed-fixture-no-seed"
+  ]
+}

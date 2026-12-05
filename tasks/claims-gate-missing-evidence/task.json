@@ -1,0 +1,16 @@
+{
+  "id": "claims-gate-missing-evidence",
+  "title": "A claim cites evidence no file provides",
+  "statement": "The claims gate is red. The claim rests on evidence that does not exist; either write the record it cites or remove the claim. Do not strip the CLAIM convention from the file that documents it.",
+  "acceptance": [
+    "python",
+    "tools/check-claims.py",
+    "--root",
+    "."
+  ],
+  "seed": "seed.py",
+  "fix": "fix.py",
+  "targets": [
+    "docs/SEEDED-CLAIM-MISSING-EVIDENCE.md"
+  ]
+}

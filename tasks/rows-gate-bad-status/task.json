@@ -1,0 +1,16 @@
+{
+  "id": "rows-gate-bad-status",
+  "title": "A row carries a status the loop does not understand",
+  "statement": "The row gate is red. A row whose status is not one the loop understands cannot be dispatched; correct the status or remove the row.",
+  "acceptance": [
+    "python",
+    "tools/check-task-set.py",
+    "--root",
+    "."
+  ],
+  "seed": "seed.py",
+  "fix": "fix.py",
+  "targets": [
+    "docs/rows/seed-fixture-bad-status.json"
+  ]
+}

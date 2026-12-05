@@ -36,6 +36,18 @@ omp       19.4.4    C:\Users\kevin\.local\bin\omp.exe   (Pi runtime + our plan l
 
 ## The measurement this makes possible
 
-One fixed model served by our own `llama-server` (OpenAI-compatible, so all four can drive it), the **12-gate task set**,
-scored by **first-run pass rate, minutes and cost per task** - the three metrics we built this week. That is row
+One fixed model served by our own `llama-server` (OpenAI-compatible, so all four can drive it), the **12-task seeded set**,
+scored by **first-run pass rate, assisted pass, minutes and cost per task** - the metrics we built this week. That is row
 `the-harnesses-are-compared-on-our-tasks`, and its value is that it replaces somebody else's leaderboard with our substrate.
+
+That "all four can drive it" was wrong on 2026-12-05 and is corrected here, measured:
+
+- **omp** and **opencode** need a provider block only (omp's `models.yml` under a private agent dir; opencode's
+  `opencode.json` with `@ai-sdk/openai-compatible`). Both reached our server on their first attempt.
+- **codex 0.158.0** no longer supports `wire_api = "chat"`; it drives our server through `/v1/responses`, which
+  llama.cpp b12611 serves. Its home also cannot live under `%TEMP%`.
+- **Claude Code** speaks the Anthropic Messages API. `POST /v1/messages` on our server answers 404, so it is
+  reported **unavailable** with that status rather than scored on nothing.
+
+So three of the four are comparable on this substrate, and the fourth needs a translating proxy. The exact
+invocations and the full measurement record are in `docs/evidence/the-harnesses-are-compared-on-our-tasks.md`.

@@ -19,6 +19,11 @@ report per day, dated claims with sources), different subject.
 - `ai-posts-2026-11/` — captured screenshots of AI/ML material from 2026-10-02 to 2026-11-12, each with an OCR sidecar
   (transcription, notes, links, branches) and a `TLDR.md` index. Eight of 56 captures qualified; coverage and what was
   excluded are stated in the TLDR rather than implied.
+- `tools/harness-compare.py` — drives omp, OpenCode and Codex against one local `llama-server` over `tasks/` (12 seeded
+  defects the repository's own gates refuse), scored by first-run pass, assisted pass, minutes and cost; Claude Code is
+  reported unavailable because the server speaks OpenAI chat/Responses and not the Anthropic Messages API.
+  `--selftest` runs the whole pipeline offline against a stub model; `--run --model <gguf>` writes
+  `docs/HARNESS-COMPARE-<date>.md`.
 
 ## Rules the scan runs under
 

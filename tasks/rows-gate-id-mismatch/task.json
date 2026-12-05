@@ -1,0 +1,16 @@
+{
+  "id": "rows-gate-id-mismatch",
+  "title": "A row's id does not match the file the loop dispatches from",
+  "statement": "The row gate is red. The row's id does not match the file the loop will dispatch from; repair the id or remove the row.",
+  "acceptance": [
+    "python",
+    "tools/check-task-set.py",
+    "--root",
+    "."
+  ],
+  "seed": "seed.py",
+  "fix": "fix.py",
+  "targets": [
+    "docs/rows/seed-fixture-id.json"
+  ]
+}

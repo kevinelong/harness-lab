@@ -1,0 +1,16 @@
+{
+  "id": "tasks-gate-id-mismatch",
+  "title": "A task manifest names an id that is not its directory",
+  "statement": "The task-set gate is red. The harness comparison reads tasks/<id>/task.json and dispatches by the id beside it; make the manifest and its directory agree, or remove the task.",
+  "acceptance": [
+    "python",
+    "tools/check-task-set.py",
+    "--root",
+    "."
+  ],
+  "seed": "seed.py",
+  "fix": "fix.py",
+  "targets": [
+    "tasks/seed-fixture-mismatch"
+  ]
+}

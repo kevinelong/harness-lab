@@ -1,0 +1,17 @@
+{
+  "id": "claims-gate-evidence-without-date",
+  "title": "Evidence exists but never states the date it is cited for",
+  "statement": "The claims gate is red. The cited record does not mention the claim's date, so it cannot substantiate it; make the record state the date the gate was proven, or remove the claim.",
+  "acceptance": [
+    "python",
+    "tools/check-claims.py",
+    "--root",
+    "."
+  ],
+  "seed": "seed.py",
+  "fix": "fix.py",
+  "targets": [
+    "docs/SEEDED-CLAIM-UNDATED-EVIDENCE.md",
+    "docs/SEEDED-EVIDENCE.md"
+  ]
+}
