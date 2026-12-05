@@ -1,20 +1,20 @@
 {
-    "finished":  "2026-12-05 11:54:49",
+    "finished":  "2026-12-05 12:17:17",
     "repo":  "C:\\Users\\kevin\\harness-lab",
     "work_root":  "C:\\Users\\kevin\\harness-lab-work",
-    "tasks":  0,
+    "tasks":  1,
     "tests_ok":  true,
     "tests_kind":  "passed",
     "tests_exit":  0,
-    "tests_seconds":  1.6,
-    "tests_output":  "C:\\Users\\kevin\\harness-lab\\logs\\gate-master-20261205-115447-928.txt",
-    "tests_desk_wait":  2.8,
-    "tests_orphans_waited":  null,
+    "tests_seconds":  0.3,
+    "tests_output":  "C:\\Users\\kevin\\harness-lab\\logs\\gate-master-20261205-121717-207.txt",
+    "tests_desk_wait":  0,
+    "tests_orphans_waited":  0,
     "tests_orphans_from":  null,
-    "tail":  "check-docs: 138 markdown file(s) under C:\\Users\\kevin\\harness-lab\ncheck-docs: ok",
+    "tail":  "check-docs: 141 markdown file(s) under C:\\Users\\kevin\\harness-lab\ncheck-docs: ok",
     "ledger":  18,
     "kept_trees":  [
-                       "C:\\Users\\kevin\\harness-lab-work\\the-harnesses-are-compared-on-our-tasks"
+
                    ],
     "refused":  [
 

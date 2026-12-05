@@ -1417,3 +1417,4 @@ bookkeeping: committed logs/brief-a-task-is-a-seeded-defect-not-a-validator-2026
 bookkeeping: committed logs/gate-a-task-is-a-seeded-defect-not-a-validator-20261205-121711-029.txt, logs/plan-20261205-120405-a-task-is-a-seeded-defect-not-a-validator.log, logs/plan-state.db as 'plan: bookkeeping (before merging a-task-is-a-seeded-defect-not-a-validator)'
 installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
 row: a-task-is-a-seeded-defect-not-a-validator is done at 4e5f00c7d, the commit master carries - the status and its evidence in one write
+bookkeeping: committed logs/gate-a-task-is-a-seeded-defect-not-a-validator-merged-20261205-121711-991.txt, logs/plan-20261205-120405-a-task-is-a-seeded-defect-not-a-validator.log, logs/plan-state.db as 'plan: bookkeeping (done a-task-is-a-seeded-defect-not-a-validator at 4e5f00c7d, runner 8628015bd)'
