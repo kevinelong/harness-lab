@@ -122,10 +122,17 @@ def vtt_to_text(path):
 
 
 def fetch_comments(cookies, vid, workdir, limit):
-    """Top comments for one video: --write-comments plus the info json. A public video needs no login for its comments."""
+    """Every comment for one video unless a number is given: --write-comments plus the info json.
+
+    Measured 2026-12-05: a like-sorted head is a popularity filter, and the comment that mattered on the Inkling video was
+    the 680-like top one (so the head is useful) while the correction on the five-AI video came from a single commenter with
+    few likes. Truncating by popularity discards the second kind, so the default is unlimited and the whole set is written as
+    JSONL; the .md beside it is only a reading aid, sorted by likes and capped, and it is never the record.
+    """
     path = os.path.join(workdir, vid + '.info.json')
+    limit_arg = 'all' if str(limit).lower() == 'all' else str(limit)
     args = ['--skip-download', '--write-info-json', '--write-comments',
-            '--extractor-args', 'youtube:comment_sort=top;max_comments=%d,all,%d' % (limit * 4, limit),
+            '--extractor-args', 'youtube:comment_sort=top;max_comments=%s' % limit_arg,
             '-o', os.path.join(workdir, vid + '.%(ext)s'),
             'https://www.youtube.com/watch?v=' + vid]
     try:
@@ -136,12 +143,17 @@ def fetch_comments(cookies, vid, workdir, limit):
         return None
     import json as _json
     info = _json.load(open(path, encoding='utf-8'))
-    rows = sorted(info.get('comments') or [], key=lambda c: -(c.get('like_count') or 0))[:limit]
+    rows = info.get('comments') or []
     if not rows:
         return None
-    out = ['# Comments: %s' % info.get('title', vid), '', 'id: %s | fetched: %d' % (vid, len(rows)), '']
-    out += ['- (%s likes) %s' % (c.get('like_count', 0), ' '.join((c.get('text') or '').split())[:600]) for c in rows]
-    return '\n'.join(out)
+    jsonl = [ _json.dumps({'id': c.get('id'), 'parent': c.get('parent'), 'author': c.get('author'),
+                           'likes': c.get('like_count'), 'when': c.get('timestamp'),
+                           'text': c.get('text')}, ensure_ascii=False) for c in rows ]
+    head = sorted(rows, key=lambda c: -(c.get('like_count') or 0))[:20]
+    md = ['# Comments: %s' % info.get('title', vid), '',
+          'id: %s | comments: %d (all saved as JSONL; this page is the 20 most liked)' % (vid, len(rows)), '']
+    md += ['- (%s likes) %s' % (c.get('like_count', 0), ' '.join((c.get('text') or '').split())[:400]) for c in head]
+    return chr(10).join(jsonl), chr(10).join(md)
 
 
 def fetch(cookies, vid, title, workdir):
@@ -165,8 +177,9 @@ def main():
     ap.add_argument('--cookies-file', default='', help='Netscape cookies.txt, exported once')
     ap.add_argument('--list-only', action='store_true')
     ap.add_argument('--since', default='', help='ISO date; requires --list-only, prints NDJSON of rows first seen on/after it')
-    ap.add_argument('--comments', type=int, default=0,
-                    help='also fetch this many top comments per new video (0 = off); public comments need no login')
+    ap.add_argument('--comments', default='all',
+                    help="'all' (default) fetches every comment, N fetches up to N, '0' disables. No popularity cap: a "
+                         "useful outlier is exactly what a like-sorted head throws away")
     ap.add_argument('--zip-dir', default=os.path.join(os.path.expanduser('~'), 'Downloads'))
     ap.add_argument('--state', default='', help='state directory (default %%LOCALAPPDATA%%\\omp\\watch-later)')
     a = ap.parse_args()
@@ -234,7 +247,8 @@ def main():
                 '`%s`.' % man_path, '', *rows, '',
                 'Manifest records every video ever harvested, with the date it was first seen.']
         for c in got_comments:
-            z.writestr('comments/%s [%s].comments.md' % (c['title'][:80], c['id']), c['text'])
+            z.writestr('comments/%s [%s].jsonl' % (c['title'][:80], c['id']), c['jsonl'])
+            z.writestr('comments/%s [%s].top.md' % (c['title'][:80], c['id']), c['md'])
         z.writestr('MANIFEST.md', '\n'.join(mani) + '\n')
     print('zip: %s (%d transcripts)' % (zpath, len(got)))
 
