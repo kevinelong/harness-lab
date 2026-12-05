@@ -1,0 +1,1 @@
+task a-failed-round-does-not-delete-declared-files: A round that fails before starting leaves every declared file in the main tree exactly as it was

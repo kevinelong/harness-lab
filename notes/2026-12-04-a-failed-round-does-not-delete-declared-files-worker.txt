@@ -1,0 +1,12 @@
+# A round that fails before starting leaves every declared file in the main tree exactly as it was - a-failed-round-does-not-delete-declared-files
+
+Task: a-failed-round-does-not-delete-declared-files
+Started: 2026-12-04 16:27
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
