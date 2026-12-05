@@ -1016,3 +1016,6 @@ tree settled: a-pack-declares-the-engine-it-needs was read 2 time(s) over 560 ms
 exit=1 minutes=13
 measured: a-pack-declares-the-engine-it-needs ran 752.2 s - the ledger records 12.54 minute(s), minutes_source=measured
 bookkeeping: committed logs/brief-a-pack-declares-the-engine-it-needs-20261205-113531.md, logs/plan-20261205-113530-a-pack-declares-the-engine-it-needs.log, logs/plan-heartbeat.json, logs/plan-state.db as 'plan: bookkeeping (measured a-pack-declares-the-engine-it-needs)'
+bookkeeping: committed logs/gate-a-pack-declares-the-engine-it-needs-20261205-114805-466.txt, logs/plan-20261205-113530-a-pack-declares-the-engine-it-needs.log, logs/plan-state.db as 'plan: bookkeeping (before merging a-pack-declares-the-engine-it-needs)'
+installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
+row: a-pack-declares-the-engine-it-needs is done at 6e664ebf0, the commit master carries - the status and its evidence in one write
