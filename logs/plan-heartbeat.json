@@ -1,9 +1,9 @@
 {
-    "task":  "the-harnesses-are-compared-on-our-tasks",
-    "branch":  "plan/the-harnesses-are-compared-on-our-tasks",
-    "tree":  "C:\\Users\\kevin\\harness-lab-work\\the-harnesses-are-compared-on-our-tasks",
-    "started":  "2026-12-05 11:49:48",
-    "elapsed":  286,
-    "pid":  53964,
+    "task":  "a-task-is-a-seeded-defect-not-a-validator",
+    "branch":  "plan/a-task-is-a-seeded-defect-not-a-validator",
+    "tree":  "C:\\Users\\kevin\\harness-lab-work\\a-task-is-a-seeded-defect-not-a-validator",
+    "started":  "2026-12-05 12:04:07",
+    "elapsed":  782,
+    "pid":  27088,
     "alive":  true
 }
