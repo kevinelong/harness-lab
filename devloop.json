@@ -1,134 +1,140 @@
 {
- "note": "The projects the plan loop can be pointed at, and what a nightly sweep of each means. Read by tools/devloop.ps1 (drivability, -Status), tools/nightly.ps1 (the scheduled sweep) and tools/rounds.ps1 (the sequential fleet runner). test = the one command that judges a round; version = where the number lives (cargo | version.py | none); budget = the band a row gets when it declares none; branch = the trunk a round lands on (default master); requires = what the machine must have. sweep = the deterministic command run nightly; sweepAppDriven = a sweep that starts the app, run nightly AFTER the deterministic one because it needs a private desktop.",
- "runner": "C:\\Users\\kevin\\iimage\\scripts\\run-plan.ps1",
- "noRounds": [
-  "C:\\Users\\kevin\\ai_bench"
- ],
- "nightly": {
-  "time": "02:30",
-  "task": "devloop-nightly",
-  "log": "logs/nightly.log"
- },
- "projects": [
-  {
-   "name": "iimage",
-   "path": "C:\\Users\\kevin\\iimage",
-   "test": "cargo test -- --test-threads=1",
-   "version": "cargo",
-   "budget": 40,
-   "branch": "master",
-   "requires": [
-    "gpu"
-   ],
-   "sweep": "powershell -NoProfile -File scripts/gates.ps1",
-   "sweepAppDriven": "powershell -NoProfile -File scripts/gates.ps1 -AppDriven"
+  "note": "The projects the plan loop can be pointed at, and what a nightly sweep of each means. Read by tools/devloop.ps1 (drivability, -Status), tools/nightly.ps1 (the scheduled sweep) and tools/rounds.ps1 (the sequential fleet runner). test = the one command that judges a round; version = where the number lives (cargo | version.py | none); budget = the band a row gets when it declares none; branch = the trunk a round lands on (default master); requires = what the machine must have. sweep = the deterministic command run nightly; sweepAppDriven = a sweep that starts the app, run nightly AFTER the deterministic one because it needs a private desktop.",
+  "runner": "C:\\Users\\kevin\\iimage\\scripts\\run-plan.ps1",
+  "noRounds": [
+    "C:\\Users\\kevin\\ai_bench"
+  ],
+  "nightly": {
+    "time": "02:30",
+    "task": "devloop-nightly",
+    "log": "logs/nightly.log"
   },
-  {
-   "name": "zimage-scenes",
-   "path": "C:\\Users\\kevin\\ai_bench\\zimage-scenes",
-   "test": "python tests.py",
-   "version": "version.py",
-   "budget": 240,
-   "branch": "master",
-   "requires": [],
-   "sweep": "python tests.py"
-  },
-  {
-   "name": "rust_lessons",
-   "path": "C:\\Users\\kevin\\rust_lessons",
-   "test": "cargo test -- --test-threads=1",
-   "version": "cargo",
-   "budget": 60,
-   "branch": "main",
-   "requires": [],
-   "sweep": "cargo test -- --test-threads=1"
-  },
-  {
-   "name": "fc",
-   "path": "C:\\Users\\kevin\\fc",
-   "test": "node tools/checks.mjs --strict",
-   "version": "none",
-   "budget": 40,
-   "branch": "main",
-   "requires": [],
-   "sweep": "node tools/checks.mjs --strict",
-   "note": "The gate was never missing: .github/workflows/checks.yml runs `node tools/checks.mjs --strict`, and package.json carries no scripts at all. The 2026-11-30 survey read package.json only and called this repository ungated - wrong. Measured 2026-12-03: the gate passes 31/31 in the main checkout and fails in a bare worktree, because node_modules, apid and huntd are ignored/untracked - the same failure the loop already documented for fc on 2026-12-02. They are linked into each task tree now. STORES CORRECTED 2026-12-03 16:20: the gate tests apid/node_modules and huntd/node_modules (nested, git-ignored), not the tracked apid/ and huntd/ directories - c1-3 skipped 19 checks with \"needs apid\" until the paths named the stores themselves. STORES CORRECTED AGAIN 2026-12-03 16:58: the spike's wasm target is a built artifact (spec/port/spike/target, 4.8 MB, git-ignored) and 13 checks probe fc_spike.wasm there - a fresh worktree with only the three node_modules stores measured 16 passed / 0 failed / 15 skipped; with spec/port/spike/target linked the same tree measured 27 passed / 0 skipped (the 4 remaining failures were port collisions 8095/8097 from a gate run beside the driver's own, not the stores).",
-   "dependencyStores": [
-    "node_modules",
-    "apid/node_modules",
-    "huntd/node_modules",
-    "spec/port/spike/target"
-   ]
-  },
-  {
-   "name": "sim",
-   "path": "C:\\Users\\kevin\\sim",
-   "test": "node --test",
-   "version": "cargo",
-   "budget": 60,
-   "branch": "master",
-   "requires": [],
-   "sweep": "node --test"
-  },
-  {
-   "name": "tile-lab",
-   "path": "C:\\Users\\kevin\\tile-lab",
-   "test": "python -m unittest discover -s tests",
-   "version": "none",
-   "budget": 60,
-   "branch": "main",
-   "requires": [],
-   "sweep": "python -m unittest discover -s tests"
-  },
-  {
-   "name": "model-pack-safety",
-   "path": "C:\\Users\\kevin\\model-pack-safety",
-   "test": "powershell -NoProfile -File scripts/check-findings.ps1 -Sources",
-   "version": "none",
-   "budget": 45,
-   "branch": "main",
-   "requires": [],
-   "sweep": "powershell -NoProfile -File scripts/check-findings.ps1 -Sources"
-  },
-  {
-   "name": "local-video-models",
-   "path": "C:\\Users\\kevin\\local-video-models",
-   "test": "powershell -NoProfile -File scripts/check-findings.ps1 -Sources",
-   "version": "none",
-   "budget": 45,
-   "branch": "main",
-   "requires": [],
-   "sweep": "powershell -NoProfile -File scripts/check-findings.ps1 -Sources"
-  },
-  {
-   "name": "local-voice-models",
-   "path": "C:\\Users\\kevin\\local-voice-models",
-   "test": "powershell -NoProfile -File scripts/check-findings.ps1 -Sources",
-   "version": "none",
-   "budget": 45,
-   "branch": "main",
-   "requires": [],
-   "sweep": "powershell -NoProfile -File scripts/check-findings.ps1 -Sources"
-  },
-  {
-   "name": "local-llm-lab",
-   "path": "C:\\Users\\kevin\\local-llm-lab",
-   "test": "python tools/check-docs.py --root .",
-   "version": "none",
-   "budget": 30,
-   "branch": "main",
-   "requires": [],
-   "sweep": "python tools/check-docs.py --root ."
-  },
-  {
-   "name": "harness-lab",
-   "path": "C:\\Users\\kevin\\harness-lab",
-   "test": "python tools/check-docs.py --root .",
-   "version": "none",
-   "budget": 30,
-   "branch": "master",
-   "requires": [],
-   "sweep": "python tools/check-docs.py --root ."
-  }
- ]
+  "projects": [
+    {
+      "name": "iimage",
+      "path": "C:\\Users\\kevin\\iimage",
+      "test": "cargo test -- --test-threads=1",
+      "version": "cargo",
+      "budget": 40,
+      "branch": "master",
+      "requires": [
+        "gpu"
+      ],
+      "sweep": "powershell -NoProfile -File scripts/gates.ps1",
+      "sweepAppDriven": "powershell -NoProfile -File scripts/gates.ps1 -AppDriven"
+    },
+    {
+      "name": "zimage-scenes",
+      "path": "C:\\Users\\kevin\\ai_bench\\zimage-scenes",
+      "test": "python tests.py",
+      "version": "version.py",
+      "budget": 240,
+      "branch": "master",
+      "requires": [],
+      "sweep": "python tests.py"
+    },
+    {
+      "name": "rust_lessons",
+      "path": "C:\\Users\\kevin\\rust_lessons",
+      "test": "cargo test -- --test-threads=1",
+      "version": "cargo",
+      "budget": 60,
+      "branch": "main",
+      "requires": [],
+      "sweep": "cargo test -- --test-threads=1"
+    },
+    {
+      "name": "fc",
+      "path": "C:\\Users\\kevin\\fc",
+      "test": "node tools/checks.mjs --strict",
+      "version": "none",
+      "budget": 40,
+      "branch": "main",
+      "requires": [],
+      "sweep": "node tools/checks.mjs --strict",
+      "note": "The gate was never missing: .github/workflows/checks.yml runs `node tools/checks.mjs --strict`, and package.json carries no scripts at all. The 2026-11-30 survey read package.json only and called this repository ungated - wrong. Measured 2026-12-03: the gate passes 31/31 in the main checkout and fails in a bare worktree, because node_modules, apid and huntd are ignored/untracked - the same failure the loop already documented for fc on 2026-12-02. They are linked into each task tree now. STORES CORRECTED 2026-12-03 16:20: the gate tests apid/node_modules and huntd/node_modules (nested, git-ignored), not the tracked apid/ and huntd/ directories - c1-3 skipped 19 checks with \"needs apid\" until the paths named the stores themselves. STORES CORRECTED AGAIN 2026-12-03 16:58: the spike's wasm target is a built artifact (spec/port/spike/target, 4.8 MB, git-ignored) and 13 checks probe fc_spike.wasm there - a fresh worktree with only the three node_modules stores measured 16 passed / 0 failed / 15 skipped; with spec/port/spike/target linked the same tree measured 27 passed / 0 skipped (the 4 remaining failures were port collisions 8095/8097 from a gate run beside the driver's own, not the stores).",
+      "dependencyStores": [
+        "node_modules",
+        "apid/node_modules",
+        "huntd/node_modules",
+        "spec/port/spike/target"
+      ]
+    },
+    {
+      "name": "sim",
+      "path": "C:\\Users\\kevin\\sim",
+      "test": "node --test",
+      "version": "cargo",
+      "budget": 60,
+      "branch": "master",
+      "requires": [],
+      "sweep": "node --test"
+    },
+    {
+      "name": "tile-lab",
+      "path": "C:\\Users\\kevin\\tile-lab",
+      "test": "python -m unittest discover -s tests",
+      "version": "none",
+      "budget": 60,
+      "branch": "main",
+      "requires": [],
+      "sweep": "python -m unittest discover -s tests"
+    },
+    {
+      "name": "model-pack-safety",
+      "path": "C:\\Users\\kevin\\model-pack-safety",
+      "test": "powershell -NoProfile -File scripts/check-findings.ps1 -Sources",
+      "version": "none",
+      "budget": 45,
+      "branch": "main",
+      "requires": [],
+      "sweep": "powershell -NoProfile -File scripts/check-findings.ps1 -Sources"
+    },
+    {
+      "name": "local-video-models",
+      "path": "C:\\Users\\kevin\\local-video-models",
+      "test": "powershell -NoProfile -File scripts/check-findings.ps1 -Sources",
+      "version": "none",
+      "budget": 45,
+      "branch": "main",
+      "requires": [],
+      "sweep": "powershell -NoProfile -File scripts/check-findings.ps1 -Sources"
+    },
+    {
+      "name": "local-voice-models",
+      "path": "C:\\Users\\kevin\\local-voice-models",
+      "test": "powershell -NoProfile -File scripts/check-findings.ps1 -Sources",
+      "version": "none",
+      "budget": 45,
+      "branch": "main",
+      "requires": [],
+      "sweep": "powershell -NoProfile -File scripts/check-findings.ps1 -Sources"
+    },
+    {
+      "name": "local-llm-lab",
+      "path": "C:\\Users\\kevin\\local-llm-lab",
+      "test": "python tools/check-docs.py --root .",
+      "version": "none",
+      "budget": 30,
+      "branch": "main",
+      "requires": [],
+      "sweep": "python tools/check-docs.py --root ."
+    },
+    {
+      "name": "harness-lab",
+      "path": "C:\\Users\\kevin\\harness-lab",
+      "test": "python tools/check-docs.py --root .",
+      "version": "none",
+      "budget": 30,
+      "branch": "master",
+      "requires": [],
+      "sweep": "python tools/check-docs.py --root ."
+    },
+    {
+      "name": "kevin-long-resume-project",
+      "path": "C:\\Users\\kevin\\kevin-long-resume-project",
+      "test": "python tools/check-resume.py --root .",
+      "branch": "main"
+    }
+  ]
 }
