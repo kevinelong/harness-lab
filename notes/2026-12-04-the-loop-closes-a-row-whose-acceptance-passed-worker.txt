@@ -5,8 +5,36 @@ Started: 2026-12-04 14:21
 
 ## What this turn changed
 
+- `tools/rounds.ps1`: a registry entry may name its session executable (`omp`), passed to the runner as -Omp and
+  printed as `session '<path>'` on the round's line; `-CloseSelfTest`, which runs one round through this file against
+  the real runner devloop.json names, with a stand-in session.
+- The closing decision itself is the runner's, and it landed there today (iimage scripts/run-plan.ps1, `c3ef10f`):
+  a branch holding commits is judged by the gate, not blocked for the missing status write. This repository's part is
+  the fleet-level test that fails if that regresses.
+- `docs/evidence/the-loop-closes-a-row-whose-acceptance-passed.md` carries the measurement.
+
 ## What was measured
+
+- `tools\rounds.ps1 -CloseSelfTest` -> PASS, exit 0, 20.6 s: round 1 (worker commits, hands its claim back, writes no
+  status) printed `no result recorded in the ledger; the branch holds 1 commit(s), so its acceptance decides`, the
+  store recorded the row `done` with `verified_commit`, the trunk carried `notes/silent-worker.txt`, the branch and
+  worktree were gone. Round 2 (worker commits nothing) blocked with the old reason and kept its tree and branch.
+- The same command against the pre-fix runner (`c3ef10f^`, copied to %TEMP% and named by a temporary registry) -> FAIL,
+  exit 1: `blocked: a-silent-worker-whose-work-passes - the session finished without recording a result in the
+  ledger`. The measured defect, reproduced; the test cannot pass while it returns.
+- `tools\rounds.ps1 -SelfTest` still PASS, exit 0 - the reclaim behaviour is unchanged by the new field.
+- `python tools/check-docs.py --root .` -> `check-docs: ok`, exit 0 over 124 files.
 
 ## Not done, and why
 
+The fixture is the split-ledger shape on purpose: a file ledger marks a claimed row `running`, which the old driver
+already treated as unrecorded, so a file-ledger fixture would have been green before the fix and proved nothing. What
+is not covered: whether the real omp exits the way the stand-in does (the runner's own prove-omp-cwd.ps1 owns that),
+and any project whose registry names a runner other than devloop.json's.
+
 ## What is now fragile
+
+- The self-test depends on the fleet's runner path from `devloop.json` and on `bun`; it fails by name when either is
+  missing rather than skipping.
+- A registry entry that names an `omp` changes what a round starts - the round line now says so, but a person reading
+  only `devloop.json` must notice the field.
