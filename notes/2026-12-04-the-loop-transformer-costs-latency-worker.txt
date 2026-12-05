@@ -5,8 +5,43 @@ Started: 2026-12-04 14:51
 
 ## What this turn changed
 
+- `docs/MARKET-SWEEP-2026-12-04.md` item 1: the measurement appended under the claim (claim text left intact),
+  and the Discipline line now says item 1 is reproduced while 2-4 stay UNVERIFIED.
+- `docs/evidence/the-loop-transformer-costs-latency.md` (new): preflight output, gate readings, the bench
+  command and verbatim output, all four runs incl. the disturbed one, version pins, the comparison, and the
+  `gpu.py` finding.
+- `docs/rows/the-loop-transformer-costs-latency.json`: acceptance's third clause corrected - it named
+  `gpu.py`, which exists nowhere on this machine (unrestricted `fd` across ai_bench, local-llm-lab,
+  harness-lab, model-pack-safety, .omp, D:/build). It now names the committed record carrying both numbers.
+  Bar unchanged: pp512 and tg128 both still have to be in a committed record.
+
 ## What was measured
+
+- `check-packs.ps1 -Path D:/models/inkling-2-mini`: PASS on both files, tensor-end == file-size, padding 0.
+- Gates before load: 40,430 MiB free physical, 45,295 MiB commit headroom, card 1,324/12,227 MiB, no worker.
+- `llama-bench -ngl 99 -t 16 -fa 1 -p 512 -n 128` on `D:/build/llamacpp-b13000` (build `8b8de44c2 (13000)`,
+  arch `inkling2_loop`, IQ2_XXS 2.0625 bpw, 26.07 B, 7.89 GiB), backend column = **CUDA**:
+  tg128 **100.74 / 100.23 / 101.40** tok/s (n=3 clean, mean 100.79, spread 1.2 %), pp512 **2468.57 / 2489.79 /
+  2493.47**.
+- First run, 15:10:40, while Windows was still reclaiming another session's departing gpt-oss-120b bench
+  (33 GiB working set, pid gone 15:09:35): tg128 **53.65 ± 44.98**, pp512 1006.30 ± 1208.10. Kept in the
+  evidence; it is why the gate is free memory back above ~39,000 MiB, not the pid being absent.
+- A pre-existing 14:57 log in the same build dir (not mine) reads 104.54 ± 0.66 - corroborates 100.8 +- 4 %.
+- Versus Ternary Bonsai 27B Q2_0 at 64.80: 9.93 ms vs 15.43 ms per token, **1.55x**, engine build differs
+  (b12994 vs b13000) and the cause is credibly 3.5B active vs dense 27B, not the loop.
 
 ## Not done, and why
 
+- **The loop's own cost is not isolated.** No run of these weights with the middle layers executed once
+  exists here, so "thinking longer costs X ms/token" cannot be separated from "3.5B active is fast". Said so in
+  the evidence and in the row note rather than borrowing the 1.55x for the architecture.
+- **Quality untested.** tg128 is a rate, not a verdict; the "beats under 100B" claim stays with its own row.
+- **The 20 GB resident claim is untouched** - that is `the-resident-size-is-read-from-the-loader`.
+
 ## What is now fragile
+
+- 100.8 tok/s is `-p 512 -n 128` on one card, one quant, one build. A long context or a real chat template will
+  not reproduce it.
+- The Bonsai comparison crosses engine builds; anyone reproducing the 1.55x should re-run Bonsai on `b13000`.
+- Any Lane C row that starts right after another bench must read free physical memory, because a 33 GiB process
+  is still being torn down after its pid disappears - measured twice today, 65 s apart.
