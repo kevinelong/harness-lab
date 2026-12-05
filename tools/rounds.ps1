@@ -8,7 +8,9 @@
 # two rounds at once.
 #
 # Read: devloop.json - per project `path`, `test`, optional `branch` (the trunk a round lands on, default master),
-# optional `budget`. The runner is `runner` in that file, default iimage's scripts/run-plan.ps1. A project with no
+# optional `budget`, optional `omp` (the session executable that project's rounds start, passed through to the runner
+# as -Omp; it exists because a fixture must prove a round WITHOUT spending a model call on the machine's real omp).
+# The runner is `runner` in that file, default iimage's scripts/run-plan.ps1. A project with no
 # docs/PLAN.json is named and skipped: no ledger means nothing to claim, and inventing rows on the fly is how a
 # loop starts inventing work.
 #
@@ -17,6 +19,8 @@
 #   tools\rounds.ps1 -Minutes 60 -Max 1       # the machine's usual shape
 #   tools\rounds.ps1 -Only rust_lessons,sim   # a subset
 #   tools\rounds.ps1 -DryRun                  # print the plan, run nothing
+#   tools\rounds.ps1 -SelfTest                # the reclaim's own test (a throwaway fixture, one round)
+#   tools\rounds.ps1 -CloseSelfTest           # the closing move's own test: a silent worker's round ends done+merged
 #
 # Exit 0 only when every project that ran finished its round with exit 0 and its ledger shows no pending row left
 # behind by this run's claim. A project that is not drivable (no ledger, not a git work tree, no origin) is
@@ -32,7 +36,13 @@ param(
     # The reclaim's own test: builds a throwaway repository with an empty plan worktree for a pending row, runs one
     # round against it through this same file, and asserts the tree and branch are gone while a tree holding real work
     # is left alone. It is a switch rather than a separate test file because this row declares tools/rounds.ps1 only.
-    [switch]$SelfTest
+    [switch]$SelfTest,
+    # The closing move's own test: one round through this file against the REAL runner devloop.json names, with a
+    # stand-in session instead of the machine's omp. Measured 2026-12-04: a worker that committed correct work and left
+    # `status` pending - which is what the brief instructs - had the row reported BLOCKED. The runner already runs the
+    # gate on the branch, so it holds the verdict; this switch holds that behaviour in place, and the negative case too
+    # (a session that commits nothing must still block). A stub runner would prove only the stub's own behaviour.
+    [switch]$CloseSelfTest
 )
 
 # --- A WORKTREE WITH NO WORK IS NOT IN-FLIGHT (2026-12-04) ------------------------------------------------------
@@ -216,6 +226,193 @@ exit 0
 
 if ($SelfTest) { exit (Invoke-ReclaimSelfTest) }
 
+# --- A FINISHED ROW IS CLOSED BY THE DRIVER (2026-12-04) -------------------------------------------------------
+# Measured this day: 109 s of correct work - GGUF case 5, 5/5, findings green, evidence committed - was reported
+# BLOCKED because the worker recorded its result and left `status` pending, which is exactly what the brief tells a
+# session to do (the store refuses `done` from anyone whose row names no commit the trunk holds). The runner already
+# runs the acceptance on the branch, so it holds the verdict before the session exits; that verdict decides. The fix is
+# the runner's (iimage scripts/run-plan.ps1, 2026-12-04), and this is the fleet's test of it: one round through THIS
+# file against the real runner, because a stub runner would only prove the stub.
+#
+# The fixture is a throwaway git repository with a bare origin and TWO pending rows in the split shape the loop moved
+# to on 2026-12-01: specs in docs/rows, status in logs/plan-state.db. A file ledger is not the shape to test here - it
+# marks a claimed row 'running', which the driver already treated as unrecorded, so such a fixture would pass without
+# exercising the closing move. The stand-in session reads a control file: `commit` writes a file, commits it, and
+# hands its claim back; `empty` hands it back and commits nothing. Neither writes a status or a result, so the row is
+# pending when the round reaches its verdict - the measured shape. What a round must then do: the committed branch is
+# verified and lands (row done in the store, work in the trunk, tree gone); the empty one still blocks and keeps its
+# tree, so the closing move cannot be a blanket "no status means done".
+function Invoke-CloseSelfTest {
+    $root = Join-Path $env:TEMP ('rounds-close-selftest-{0}' -f ([guid]::NewGuid().ToString('N').Substring(0, 8)))
+    $repo = Join-Path $root 'fixture-repo'
+    $origin = Join-Path $root 'origin.git'
+    $workRoot = Join-Path $root 'fixture-repo-work'
+    $control = Join-Path $root 'control.json'
+    $standIn = Join-Path $root 'stand-in-session.ps1'
+    $standInCmd = Join-Path $root 'stand-in-session.cmd'
+    $fixtureRegistry = Join-Path $root 'registry.json'
+    $silentRow = 'a-silent-worker-whose-work-passes'
+    $emptyRow = 'a-silent-worker-with-nothing-to-land'
+    $problems = @()
+    $out = @()
+
+    # The runner is whatever the fleet actually runs, read from the registry rather than hardcoded: the fleet's contract
+    # is devloop.json, and a test that named a second path would pass against a driver no project uses. Its state tool is
+    # the one beside it, which is also the one this file reads rows with.
+    $registryPath = if ($Registry) { $Registry } else { Join-Path (Split-Path -Parent $PSScriptRoot) 'devloop.json' }
+    $runner = ''
+    try { $runner = "$((Get-Content -Raw -Encoding utf8 -LiteralPath $registryPath | ConvertFrom-Json).runner)".Trim() } catch { }
+    if (-not $runner) { $runner = 'C:\Users\kevin\iimage\scripts\run-plan.ps1' }
+    if (-not (Test-Path -LiteralPath $runner)) {
+        Write-Host ("selftest: FAIL - the fleet's runner is missing at {0}, so one round cannot be run against a fixture" -f $runner)
+        return 1
+    }
+    $stateTool = Join-Path (Split-Path -Parent $runner) 'plan-state.ts'
+    if (-not (Test-Path -LiteralPath $stateTool)) { $stateTool = 'C:\Users\kevin\iimage\scripts\plan-state.ts' }
+    if (-not (Test-Path -LiteralPath $stateTool)) {
+        Write-Host ("selftest: FAIL - the row state tool is missing at {0}, so the fixture's rows cannot be seeded or read" -f $stateTool)
+        return 1
+    }
+
+    try {
+        # The split shape the loop moved to on 2026-12-01, and the one the measured row lived in: row specs in docs/rows,
+        # status in logs/plan-state.db. A file ledger marks a claimed row 'running', which the driver already treated as
+        # unrecorded - so a file-ledger fixture would pass without testing the closing move at all.
+        New-Item -ItemType Directory -Force -Path (Join-Path $repo 'docs\rows') | Out-Null
+        $spec = @(
+            @{ id = $silentRow; title = 'fixture: the worker commits and writes no status'; acceptance = 'the fixture asserts it'; note = 'fixture row'; kind = 'none'; size = 'small'; budget = 5; origin = 'test'; status = 'pending' },
+            @{ id = $emptyRow; title = 'fixture: the worker commits nothing and writes no status'; acceptance = 'the fixture asserts it'; note = 'fixture row'; kind = 'none'; size = 'small'; budget = 5; origin = 'test'; status = 'pending' }
+        )
+        foreach ($one in $spec) {
+            [System.IO.File]::WriteAllText((Join-Path $repo ('docs\rows\{0}.json' -f $one.id)), ($one | ConvertTo-Json -Depth 4))
+        }
+        [System.IO.File]::WriteAllText((Join-Path $repo 'README.md'), "Fixture repository for the closing self-test. It states no version and builds no crate.`n")
+        [System.IO.File]::WriteAllText((Join-Path $repo '.gitignore'), "logs/`n")
+        # The stand-in does what the brief asks of a session and then hands its claim back: it commits its work, writes no
+        # status and records no result, so the row stands pending when the round reaches its verdict - the measured shape.
+        [System.IO.File]::WriteAllText($standIn, @'
+$ErrorActionPreference = 'Stop'
+$here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$control = Get-Content -Raw -LiteralPath (Join-Path $here 'control.json') | ConvertFrom-Json
+$cwd = $null
+for ($i = 0; $i -lt $args.Count; $i++) { if ($args[$i] -eq '--cwd') { $cwd = $args[$i + 1] } }
+if (-not $cwd) { Write-Output 'the stand-in was started without --cwd'; exit 3 }
+if ($control.mode -eq 'commit') {
+    New-Item -ItemType Directory -Force -Path (Join-Path $cwd 'notes') | Out-Null
+    [System.IO.File]::WriteAllText((Join-Path $cwd 'notes\silent-worker.txt'), "the worker wrote this and never touched docs or the store`n")
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $null = & git -C $cwd add -A 2>&1
+        $null = & git -C $cwd commit -q -m 'stand-in worker: the row, committed, no status written' 2>&1
+        $code = $LASTEXITCODE
+    } finally { $ErrorActionPreference = $previous }
+    if ($code -ne 0) { exit $code }
+}
+# The claim goes back and nothing else is written: no status, no result note. This is the session whose finished work the
+# driver used to report BLOCKED.
+& $(if ($control.bun) { $control.bun } else { 'bun' }) $control.state 'release' '--repo' $control.repo '--row' $control.task | Out-Null
+exit 0
+'@)
+        [System.IO.File]::WriteAllText($standInCmd, "@echo off`r`npowershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0stand-in-session.ps1`" %*`r`nexit /b %ERRORLEVEL%`r`n")
+        $bunPath = (Get-Command bun -ErrorAction SilentlyContinue).Source
+        if (-not $bunPath) {
+            Write-Host "selftest: FAIL - bun is not on PATH, so a split-ledger fixture cannot be seeded"
+            return 1
+        }
+        # `omp` is the stand-in: the runner starts it instead of the machine's real omp, so a round costs no model call.
+        [System.IO.File]::WriteAllText($fixtureRegistry, (@{ runner = $runner; projects = @(@{ name = 'fixture'; path = $repo; test = 'cmd /c exit 0'; branch = 'master'; omp = $standInCmd }) } | ConvertTo-Json -Depth 6))
+
+        $null = & git -C $repo init -q -b master 2>&1
+        $null = & git -C $repo config user.name rounds-selftest 2>&1
+        $null = & git -C $repo config user.email selftest@example.invalid 2>&1
+        $null = & git -C $repo config core.autocrlf false 2>&1
+        $null = & git -C $repo add -A 2>&1
+        $null = & git -C $repo commit -q -m 'fixture: two pending rows' 2>&1
+        New-Item -ItemType Directory -Force -Path $origin | Out-Null
+        $null = & git -C $origin init -q --bare 2>&1
+        $null = & git -C $repo remote add origin $origin 2>&1
+        $null = & git -C $repo push -q -u origin master 2>&1
+        $null = & bun $stateTool sync --repo $repo 2>&1
+
+        function Set-Control([string]$Mode, [string]$Task) {
+            [System.IO.File]::WriteAllText($control, (@{ mode = $Mode; task = $Task; repo = $repo; bun = $bunPath; state = $stateTool } | ConvertTo-Json))
+        }
+        function Get-Row([string]$Id) {
+            $dump = ((& bun $stateTool dump --repo $repo 2>&1) -join '') | ConvertFrom-Json
+            return $dump.rows.PSObject.Properties[$Id].Value
+        }
+        # Exactly what the fleet does: this file, this registry, one project, one round.
+        function Invoke-OneRound {
+            $env:ROUNDS_SELFTEST_ROOT = $root
+            try {
+                $lines = @(& powershell -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -Registry $fixtureRegistry -Only fixture -Max 1 -Minutes 1 2>&1)
+                $code = $LASTEXITCODE
+            } finally { Remove-Item Env:ROUNDS_SELFTEST_ROOT -ErrorAction SilentlyContinue }
+            return [pscustomobject]@{ code = $code; text = (($lines | ForEach-Object { "$_" }) -join "`n") }
+        }
+
+        # --- round 1: the worker commits its work, writes no status ----------------------------------------------------
+        Set-Control 'commit' $silentRow
+        $run = Invoke-OneRound
+        $out += @('round 1 (worker commits, no status written):', $run.text)
+        if ($run.code -ne 0) { $problems += ("round 1 exited {0}, not 0" -f $run.code) }
+        if ($run.text -notmatch 'no result recorded in the ledger') {
+            $problems += "round 1 never reached the closing move, so the branch-with-work path was not exercised"
+        }
+        if ($run.text -notmatch ('done: ' + [regex]::Escape($silentRow))) {
+            $said = @($run.text -split "`n" | Where-Object { $_ -match 'blocked: |done: |refused: |stopped' })
+            $problems += ("round 1 did not close the silent row as done; it said: {0}" -f ($said -join ' | '))
+        }
+        $row = Get-Row $silentRow
+        if ("$($row.status)" -ne 'done') { $problems += ("the store records the silent row as '{0}', not done" -f "$($row.status)") }
+        if (-not "$($row.verified_commit)".Trim()) { $problems += "the done row names no commit, so the store accepted a done row no trunk carries" }
+        if ((Get-GitText $repo @('show', 'master:notes/silent-worker.txt')).text -notmatch 'never touched') {
+            $problems += "the worker's commit is not in the trunk, so the row was closed without its tree being merged"
+        }
+        if ((Get-GitText $repo @('rev-parse', '--verify', '--quiet', "refs/heads/plan/$silentRow")).code -eq 0) {
+            $problems += "the merged row's branch plan/$silentRow survived, so the round did not finish landing it"
+        }
+        if (Test-Path -LiteralPath (Join-Path $workRoot $silentRow)) {
+            $problems += "the merged row's worktree survived - a done row's tree is removed"
+        }
+
+        # --- round 2: a worker that commits nothing must still block, or the closing move ignores its own condition ----
+        Set-Control 'empty' $emptyRow
+        $run2 = Invoke-OneRound
+        $out += @('round 2 (worker commits nothing, no status written):', $run2.text)
+        if ($run2.code -ne 0) { $problems += ("round 2 exited {0}, not 0" -f $run2.code) }
+        if ($run2.text -notmatch ('blocked: ' + [regex]::Escape($emptyRow))) {
+            $problems += "a session that committed nothing and wrote no status was not blocked - the closing move must depend on the branch holding work"
+        }
+        $row2 = Get-Row $emptyRow
+        if ("$($row2.status)" -ne 'blocked') { $problems += ("a row with an empty branch was recorded as '{0}', not blocked" -f "$($row2.status)") }
+        if ("$($row2.verified_commit)".Trim()) { $problems += "the blocked row names a commit, so the store accepted a done-shaped record for empty work" }
+        if ((Get-GitText $repo @('rev-parse', '--verify', '--quiet', "refs/heads/plan/$emptyRow")).code -ne 0) {
+            $problems += "the blocked row's branch plan/$emptyRow is gone - a blocked row keeps its branch and tree"
+        }
+        if (-not (Test-Path -LiteralPath (Join-Path $workRoot $emptyRow))) {
+            $problems += "the blocked row's tree was removed - a blocked row keeps its tree"
+        }
+    } finally {
+        if (Test-Path -LiteralPath $repo) {
+            $null = & git -C $repo worktree remove --force (Join-Path $workRoot $silentRow) 2>&1
+            $null = & git -C $repo worktree remove --force (Join-Path $workRoot $emptyRow) 2>&1
+            $null = & git -C $repo worktree prune 2>&1
+        }
+        Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    foreach ($line in $out) { foreach ($one in ($line -split "`n")) { Write-Host $one } }
+    if ($problems.Count) {
+        foreach ($p in $problems) { Write-Host ("selftest: FAIL {0}" -f $p) }
+        return 1
+    }
+    Write-Host "selftest: PASS - a round whose worker committed and wrote no status ended done with its tree merged, and a round whose worker committed nothing still blocked"
+    return 0
+}
+
+if ($CloseSelfTest) { exit (Invoke-CloseSelfTest) }
+
 $ErrorActionPreference = 'Stop'
 if (-not $Registry) { $Registry = Join-Path (Split-Path -Parent $PSScriptRoot) 'devloop.json' }
 if (-not (Test-Path -LiteralPath $Registry)) { Write-Output ("rounds: no registry at {0}" -f $Registry); exit 2 }
@@ -321,11 +518,19 @@ foreach ($p in $projects) {
     $test = "$($p.test)"
     if (-not $test.Trim()) { $skipped += ("{0}: no test command in the registry" -f $p.name); continue }
 
+    # A registry entry may name the session executable (`omp`). It is passed on as -Omp and named on the round's line,
+    # because a round that starts something other than the machine's omp must say so - a fixture's stand-in that reads
+    # like a real session is how a test proves nothing (2026-12-01, the runner's own note).
+    $ompArg = ''
+    $ompPath = "$($p.omp)"
+    if ($ompPath.Trim()) { $ompArg = " -Omp '" + ($ompPath -replace "'", "''") + "'" }
+
     # THE PRE-FLIGHT THAT STOPS AN EMPTY TREE FROM LOOKING IN-FLIGHT (2026-12-04): reclaimed here, before the runner
     # is asked to claim, because the driver reads a plan/<row> tree as a hold and never reaps one that carries no work.
     foreach ($m in (Invoke-PlanWorktreeReclaim -Name "$($p.name)" -Repo $path -Ids $pendingIds -Trunk $branch -DryRun:$DryRun)) { Write-Output $m }
 
     $line = ("{0} {1}: {2} pending row(s), trunk {3}, test '{4}'" -f $stamp, $p.name, $pending, $branch, $test)
+    if ($ompPath.Trim()) { $line += (", session '{0}'" -f $ompPath) }
     Write-Output $line
     if ($DryRun) { $ran += ("{0}: would run" -f $p.name); continue }
 
@@ -339,7 +544,7 @@ foreach ($p in $projects) {
     if ($stores.Count) { $storeArg = " -DependencyStore '" + ($stores -join ',') + "'" }
     $code = 1
     try {
-        & powershell -NoProfile -ExecutionPolicy Bypass -Command "& '$runner' -Repo '$path' -Main '$branch' -Max $Max -Minutes $Minutes -Test '$test'$storeArg"
+        & powershell -NoProfile -ExecutionPolicy Bypass -Command "& '$runner' -Repo '$path' -Main '$branch' -Max $Max -Minutes $Minutes -Test '$test'$storeArg$ompArg"
         $code = $LASTEXITCODE
     } catch {
         Write-Output ("{0}: the runner threw - {1}" -f $p.name, $_.Exception.Message)

@@ -2,7 +2,7 @@
  "id": "the-loop-closes-a-row-whose-acceptance-passed",
  "title": "A completed row whose acceptance passes is closed by the driver, not blocked for a missing status write",
  "acceptance": "the row must add a test in tools/ that runs one round against a fixture project whose worker commits and exits without touching the ledger, and asserts the row ends done with the tree merged; python tools/check-docs.py --root . must exit 0",
- "note": "Measured 2026-12-04: 109 s of correct work - GGUF case 5, 5/5, findings green, commit 67dfb68 - was reported as BLOCKED because the worker left status pending. The driver already runs the acceptance on the branch, so it holds the verdict before the session exits.",
+ "note": "Measured 2026-12-04: 109 s of correct work - GGUF case 5, 5/5, findings green, commit 67dfb68 - was reported as BLOCKED because the worker left status pending. The driver already runs the acceptance on the branch, so it holds the verdict before the session exits. The closing move is the runner's (iimage scripts/run-plan.ps1, c3ef10f, same day); this repository adds the fleet-level test that runs one round through tools/rounds.ps1 against that runner and fails without the fix.",
  "files": [
   "tools/rounds.ps1"
  ],
