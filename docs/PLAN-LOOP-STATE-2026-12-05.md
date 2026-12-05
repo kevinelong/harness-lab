@@ -41,3 +41,22 @@ red for the right reason and green only after work. `opencode` driving our own l
 Two supervisors, one round at a time per repository, until 07:00. `local-llm-lab` pending 1 (the instrument row, just
 unblocked by hand), `harness-lab` pending 4, `model-pack-safety` idle. No inference process resident (measured 0
 llama-server/llama-cli/llama-bench), so the workers own the box.
+
+## 6. A killed session is not a verdict (iimage 47615a3)
+
+Stopping a supervisor mid-round left `session exited -1`, which the driver wrote as a verdict: the row became
+`blocked` with `owner=w1`, and local-llm-lab then had *nothing runnable* until a person stepped in. A kill says nothing
+about the task, so the row now returns to `pending`, the claim is released, the tree is cleared, and the log line says
+`killed: <id> - its session was stopped, so the row is pending again (not a verdict)`.
+
+## 7. PowerShell 5.1 mangles a multi-line `-c` argument (same commit)
+
+The zero-round reason printed as an empty string because a here-string passed to `python -c` arrives split into pieces
+and python exits silently. One line, measured: `done=10, pending=1`.
+
+## 8. The dispatch suite is red on drift, not load (filed: `the-claim-case-proves-a-refusal`)
+
+Quiet and loaded runs both show 6 of 651. `case 2d` prints no `claim refused` for a live claim record and runs a
+session anyway (hook 3 times where 2 expected), so a task pinned by name appears to bypass the claim policy; `case 3`
+is downstream of it; `case 2` fails only on message order (the fact - a weakened test blocks the row - is correct). The
+earlier `case 1` junction failures did **not** reproduce quiet: those were two workers compiling at the same time.
