@@ -204,6 +204,8 @@ def main():
     ap.add_argument('--browser', default='chrome')
     ap.add_argument('--cookies-copy', default='', help='a copied profile dir with Local State + Default/Network/Cookies')
     ap.add_argument('--cookies-file', default='', help='Netscape cookies.txt, exported once')
+    ap.add_argument('--lister', default='ytdlp', choices=['ytdlp', 'browser'],
+                    help="'browser' reads the list from the agent-owned Playwright profile (no cookie file), 'ytdlp' uses cookies")
     ap.add_argument('--list-only', action='store_true')
     ap.add_argument('--since', default='', help='ISO date; requires --list-only, prints NDJSON of rows first seen on/after it')
     ap.add_argument('--comments', default='all', type=comments_arg,
@@ -234,7 +236,20 @@ def main():
     videos = manifest['videos']
 
     cookies = cookie_args(a)
-    items = list_items(cookies, a.limit)
+    if a.lister == 'browser':
+        import subprocess as _sp
+        bp = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'browser.py')
+        _p = _sp.run([sys.executable, bp, '--print-list', '--limit', str(a.limit)], capture_output=True, text=True)
+        if _p.returncode != 0:
+            sys.stderr.write(_p.stderr[-400:])
+            raise SystemExit('browser lister failed (run browser.py --login if the profile is signed out)')
+        items = []
+        for line in _p.stdout.splitlines():
+            parts = line.split('|', 2)
+            if len(parts) == 3:
+                items.append({'index': int(parts[0]), 'id': parts[1], 'title': parts[2]})
+    else:
+        items = list_items(cookies, a.limit)
     today = dt.date.today().isoformat()
     new = [it for it in items if it['id'] not in videos]
 

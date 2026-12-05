@@ -31,3 +31,19 @@ outlier is what it discards. Measured on the five-small-AI video: 40 comments, 1
 `comments/<title> [id].jsonl` (the record: id, parent, author, likes, timestamp, text) and
 `comments/<title> [id].comments.md` (a reading aid: the 20 most liked, never the record). `--comments N` caps,
 `--comments 0` disables.
+
+## Long-term access: a browser profile this machine owns (2026-12-05)
+
+A copied cookie jar is dead in about five hours (measured twice), because Google rotates `__Secure-*PSIDTS` continuously and
+a copy stops refreshing. Chrome 158 refuses to hand its jar to a script at all, and the YouTube Data API has never exposed
+Watch Later. So the harvester prefers a **Playwright profile** whose own session stays live:
+
+```bash
+python browser.py --login --wait 900   # opens a window; sign in once (2FA); it closes itself when done
+python browser.py --print-list --limit 40
+python harvest.py --lister browser --comments all      # the nightly path
+```
+
+State: `%LOCALAPPDATA%\omp\watch-later\profile` - a credential store, outside every git repository on purpose. When it
+lapses, `browser.py` writes the same `COOKIES-EXPIRED.txt` marker the report prints, so a stale login never looks like a quiet
+day. `harvest.py --lister ytdlp --cookies-file ...` remains as the fallback the nightly wrapper uses when the profile fails.
