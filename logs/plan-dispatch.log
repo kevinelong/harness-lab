@@ -175,3 +175,4 @@
 2026-12-05 11:29:40 claimed the-determinism-gate-runs-first for w1 (size small, files tools\check-determinism.py)
 2026-12-05 11:31:16 claimed the-determinism-gate-runs-first for w1 (size small, files tools\check-determinism.py)
 2026-12-05 11:31:17 claimed the-comment-record-contains-an-outlier for w1 (size small, files tools\check-comments.py)
+2026-12-05 11:35:30 claimed a-pack-declares-the-engine-it-needs for w1 (size small, files tools\check-min-build.py)

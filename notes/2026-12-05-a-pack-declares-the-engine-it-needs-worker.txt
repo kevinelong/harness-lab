@@ -1,0 +1,12 @@
+# A pack whose published engine requirement is newer than the installed build is refused before it loads - a-pack-declares-the-engine-it-needs
+
+Task: a-pack-declares-the-engine-it-needs
+Started: 2026-12-05 11:35
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
