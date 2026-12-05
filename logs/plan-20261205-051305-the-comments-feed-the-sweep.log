@@ -1047,3 +1047,4 @@ bookkeeping: committed logs/brief-the-comments-feed-the-sweep-20261205-051307.md
 bookkeeping: committed logs/gate-the-comments-feed-the-sweep-20261205-052512-084.txt, logs/plan-20261205-051305-the-comments-feed-the-sweep.log, logs/plan-state.db as 'plan: bookkeeping (before merging the-comments-feed-the-sweep)'
 installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
 row: the-comments-feed-the-sweep is done at f453a5448, the commit master carries - the status and its evidence in one write
+bookkeeping: committed logs/gate-the-comments-feed-the-sweep-merged-20261205-052513-934.txt, logs/plan-20261205-051305-the-comments-feed-the-sweep.log, logs/plan-state.db as 'plan: bookkeeping (done the-comments-feed-the-sweep at f453a5448, runner 0692140f9)'
