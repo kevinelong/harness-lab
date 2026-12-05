@@ -1,0 +1,2 @@
+task the-determinism-gate-runs-first: A claim about accuracy runs the same input twice and refuses to report when the outputs differ
+stale self-claim dropped: the-determinism-gate-runs-first held tools\check-determinism.py with pid  (it is this task's own record)
