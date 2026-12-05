@@ -1019,3 +1019,4 @@ bookkeeping: committed logs/brief-a-pack-declares-the-engine-it-needs-20261205-1
 bookkeeping: committed logs/gate-a-pack-declares-the-engine-it-needs-20261205-114805-466.txt, logs/plan-20261205-113530-a-pack-declares-the-engine-it-needs.log, logs/plan-state.db as 'plan: bookkeeping (before merging a-pack-declares-the-engine-it-needs)'
 installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
 row: a-pack-declares-the-engine-it-needs is done at 6e664ebf0, the commit master carries - the status and its evidence in one write
+bookkeeping: committed logs/gate-a-pack-declares-the-engine-it-needs-merged-20261205-114806-471.txt, logs/plan-20261205-113530-a-pack-declares-the-engine-it-needs.log, logs/plan-state.db as 'plan: bookkeeping (done a-pack-declares-the-engine-it-needs at 6e664ebf0, runner b724ef7e8)'
