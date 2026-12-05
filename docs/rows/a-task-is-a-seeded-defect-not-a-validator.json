@@ -1,0 +1,16 @@
+{
+ "id": "a-task-is-a-seeded-defect-not-a-validator",
+ "title": "Each task seeds a known defect and the acceptance proves it is gone, so a harness has work to do and a verdict to earn",
+ "acceptance": "python tools/check-task-set.py --seed-selftest must exit 0: for every task it applies its seed script to a throwaway copy, asserts the acceptance FAILS, applies the reference fix, asserts it PASSES, and restores nothing; at least three tasks must carry a seed; python tools/check-docs.py --root . must exit 0",
+ "note": "Measured 2026-12-05 while piloting the harness comparison: opencode drove our own llama-server and answered correctly (PILOT-OK, 122 s), then there was nothing to hand it. The twelve tasks are validators on clean trees - \"the links resolve, 1999 of them\" - so every harness scores 100% by doing nothing. A comparison needs seeded defects, a known-good reference fix, and a first-run verdict per harness; without that the 13-harness table we keep quoting is a different measurement than the one we would produce.",
+ "files": [
+  "tasks/",
+  "tools/check-task-set.py"
+ ],
+ "kind": "none",
+ "size": "large",
+ "budget": 60,
+ "origin": "measured",
+ "status": "pending",
+ "position": 18
+}
