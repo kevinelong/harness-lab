@@ -5,8 +5,45 @@ Started: 2026-12-05 11:31
 
 ## What this turn changed
 
+- New `tools/check-comments.py`: a gate over cached `comments/*.jsonl` records. It asserts the
+  distribution, not the count: every record must hold at least one comment at or below 2 likes, and it
+  prints rows / unknown_likes / min / median / at_or_below_2 beside each verdict.
+- Modes: no args scans `%LOCALAPPDATA%\omp\watch-later\comments`; paths/dirs are checked explicitly;
+  `--selftest` runs 13 cases through the real CLI in a subprocess (exit codes, not helper returns).
+- Exit codes: 0 holds the tail or nothing to check, 1 top-only/malformed/empty/no numeric likes, 2 a
+  path does not exist.
+
 ## What was measured
+
+- The two cached records, 2026-12-05: `IuVytMN-69I.jsonl` 26 rows, min 0, median 0, 23 rows <= 2;
+  `ps-VCoIo_FQ.jsonl` 99 rows, min 0, median 1, 67 rows <= 2. Both pass.
+- The 20 most-liked comments of `ps-VCoIo_FQ` (likes 38..5, median 9) have zero rows <= 2, so the gate
+  fails that shape. This is the failing selftest fixture - measured data, not a synthetic cluster.
+- Boundary pinned both ways: min=2 passes, min=3 fails. `[100,120,140]` exits 1.
+- `check-docs.py --root .`: 144 markdown files, ok, exit 0.
 
 ## Not done, and why
 
+- Not wired into devloop.json or a scheduled job: `tools/check-comments.py` is the only declared file
+  for this row, and the row's acceptance stops at the command.
+- Zip copies of the JSONL are not inspected; the cache directory is the record the harvest reuses.
+- The acceptance's literal "all likes above the median-plus-band" is impossible for a set's own median
+  (min <= median). The check implements the named property - no row at or below the low band - and the
+  evidence records the reading; the row's acceptance text was not edited.
+
 ## What is now fragile
+
+- The band is calibrated on two videos' data. A genuine harvest whose every comment has >2 likes would
+  be flagged; that is the loud-failure trade the row asks for, and the output names the numbers so a
+  person can dismiss it in seconds. If that becomes common, the constant needs measuring again.
+- Records with fewer than 3 rows are skipped by design; a truncated one-comment record passes.
+- The default cache path is `%LOCALAPPDATA%`-based like harvest.py; on a box without it the tool exits 0
+  saying there is nothing to check, so it is not a repo gate by itself.
+
+## Driver finding (2026-12-05 13:1x)
+
+The brief's command `powershell -NoProfile -File scripts/plan-status.ps1 ...` failed: this repository has no
+`scripts/` directory (it is iimage's layout). The equivalent that works is
+`powershell -NoProfile -File C:/Users/kevin/iimage/scripts/plan-status.ps1 -Repo "C:\Users\kevin\harness-lab" -Set ...`,
+which recorded the note in `logs/plan-state.db` and left the status alone. The brief template should name the
+absolute path for repositories that carry no `scripts/plan-status.ps1`.
