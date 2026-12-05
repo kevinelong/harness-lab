@@ -1,9 +1,9 @@
 {
-    "task":  "the-loop-transformer-costs-latency",
-    "branch":  "plan/the-loop-transformer-costs-latency",
-    "tree":  "C:\\Users\\kevin\\harness-lab-work\\the-loop-transformer-costs-latency",
-    "started":  "2026-12-04 15:08:27",
-    "elapsed":  301,
-    "pid":  50128,
+    "task":  "a-failed-round-does-not-delete-declared-files",
+    "branch":  "plan/a-failed-round-does-not-delete-declared-files",
+    "tree":  "C:\\Users\\kevin\\harness-lab-work\\a-failed-round-does-not-delete-declared-files",
+    "started":  "2026-12-04 16:27:43",
+    "elapsed":  316,
+    "pid":  45996,
     "alive":  true
 }
