@@ -1,0 +1,2 @@
+﻿check-docs: 140 markdown file(s) under C:\Users\kevin\harness-lab-work\a-task-is-a-seeded-defect-not-a-validator
+check-docs: ok
