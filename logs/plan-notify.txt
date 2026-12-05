@@ -1,1 +1,1 @@
-agent-plan-loop: 0 task(s) done, master tests green; blocked: the-loop-reclaims-an-empty-plan-worktree, the-loop-closes-a-row-whose-acceptance-passed
+agent-plan-loop: 0 task(s) done, master tests green; blocked: the-loop-closes-a-row-whose-acceptance-passed; kept C:\Users\kevin\harness-lab-work\the-loop-closes-a-row-whose-acceptance-passed
