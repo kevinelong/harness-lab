@@ -1,0 +1,2 @@
+task the-harnesses-are-compared-on-our-tasks: Four harnesses drive one local model over the 12-gate task set, scored by first-run pass, minutes and cost
+engine=omp model=config-default thinking=high budget=60m row=the-harnesses-are-compared-on-our-tasks
