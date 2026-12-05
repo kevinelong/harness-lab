@@ -47,3 +47,24 @@ port-forwarded SSH/RDP, ngrok without auth | never |
 Because the whole week's evidence says a login screen is not a boundary. The manager's five verbs are a boundary: the
 worst a compromised phone reaches is the same row a person would unblock at 3 am - and that action is written to
 `manager_audit` with a timestamp.
+
+## Running it as a service (measured 2026-12-05)
+
+```powershell
+powershell -NoProfile -File tools/manager-start.ps1                       # 127.0.0.1:8765
+powershell -NoProfile -File tools/manager-start.ps1 -TailnetAddress 100.x.y.z
+powershell -NoProfile -File tools/manager-stop.ps1
+```
+
+The token is created once in `%LOCALAPPDATA%\omp\manager-token`, ACL-restricted to the account (`icacls` shows the one
+`kevin:(R)` entry), printed once on creation and never logged. Smoke against the live process:
+
+| request | result |
+|---|---|
+`GET /repos` with no token | **401** |
+`GET /repos` with the token | **200** |
+`GET /exec` with the token | **404** |
+`GET /report` | the per-repo last round, including a zero round's reason: `nothing runnable (blocked=1, done=10)` |
+
+That last line is the point of the whole exercise: the phone sees the same sentence the log carries, and the sentence
+says *why*, because a zero with no reason is how an hour of idling went unnoticed.
