@@ -39,3 +39,11 @@ Started: 2026-12-05 11:31
 - Records with fewer than 3 rows are skipped by design; a truncated one-comment record passes.
 - The default cache path is `%LOCALAPPDATA%`-based like harvest.py; on a box without it the tool exits 0
   saying there is nothing to check, so it is not a repo gate by itself.
+
+## Driver finding (2026-12-05 13:1x)
+
+The brief's command `powershell -NoProfile -File scripts/plan-status.ps1 ...` failed: this repository has no
+`scripts/` directory (it is iimage's layout). The equivalent that works is
+`powershell -NoProfile -File C:/Users/kevin/iimage/scripts/plan-status.ps1 -Repo "C:\Users\kevin\harness-lab" -Set ...`,
+which recorded the note in `logs/plan-state.db` and left the status alone. The brief template should name the
+absolute path for repositories that carry no `scripts/plan-status.ps1`.
