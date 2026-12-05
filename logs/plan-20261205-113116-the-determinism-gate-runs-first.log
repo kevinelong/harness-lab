@@ -1,2 +1,3 @@
 task the-determinism-gate-runs-first: A claim about accuracy runs the same input twice and refuses to report when the outputs differ
 stale self-claim dropped: the-determinism-gate-runs-first held tools\check-determinism.py with pid  (it is this task's own record)
+refused: the-determinism-gate-runs-first - C:\Users\kevin\harness-lab-work\the-determinism-gate-runs-first exists but is not a worktree of C:\Users\kevin\harness-lab, so it is not this driver's to remove; move it aside or add it back with git -C C:\Users\kevin\harness-lab worktree add C:\Users\kevin\harness-lab-work\the-determinism-gate-runs-first plan/the-determinism-gate-runs-first
