@@ -207,3 +207,4 @@
 2026-12-05T11:48:12 summary: rounds=1 done=1 review=0 blocked=0 refused=0 minutes=12.7 runner=b724ef7e8bfb33922d56ee393946e2aab632abf0
 2026-12-05T11:54:50 summary: rounds=1 done=0 review=0 blocked=1 refused=0 minutes=5.1 runner=b724ef7e8bfb33922d56ee393946e2aab632abf0
 2026-12-05T12:17:18 summary: rounds=1 done=1 review=0 blocked=0 refused=0 minutes=13.2 runner=8628015bdf002563018d1f12e2ae283b7d9f39c6
+2026-12-05T12:18:52 summary: rounds=0 done=0 review=0 blocked=0 refused=0 minutes=0 runner=47615a3a5dbefed800b40dddeb42ecb740a3f01b nothing runnable (blocked=3, done=15)
