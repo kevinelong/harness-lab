@@ -1,0 +1,12 @@
+# Comments are harvested with the transcripts and classified, because the correction usually lives there - the-comments-feed-the-sweep
+
+Task: the-comments-feed-the-sweep
+Started: 2026-12-05 05:13
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
