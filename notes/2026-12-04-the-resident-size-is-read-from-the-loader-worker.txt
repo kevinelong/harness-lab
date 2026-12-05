@@ -5,8 +5,37 @@ Started: 2026-12-04 14:42
 
 ## What this turn changed
 
+- `docs/MARKET-SWEEP-2026-12-04.md`: new section "Measured: item 4's '~20 GB' against the loader, 2026-12-04" - the
+  loader's own number for our pack, the arithmetic that names the discrepancy, and two method notes.
+- `docs/evidence/the-resident-size-is-read-from-the-loader.md`: new - pack identity (size, sha256, BPW, params), engine
+  build, the DLL fix the build needed, both verbatim log excerpts, gates, totals, and what was not measured.
+- No code changed. `tools/check-docs.py` untouched.
+
 ## What was measured
+
+- `llama-server` b12611 (commit 690b87d88) loading `D:/models/inkling-2-mini/Inkling-2-Mini-UD-IQ2_XXS.gguf`
+  (8,486,237,632 B, sha256 2f953a44..., 26.07 B params, 7.89 GiB / 2.60 BPW):
+  `load_tensors: CPU_Mapped model buffer size = 8081.68 MiB` at `-ngl 0`; `234.65 MiB` CPU_Mapped plus
+  `7847.07 MiB` CUDA0 at `-ngl 99` (the two sum to 8,081.72 MiB - same weights, split by `-ngl`).
+- Against the transcript's 20 GB: 42 % of it (39 % of 20 GiB). Discrepancy named: 20 GB at 26.07 B params implies
+  6.14 bits/weight, this pack is 2.60 BPW, and ~20 GB is the publisher's mixed NVFP4 + MXFP8 checkpoint.
+- Method trap: at the default verbosity the load logs 10 lines and **no** buffer size; `-lv 4` logs 238 and the
+  `load_tensors` block. `-ngl 0` still reserved a 4,161.39 MiB CUDA0 compute buffer, so "CPU-only" is about weights only.
+- Gates at load: 39.50 GiB free physical, 42.66 GiB commit headroom; one model load at a time, 4K context, killed at
+  "listening", no request sent (so no speed or quality claim).
+- `python tools/check-docs.py --root .` -> `check-docs: 112 markdown file(s)`, `ok`, exit 0.
 
 ## Not done, and why
 
+- No token generated: the row asks for the loader's buffer size, and a load-only run is the smallest thing that answers
+  it. Speed and quality for this pack belong to other rows.
+- The vision projector (`mmproj-F16.gguf`) was not loaded; nothing here needs it.
+- Context was left at 4,096. The 1,048,576-context KV arithmetic in the evidence file is arithmetic from the measured
+  768 MiB at 4K, not a load.
+
 ## What is now fragile
+
+- `D:/build/llamacpp-b12611/build-cuda/bin/` gained three runtime DLLs (`cudart64_12`, `cublas64_12`, `cublasLt64_12`)
+  extracted from `D:/build/cuda-redist`. Without them `llama-server.exe` exits `0xC0000135`. They are binaries beside a
+  build, not repository content, but a rebuild that wipes `bin/` will need them again.
+- Raw logs live in `C:/Users/kevin/AppData/Local/Temp/inklingrun/`; the repository holds excerpts only.
