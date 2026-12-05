@@ -782,3 +782,6 @@ tree settled: the-determinism-gate-runs-first was read 2 time(s) over 589 ms and
 [7A[5L[38;2;127;148;135m[3m? recap: Goal: add a determinism gate so accuracy claims require two identical[0m[K[B[3;38;2;127;148;135mruns. Task is done: tools/check-determinism.py, evidence, and note committed on[0m[K[B[3;38;2;127;148;135mplan/the-determinism-gate-runs-first at 22a481b, all checks green. Next: driver[0m[K[B[3;38;2;127;148;135mmerges the branch.[23m[39m[0m[K[?7h[4B[4G[?2026l]11;?[c]11;?[c]11;?[c]11;?[c]11;?[c]11;?[c]11;?[c]11;?[c]11;?[c]11;?[c
 exit=1 minutes=13
 measured: the-determinism-gate-runs-first - kept, because it already records 13.05 minute(s) measured; this round's 783.6 s is not recorded (the first measurement stands)
+bookkeeping: committed logs/brief-the-determinism-gate-runs-first-20261205-124858.md, logs/gate-the-determinism-gate-runs-first-20261205-130207-697.txt, logs/plan-20261205-124856-the-determinism-gate-runs-first.log, logs/plan-heartbeat.json, logs/plan-state.db as 'plan: bookkeeping (before merging the-determinism-gate-runs-first)'
+installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
+row: the-determinism-gate-runs-first is done at c7318858f, the commit master carries - the status and its evidence in one write
