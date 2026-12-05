@@ -5,8 +5,42 @@ Started: 2026-12-05 12:04
 
 ## What this turn changed
 
+- `tasks/<id>/` (new): four seeded tasks, each a `task.json` (id, title, statement, acceptance argv, seed, fix,
+  targets), a `seed.py` that plants a known defect, and a `fix.py` that is the reference repair. The tasks target
+  gates this repo already runs: two `check-docs.py` (conflict block in an existing doc; empty file under docs/),
+  one `check-task-set.py` (row with an absolute `files` entry), one `check-claims.py` (CLAIM line with no date).
+- `tools/check-task-set.py`: default mode now also validates `tasks/` (id matches directory, seed/fix exist, targets
+  repo-relative, acceptance is an argv list); new `--seed-selftest` copies the tree to a throwaway directory per
+  task, requires clean=PASS, then seed=FAIL, then fix=PASS, discards the copy, hashes the real tree before/after to
+  prove it was never written, and refuses a set of fewer than three seeded tasks.
+- `docs/evidence/a-task-is-a-seeded-defect-not-a-validator.md`: the record.
+
 ## What was measured
+
+- `python tools/check-task-set.py --seed-selftest` -> 0, four tasks each clean=PASS seeded=FAIL(1) fixed=PASS,
+  4.4 s wall for four tree copies.
+- Non-vacuity of the selftest itself, on throwaway copies with one task added: a seed that plants nothing is refused
+  ("ACCEPTED the tree with the seed applied"); an acceptance that always exits 1 is refused ("the clean copy already
+  fails"); a manifest whose id does not match its directory is refused by name. Each exited 1.
+- `python tools/check-task-set.py` -> 0 (18 rows, 4 tasks); `python tools/check-docs.py --root .` -> 0 (140 md);
+  `python tools/check-claims.py --root .` -> 0.
+- `git status --short` after the selftest runs shows only this turn's files: the seeds never wrote outside the copies.
 
 ## Not done, and why
 
+- Nothing yet reads `tasks/` as a harness runner input. Row `the-harnesses-are-compared-on-our-tasks` is where a
+  harness will be pointed at a task; it lands separately, and this row claims only that the seeds are red and the
+  reference fixes green.
+- The task set is four, not the twelve the comparison wants. Four cover three copy-local gates and satisfy the
+  three-task floor cheaply; the remaining gates (`check-dashboard-links.py` needs a generated page,
+  `check-skills-spec.py` reads `~/.omp` outside the copy) need a different seeding shape and were left for the
+  runner row.
+
 ## What is now fragile
+
+- The copy list in `COPY_SKIP_DIRS` (`.git`, `logs`, `notes`, the two image dirs) is a fidelity choice: a future task
+  whose acceptance reads one of those paths would be red on a clean copy and be refused with "the clean copy already
+  fails", which names the file. Add the path to the copy rather than dropping the check.
+- `docs-gate-conflict-marker` edits a real document (`docs/SUBSTRATES.md`) in the copy; its fix removes only the block
+  tagged `SEEDED`, so rewording that doc is safe but deleting the tag would make the reference fix a no-op - the
+  fixed=PASS step would then catch it.

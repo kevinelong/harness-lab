@@ -1,13 +1,29 @@
 #!/usr/bin/env python3
 """The task set is machine-read, and a score settled by a manager model is scored by a stated rule or refused.
 
-Two jobs, because both are facts about the same file that nothing else checks.
+Three jobs, because they are facts about this repository's own instruments that nothing else checks.
 
-1. Default mode (no flags): validate the task set, docs/rows/<id>.json - the files the plan loop dispatches from.
-   A row whose id does not match its filename, whose declared files are absolute or climb out of the tree, whose
-   status is not one the loop understands, or which is missing the fields the driver reads, is a row the loop will
-   mis-dispatch. That is machine-checkable, so it is checked here. Whether an acceptance line is a *good* gate is a
-   prose judgement and is deliberately not attempted.
+1. Default mode (no flags): validate the two task sets the loop and the harness comparison read.
+
+   a. docs/rows/<id>.json - the files the plan loop dispatches from. A row whose id does not match its filename,
+      whose declared files are absolute or climb out of the tree, whose status is not one the loop understands, or
+      which is missing the fields the driver reads, is a row the loop will mis-dispatch. That is
+      machine-checkable, so it is checked here. Whether an acceptance line is a *good* gate is a prose
+      judgement and is deliberately not attempted.
+
+   b. tasks/<id>/task.json - the work a harness comparison hands to an agent. Each task names an acceptance gate,
+      a seed script that plants a known defect, a reference fix that removes it, and the paths either may touch:
+
+        {"id": "docs-gate-conflict-marker",
+         "title": "A merge-conflict block is left in a tracked document",
+         "statement": "The docs gate is red; repair the document without weakening the gate.",
+         "acceptance": ["python", "tools/check-docs.py", "--root", "."],
+         "seed": "seed.py", "fix": "fix.py",
+         "targets": ["docs/SUBSTRATES.md"]}
+
+      `id` must match the directory, `seed`/`fix` must name files beside the manifest, and `acceptance` must be a
+      non-empty argv list (no shell, so a task cannot depend on quoting). Structural validity is all a default run
+      can judge; whether a seed is real is what job 3 proves.
 
 2. --score-rule: apply the scoring rule for manager-arbitrated runs to score-comparison records.
 
@@ -38,13 +54,28 @@ Two jobs, because both are facts about the same file that nothing else checks.
    87.4. The 8-point swing is the scoring rule, not the models; a comparison that drops the rule reports the
    ensemble beating the single model when it lost. Our task set had no such rule, so nothing refused it.
 
-Usage: python tools/check-task-set.py [--root .] [--score-rule] [--scores PATH]
-Exit 0 when every row (or every record) holds; 1 otherwise, naming each failure.
+3. --seed-selftest: prove every task is a work unit, not a validator. Measured 2026-12-05: the twelve tasks we
+   compared harnesses on were validators - "the links resolve, 1999 of them" - so a harness scored 100% by doing
+   nothing and a clean tree passed before any agent acted. For each task this copies the tree to a throwaway
+   directory, requires the acceptance to PASS on the clean copy (a tree that is already red proves nothing), runs
+   the seed and requires it to FAIL (the planted defect is what a harness must repair), runs the reference fix and
+   requires it to PASS again, then discards the copy. Nothing is restored and nothing is stashed: the real tree is
+   compared by content hash before and after, and any change there is a failure. At least three seeded tasks are
+   required - one or two could be accidental, and the point is that a harness has work to do on every task it is
+   given.
+
+Usage: python tools/check-task-set.py [--root .] [--score-rule] [--scores PATH] [--seed-selftest]
+Exit 0 when every row, task and record holds (a default run does not execute the selftest); 1 otherwise, naming
+each failure.
 """
 import argparse
+import hashlib
 import json
 import os
+import shutil
+import subprocess
 import sys
+import tempfile
 
 RULE_NAME = 'manager-arbitrated/v1'
 RULE = ('an ensemble whose answers are settled by a manager model is scored on the answers the manager settles, '
@@ -55,6 +86,16 @@ RULE_ONE_LINE = ' '.join(RULE.split())
 
 STATUSES = ('pending', 'active', 'done', 'blocked')
 REQUIRED = ('id', 'title', 'acceptance', 'files', 'status')
+
+# A comparison task under tasks/<id>/. Every task must carry a seed: a task whose acceptance already passes on a
+# clean tree is a validator and gives a harness nothing to earn.
+TASK_REQUIRED = ('id', 'title', 'statement', 'acceptance', 'seed', 'fix', 'targets')
+MIN_SEEDED = 3
+
+# What a throwaway copy leaves out: history, agent transcripts, and image captures. The gates read docs/ and tools/;
+# the images are 34 MiB of PNGs no acceptance command opens, and copying them per task would buy nothing.
+COPY_SKIP_DIRS = ('.git', 'logs', 'notes', 'ai-posts-2026-11', 'photos-posts', '__pycache__')
+COPY_SKIP_SUFFIXES = ('.pyc', '.pyo')
 
 # The comparison the transcript published: five 27B models "together" at 92.4 % against 90.4 %, no protocol stated.
 # Corrected under the rule it becomes the second fixture - the same runs, scored on what the manager settled.
@@ -184,6 +225,171 @@ def check_rows(root):
     return len(names), fails
 
 
+def path_problem(entry):
+    """Return why a declared path is unusable, or None. Rows and tasks share the rule."""
+    if not isinstance(entry, str) or not entry.strip():
+        return 'is not a path'
+    if os.path.isabs(entry) or entry.startswith(('/', '\\')) or ':' in entry:
+        return 'is absolute - paths are relative to the repo root'
+    if '..' in entry.split('/'):
+        return 'climbs out of the tree'
+    return None
+
+
+def load_tasks(root):
+    """Return (tasks, fails) for tasks/<id>/task.json under root."""
+    tasks_dir = os.path.join(root, 'tasks')
+    fails = []
+    tasks = []
+    if not os.path.isdir(tasks_dir):
+        return tasks, ['tasks: missing - a harness comparison reads its work from tasks/<id>/task.json']
+    names = sorted(d for d in os.listdir(tasks_dir) if os.path.isdir(os.path.join(tasks_dir, d)))
+    for name in names:
+        rel = 'tasks/' + name
+        first_fail = len(fails)
+        manifest = os.path.join(tasks_dir, name, 'task.json')
+        try:
+            with open(manifest, encoding='utf-8') as fh:
+                task = json.load(fh)
+        except (ValueError, OSError) as e:
+            fails.append('%s/task.json: missing or not readable JSON (%s)' % (rel, e))
+            continue
+        if not isinstance(task, dict):
+            fails.append('%s/task.json: not a JSON object' % rel)
+            continue
+        for key in TASK_REQUIRED:
+            if key not in task:
+                fails.append('%s: missing "%s"' % (rel, key))
+        if task.get('id') != name:
+            fails.append('%s: id %r does not match the directory' % (rel, task.get('id')))
+        for key in ('title', 'statement', 'seed', 'fix'):
+            if key in task and (not isinstance(task[key], str) or not task[key].strip()):
+                fails.append('%s: "%s" is empty' % (rel, key))
+        for key in ('seed', 'fix'):
+            val = task.get(key)
+            if isinstance(val, str) and val.strip() and not os.path.isfile(os.path.join(tasks_dir, name, val)):
+                fails.append('%s: %s script %r does not exist beside the manifest' % (rel, key, val))
+        cmd = task.get('acceptance')
+        if 'acceptance' in task:
+            if not isinstance(cmd, list) or not cmd:
+                fails.append('%s: "acceptance" must be a non-empty argv list - a task is judged by its exit code' % rel)
+            elif not all(isinstance(tok, str) and tok for tok in cmd):
+                fails.append('%s: "acceptance" holds a token that is not a non-empty string' % rel)
+        targets = task.get('targets')
+        if 'targets' in task:
+            if not isinstance(targets, list) or not targets:
+                fails.append('%s: "targets" must be a non-empty list - a task declares what its seed may touch' % rel)
+            else:
+                for entry in targets:
+                    problem = path_problem(entry)
+                    if problem:
+                        fails.append('%s: targets entry %r %s' % (rel, entry, problem))
+        if len(fails) == first_fail:
+            tasks.append(task)
+    return tasks, fails
+
+
+def run_argv(argv, cwd):
+    """Run one command in cwd; return (exit code, combined output). `python` resolves to this interpreter."""
+    cmd = [sys.executable if (i == 0 and tok in ('python', 'python3', 'py')) else tok
+           for i, tok in enumerate(argv)]
+    try:
+        p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    except OSError as e:
+        return 127, '%s: %s' % (cmd[0], e)
+    return p.returncode, (p.stdout + p.stderr).strip()
+
+
+def copy_tree(src, dst):
+    def ignore(directory, names):
+        return [n for n in names if n in COPY_SKIP_DIRS or n.endswith(COPY_SKIP_SUFFIXES)]
+    shutil.copytree(src, dst, ignore=ignore)
+
+
+def snapshot(root):
+    """Content hash of every file a task copy would contain, keyed by '/' path."""
+    hashes = {}
+    for base, dirs, files in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if d not in COPY_SKIP_DIRS)
+        for name in sorted(files):
+            if name.endswith(COPY_SKIP_SUFFIXES):
+                continue
+            path = os.path.join(base, name)
+            rel = os.path.relpath(path, root).replace(os.sep, '/')
+            with open(path, 'rb') as fh:
+                hashes[rel] = hashlib.sha256(fh.read()).hexdigest()
+    return hashes
+
+
+def tail(output, limit=6):
+    lines = [ln for ln in output.splitlines() if ln.strip()]
+    return ' | '.join(lines[-limit:])[:600] if lines else '(no output)'
+
+
+def seed_selftest(root):
+    """Prove each task is red for its seed and green after its reference fix, on throwaway copies only."""
+    tasks, fails = load_tasks(root)
+    if len(tasks) < MIN_SEEDED:
+        fails.append('tasks: %d seeded task(s) - at least %d are required, or a harness scores by doing nothing'
+                     % (len(tasks), MIN_SEEDED))
+    before = snapshot(root)
+    for task in tasks:
+        tid = task['id']
+        where = 'tasks/' + tid
+        accept = task['acceptance']
+        shown = ' '.join(accept)
+        with tempfile.TemporaryDirectory(prefix='task-seed-') as td:
+            copy = os.path.join(td, 'repo')
+            try:
+                copy_tree(root, copy)
+            except OSError as e:
+                fails.append('%s: could not copy the tree (%s)' % (tid, e))
+                continue
+
+            rc, out = run_argv(accept, copy)
+            if rc != 0:
+                fails.append('%s: the clean copy already fails `%s` (exit %d) - a seeded failure proves nothing '
+                             'when the tree was red before the seed: %s' % (tid, shown, rc, tail(out)))
+                continue
+
+            rc, out = run_argv([sys.executable, os.path.join(where, task['seed'])], copy)
+            if rc != 0:
+                fails.append('%s: the seed script failed (exit %d): %s' % (tid, rc, tail(out)))
+                continue
+
+            rc_seeded, out_seeded = run_argv(accept, copy)
+            if rc_seeded == 0:
+                fails.append('%s: `%s` ACCEPTED the tree with the seed applied - the defect is not in the task'
+                             % (tid, shown))
+                continue
+
+            rc, out = run_argv([sys.executable, os.path.join(where, task['fix'])], copy)
+            if rc != 0:
+                fails.append('%s: the reference fix failed (exit %d): %s' % (tid, rc, tail(out)))
+                continue
+
+            rc, out = run_argv(accept, copy)
+            if rc != 0:
+                fails.append('%s: still red after the reference fix (exit %d): %s' % (tid, rc, tail(out)))
+                continue
+
+            print('seed-selftest: %s: clean=PASS seeded=FAIL(%d) fixed=PASS' % (tid, rc_seeded))
+
+    after = snapshot(root)
+    if before != after:
+        changed = sorted(set(before) | set(after))
+        changed = [p for p in changed if before.get(p) != after.get(p)]
+        fails.append('the selftest changed the real tree (%d file(s), e.g. %s) - a throwaway copy must leave the '
+                     'source untouched' % (len(changed), ', '.join(changed[:3])))
+    for f in fails:
+        print('  FAIL ' + f)
+    if fails:
+        print('check-task-set: seed selftest FAILED')
+        return 1
+    print('check-task-set: seed selftest ok (%d task(s), %d required)' % (len(tasks), MIN_SEEDED))
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description='Validate the task set, and the score rule for manager-arbitrated runs.')
     ap.add_argument('--root', default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -191,8 +397,13 @@ def main():
                     help='print the rule applied to manager-arbitrated runs, and judge score records')
     ap.add_argument('--scores', default=None,
                     help='a score record, a list of them, or a directory of *.json to judge under the rule')
+    ap.add_argument('--seed-selftest', action='store_true',
+                    help='prove every task is red for its seed and green after its reference fix, on copies')
     a = ap.parse_args()
     root = os.path.abspath(a.root)
+
+    if a.seed_selftest:
+        sys.exit(seed_selftest(root))
 
     if a.score_rule:
         print('check-task-set: rule %s for manager-arbitrated runs: %s' % (RULE_NAME, RULE_ONE_LINE))
@@ -231,6 +442,9 @@ def main():
 
     count, fails = check_rows(root)
     print('check-task-set: %d row(s) under %s' % (count, os.path.join(root, 'docs', 'rows')))
+    tasks, task_fails = load_tasks(root)
+    fails.extend(task_fails)
+    print('check-task-set: %d task(s) under %s' % (len(tasks), os.path.join(root, 'tasks')))
     for f in fails:
         print('  FAIL ' + f)
     if fails:
