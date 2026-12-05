@@ -46,3 +46,18 @@ independently. Comments are where a claim gets audited by someone with hardware.
 refreshed when the playlist call fails with *"The playlist does not exist"* - which is what the expired copy did at 02:40 today.
 Live session cookies work exactly as yt-dlp expects; they are never needed for transcripts or comments, and **they must never be
 pasted into a chat**, only written to that file (rotating the session afterwards is the safe move).
+
+## 2026-12-05: what the cookies are good for, measured
+
+| | |
+|---|---|
+**nominal expiry in the file** | `__Secure-3PSID`, `__Secure-*PAPISID`, `__Secure-*PSIDTS` and `__Secure-3PSIDCC` say **2027-12-04**; `__Secure-BUCKET` 2027-03-30; `PREF` 2027-08-05 |
+**actual session lifetime observed** | the jar worked at **02:41** (nine transcripts harvested) and was **refused at 09:25** — *"The playlist does not exist"* — so a **static copy lasted about five hours**, not a year |
+
+The gap is the whole lesson: Google continuously rotates the `__Secure-*PSIDTS` timestamp cookies, and a copy on disk stops
+participating in that rotation, so the server's expectation drifts out from under it. Chromium's own jar keeps itself alive;
+our copy cannot. Expect **hours to days**, treat the file as fragile, and re-export when it refuses.
+
+Because a refusal that only prints looks exactly like a quiet day, the harvest now writes
+`%LOCALAPPDATA%\omp\watch-later\COOKIES-EXPIRED.txt` with the timestamp and the one instruction, and the 07:05 morning report
+prints it under **Watch Later cookies**.

@@ -91,8 +91,20 @@ def cookie_args(a):
 
 
 def list_items(cookies, limit):
-    out = yt(['--flat-playlist', '--playlist-items', '1-%d' % limit,
-              '--print', '%(playlist_index)s|%(id)s|%(title)s', PLAYLIST], cookies)
+    try:
+        out = yt(['--flat-playlist', '--playlist-items', '1-%d' % limit,
+                  '--print', '%(playlist_index)s|%(id)s|%(title)s', PLAYLIST], cookies)
+    except SystemExit:
+        # Measured 2026-12-05: nominal expiry 2027-12-04, real session dead in ~5 hours (02:41 worked, 09:25 refused).
+        # A refusal that only prints is a quiet day; this writes the failure where the morning report reads it.
+        import datetime as _dt
+        state = os.environ.get('LOCALAPPDATA') or os.path.expanduser('~/.local/share')
+        marker = os.path.join(state, 'omp', 'watch-later', 'COOKIES-EXPIRED.txt')
+        os.makedirs(os.path.dirname(marker), exist_ok=True)
+        open(marker, 'w', encoding='utf-8').write(
+            _dt.datetime.now().isoformat(timespec='seconds') + ': the playlist refused these cookies; re-export to the same path')
+        sys.stderr.write('watch-later: cookies refused; wrote ' + marker)
+        raise
     items = []
     for line in out.splitlines():
         parts = line.split('|', 2)
