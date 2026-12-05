@@ -177,3 +177,4 @@
 2026-12-05 11:31:17 claimed the-comment-record-contains-an-outlier for w1 (size small, files tools\check-comments.py)
 2026-12-05 11:35:30 claimed a-pack-declares-the-engine-it-needs for w1 (size small, files tools\check-min-build.py)
 2026-12-05 11:49:46 claimed the-harnesses-are-compared-on-our-tasks for w1 (size medium, files tools\harness-compare.py, docs\local-harness-lineage.md)
+2026-12-05 12:04:05 claimed a-task-is-a-seeded-defect-not-a-validator for w1 (size medium, files tasks, tools\check-task-set.py)

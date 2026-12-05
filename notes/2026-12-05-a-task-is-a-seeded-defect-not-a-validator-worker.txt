@@ -1,0 +1,12 @@
+# Each task seeds a known defect and the acceptance proves it is gone, so a harness has work to do and a verdict to earn - a-task-is-a-seeded-defect-not-a-validator
+
+Task: a-task-is-a-seeded-defect-not-a-validator
+Started: 2026-12-05 12:04
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile

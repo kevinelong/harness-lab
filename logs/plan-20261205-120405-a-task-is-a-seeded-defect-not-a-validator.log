@@ -1,0 +1,1 @@
+task a-task-is-a-seeded-defect-not-a-validator: Each task seeds a known defect and the acceptance proves it is gone, so a harness has work to do and a verdict to earn
