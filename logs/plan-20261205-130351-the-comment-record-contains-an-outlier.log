@@ -1537,3 +1537,6 @@ tree settled: the-comment-record-contains-an-outlier was read 2 time(s) over 555
 [7A[5L[38;2;127;148;135m[3m? recap: Built tools/check-comments.py, a gate proving cached comment records[0m[K[B[3;38;2;127;148;135mhold low-liked comments, with evidence and a 13-case selftest; all gates pass[0m[K[B[3;38;2;127;148;135mand the branch is committed clean. Next: the driver merges the branch and[0m[K[B[3;38;2;127;148;135mrecords the row done.[23m[39m[0m[K[?7h[4B[4G[?2026l]11;?[c]11;?[c]11;?[c]11;?[c]11;?[c]11;?[c]11;?[c]11;?[c]11;?[c]11;?[c
 exit=1 minutes=12
 measured: the-comment-record-contains-an-outlier - kept, because it already records 3.65 minute(s) measured; this round's 722.7 s is not recorded (the first measurement stands)
+bookkeeping: committed logs/brief-the-comment-record-contains-an-outlier-20261205-130354.md, logs/gate-the-comment-record-contains-an-outlier-20261205-131557-962.txt, logs/plan-20261205-130351-the-comment-record-contains-an-outlier.log, logs/plan-heartbeat.json, logs/plan-state.db as 'plan: bookkeeping (before merging the-comment-record-contains-an-outlier)'
+installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
+row: the-comment-record-contains-an-outlier is done at b4bb92d65, the commit master carries - the status and its evidence in one write
