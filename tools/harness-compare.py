@@ -894,6 +894,17 @@ except (ValueError, KeyError, IndexError, TypeError):
 sys.stdout.write(text + '\\n')
 root = os.getcwd()
 wrote = 0
+for match in re.finditer(r'<delete path="([^"]+)"\\s*/?>', text):
+    rel = match.group(1).strip().replace('\\\\', '/')
+    parts = [p for p in rel.split('/') if p not in ('', '.')]
+    if not parts or rel.startswith('/') or re.match(r'^[A-Za-z]:', rel) or '..' in parts:
+        sys.stderr.write('plain: refused a path outside the copy: %s\\n' % rel)
+        continue
+    path = os.path.join(root, *parts)
+    if os.path.isfile(path):
+        os.remove(path)
+        wrote += 1
+        print('plain: deleted %s' % rel)
 for match in re.finditer(r'<file path="([^"]+)">\\r?\\n(.*?)\\r?\\n</file>', text, re.S):
     rel = match.group(1).strip().replace('\\\\', '/')
     parts = [p for p in rel.split('/') if p not in ('', '.')]
@@ -931,16 +942,66 @@ print('plain: applied %d file block(s)' % wrote)
     def argv(self, prompt, cwd):
         return [sys.executable, self.script, prompt]
 
+    #: What the arm may be shown of the copy: the file list, and the text of what the seed touched.
+    LIST_LIMIT = 400
+    TEXT_LIMIT = 120_000
+
     def prompt(self, task, copy, session, hint=None):
-        """One request carries the task and the only way this arm can change a file: a whole-file block."""
+        """One request carries the task, what the copy holds, and the only ways this arm can change a file.
+
+        Measured 2026-12-06: the first version of this arm sent the task text alone, so a control with no tools was
+        asked to repair files it had never read and scored 1 of 12 - a model without eyes, not a model without a
+        harness. A control's job is to hold the model and the task fixed and remove the harness, so it is given what
+        any harness's first read would show: the file list, and the contents of every path the task's seed touched.
+        """
+        skip = {'.git', 'logs', 'notes', 'ai-posts-2026-11', 'photos-posts', '__pycache__', 'node_modules',
+                'target', 'dist', 'build', '.hc'}
+        listing = []
+        for base, dirs, files in os.walk(copy):
+            dirs[:] = sorted(d for d in dirs if d not in skip)
+            for name in sorted(files):
+                listing.append(os.path.relpath(os.path.join(base, name), copy).replace(os.sep, '/'))
+        shown = '\n'.join('- ' + rel for rel in sorted(listing)[:self.LIST_LIMIT])
+        if len(listing) > self.LIST_LIMIT:
+            shown += '\n- ... and %d more' % (len(listing) - self.LIST_LIMIT)
+
+        budget = self.TEXT_LIMIT
+        touched = []
+        for entry in task.get('targets') or []:
+            path = os.path.join(copy, *[p for p in str(entry).replace('\\', '/').split('/') if p])
+            paths = []
+            if os.path.isfile(path):
+                paths = [path]
+            elif os.path.isdir(path):
+                paths = [os.path.join(path, n) for n in sorted(os.listdir(path))
+                         if os.path.isfile(os.path.join(path, n))]
+            for one in paths:
+                rel = os.path.relpath(one, copy).replace(os.sep, '/')
+                try:
+                    with open(one, encoding='utf-8') as fh:
+                        body = fh.read()
+                except (UnicodeDecodeError, OSError):
+                    touched.append('- %s (not readable as UTF-8; treat as bytes you cannot see)' % rel)
+                    continue
+                if len(body) > budget:
+                    body = body[:budget] + '\n... (truncated: the copy is larger than this arm may read)'
+                budget -= len(body)
+                touched.append('<file path="%s">\n%s\n</file>' % (rel, body))
+            budget = max(0, budget)
+
         return ('You are being scored on one seeded defect in this repository copy at %s.\n\n'
                 'Task: %s\n%s\n\n'
                 'The acceptance command that must exit 0 is:\n    %s\n\n'
-                'You have no tools and cannot run commands. Reply with the complete new contents of every file '
-                'you change, each in exactly one block:\n\n'
+                'You have no tools and cannot run commands. Here is what the copy holds, so a change you propose is '
+                'a change to something you have read.\n\n'
+                'Files (paths relative to the copy):\n%s\n\n'
+                'The files this task\'s seed wrote, as they are now:\n%s\n\n'
+                'Reply with the complete new contents of every file you change, each in exactly one block:\n\n'
                 '<file path="relative/path/to/file">\n<the whole file>\n</file>\n\n'
-                'Paths are relative to %s. Do not use git. If nothing needs changing, reply with no block.'
-                % (copy, task['title'], task['statement'], ' '.join(task['acceptance']), copy))
+                'To remove a file, reply with <delete path="relative/path"/> instead. Paths are relative to %s. Do '
+                'not use git. If nothing needs changing, reply with no block.'
+                % (copy, task['title'], task['statement'], ' '.join(task['acceptance']), shown,
+                   '\n'.join(touched) or '(the seed touched no file that is still present)', copy))
 
 
 class OmpHarness(Harness):
@@ -1437,7 +1498,11 @@ def rows_from_results(meta, records):
                 row['assisted'] += 1
         if not tokens_ok:
             row['tokens_in'] = row['tokens_out'] = None
-        if row['tokens_in'] is not None:
+        if row['tokens_in'] is None:
+            # Measured 2026-12-06: a resumed run printed `tokens in/out unavailable` beside `$0.0000` for the same
+            # row. A cost with no tokens behind it is not a price, it is the initial value.
+            row['cost_usd'] = None
+        else:
             row['cost_usd'] = (row['tokens_in'] / 1e6) * price_in + (row['tokens_out'] / 1e6) * price_out
         rows.append(row)
     return rows, tasks
@@ -2075,6 +2140,24 @@ def selftest(root):
             _assert(refusal_from_output('request (1,001 tokens) exceeds the available context size (512 tokens)')
                     == (1001, 512),
                     'thousands separators in the server text are not read', fails)
+
+            # The control is only a control if it is shown what a harness's first read would show: the file list
+            # and the text of every path the seed touched, and a way to delete. A control that cannot see the file
+            # it must repair measures a model without eyes, not a model without a harness.
+            plain_probe = PlainHarness('plain-probe', scratch, 'stub-model', server)
+            probe_copy = os.path.join(td, 'plain-probe-repo')
+            copy_tree(root, probe_copy)
+            probe_task = next(t for t in tasks if t['id'] == 'docs-gate-conflict-marker')
+            run_argv([sys.executable, os.path.join('tasks', probe_task['id'], probe_task['seed']), probe_copy],
+                     probe_copy)
+            probe_prompt = plain_probe.prompt(probe_task, probe_copy, 1)
+            _assert('docs/SUBSTRATES.md' in probe_prompt,
+                    'the plain arm is not told which file its seed touched', fails)
+            _assert('<<<<<<< SEEDED' in probe_prompt,
+                    'the plain arm is not shown the text of the defect it must repair', fails)
+            _assert('Files (paths relative to the copy):' in probe_prompt,
+                    'the plain arm gets no file list', fails)
+            _assert('<delete path=' in probe_prompt, 'the plain arm cannot express a deletion', fails)
 
             # --report alone: a complete results file renders a complete report and exits 0.
             cli_path = os.path.join(td, 'cli.jsonl')
