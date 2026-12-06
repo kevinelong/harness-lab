@@ -1312,3 +1312,4 @@ bookkeeping: committed logs/brief-a-stopped-round-names-the-work-it-left-2026120
 bookkeeping: committed logs/gate-a-stopped-round-names-the-work-it-left-20261206-045728-246.txt, logs/plan-20261206-044451-a-stopped-round-names-the-work-it-left.log, logs/plan-state.db as 'plan: bookkeeping (before merging a-stopped-round-names-the-work-it-left)'
 installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
 row: a-stopped-round-names-the-work-it-left is done at 55683cc66, the commit master carries - the status and its evidence in one write
+bookkeeping: committed logs/gate-a-stopped-round-names-the-work-it-left-merged-20261206-045730-322.txt, logs/plan-20261206-044451-a-stopped-round-names-the-work-it-left.log, logs/plan-state.db as 'plan: bookkeeping (done a-stopped-round-names-the-work-it-left at 55683cc66, runner dfa400499)'
