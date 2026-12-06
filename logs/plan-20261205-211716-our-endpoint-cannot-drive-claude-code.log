@@ -2464,3 +2464,4 @@ bookkeeping: committed logs/brief-our-endpoint-cannot-drive-claude-code-20261205
 bookkeeping: committed logs/gate-our-endpoint-cannot-drive-claude-code-20261205-214455-335.txt, logs/plan-20261205-211716-our-endpoint-cannot-drive-claude-code.log, logs/plan-state.db as 'plan: bookkeeping (before merging our-endpoint-cannot-drive-claude-code)'
 installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
 row: our-endpoint-cannot-drive-claude-code is done at 8c0d8665c, the commit master carries - the status and its evidence in one write
+bookkeeping: committed logs/gate-our-endpoint-cannot-drive-claude-code-merged-20261205-214456-812.txt, logs/plan-20261205-211716-our-endpoint-cannot-drive-claude-code.log, logs/plan-state.db as 'plan: bookkeeping (done our-endpoint-cannot-drive-claude-code at 8c0d8665c, runner dfa400499)'
