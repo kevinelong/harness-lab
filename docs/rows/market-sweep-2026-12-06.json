@@ -1,0 +1,15 @@
+{
+  "id": "market-sweep-2026-12-06",
+  "title": "The next candidates come from comparable products, each with a source and a date",
+  "acceptance": "docs/market/2026-12-06.md must exist, name at least three candidates with product, version, date and link, say for each whether we already do it (and which file or test proves it), are missing it, or share the bug shape - and file 3-5 rows that carry origin: market with the source in the note; python tools/check-task-set.py --root . must exit 0",
+  "note": "Queue drained 2026-12-06 after the harness comparison landed; AGENTS.md says that is the moment to look outward, not a conclusion. The comparable set for this repo is the harness/eval projects we follow (gstack, gstack-evals, g-harness-evals, no-mistakes, compound-engineering, agent-skills) plus the coding harnesses the comparison measured (omp, opencode, codex, claude), whose issue trackers and release notes describe the same defects we keep finding: a comparison that scores a harness on something other than real work, a scenario counted as passed when it never ran, a cost or context figure reported without its denominator.\n\nObligations: name the product, version and date and link the issue or release note; check every candidate against our surface before it becomes a row (a file, symbol, test or named absence), and when we already handle it, write down the test that proves it - that is the sweep's most useful output. Findings live in docs/market/ one dated file per pass, and a sweep that files nothing says what it read and why each candidate was rejected.",
+  "files": [
+    "docs/market",
+    "docs/rows"
+  ],
+  "kind": "none",
+  "size": "medium",
+  "budget": 45,
+  "origin": "requested",
+  "status": "pending"
+}
