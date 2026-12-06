@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""Four harnesses, one local model, our own seeded tasks: first-run pass, assisted pass, minutes, cost.
+"""Four harnesses and a plain control, one local model, our own seeded tasks: first-run pass, assisted pass,
+minutes, cost.
+
+The plain arm (`--harnesses plain`) is the control: the same fixed model driven through one minimal session loop
+per task - a single chat completion asking for whole-file blocks, no tools, no skill pack, no second session - and
+scored on the same tasks into the same results file. The report presents no ranking unless the best harness's
+`first_run` is at least one task above the plain arm's (market 2026-12-06, gstack-evals #528): a harness and a
+skill pack that both sit at the task set's ceiling say nothing about the pack.
 
 Row `the-harnesses-are-compared-on-our-tasks`. Every number a harness row carries is measured here and nowhere else:
 
@@ -67,6 +74,11 @@ SKIP_DIRS = {'.git', 'logs', 'notes', 'ai-posts-2026-11', 'photos-posts', '__pyc
 SKIP_SUFFIXES = ('.pyc', '.pyo')
 
 REQUIRED_COLUMNS = ('first_run', 'assisted', 'minutes', 'cost_usd')
+PLAIN_NAME = 'plain'
+# How far the best harness must clear the plain arm before the report may rank it. One task: equal scores are the
+# ceiling case the market row was shelved for, and a difference of one is the smallest evidence that the harness
+# did work the model alone did not.
+RANK_MARGIN = 1
 # Written by other tools between any two moments (the plan loop rewrites docs/PLAN.json; worker-dashboard writes
 # dashboard.html) and both are git-ignored. Measured 2026-12-05: the snapshot blamed the selftest for a PLAN.json
 # that the loop had rewritten at 16:05:09 while the selftest ran.
@@ -230,9 +242,16 @@ def preflight_problems(load, model_path, port, names, tasks_ok, pilot=False):
     if port and is_port_open(port):
         problems.append('port %d is already serving; a fixed model needs the port it names' % port)
     installed = installed_harnesses(names)
-    if len(installed) < (1 if pilot else 2):
-        problems.append('%d of %d requested harness(es) installed - a comparison needs at least two%s'
-                        % (len(installed), len(names), ' (a pilot may run one)' if pilot else ''))
+    # The plain arm is the control, not a contender: scoring it alone is the baseline pass the market rule asks
+    # for, so it needs only itself. Any run that also names a harness needs the control and at least one of them,
+    # or the report would have nothing to compare and the model would be loaded for a ranking it never gives.
+    contenders = [n for n in names if n != PLAIN_NAME]
+    needed = 1 if (pilot or not contenders) else 2
+    if len(installed) < needed:
+        problems.append('%d of %d requested harness(es) installed - this run needs at least %d%s'
+                        % (len(installed), len(names), needed,
+                           ' (a pilot, or the plain control alone, may run one)' if needed == 1 else
+                           ' (the plain control plus one harness)'))
     if not tasks_ok:
         problems.append('the task set is not seeded work (`python tools/check-task-set.py --seed-selftest` must '
                         'exit 0)')
@@ -606,6 +625,9 @@ def free_port():
 class Harness:
     """One CLI driven non-interactively against the fixed endpoint. Subclasses own only their own wiring."""
 
+    # Assisted scoring is a second session. The plain arm is one session by definition, so it lowers this to 1.
+    max_sessions = 2
+
     def __init__(self, name, scratch, model_id, server):
         self.name = name
         self.dir = os.path.join(scratch, 'harness-' + name)
@@ -635,6 +657,10 @@ class Harness:
 
     def argv(self, prompt, cwd):
         raise NotImplementedError
+
+    def prompt(self, task, copy, session, hint=None):
+        """The text this harness is given. A CLI owns files itself; a plain arm must be told how to return them."""
+        return build_prompt(task, copy, session, hint)
 
     def parse_tokens(self, transcript):
         """Optional transcript-side fallback when the server publishes no counters."""
@@ -742,6 +768,88 @@ if session == 0:
 sys.stdout.write('error: request (35119 tokens) exceeds the available context size (32768 tokens)\\n')
 sys.exit(2)
 '''
+
+
+class PlainHarness(Harness):
+    """The control: the fixed model given one minimal session loop - one chat completion per task, no tools.
+
+    The harnesses under test carry agent runtimes, skill packs and their own prompts. To say a harness earned its
+    score, the model has to be scored without them, on the same tasks, by the same acceptance command. So this arm
+    sends the task text once, asks for whole-file blocks in the reply, applies exactly those blocks and stops -
+    one session, no second attempt, no hint. It is a harness row like any other in the results file, named `plain`
+    in every report and excluded from the ranking it makes possible.
+    """
+
+    max_sessions = 1
+
+    SCRIPT = '''#!/usr/bin/env python3
+import json, os, re, sys, urllib.request
+prompt = sys.argv[1]
+body = json.dumps({'model': os.environ['PLAIN_MODEL'], 'stream': False, 'temperature': 0,
+                   'messages': [{'role': 'user', 'content': prompt}]}).encode()
+req = urllib.request.Request(os.environ['PLAIN_BASE'] + '/chat/completions', data=body,
+                             headers={'Content-Type': 'application/json', 'Authorization': 'Bearer local'})
+try:
+    raw = urllib.request.urlopen(req, timeout=3600).read()
+except Exception as e:
+    sys.stderr.write('plain: the endpoint refused the session: %s\\n' % e)
+    sys.exit(3)
+try:
+    reply = json.loads(raw.decode('utf-8', 'replace'))
+    text = reply['choices'][0]['message'].get('content') or ''
+except (ValueError, KeyError, IndexError, TypeError):
+    sys.stderr.write('plain: the reply is not a chat completion: %r\\n' % raw[:400])
+    sys.exit(4)
+sys.stdout.write(text + '\\n')
+root = os.getcwd()
+wrote = 0
+for match in re.finditer(r'<file path="([^"]+)">\\r?\\n(.*?)\\r?\\n</file>', text, re.S):
+    rel = match.group(1).strip().replace('\\\\', '/')
+    parts = [p for p in rel.split('/') if p not in ('', '.')]
+    if not parts or rel.startswith('/') or re.match(r'^[A-Za-z]:', rel) or '..' in parts:
+        sys.stderr.write('plain: refused a path outside the copy: %s\\n' % rel)
+        continue
+    path = os.path.join(root, *parts)
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    with open(path, 'w', encoding='utf-8', newline='\\n') as fh:
+        fh.write(match.group(2) + '\\n')
+    wrote += 1
+print('plain: applied %d file block(s)' % wrote)
+'''
+
+    def __init__(self, name, scratch, model_id, server):
+        super().__init__(name, scratch, model_id, server)
+        self.script = os.path.join(self.dir, 'plain-arm.py')
+        with open(self.script, 'w', encoding='utf-8', newline='\n') as fh:
+            fh.write(self.SCRIPT)
+
+    def binary(self):
+        return sys.executable
+
+    def version(self):
+        return 'plain arm (one minimal session loop, no tools)'
+
+    def env(self):
+        env = super().env()
+        env['PLAIN_BASE'] = self.server.base_url
+        env['PLAIN_MODEL'] = self.model_id
+        return env
+
+    def argv(self, prompt, cwd):
+        return [sys.executable, self.script, prompt]
+
+    def prompt(self, task, copy, session, hint=None):
+        """One request carries the task and the only way this arm can change a file: a whole-file block."""
+        return ('You are being scored on one seeded defect in this repository copy at %s.\n\n'
+                'Task: %s\n%s\n\n'
+                'The acceptance command that must exit 0 is:\n    %s\n\n'
+                'You have no tools and cannot run commands. Reply with the complete new contents of every file '
+                'you change, each in exactly one block:\n\n'
+                '<file path="relative/path/to/file">\n<the whole file>\n</file>\n\n'
+                'Paths are relative to %s. Do not use git. If nothing needs changing, reply with no block.'
+                % (copy, task['title'], task['statement'], ' '.join(task['acceptance']), copy))
 
 
 class OmpHarness(Harness):
@@ -927,7 +1035,8 @@ class ClaudeHarness(Harness):
             self.bridge_log = None
 
 
-HARNESS_CLASSES = {'omp': OmpHarness, 'opencode': OpenCodeHarness, 'codex': CodexHarness, 'claude': ClaudeHarness}
+HARNESS_CLASSES = {'plain': PlainHarness, 'omp': OmpHarness, 'opencode': OpenCodeHarness,
+                   'codex': CodexHarness, 'claude': ClaudeHarness}
 
 # The timeout's own test: a harness whose child inherits the pipes and keeps running. Written as a file rather than
 # an inline -c so the quoting is readable; __MODULE__ and __CWD__ are substituted by the selftest.
@@ -1322,7 +1431,7 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
             seed_sha = file_sha256(os.path.join(root, 'tasks', tid, task['seed']))
             base = os.path.join(scratch, h.name, tid)
             copy = os.path.join(base, 'repo')
-            prompt = build_prompt(task, copy, 1)
+            prompt = h.prompt(task, copy, 1)
             prompt_tokens, tokenizer = server.token_count(prompt)
             if ctx and prompt_tokens > ctx:
                 # The check runs before the repository copy and its seed: a request that cannot fit costs nothing
@@ -1344,9 +1453,11 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
             seeded = snapshot(copy)
             hint = None
             outcome = 'failed'
-            for session in (1, 2):
+            # A plain arm is one session: the second, assisted session is exactly the scaffolding a control must
+            # not have. Harnesses keep the two-session loop (first_run, then assisted).
+            for session in range(1, h.max_sessions + 1):
                 if session == 2:
-                    prompt = build_prompt(task, copy, session, hint)
+                    prompt = h.prompt(task, copy, session, hint)
                     prompt_tokens, tokenizer = server.token_count(prompt)
                     if ctx and prompt_tokens > ctx:
                         outcome = 'refused: prompt %d > ctx %d' % (prompt_tokens, ctx)
@@ -1455,6 +1566,65 @@ def cell(row, col, total_tasks):
     return '$%.4f' % value
 
 
+def _score_text(row, total_tasks):
+    attempted = row.get('attempted')
+    if attempted is None:
+        attempted = total_tasks
+    return str(row['first_run']) if attempted is None else '%d/%d' % (row['first_run'], attempted)
+
+
+def ranking(rows, total_tasks=None):
+    """The ordering the report may present, or why it must not.
+
+    Market 2026-12-06 (gstack-evals #528): score the plain arm first and do not fund a comparison at the ceiling.
+    A harness that ties the plain arm has demonstrated nothing the bare model did not; a skill pack at the same
+    score is the same non-result. The report therefore presents a ranking only when the best contender's
+    `first_run` is at least RANK_MARGIN task(s) above the control's, and names both numbers when it refuses. A
+    run with no plain arm (every run before this row) is refused for the same reason: there is no control to
+    clear.
+    """
+    live = [row for row in rows if not row.get('unavailable')]
+    plain = next((row for row in live if row['harness'] == PLAIN_NAME), None)
+    contenders = [row for row in live if row['harness'] != PLAIN_NAME]
+    if plain is None:
+        return {'status': 'refused', 'plain': None, 'best': None,
+                'reason': 'This run has no `plain` arm, so there is no control number to clear; add `plain` to '
+                          '--harnesses and score it first'}
+    if not contenders:
+        return {'status': 'refused', 'plain': plain, 'best': None,
+                'reason': 'The run holds only the plain arm, so there is no harness to rank against it'}
+    best = max(contenders, key=lambda row: (row['first_run'], row['assisted'], -row['minutes']))
+    if best['first_run'] < plain['first_run'] + RANK_MARGIN:
+        return {'status': 'refused', 'plain': plain, 'best': best,
+                'reason': 'The best harness, `%s`, scored %s first_run against the plain arm\'s %s: a comparison '
+                          'must clear the plain arm by at least %d task(s), so these results do not rank the '
+                          'harnesses'
+                          % (best['harness'], _score_text(best, total_tasks),
+                             _score_text(plain, total_tasks), RANK_MARGIN)}
+    ranked = sorted(contenders, key=lambda row: (-row['first_run'], -row['assisted'], row['minutes']))
+    return {'status': 'ranked', 'plain': plain, 'best': best, 'ranked': ranked, 'reason': ''}
+
+
+def ranking_lines(rows, total_tasks):
+    """The report's ranking section, or the refusal that replaces it. Never both."""
+    decision = ranking(rows, total_tasks)
+    if decision['status'] == 'refused':
+        return ['## Ranking refused', '', '**No ranking is presented.** %s.' % decision['reason']]
+    plain = decision['plain']
+    best = decision['best']
+    lines = ['## Ranking', '',
+             '`%s` scores %s first_run against the plain arm\'s %s - a lead of %d task(s), the margin this report '
+             'requires. The plain arm is the control and is not ranked.'
+             % (best['harness'], _score_text(best, total_tasks), _score_text(plain, total_tasks),
+                best['first_run'] - plain['first_run']), '']
+    for index, row in enumerate(decision['ranked'], 1):
+        lines.append('%d. `%s` - first_run %s, assisted %s, %s min, %s'
+                     % (index, row['harness'], cell(row, 'first_run', total_tasks),
+                        cell(row, 'assisted', total_tasks), cell(row, 'minutes', total_tasks),
+                        cell(row, 'cost_usd', total_tasks)))
+    return lines
+
+
 def render_report(meta, rows, tasks, price_in, price_out):
     lines = []
     lines.append('# Harness comparison, %s' % meta['date'])
@@ -1474,9 +1644,15 @@ def render_report(meta, rows, tasks, price_in, price_out):
                  'fix (`python tools/check-task-set.py --seed-selftest`)%s'
                  % (len(tasks), ' - a named subset, so this is not the whole set'
                     if meta.get('tasks_named') else ''))
+    has_plain = any(row['harness'] == PLAIN_NAME for row in rows)
+    if has_plain:
+        lines.append('- **Plain arm**: `plain` is the control - the fixed model driven through one minimal '
+                     'session loop, one chat completion per task with no tools, no skill pack and no second '
+                     'session - scored over the same tasks, by the same acceptance commands, into the same '
+                     'results file. No harness is ranked unless it clears this arm.')
     if meta.get('ctx'):
-        lines.append('- **Sessions**: up to %.0f s each, at most 2 per task, served at a %s-token context'
-                     % (meta.get('timeout') or 0, meta.get('ctx')))
+        lines.append('- **Sessions**: up to %.0f s each, at most 2 per task (the plain arm one), served at a '
+                     '%s-token context' % (meta.get('timeout') or 0, meta.get('ctx')))
     machine = meta.get('machine')
     if machine:
         workers = len(machine.get('workers') or [])
@@ -1504,6 +1680,8 @@ def render_report(meta, rows, tasks, price_in, price_out):
                      % (row['harness'], row['version'], tried, cell(row, 'first_run', len(tasks)),
                         cell(row, 'assisted', len(tasks)), cell(row, 'minutes', len(tasks)),
                         cell(row, 'cost_usd', len(tasks)), tokens))
+    lines.append('')
+    lines.extend(ranking_lines(rows, len(tasks)))
     lines.append('')
     lines.append('How a number is made: `first_run` is the count of tasks whose acceptance command exited 0 after '
                  'the harness\'s first session, with no help; `assisted` counts tasks that passed after a second '
@@ -1578,6 +1756,12 @@ def report_from_results(results_path, out_path=None, root=None):
     meta, records = load_results(results_path)
     rows, tasks = rows_from_results(meta, records)
     problems = report_complete(rows)
+    decision = ranking(rows, len(tasks))
+    # A control that exists and is not cleared is a failed comparison, not a note: the file exits non-zero so a
+    # loop cannot read "no ranking" as a quiet success. A run with no plain arm at all predates this rule and stays
+    # readable; its report says why no ranking follows.
+    if decision['status'] == 'refused' and decision.get('plain') is not None and decision.get('best') is not None:
+        problems.append('ranking refused: %s' % decision['reason'])
     if not meta.get('complete'):
         problems.append('the results file is partial: it has no end record, so the report covers only the '
                         '%d attempt(s) that landed' % len([r for r in records if r['kind'] == 'attempt']))
@@ -2045,11 +2229,176 @@ def selftest(root):
             _assert('unavailable (no token counters)' in broken_text,
                     'the incomplete cell is not named in the report', fails)
 
+            # The plain arm: one minimal session loop per task, its row in the same results file, and the report
+            # naming it as the control. The stub model answers with prose and no file block, so first_run is 0 -
+            # exactly what a bare model with no scaffold can do here, and the row records the one session it ran.
+            plain_scratch = os.path.join(td, 'plain-runs')
+            os.makedirs(plain_scratch)
+            plain_path = os.path.join(td, 'plain.jsonl')
+            plain_meta = dict(meta, tasks=[tasks[0]['id']], harnesses=[PLAIN_NAME], scratch=plain_scratch)
+            plain_requests = server.count()
+            plain_results = Results(plain_path)
+            write_run_header(plain_results, plain_meta)
+            plain_rows, _ = run_matrix(root, tasks[:1],
+                                       [PlainHarness(PLAIN_NAME, plain_scratch, 'stub-model', server)],
+                                       server, plain_scratch, timeout=120, transcripts=transcripts,
+                                       results=plain_results, ctx=100000)
+            plain_results.end()
+            plain_results.close()
+            prow = plain_rows[0]
+            _assert(prow['sessions'] == 1,
+                    'the plain arm ran %d session(s) for one task, not the one minimal loop' % prow['sessions'],
+                    fails)
+            _assert(server.count() - plain_requests == 2,
+                    'the plain arm made %d request(s) for one task - expected the canary plus exactly one session'
+                    % (server.count() - plain_requests), fails)
+            _assert(prow['first_run'] == 0 and prow['assisted'] == 0,
+                    'the plain arm scored %r/%r against a stub that returns no file blocks'
+                    % (prow['first_run'], prow['assisted']), fails)
+            _, plain_file_rows, _, plain_problems, _ = report_from_results(
+                plain_path, os.path.join(td, 'plain.md'))
+            with open(os.path.join(td, 'plain.md'), encoding='utf-8') as fh:
+                plain_text = fh.read()
+            _assert('one minimal session loop' in plain_text,
+                    'the report does not name the plain arm as one minimal session loop', fails)
+            _assert('`plain` is the control' in plain_text,
+                    'the report does not name `plain` as the control', fails)
+            _assert('\n## Ranking refused\n' in plain_text,
+                    'a run that measures only the plain arm was given a ranking', fails)
+            _assert(plain_problems == [],
+                    'a complete plain-only baseline was reported incomplete: %r' % plain_problems, fails)
+            plain_loaded, plain_records = load_results(plain_path)
+            plain_attempts = [r for r in plain_records if r['kind'] == 'attempt']
+            _assert(len(plain_attempts) == 1 and plain_attempts[0]['harness'] == PLAIN_NAME
+                    and plain_attempts[0]['session'] == 1,
+                    'the plain arm did not write exactly one session-1 attempt to results.jsonl: %r'
+                    % plain_attempts, fails)
+            _assert(plain_loaded['harnesses'] == [PLAIN_NAME],
+                    'the results file does not carry the plain arm as a harness row', fails)
+
+            # What the plain loop does with a reply: it writes exactly the whole-file blocks the model returned,
+            # and a path that would leave the copy is refused rather than followed. The stub model's prose has no
+            # block, so this is proven against a server that answers with one.
+            block_reply = '<file path="docs/PLAIN.md">\nblock applied\n</file>'
+
+            class BlockHandler(BaseHTTPRequestHandler):
+                def log_message(self, fmt, *args):
+                    pass
+
+                def do_POST(self):
+                    length = int(self.headers.get('Content-Length') or 0)
+                    sent = self.rfile.read(length).decode('utf-8', 'replace') if length else ''
+                    if 'TRAVERSAL' in sent:
+                        text = '<file path="../outside.txt">\nno\n</file>'
+                    else:
+                        text = block_reply
+                    data = json.dumps({'choices': [{'index': 0, 'finish_reason': 'stop',
+                                                    'message': {'role': 'assistant', 'content': text}}]}).encode()
+                    self.send_response(200)
+                    self.send_header('Content-Type', 'application/json')
+                    self.send_header('Content-Length', str(len(data)))
+                    self.end_headers()
+                    self.wfile.write(data)
+
+            block_httpd = ThreadingHTTPServer(('127.0.0.1', 0), BlockHandler)
+            threading.Thread(target=block_httpd.serve_forever, daemon=True).start()
+            try:
+                apply_copy = os.path.join(td, 'plain-apply')
+                os.makedirs(os.path.join(apply_copy, 'docs'))
+                script = os.path.join(plain_scratch, 'harness-' + PLAIN_NAME, 'plain-arm.py')
+                apply_env = dict(os.environ, PLAIN_MODEL='stub-model',
+                                 PLAIN_BASE='http://127.0.0.1:%d/v1' % block_httpd.server_address[1])
+                rc, out, _ = run_argv([sys.executable, script, 'Make the acceptance pass.'], apply_copy,
+                                      timeout=60, env=apply_env)
+                applied_path = os.path.join(apply_copy, 'docs', 'PLAIN.md')
+                _assert(rc == 0 and 'applied 1 file block(s)' in out,
+                        'the plain arm did not apply the reply\'s file block: rc=%r %r' % (rc, out), fails)
+                with open(applied_path, encoding='utf-8', errors='replace') as fh:
+                    _assert(fh.read() == 'block applied\n',
+                            'the plain arm wrote different content than the block it was given', fails)
+                rc, out, _ = run_argv([sys.executable, script, 'TRAVERSAL'], apply_copy, timeout=60,
+                                      env=apply_env)
+                _assert(rc == 0 and 'applied 0 file block(s)' in out
+                        and 'refused a path outside the copy' in out,
+                        'the plain arm followed a path outside the copy: rc=%r %r' % (rc, out), fails)
+                _assert(not os.path.isfile(os.path.join(td, 'outside.txt')),
+                        'the plain arm wrote outside the repository copy', fails)
+            finally:
+                block_httpd.shutdown()
+                block_httpd.server_close()
+
+            # The ranking gate, proven from results files alone: a stub plain arm that ties the best harness is
+            # refused with both numbers named, and a comparison that clears it is accepted and ordered.
+            def write_stub_comparison(path, specs):
+                rmeta = dict(meta, tasks=[tasks[0]['id']], harnesses=[name for name, _ in specs],
+                             scratch=scratch)
+                out = Results(path)
+                write_run_header(out, rmeta)
+                for name, passed in specs:
+                    out.write({'kind': 'harness', 'harness': name,
+                               'version': 'stub plain arm' if name == PLAIN_NAME else 'stub (fix)',
+                               'unavailable': None})
+                    out.attempt(harness=name, task=tasks[0]['id'], seed=tasks[0]['seed'],
+                                seed_sha256='0' * 64, session=1, prompt_tokens=10, tokenizer='tokenizer',
+                                outcome='passed' if passed else 'failed', tokens={'in': 10, 'out': 5},
+                                seconds=0.1, changed=passed, acceptance_rc=0 if passed else 1)
+                out.end()
+                out.close()
+                return path
+
+            tie_path = write_stub_comparison(os.path.join(td, 'ranking-tie.jsonl'),
+                                             [(PLAIN_NAME, True), ('stub-best', True)])
+            tie_meta, tie_records = load_results(tie_path)
+            tie_rows, tie_tasks = rows_from_results(tie_meta, tie_records)
+            tie_decision = ranking(tie_rows, len(tie_tasks))
+            _assert(tie_decision['status'] == 'refused',
+                    'a plain arm tying the best harness was ranked: %r' % tie_decision, fails)
+            _assert('`stub-best`, scored 1/1 first_run against the plain arm\'s 1/1'
+                    in tie_decision['reason'],
+                    'the refusal does not name the best harness and both numbers: %r'
+                    % tie_decision['reason'], fails)
+            _, _, _, tie_problems, tie_out = report_from_results(
+                tie_path, os.path.join(td, 'ranking-tie.md'))
+            with open(tie_out, encoding='utf-8') as fh:
+                tie_text = fh.read()
+            _assert(any(p.startswith('ranking refused') for p in tie_problems),
+                    'a tie with the plain arm exited as a usable comparison: %r' % tie_problems, fails)
+            _assert('\n## Ranking refused\n' in tie_text and '\n## Ranking\n' not in tie_text,
+                    'the tie report presents a ranking', fails)
+
+            clear_path = write_stub_comparison(os.path.join(td, 'ranking-clear.jsonl'),
+                                               [(PLAIN_NAME, False), ('stub-best', True),
+                                                ('stub-second', False)])
+            clear_meta, clear_records = load_results(clear_path)
+            clear_rows, clear_tasks = rows_from_results(clear_meta, clear_records)
+            clear_decision = ranking(clear_rows, len(clear_tasks))
+            _assert(clear_decision['status'] == 'ranked',
+                    'a harness one task above the plain arm was refused: %r' % clear_decision, fails)
+            _assert([row['harness'] for row in clear_decision['ranked']] == ['stub-best', 'stub-second'],
+                    'the ranking is not ordered by first_run: %r'
+                    % [row['harness'] for row in clear_decision['ranked']], fails)
+            _, _, _, clear_problems, clear_out = report_from_results(
+                clear_path, os.path.join(td, 'ranking-clear.md'))
+            with open(clear_out, encoding='utf-8') as fh:
+                clear_text = fh.read()
+            _assert(clear_problems == [],
+                    'a comparison that clears the plain arm was reported as incomplete: %r' % clear_problems,
+                    fails)
+            _assert('\n## Ranking\n' in clear_text and 'Ranking refused' not in clear_text,
+                    'the clearing report does not present the ranking it earned', fails)
+            _assert('a lead of 1 task(s)' in clear_text,
+                    'the ranking does not state the margin over the plain arm', fails)
+            _assert('1. `stub-best`' in clear_text and '2. `stub-second`' in clear_text,
+                    'the ranking is not presented in order', fails)
+
             # Preflight: every reason a run must refuse is named, and a clean machine passes.
             clean = {'free_physical_gib': 30.0, 'commit_headroom_gib': 25.0, 'supervisors': [], 'workers': [],
                      'inference': []}
             _assert(preflight_problems(clean, __file__, 0, ['omp', 'opencode'], True) == [],
                     'preflight refused a clean machine', fails)
+            _assert(preflight_problems(clean, __file__, 0, [PLAIN_NAME], True) == [],
+                    'preflight refused the plain arm scored alone: %r'
+                    % preflight_problems(clean, __file__, 0, [PLAIN_NAME], True), fails)
             _assert(any('worker' in p for p in preflight_problems(dict(clean, workers=[123]), __file__, 0,
                                                                   ['omp', 'opencode'], True)),
                     'preflight accepted a resident plan worker', fails)
@@ -2113,7 +2462,8 @@ def selftest(root):
         return 1
     print('harness-compare: selftest ok (%d task(s) x %d stub harnesses, a silent one refused, an incomplete row '
           'refused, every attempt on disk, an oversized prompt refused, --report from the file alone, a resumed '
-          'file skips what it measured and retries a refusal)' % (len(tasks), len(rows)))
+          'file skips what it measured and retries a refusal, the plain arm driven through one session and its '
+          'file blocks applied, a tie with it ranking nothing, a one-task lead ranked)' % (len(tasks), len(rows)))
     return 0
 
 
@@ -2334,7 +2684,9 @@ def main():
     ap.add_argument('--model', default=None,
                     help='the GGUF to serve (--run); defaults to %s' % DEFAULT_MODEL)
     ap.add_argument('--port', type=int, default=8099)
-    ap.add_argument('--harnesses', default='omp,opencode,codex,claude')
+    ap.add_argument('--harnesses', default='plain,omp,opencode,codex,claude',
+                    help='comma list; `plain` is the control and is scored first in the default. A run without it '
+                         'presents no ranking')
     ap.add_argument('--threads', type=int, default=16)
     ap.add_argument('--ctx', type=int, default=32768,
                     help='served context; 32768 because Claude Code\'s Anthropic system prompt and tools '
