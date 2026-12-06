@@ -1,0 +1,15 @@
+{
+    "id": "the-comparison-carries-a-plain-arm",
+    "title": "The harness comparison scores a plain arm before it ranks harnesses",
+    "acceptance": "`--harnesses plain` drives the fixed model through one minimal session loop, named in the report as such, over the same tasks and writes its row to `results.jsonl` like any other harness; the report refuses to present a ranking when the best harness's `first_run` is not at least one task above the plain arm's, naming both numbers; `--selftest` proves the refusal with a stub plain arm that ties the best harness, and proves a comparison that clears the plain arm is still accepted.",
+    "note": "Market 2026-12-06: gstack-evals #528 (gstack 1.107.0.0, 2026-12-04T06:23Z, https://github.com/garrytan/gstack-evals/issues/528) shelved dtu-e2e instead of funding a counted corpus because plain Claude Opus 5.5 - no skill pack, instruction files stripped - scored E_behavior 0.875, local invariants 0.969 and fault kills 0.906 on four real SDK repositories and failed all three <0.75 headroom gates, while the skill arm scored 0.677 at 1.18x cost per session. Its rule is the ordering: score the plain arm first and do not fund a comparison at the ceiling. We do the per-task half already - a task whose acceptance passes on a clean tree is refused as a validator (tools/check-task-set.py:329-389, `--seed-selftest`, MIN_SEEDED 3), and the 2026-12-05 comparison exists because the first 12 tasks were caught as validators - but the harness comparison itself has no plain arm: `HARNESS_CLASSES` is omp, opencode, codex, claude (tools/harness-compare.py:927), so omp's 11/12 in docs/HARNESS-COMPARE-2026-12-05b.md has no control, and the report states no ceiling for the task set.",
+    "files": [
+        "tools/harness-compare.py",
+        "docs/evidence/the-comparison-carries-a-plain-arm.md"
+    ],
+    "kind": "none",
+    "size": "medium",
+    "budget": 45,
+    "origin": "market",
+    "status": "pending"
+}
