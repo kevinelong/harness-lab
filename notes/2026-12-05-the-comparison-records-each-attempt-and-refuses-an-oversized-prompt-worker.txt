@@ -1,0 +1,12 @@
+# Every harness attempt is appended as it lands, and a prompt larger than the context is a named refusal - the-comparison-records-each-attempt-and-refuses-an-oversized-prompt
+
+Task: the-comparison-records-each-attempt-and-refuses-an-oversized-prompt
+Started: 2026-12-05 16:05
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
