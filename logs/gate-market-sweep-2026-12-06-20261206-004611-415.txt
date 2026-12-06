@@ -1,0 +1,2 @@
+﻿check-docs: 155 markdown file(s) under C:\Users\kevin\harness-lab-work\market-sweep-2026-12-06
+check-docs: ok
