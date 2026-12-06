@@ -140,6 +140,65 @@ def snapshot(root):
     return hashes
 
 
+def _own_job(process):
+    """Put a session in a Windows job object that kills every process in it when the handle closes.
+
+    Measured 2026-12-06: run_argv killed the tree only on TIMEOUT, so a session that finished normally left what it forked
+    running - claude's Node helper held the session repo, the next teardown failed with WinError 32, and the canary saw no
+    tokens because the traffic never arrived. A job object is the substrate's own answer: children cannot outlive the job.
+    Assignment can fail when the parent already put us in a job that forbids nesting; that is not fatal, it only means the
+    timeout path is the sole guarantee, and it is reported by returning None.
+    """
+    if os.name != 'nt':
+        return None
+    import ctypes
+    import ctypes.wintypes as wintypes
+
+    kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+
+    class IO_COUNTERS(ctypes.Structure):
+        _fields_ = [('ReadOperationCount', ctypes.c_ulonglong), ('WriteOperationCount', ctypes.c_ulonglong),
+                    ('OtherOperationCount', ctypes.c_ulonglong), ('ReadTransferCount', ctypes.c_ulonglong),
+                    ('WriteTransferCount', ctypes.c_ulonglong), ('OtherTransferCount', ctypes.c_ulonglong)]
+
+    class BASIC_LIMIT(ctypes.Structure):
+        _fields_ = [('PerProcessUserTimeLimit', ctypes.c_int64), ('PerJobUserTimeLimit', ctypes.c_int64),
+                    ('LimitFlags', ctypes.c_uint32), ('MinimumWorkingSetSize', ctypes.c_size_t),
+                    ('MaximumWorkingSetSize', ctypes.c_size_t), ('ActiveProcessLimit', ctypes.c_uint32),
+                    ('Affinity', ctypes.c_size_t), ('PriorityClass', ctypes.c_uint32),
+                    ('SchedulingClass', ctypes.c_uint32)]
+
+    class EXTENDED_LIMIT(ctypes.Structure):
+        _fields_ = [('BasicLimitInformation', BASIC_LIMIT), ('IoInfo', IO_COUNTERS),
+                    ('ProcessMemoryLimit', ctypes.c_size_t), ('JobMemoryLimit', ctypes.c_size_t),
+                    ('PeakProcessMemoryUsed', ctypes.c_size_t), ('PeakJobMemoryUsed', ctypes.c_size_t)]
+
+    job = kernel32.CreateJobObjectW(None, None)
+    if not job:
+        return None
+    info = EXTENDED_LIMIT()
+    info.BasicLimitInformation.LimitFlags = 0x2000   # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    kernel32.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info))
+    # The HANDLE, not the pid: measured 2026-12-06 - passing p.pid made AssignProcessToJobObject fail with
+    # ERROR_INVALID_HANDLE (6) and the "fix" looked installed while every orphan survived.
+    handle = wintypes.HANDLE(int(process._handle))
+    if not kernel32.AssignProcessToJobObject(job, handle):
+        kernel32.CloseHandle(job)
+        return None
+    return job
+
+
+def _release_job(job):
+    """Closing the last handle kills every process still in the job - the session's leftovers included."""
+    if not job:
+        return
+    import ctypes
+    try:
+        ctypes.WinDLL('kernel32').CloseHandle(job)
+    except OSError:
+        pass
+
+
 def kill_tree(pid):
     """Kill a process and everything it started.
 
@@ -172,16 +231,48 @@ def run_argv(argv, cwd, timeout=None, env=None):
                              encoding='utf-8', errors='replace', env=env, stdin=subprocess.DEVNULL, **kwargs)
     except OSError as e:
         return 127, '%s: %s' % (cmd[0], e), time.time() - start
-    try:
-        out, _ = p.communicate(timeout=timeout)
-        rc = p.returncode
-    except subprocess.TimeoutExpired:
-        kill_tree(p.pid)
+    job = _own_job(p)
+
+    def release():
+        nonlocal job
+        if job:
+            _release_job(job)
+            job = None
+
+    # Read on a thread instead of communicate(): the direct child is what the budget is for, and a grandchild that
+    # inherited stdout must not be able to hold the pipes open (measured 2026-12-06: a leftover sleeper made an 8 s
+    # budget take 61 s). Output size cannot deadlock the child either, because the reader drains continuously.
+    chunks = []
+    def pump():
         try:
-            out, _ = p.communicate(timeout=30)
+            for line in p.stdout:
+                chunks.append(line)
+        except Exception:
+            pass
+    reader = threading.Thread(target=pump, daemon=True)
+    reader.start()
+    timed_out = False
+    try:
+        try:
+            p.wait(timeout=timeout)
+            rc = p.returncode
         except subprocess.TimeoutExpired:
-            out = ''
-        rc = -1
+            timed_out = True
+            release()
+            kill_tree(p.pid)
+            try:
+                p.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                pass
+            rc = -1
+    finally:
+        had_job = job is not None
+        release()                      # kills survivors, so the drain below cannot wait on them
+        if not had_job and os.name == 'nt':
+            kill_tree(p.pid)
+        reader.join(timeout=15)
+    out = ''.join(chunks)
+    if timed_out:
         out = (out or '') + ('\n[harness-compare] timed out after %s s; the session and its children were killed'
                              % timeout)
     return rc, (out or '').strip(), time.time() - start
