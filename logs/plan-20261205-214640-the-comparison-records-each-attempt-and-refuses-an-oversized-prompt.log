@@ -3542,3 +3542,6 @@ tree settled: the-comparison-records-each-attempt-and-refuses-an-oversized-promp
 exit=1 minutes=19
 measured: the-comparison-records-each-attempt-and-refuses-an-oversized-prompt ran 1143.8 s - the ledger records 19.06 minute(s), minutes_source=measured
 bookkeeping: committed logs/brief-the-comparison-records-each-attempt-and-refuses-an-oversized-prompt-20261205-214642.md, logs/plan-20261205-214640-the-comparison-records-each-attempt-and-refuses-an-oversized-prompt.log, logs/plan-heartbeat.json, logs/plan-state.db as 'plan: bookkeeping (measured the-comparison-records-each-attempt-and-refuses-an-oversized-prompt)'
+bookkeeping: committed logs/gate-the-comparison-records-each-attempt-and-refuses-an-oversized-prompt-20261205-220548-101.txt, logs/plan-20261205-214640-the-comparison-records-each-attempt-and-refuses-an-oversized-prompt.log, logs/plan-state.db as 'plan: bookkeeping (before merging the-comparison-records-each-attempt-and-refuses-an-oversized-prompt)'
+installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
+row: the-comparison-records-each-attempt-and-refuses-an-oversized-prompt is done at 05408e393, the commit master carries - the status and its evidence in one write
