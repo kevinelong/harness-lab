@@ -1309,3 +1309,6 @@ tree settled: a-stopped-round-names-the-work-it-left was read 2 time(s) over 577
 exit=1 minutes=13
 measured: a-stopped-round-names-the-work-it-left ran 752.8 s - the ledger records 12.55 minute(s), minutes_source=measured
 bookkeeping: committed logs/brief-a-stopped-round-names-the-work-it-left-20261206-044453.md, logs/plan-20261206-044451-a-stopped-round-names-the-work-it-left.log, logs/plan-heartbeat.json, logs/plan-state.db as 'plan: bookkeeping (measured a-stopped-round-names-the-work-it-left)'
+bookkeeping: committed logs/gate-a-stopped-round-names-the-work-it-left-20261206-045728-246.txt, logs/plan-20261206-044451-a-stopped-round-names-the-work-it-left.log, logs/plan-state.db as 'plan: bookkeeping (before merging a-stopped-round-names-the-work-it-left)'
+installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
+row: a-stopped-round-names-the-work-it-left is done at 55683cc66, the commit master carries - the status and its evidence in one write
