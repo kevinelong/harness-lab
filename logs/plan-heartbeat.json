@@ -1,9 +1,9 @@
 {
-    "task":  "the-comparison-records-each-attempt-and-refuses-an-oversized-prompt",
-    "branch":  "plan/the-comparison-records-each-attempt-and-refuses-an-oversized-prompt",
-    "tree":  "C:\\Users\\kevin\\harness-lab-work\\the-comparison-records-each-attempt-and-refuses-an-oversized-prompt",
-    "started":  "2026-12-05 21:46:42",
-    "elapsed":  1143,
-    "pid":  42280,
+    "task":  "market-sweep-2026-12-06",
+    "branch":  "plan/market-sweep-2026-12-06",
+    "tree":  "C:\\Users\\kevin\\harness-lab-work\\market-sweep-2026-12-06",
+    "started":  "2026-12-06 00:33:36",
+    "elapsed":  753,
+    "pid":  56964,
     "alive":  true
 }
