@@ -1849,3 +1849,4 @@ bookkeeping: committed logs/brief-the-comparison-carries-a-plain-arm-20261206-05
 bookkeeping: committed logs/gate-the-comparison-carries-a-plain-arm-20261206-053839-519.txt, logs/plan-20261206-052202-the-comparison-carries-a-plain-arm.log, logs/plan-state.db as 'plan: bookkeeping (before merging the-comparison-carries-a-plain-arm)'
 installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
 row: the-comparison-carries-a-plain-arm is done at 21df3a056, the commit master carries - the status and its evidence in one write
+bookkeeping: committed logs/gate-the-comparison-carries-a-plain-arm-merged-20261206-053840-810.txt, logs/plan-20261206-052202-the-comparison-carries-a-plain-arm.log, logs/plan-state.db as 'plan: bookkeeping (done the-comparison-carries-a-plain-arm at 21df3a056, runner dfa400499)'
