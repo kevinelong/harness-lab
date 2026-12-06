@@ -59,9 +59,10 @@ rc=0
 The same run's scratch (`C:\Users\kevin\AppData\Local\Temp\harness-compare-2026-12-05-0uvr0w7g`, outside the
 repository) holds the proof of the route:
 
-- `runs/harness-claude/bridge.log` - 14 `POST /v1/messages` lines, every one followed by an upstream usage line.
-  The first task request carried `in=16846`, the last `in=20396`; the model answered with tool calls, which the
-  bridge returned as `tool_use` blocks and Claude Code executed.
+- `runs/harness-claude/bridge.log` - 14 `POST /v1/messages` lines, every one followed by an upstream usage line:
+  one canary request (`in=16846`, `stop=stop`) and 13 task requests from `in=17012` to `in=20396`, the model
+  answering with tool calls until the final `stop=stop`. Claude Code executed those tools; the empty document was
+  removed by an edit, not by the bridge.
 - `transcripts/claude-docs-gate-empty-document-s1.txt` - the session exited 0 after 5.503 min.
 - `transcripts/claude-docs-gate-empty-document-s1.acceptance.txt` - `check-docs: ok`, `exit=0`.
 - `runs/claude/docs-gate-empty-document/repo/docs/` - no `SEEDED-EMPTY-DOCUMENT.md`; the seeded empty file was

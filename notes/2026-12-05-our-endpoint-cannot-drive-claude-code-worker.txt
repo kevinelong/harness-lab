@@ -18,8 +18,8 @@ Started: 2026-12-05 21:15
 
 - Acceptance command exits 0: `claude canary ok (675 prompt token(s), 25.7 s)`, task `first_run`, report row
   `1/1 | 1/1 | 5.50 | $0.0000 | 697/28`, 381.50 s wall.
-- Bridge log in the scratch has 14 POSTs, first task request `in=16846`, last `in=20396`; the seeded empty file was
-  removed and `check-docs: ok`.
+- Bridge log in the scratch: one canary request (`in=16846`) and 13 task requests (`in=17012` to `in=20396`); the
+  seeded empty file was removed and `check-docs: ok`.
 - `claude-bridge.py --selftest` rc 0; `harness-compare.py --selftest` rc 0 (12 tasks x 5 stubs);
   `--smoke --only claude` reports `REACHED THE MODEL`.
 - Correction: the same session JSON reports `total_cost_usd 1.289795` and `input_tokens 251584` although every
