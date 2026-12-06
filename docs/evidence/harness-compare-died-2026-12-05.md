@@ -25,3 +25,13 @@ leaked server | none left behind (checked after exit) |
    the file rather than from memory.
 2. **Size the context from the prompts, or refuse before sending**: a prompt larger than the server's context must be a
    named, recorded outcome ("prompt 35,119 > ctx 32,768"), not a 400 that looks like a harness failure.
+
+## The fix, 2026-12-05
+
+Both fixes above are implemented in `tools/harness-compare.py`: every attempt is appended to a `results.jsonl`
+(flushed and fsynced) as it finishes, so an interrupted run keeps what it measured, and a prompt larger than the
+served context is recorded as `refused: prompt N > ctx M` before it is sent (a server 400 that still happens is
+read from the harness output in the same form). The report is now rendered from that file, and
+`--report <results.jsonl> --out <file.md>` regenerates it without a model or the task set. Evidence and
+measurements: `docs/evidence/the-comparison-records-each-attempt-and-refuses-an-oversized-prompt.md`.
+
