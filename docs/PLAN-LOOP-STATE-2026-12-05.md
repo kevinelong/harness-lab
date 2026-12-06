@@ -118,3 +118,23 @@ the pid-is-gone case already is. The iimage row `the-claim-case-proves-a-refusal
 
 Follow-up work is now the loop's: the claude-bridge row is claimed and running, and the comparison row stays blocked
 until a bridge makes its fourth row a measurement.
+
+## 11. The first market sweep filed three rows, and two of five candidates were already ours (2026-12-06 00:55)
+
+`docs/market/2026-12-06.md` (row `market-sweep-2026-12-06`, worker merged at `dbcfe3c`): five candidates read
+directly today, each checked against this tree by file and line. Two are already done and say where the proof lives -
+g-harness-evals **#23**'s "control corpus verified by execution" is `--seed-selftest` (`tools/check-task-set.py`), and
+gstack-evals **#475**'s denominator/halt halves are the `attempted` column and `refused:` cells this repo added for
+the comparison. Three are gaps and are rows, smallest first:
+
+1. `a-stopped-round-names-the-work-it-left` (small) - from #21: a stop must name the row it left claimed, the pending
+   count and the minutes; `tools/rounds.ps1` prints the exit code and nothing else.
+2. `a-resumed-comparison-skips-a-cell-it-measured` (medium) - from #475 and OpenCode v2.4.5: `--run` truncates the
+   results file (`Results.__init__` opens it `'w'`, `tools/harness-compare.py:1004`) where a restart must skip a
+   completed cell and retry a refused one.
+3. `the-comparison-carries-a-plain-arm` (medium) - from #528: four harnesses are ranked against each other and never
+   against the model alone, so a ceiling hides the comparison.
+
+Checked here before filing: the three specs carry `origin: market`, the two cited code facts are where the sweep says
+(`:1004` open `'w'`, `:927` `HARNESS_CLASSES`, `:1463` `report_complete`), both source URLs answer 200 today, and
+`check-task-set`, `check-docs`, `check-claims` are green (24 rows, 12 tasks). The loop will take the three in order.
