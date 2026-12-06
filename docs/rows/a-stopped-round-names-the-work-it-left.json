@@ -1,0 +1,15 @@
+{
+    "id": "a-stopped-round-names-the-work-it-left",
+    "title": "A round that stops names the row it left open and the work it did not finish, not just an exit code",
+    "acceptance": "`tools\\rounds.ps1` prints, for each project whose round did not exit 0, one line naming the exit code, the row the runner left `active` (re-read from the store or ledger after the round, or `none` when no row is active), the pending rows remaining for that project, and the minutes spent of the round's budget; `tools\\rounds.ps1 -StopSelfTest` proves it with a stand-in session that exits 1 while holding a claimed row and a second fixture where the round finished cleanly, and the existing `rounds: N ran, M skipped, F failed, T min per round, K row(s) per project` summary keeps its shape.",
+    "note": "Market 2026-12-06: g-harness-evals #21 (g-harness-evals 0.0.136, 2026-12-04T09:13Z, https://github.com/garrytan/g-harness-evals/issues/21) stopped always-on-engineer-2026-12 at its planned half-way look with 104 of 150 week-runs cut before ticket 12 (79 early lease stops with $3.16 to $25.66 unspent each, 25 prompt-size failures), only 41 of 150 week-runs finishing all 12 tickets, and 581 of 1,760 eligible tickets incomplete. Its rule: a stop must say what it left unspent and whether the work finished, or it is indistinguishable from exhaustion. Ours does neither. The header promises `Exit 0 only when ... its ledger shows no pending row left behind by this run's claim` (tools/rounds.ps1:25), but the run loop only reads the runner's exit code and never re-reads the ledger (tools/rounds.ps1:550-566), and both outcomes print `round finished, exit N` (tools/rounds.ps1:553-554) - `finished` is exactly the ambiguity #21 removed. The work is reporting, not the loop's sequencing: one line and one self-test switch.",
+    "files": [
+        "tools/rounds.ps1",
+        "docs/evidence/a-stopped-round-names-the-work-it-left.md"
+    ],
+    "kind": "none",
+    "size": "small",
+    "budget": 25,
+    "origin": "market",
+    "status": "pending"
+}

@@ -1,0 +1,15 @@
+{
+    "id": "a-resumed-comparison-skips-a-cell-it-measured",
+    "title": "A rerun of the harness comparison continues from its results file instead of truncating what it measured",
+    "acceptance": "`python tools/harness-compare.py --run --results <path>` opens an existing results file for append: a (harness, task, seed) pair with a completed attempt is announced as skipped and not re-run, a pair whose only attempt is `refused:` is retried, and `--report` counts each cell once; `--selftest` proves both the skip and the refusal retry against a truncated results file, and proves that a fresh `--run` still writes a complete file.",
+    "note": "Market 2026-12-06: OpenCode v2.4.5 (2026-12-04T23:55Z, https://github.com/anomalyco/opencode/releases/tag/v2.4.5) fixed `Queued prompts stay queued when a restart resumes a turn` (#67880) and `a worktree whose start command fails is rolled back` (#68108); gstack-evals #475 (2026-11-29, https://github.com/garrytan/gstack-evals/issues/475) halted two runs for 48 hours when a resume reopened an already-opened trial. We share the shape one layer down: `Results.__init__` opens the results file with mode `w` (tools/harness-compare.py:1004), so a second `--run` aimed at the same path truncates the attempts the row before this one made append-only, and a run that dies at cell 40 of 48 cannot continue without either losing the 40 or hand-editing the file. Two states must stay distinct: a completed cell is a measurement and is skipped; a `refused: prompt N > ctx M` cell never reached generation (tools/harness-compare.py:350) and is retried. Different from `the-comparison-records-each-attempt-and-refuses-an-oversized-prompt`, which makes each attempt land; this row makes a file of landed attempts restartable.",
+    "files": [
+        "tools/harness-compare.py",
+        "docs/evidence/a-resumed-comparison-skips-a-cell-it-measured.md"
+    ],
+    "kind": "none",
+    "size": "medium",
+    "budget": 35,
+    "origin": "market",
+    "status": "pending"
+}

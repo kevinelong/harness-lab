@@ -5,8 +5,34 @@ Started: 2026-12-06 00:33
 
 ## What this turn changed
 
+- `docs/market/2026-12-06.md` - the sweep: five candidates read 2026-12-06, each with product, version, date, link
+  and a verdict (two "already done" with the file/line that proves it, three gaps).
+- `docs/rows/a-stopped-round-names-the-work-it-left.json` - from g-harness-evals #21.
+- `docs/rows/a-resumed-comparison-skips-a-cell-it-measured.json` - from gstack-evals #475 and OpenCode v2.4.5.
+- `docs/rows/the-comparison-carries-a-plain-arm.json` - from gstack-evals #528.
+- `docs/evidence/market-sweep-2026-12-06.md` - fetch log, surface checks with line numbers, commands and output.
+
 ## What was measured
+
+- `python tools/check-task-set.py --root .` -> 21 rows before the filing, 24 after, `ok`, exit 0 both times.
+- `python tools/check-docs.py --root .` -> 155 files, `ok`, exit 0 (the two new docs are in that set).
+- Five pages fetched directly (4 GitHub issues, 1 release page); each version and date in the sweep is a field in
+  the fetched page, not taken from `SOURCES.md`.
+- The three gaps were checked against code, not prose: `tools/rounds.ps1:25` vs `:543-561` (promise without a
+  check), `tools/harness-compare.py:1004` (results file opened `w`), `:927` (no plain arm).
 
 ## Not done, and why
 
+- The three rows are filed, not implemented - the sweep's job is candidates with a source, and each row carries its
+  own acceptance.
+- No model, benchmark or third-party code ran, and none was needed: this row is reading and filing.
+- The four older `origin: market` rows have no URL in their notes (their source is a video id); they are not this
+  row's and were left unchanged.
+
 ## What is now fragile
+
+- The line numbers cited in the sweep and in the row notes (`:25`, `:543-561`, `:1004`, `:927`, `:1305`, `:1463`,
+  `:350`, `:329-389`) move if `rounds.ps1` or `harness-compare.py` is edited; the next worker on those files should
+  re-check the citation it acts on.
+- The two "already done" verdicts depend on `--seed-selftest` staying in the acceptance of the task-set gate. If a
+  future row removes it, candidate 4's verdict becomes stale.
