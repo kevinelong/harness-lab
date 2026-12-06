@@ -5,8 +5,48 @@ Started: 2026-12-05 16:05
 
 ## What this turn changed
 
+- tools/harness-compare.py:
+  - `Results`: an append-only results.jsonl, one JSON object per attempt, flushed and fsynced as each session
+    finishes; `run`, `harness`, `end` and `meta` records carry what the report needs so the file is its whole input.
+  - `Server.token_count()` (POST /tokenize, chars/3 estimate fallback) and a pre-send refusal in `run_matrix`:
+    a prompt over `--ctx` is recorded `refused: prompt N > ctx M` before any copy, seed or request.
+  - `refusal_from_output()`: the server's own 400 text (`request (35119 tokens) exceeds the available context
+    size (32768 tokens)`) is read as the same refusal, never as a harness failure.
+  - `--report <results.jsonl> --out <file.md>`: renders the report from the file alone; `--run` now renders
+    through the same function. `--results` names/overrides the file (default beside the report,
+    docs/HARNESS-COMPARE-<date>.results.jsonl). Refusals and a missing end record are reported as incomplete.
+- --selftest extended: attempt-per-session on disk with the required fields and seed hash, file-derived rows
+  equal to measured rows, ctx-10 refusal with zero model requests and no copy, the 400 text, --report on a
+  complete file (exit 0) and on a killed run's partial file (exit 1, "Partial results"), and a child process
+  killed with os._exit(9) after one attempt to prove the attempt was already on disk.
+- docs/evidence/the-comparison-records-each-attempt-and-refuses-an-oversized-prompt.md: the measurements.
+- docs/evidence/harness-compare-died-2026-12-05.md: a pointer to the fix appended, wording preserved.
+
 ## What was measured
+
+- `python tools/harness-compare.py --selftest` -> exit 0 in 82.75 s (12 tasks x 5 stub harnesses). The first run
+  failed on one assertion (an unavailable harness's per-task cells), which was fixed; the test caught a real
+  divergence between the in-memory row and the file-derived row.
+- End-to-end demo in %TEMP%: results.jsonl with run/harness/attempt/end records; `--report` exit 0 and a filled
+  table; the same command from an unrelated cwd; refusal `refused: prompt 156 > ctx 10` with 0 requests beyond
+  the canary and exit 1 from --report; interrupted run exit 9 with one attempt on disk, no end record, and
+  --report exit 1 saying "Partial results".
+- No model was loaded; every measurement used the tool's stub server under the lab's no-inference rule.
 
 ## Not done, and why
 
+- The real llama-server /tokenize endpoint was not called: that needs a loaded model, which this task does not
+  authorise while the lab gates and the one-workload rule are untouched. The stub implements the documented
+  request/response; the 400 reader was proven on the real error text.
+- The pre-send count covers the tool's prompt, not the harness's own system prompt/tools; a residual server 400 is
+  caught from the output. Recorded as a limitation in the evidence note, not silently assumed away.
+- No new row filed: the remaining gap (prompts near the served context still depend on each harness's own
+  scaffolding) is named in the evidence and is not a separate deliverable.
+
 ## What is now fragile
+
+- The interruption test kills argv call three (canary, session 1, session 2); adding an argv call per session
+  would break its determinism and needs the count updated.
+- `task_outcome()` and `rows_from_results()` encode the report's vocabulary; a new outcome string must be added
+  in both `run_matrix` and the derivation, or a report regenerated from a file will not name it.
+- `results.jsonl` next to the report is generated output; a same-named pilot must use --results to keep both.

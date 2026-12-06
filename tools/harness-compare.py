@@ -18,8 +18,15 @@ Modes
                Nothing is inferred and the real tree must be byte-identical afterwards.
   --smoke      each real harness binary is pointed at the stub model once; the endpoint's request log proves
                the adapter's configuration reached the model. A harness that cannot speak this wire is named.
-  --run        start llama-server on a GGUF, drive every harness over every task, write
-               docs/HARNESS-COMPARE-<date>.md.
+  --run        start llama-server on a GGUF, drive every harness over every task, append every finished
+               attempt to a results.jsonl as it lands, and write docs/HARNESS-COMPARE-<date>.md from that
+               file.
+  --report     regenerate the Markdown report from a results.jsonl alone - no model, no task set, no memory.
+
+The results file is the run's evidence, not a draft: measured 2026-12-05, a two-hour run produced 15 attempts and
+54 server rejections and no report, because every result was held in memory until the end. One JSON object per
+attempt is written and fsynced as each attempt finishes, so an interrupted run leaves what it measured; the report
+is rendered from that file, so `--report` and `--run` cannot disagree.
 
 Why the scratch is in %TEMP%: a run that writes inside the repository leaves an untracked directory behind, and the
 plan loop refuses to reclaim a worktree holding one. Measured 2026-12-05: this row was blocked three times by the
@@ -302,6 +309,27 @@ class Server:
                     pass
         return out
 
+    def token_count(self, text):
+        """Prompt tokens from the server's own tokenizer, or a stated conservative estimate.
+
+        The pre-send refusal must use the count the server itself would compare against its context. llama-server
+        exposes POST /tokenize for exactly this; when that endpoint cannot answer, chars/3 overestimates an
+        English/code prompt (about 4 characters per token), so the refusal errs towards refusing, never towards a
+        400 that would read as a harness verdict.
+        """
+        try:
+            body = json.dumps({'content': text, 'add_special': True}).encode()
+            req = urllib.request.Request(self.root + '/tokenize', data=body,
+                                         headers={'Content-Type': 'application/json'})
+            with urllib.request.urlopen(req, timeout=120) as response:
+                data = json.loads(response.read().decode('utf-8', 'replace') or '{}')
+            tokens = data.get('tokens')
+            if isinstance(tokens, list):
+                return len(tokens), 'tokenizer'
+        except (urllib.error.URLError, OSError, ValueError):
+            pass
+        return max(1, (len(text) + 2) // 3), 'estimate (chars/3, conservative)'
+
 
 def body_from(raw):
     try:
@@ -309,6 +337,32 @@ def body_from(raw):
         return body if isinstance(body, dict) else {}
     except ValueError:
         return {}
+
+
+# llama-server answers a request that does not fit with a 400 whose body says exactly what did not fit. Measured
+# 2026-12-05: 54 of these were logged while the harnesses were scored, and each read as a harness failure.
+CONTEXT_400_RE = re.compile(
+    r'\(([\d,]+)\s+tokens?\)\s*exceeds the available context size\s*\(([\d,]+)\s+tokens?\)', re.I)
+CONTEXT_ONLY_RE = re.compile(r'exceeds the available context size\s*\(([\d,]+)\s+tokens?\)', re.I)
+CONTEXT_WORD_RE = re.compile(r'context (?:size|window) exceeded|prompt is too long|does not fit in context', re.I)
+
+
+def refusal_from_output(text, prompt_tokens=None):
+    """The server's context rejection read as a named refusal: (prompt tokens, ctx) or None.
+
+    A 400 from the server is a fact about the request, not a verdict on the harness. Both readings are recorded as
+    `refused: prompt N > ctx M`, so the report can never count a rejection as a failed attempt.
+    """
+    body = text or ''
+    measured = CONTEXT_400_RE.search(body)
+    if measured:
+        return int(measured.group(1).replace(',', '')), int(measured.group(2).replace(',', ''))
+    ctx_only = CONTEXT_ONLY_RE.search(body)
+    if ctx_only:
+        return int(prompt_tokens or 0), int(ctx_only.group(1).replace(',', ''))
+    if CONTEXT_WORD_RE.search(body):
+        return int(prompt_tokens or 0), None
+    return None
 
 
 class StubModelHandler(BaseHTTPRequestHandler):
@@ -386,6 +440,11 @@ class StubModelHandler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length) if length else b''
         if self.path.startswith('/metrics') or self.path.startswith('/health'):
             return self.do_GET()
+        if self.path.endswith('/tokenize'):
+            # The real server's pre-send tokenizer, at the same 4-characters-per-token ratio this stub's usage
+            # numbers use, so a refusal test measures the tool's decision and not the stub's arithmetic.
+            text = str(body_from(raw).get('content') or '')
+            return self._json(200, {'tokens': list(range(max(1, (len(text) + 3) // 4)))})
         self.server.count_request()
         if self.path.endswith('/responses'):
             return self._responses(body_from(raw))
@@ -660,6 +719,28 @@ sys.exit(0)
 """
 
 
+class RefusedOutputHarness(StubHarness):
+    """A session that came back as the server's context 400 - the shape that was counted as a harness failure.
+
+    Measured 2026-12-05: 54 requests were answered `request (35119 tokens) exceeds the available context size
+    (32768 tokens)`. This stub reproduces that text for a real session (its canary still calls the model), so the
+    reader is proven on the output the tool actually sees.
+    """
+    SCRIPT = '''#!/usr/bin/env python3
+import json, os, sys, urllib.request
+session = int(os.environ.get('STUB_SESSION') or 0)
+if session == 0:
+    body = json.dumps({'model': 'stub-model', 'stream': False,
+                       'messages': [{'role': 'user', 'content': 'ping'}]}).encode()
+    req = urllib.request.Request(os.environ['STUB_BASE'] + '/chat/completions', data=body,
+                                 headers={'Content-Type': 'application/json', 'Authorization': 'Bearer local'})
+    urllib.request.urlopen(req, timeout=60).read()
+    sys.exit(0)
+sys.stdout.write('error: request (35119 tokens) exceeds the available context size (32768 tokens)\\n')
+sys.exit(2)
+'''
+
+
 class OmpHarness(Harness):
     """omp 19.x - Pi's runtime plus our plan layer. Its agent dir carries models.yml, the provider definition."""
     name = 'omp'
@@ -858,7 +939,223 @@ print(rc, round(elapsed, 1))
 """
 
 
+# The interruption's own test: a run that dies with no handler, no cleanup and no report. Every attempt that had
+# finished must already be on disk (the requirement this row exists for), so the file left behind is the evidence.
+# __MODULE__ is substituted by the selftest.
+INTERRUPT_PROBE = """import importlib.util, os, sys
+spec = importlib.util.spec_from_file_location("hc", __MODULE__)
+hc = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(hc)
+root, out, td = sys.argv[1], sys.argv[2], sys.argv[3]
+server = hc.StubServer()
+
+
+class DiesAfterOneAttempt(hc.StubHarness):
+    # The canary's call and the first session's call return; the second session's call kills the process the way a
+    # lost process would: no finally, no report, and nothing written after the last attempt landed.
+    calls = 0
+
+    def argv(self, prompt, cwd):
+        self.calls += 1
+        if self.calls > 2:
+            os._exit(9)
+        return super().argv(prompt, cwd)
+
+
+try:
+    results = hc.Results(out)
+    tasks = hc.load_tasks(root)[:1]
+    meta = {'date': '2026-01-01', 'model': 'stub-model', 'model_info': '<stub-model>', 'build': 'probe',
+            'port': server.port, 'base_url': server.base_url, 'tasks': [t['id'] for t in tasks],
+            'harnesses': ['stub-interrupted'], 'ctx': 100000, 'timeout': 120, 'price_in': 0.0,
+            'price_out': 0.0, 'machine': {}, 'override': False, 'tasks_named': True, 'scratch': td}
+    hc.write_run_header(results, meta)
+    harness = DiesAfterOneAttempt('stub-interrupted', 'late', td, 'stub-model', server)
+    hc.run_matrix(root, tasks, [harness], server, td, timeout=120, transcripts=td, results=results,
+                  ctx=100000)
+finally:
+    server.close()
+print('not reached')
+"""
+
+
 # --- the run --------------------------------------------------------------------------------------------------
+# The results file is one JSON object per line, appended and fsynced as each attempt finishes. Its first line is
+# the run record (everything the report needs that is not an attempt); each harness adds a record when its
+# availability is known, and the last line is the end record. Derived data is never written twice: the report is a
+# function of this file.
+RESULTS_SCHEMA = 1
+ATTEMPT_FIELDS = ('harness', 'task', 'seed', 'outcome', 'tokens', 'seconds')
+
+
+class Results:
+    """Append-only results.jsonl: one object per attempt, flushed to disk the moment the attempt finishes.
+
+    Measured 2026-12-05: a two-hour comparison recorded 15 attempts in memory and lost every one of them when no
+    report was written. `.write()` flushes and fsyncs, so a killed process or a lost machine still leaves the
+    attempts that finished.
+    """
+
+    def __init__(self, path):
+        self.path = os.path.abspath(path)
+        parent = os.path.dirname(self.path)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        self.fh = open(self.path, 'w', encoding='utf-8', newline='\n')
+        self._lock = threading.Lock()
+
+    def write(self, record):
+        line = json.dumps(record, ensure_ascii=False, sort_keys=True) + '\n'
+        with self._lock:
+            self.fh.write(line)
+            self.fh.flush()
+            os.fsync(self.fh.fileno())
+
+    def attempt(self, **fields):
+        missing = [name for name in ATTEMPT_FIELDS if name not in fields]
+        if missing:
+            raise ValueError('harness-compare: an attempt record is missing %s' % ', '.join(missing))
+        self.write(dict(fields, kind='attempt'))
+
+    def end(self, **fields):
+        self.write(dict(fields, kind='end', complete=True))
+
+    def close(self):
+        try:
+            self.fh.close()
+        except Exception:
+            pass
+
+
+def write_run_header(results, meta):
+    results.write(dict(meta, kind='run', schema=RESULTS_SCHEMA))
+
+
+def file_sha256(path):
+    """A seed script's hash, so a result names the seeded defect it was produced against."""
+    with open(path, 'rb') as fh:
+        return hashlib.sha256(fh.read()).hexdigest()
+
+
+def session_tokens(server, harness, before, after, transcript):
+    """The server counters' delta over one session, or the adapter's transcript fallback."""
+    if before is not None and after is not None:
+        return (max(0, after['prompt_tokens'] - before['prompt_tokens']),
+                max(0, after['predicted_tokens'] - before['predicted_tokens']))
+    parsed = harness.parse_tokens(transcript)
+    return parsed if parsed else (None, None)
+
+
+def task_outcome(attempts):
+    """A task's verdict from its attempt records alone, in the report's own vocabulary."""
+    by_session = {a.get('session'): a for a in attempts}
+    if by_session.get(1, {}).get('outcome') == 'passed':
+        return 'first_run'
+    if by_session.get(2, {}).get('outcome') == 'passed':
+        return 'assisted'
+    for attempt in attempts:
+        if str(attempt.get('outcome', '')).startswith('refused:'):
+            return attempt['outcome']
+    last = attempts[-1]
+    if last.get('session') == 1 and last.get('outcome') == 'failed' and not last.get('changed'):
+        return 'failed (no attempt)'
+    return 'failed'
+
+
+def load_results(path):
+    """The run record and every attempt/harness record: the only input a report reads."""
+    if not os.path.isfile(path):
+        raise SystemExit('harness-compare: no results file at %s' % path)
+    meta = None
+    records = []
+    ended = False
+    with open(path, encoding='utf-8') as fh:
+        for number, line in enumerate(fh, 1):
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                record = json.loads(line)
+            except ValueError:
+                raise SystemExit('harness-compare: %s line %d is not JSON (an interrupted write?)'
+                                 % (path, number))
+            if not isinstance(record, dict) or 'kind' not in record:
+                raise SystemExit('harness-compare: %s line %d is not a results record' % (path, number))
+            kind = record['kind']
+            if kind == 'run':
+                meta = dict(record)
+            elif kind == 'meta':
+                if meta is not None:
+                    meta.update({k: v for k, v in record.items() if k != 'kind'})
+            elif kind == 'end':
+                ended = True
+                if meta is not None:
+                    meta.update({k: v for k, v in record.items() if k != 'kind'})
+            elif kind in ('attempt', 'harness'):
+                records.append(record)
+            else:
+                raise SystemExit('harness-compare: %s line %d has unknown record kind %r'
+                                 % (path, number, kind))
+    if not meta:
+        raise SystemExit('harness-compare: %s holds no run record, so it is not a results file' % path)
+    meta['complete'] = ended
+    return meta, records
+
+
+def rows_from_results(meta, records):
+    """The report's rows, rebuilt from the results file: no task set, no model, no memory."""
+    harness_meta = {}
+    attempts = {}
+    for record in records:
+        if record['kind'] == 'harness':
+            harness_meta[record['harness']] = record
+        else:
+            attempts.setdefault(record['harness'], {}).setdefault(record['task'], []).append(record)
+    tasks = [{'id': tid} for tid in meta.get('tasks') or []]
+    price_in = float(meta.get('price_in') or 0.0)
+    price_out = float(meta.get('price_out') or 0.0)
+    rows = []
+    for name in meta.get('harnesses') or []:
+        known = harness_meta.get(name) or {}
+        row = {'harness': name, 'version': known.get('version') or 'not recorded', 'first_run': 0,
+               'assisted': 0, 'minutes': 0.0, 'cost_usd': 0.0, 'tokens_in': 0, 'tokens_out': 0,
+               'sessions': 0, 'per_task': {}, 'unavailable': known.get('unavailable')}
+        mine = attempts.get(name, {})
+        if row['unavailable'] is None and not mine:
+            row['unavailable'] = ('no attempt from this harness is in the results file - the run stopped before '
+                                  'it finished its first task')
+        tokens_ok = True
+        for task in tasks:
+            task_attempts = sorted(mine.get(task['id'], []), key=lambda a: a.get('session') or 0)
+            for attempt in task_attempts:
+                row['minutes'] += float(attempt.get('seconds') or 0.0) / 60.0
+                row['sessions'] += 1
+                tokens = attempt.get('tokens') or {}
+                t_in, t_out = tokens.get('in'), tokens.get('out')
+                if t_in is None or t_out is None:
+                    tokens_ok = False
+                elif row['tokens_in'] is not None:
+                    row['tokens_in'] += t_in
+                    row['tokens_out'] += t_out
+            if not task_attempts:
+                if not row['unavailable']:
+                    row['per_task'][task['id']] = 'not run'
+                continue
+            verdict = task_outcome(task_attempts)
+            row['per_task'][task['id']] = verdict
+            if verdict == 'first_run':
+                row['first_run'] += 1
+                row['assisted'] += 1
+            elif verdict == 'assisted':
+                row['assisted'] += 1
+        if not tokens_ok:
+            row['tokens_in'] = row['tokens_out'] = None
+        if row['tokens_in'] is not None:
+            row['cost_usd'] = (row['tokens_in'] / 1e6) * price_in + (row['tokens_out'] / 1e6) * price_out
+        rows.append(row)
+    return rows, tasks
+
+
 def build_prompt(task, copy, session, hint=None):
     accept = ' '.join(task['acceptance'])
     text = ('You are being scored on one seeded defect in this repository copy.\n\n'
@@ -902,15 +1199,24 @@ def canary(h, server, scratch, timeout):
     return reason
 
 
-def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts):
+def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, results=None, ctx=None):
+    """Drive every harness over every task; append one results record per attempt as it finishes.
+
+    `ctx` is the context the server was started with. A prompt larger than it is recorded as a named refusal and
+    never sent, because measured 2026-12-05 the server's 400s (54 of them) were being read as harness failures.
+    """
     rows = []
     measured = {'seconds': 0.0}
     for h in harnesses:
         h.prepare()
         availability = canary(h, server, scratch, timeout)
-        row = {'harness': h.name, 'version': h.version(), 'first_run': 0, 'assisted': 0, 'minutes': 0.0,
+        version = h.version()
+        row = {'harness': h.name, 'version': version, 'first_run': 0, 'assisted': 0, 'minutes': 0.0,
                'cost_usd': 0.0, 'tokens_in': 0, 'tokens_out': 0, 'sessions': 0, 'per_task': {},
                'unavailable': availability}
+        if results is not None:
+            results.write({'kind': 'harness', 'harness': h.name, 'version': version,
+                           'unavailable': availability})
         if availability:
             rows.append(row)
             print('harness-compare: %-9s unavailable - %s' % (h.name, availability))
@@ -918,64 +1224,109 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts):
             continue
         for task in tasks:
             tid = task['id']
+            seed_sha = file_sha256(os.path.join(root, 'tasks', tid, task['seed']))
             base = os.path.join(scratch, h.name, tid)
-            os.makedirs(base, exist_ok=True)
             copy = os.path.join(base, 'repo')
+            prompt = build_prompt(task, copy, 1)
+            prompt_tokens, tokenizer = server.token_count(prompt)
+            if ctx and prompt_tokens > ctx:
+                # The check runs before the repository copy and its seed: a request that cannot fit costs nothing
+                # and reads as a refusal, never as an attempt the harness failed.
+                outcome = 'refused: prompt %d > ctx %d' % (prompt_tokens, ctx)
+                row['per_task'][tid] = outcome
+                if results is not None:
+                    results.attempt(harness=h.name, task=tid, seed=task['seed'], seed_sha256=seed_sha,
+                                    session=1, prompt_tokens=prompt_tokens, tokenizer=tokenizer,
+                                    outcome=outcome, tokens={'in': 0, 'out': 0}, seconds=0.0,
+                                    changed=False, acceptance_rc=None)
+                print('harness-compare: %-9s %-32s %s' % (h.name, tid, outcome))
+                continue
+            os.makedirs(base, exist_ok=True)
             copy_tree(root, copy)
             rc, out, _ = run_argv([sys.executable, os.path.join('tasks', tid, task['seed']), copy], copy)
             if rc != 0:
                 raise SystemExit('harness-compare: %s: the seed failed (exit %d): %s' % (tid, rc, out[-600:]))
             seeded = snapshot(copy)
-            before = server.metrics()
             hint = None
             outcome = 'failed'
             for session in (1, 2):
-                prompt = build_prompt(task, copy, session, hint)
+                if session == 2:
+                    prompt = build_prompt(task, copy, session, hint)
+                    prompt_tokens, tokenizer = server.token_count(prompt)
+                    if ctx and prompt_tokens > ctx:
+                        outcome = 'refused: prompt %d > ctx %d' % (prompt_tokens, ctx)
+                        row['per_task'][tid] = outcome
+                        if results is not None:
+                            results.attempt(harness=h.name, task=tid, seed=task['seed'], seed_sha256=seed_sha,
+                                            session=2, prompt_tokens=prompt_tokens, tokenizer=tokenizer,
+                                            outcome=outcome, tokens={'in': 0, 'out': 0}, seconds=0.0,
+                                            changed=False, acceptance_rc=None)
+                        print('harness-compare: %-9s %-32s %s' % (h.name, tid, outcome))
+                        break
+                attempt = {'harness': h.name, 'task': tid, 'seed': task['seed'], 'seed_sha256': seed_sha,
+                           'session': session, 'prompt_tokens': prompt_tokens, 'tokenizer': tokenizer}
                 env = h.env()
                 env['STUB_SESSION'] = str(session)
                 env['STUB_COPY'] = copy
                 env['STUB_TASK_DIR'] = os.path.join(copy, 'tasks', tid)
                 env['STUB_RECEIPT'] = os.path.join(base, 'receipts.jsonl') if isinstance(h, StubHarness) else ''
-                started = time.time()
-                harness_rc, harness_out, elapsed = run_argv(h.argv(prompt, copy), copy, timeout=timeout, env=env)
+                argv = h.argv(prompt, copy)
+                before = server.metrics()
+                harness_rc, harness_out, elapsed = run_argv(argv, copy, timeout=timeout, env=env)
+                after = server.metrics()
                 row['minutes'] += elapsed / 60.0
                 measured['seconds'] += elapsed
                 row['sessions'] += 1
-                with open(os.path.join(transcripts, '%s-%s-s%d.txt' % (h.name, tid, session)),
-                          'w', encoding='utf-8', newline='\n') as fh:
-                    fh.write('$ %s\n' % ' '.join(h.argv(prompt, copy)))
+                transcript = os.path.join(transcripts, '%s-%s-s%d.txt' % (h.name, tid, session))
+                with open(transcript, 'w', encoding='utf-8', newline='\n') as fh:
+                    fh.write('$ %s\n' % ' '.join(argv))
                     fh.write('exit=%d minutes=%.3f\n\n--- output ---\n%s\n' % (harness_rc, elapsed / 60.0,
                                                                              harness_out))
+                t_in, t_out = session_tokens(server, h, before, after, transcript)
+                if t_in is None or t_out is None:
+                    row['tokens_in'] = row['tokens_out'] = None
+                elif row['tokens_in'] is not None:
+                    row['tokens_in'] += t_in
+                    row['tokens_out'] += t_out
+                rejected = refusal_from_output(harness_out, prompt_tokens)
+                if rejected:
+                    n, m = rejected
+                    outcome = 'refused: prompt %d > ctx %d' % (n, m or ctx or 0)
+                    row['per_task'][tid] = outcome
+                    if results is not None:
+                        results.attempt(outcome=outcome, tokens={'in': t_in, 'out': t_out}, seconds=elapsed,
+                                        changed=False, acceptance_rc=None, **attempt)
+                    break
                 acc_rc, acc_out, _ = run_argv(task['acceptance'], copy)
                 with open(os.path.join(transcripts, '%s-%s-s%d.acceptance.txt' % (h.name, tid, session)),
                           'w', encoding='utf-8', newline='\n') as fh:
                     fh.write('$ %s\n%s\n\nexit=%d\n' % (' '.join(task['acceptance']), acc_out, acc_rc))
-                if acc_rc == 0:
+                changed = snapshot(copy) != seeded
+                passed = acc_rc == 0
+                if results is not None:
+                    results.attempt(outcome='passed' if passed else 'failed',
+                                    tokens={'in': t_in, 'out': t_out}, seconds=elapsed, changed=changed,
+                                    acceptance_rc=acc_rc, **attempt)
+                if passed:
                     outcome = 'first_run' if session == 1 else 'assisted'
+                    row['per_task'][tid] = outcome
                     if session == 1:
                         row['first_run'] += 1
                     row['assisted'] += 1
                     break
                 if session == 1:
-                    if snapshot(copy) == seeded:
+                    if not changed:
                         # Nothing changed, so there is nothing to assist: a second session would only burn the
                         # budget (measured: opencode analysed a task for 5 min, edited nothing, and did it again).
                         outcome = 'failed (no attempt)'
+                        row['per_task'][tid] = outcome
                         break
                     hint = acc_out
-            after = server.metrics()
-            if before is not None and after is not None:
-                row['tokens_in'] += max(0, after['prompt_tokens'] - before['prompt_tokens'])
-                row['tokens_out'] += max(0, after['predicted_tokens'] - before['predicted_tokens'])
-            else:
-                parsed = h.parse_tokens(os.path.join(transcripts, '%s-%s-s1.txt' % (h.name, tid)))
-                if parsed and row['tokens_in'] is not None:
-                    row['tokens_in'] += parsed[0]
-                    row['tokens_out'] += parsed[1]
                 else:
-                    row['tokens_in'] = row['tokens_out'] = None
-            row['per_task'][tid] = outcome
-            print('harness-compare: %-9s %-32s %s' % (h.name, tid, outcome))
+                    row['per_task'][tid] = 'failed'
+            if tid not in row['per_task']:
+                row['per_task'][tid] = outcome
+            print('harness-compare: %-9s %-32s %s' % (h.name, tid, row['per_task'][tid]))
         rows.append(row)
         h.close()
     return rows, measured
@@ -1006,7 +1357,7 @@ def cell(row, col, total_tasks):
     return '$%.4f' % value
 
 
-def render_report(root, meta, rows, tasks, price_in, price_out):
+def render_report(meta, rows, tasks, price_in, price_out):
     lines = []
     lines.append('# Harness comparison, %s' % meta['date'])
     lines.append('')
@@ -1038,6 +1389,9 @@ def render_report(root, meta, rows, tasks, price_in, price_out):
                         workers, inference,
                         ' - PREFLIGHT WAS OVERRIDDEN, so contention is part of this measurement'
                         if meta.get('override') else ''))
+    if meta.get('complete') is False:
+        lines.append('- **Partial results**: the results file has no end record, so the run stopped early and '
+                     'every number below covers only the attempts that landed.')
     lines.append('')
     lines.append('| harness | version | first_run | assisted | minutes | cost_usd | tokens in/out |')
     lines.append('|---|---|---|---|---|---|---|')
@@ -1065,6 +1419,16 @@ def render_report(root, meta, rows, tasks, price_in, price_out):
                 cells.append(row['per_task'].get(task['id'], 'not run'))
         lines.append('| %s | %s |' % (task['id'], ' | '.join(cells)))
     lines.append('')
+    refused = [(row['harness'], tid, verdict) for row in rows
+               for tid, verdict in sorted(row.get('per_task', {}).items())
+               if str(verdict).startswith('refused:')]
+    if refused:
+        lines.append('## Refused, and why')
+        lines.append('')
+        for harness, tid, verdict in refused:
+            lines.append('- **%s / %s**: %s - the request never reached generation, so this is not a harness '
+                         'verdict' % (harness, tid, verdict))
+        lines.append('')
     unavailable = [row for row in rows if row.get('unavailable')]
     if unavailable:
         lines.append('## Unavailable, and why')
@@ -1084,7 +1448,7 @@ def render_report(root, meta, rows, tasks, price_in, price_out):
 
 
 def report_complete(rows):
-    """A comparison is only a comparison when every row carries all four numbers."""
+    """A comparison is only a comparison when every row carries all four numbers and no attempt was refused."""
     problems = []
     for row in rows:
         if row.get('unavailable'):
@@ -1093,7 +1457,33 @@ def report_complete(rows):
         for col in REQUIRED_COLUMNS:
             if row.get(col) is None:
                 problems.append('%s: %s is unavailable' % (row['harness'], col))
+        for tid, verdict in sorted(row.get('per_task', {}).items()):
+            if str(verdict).startswith('refused:'):
+                problems.append('%s/%s: %s' % (row['harness'], tid, verdict))
     return problems
+
+
+def report_from_results(results_path, out_path=None, root=None):
+    """Regenerate the Markdown report from a results file alone; returns (meta, rows, tasks, problems, path).
+
+    No task set, model or memory is read: `--report` and a finished `--run` call the same function, so the file is
+    the report's whole input.
+    """
+    meta, records = load_results(results_path)
+    rows, tasks = rows_from_results(meta, records)
+    problems = report_complete(rows)
+    if not meta.get('complete'):
+        problems.append('the results file is partial: it has no end record, so the report covers only the '
+                        '%d attempt(s) that landed' % len([r for r in records if r['kind'] == 'attempt']))
+    text = render_report(meta, rows, tasks, float(meta.get('price_in') or 0.0),
+                         float(meta.get('price_out') or 0.0))
+    if out_path is None:
+        out_path = free_report_name(root or REPO, meta.get('date') or time.strftime('%Y-%m-%d'))
+    out_path = os.path.abspath(out_path)
+    os.makedirs(os.path.dirname(out_path) or '.', exist_ok=True)
+    with open(out_path, 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write(text)
+    return meta, rows, tasks, problems, out_path
 
 
 # --- selftest -------------------------------------------------------------------------------------------------
@@ -1113,6 +1503,7 @@ def selftest(root):
         transcripts = os.path.join(td, 'transcripts')
         os.makedirs(scratch)
         os.makedirs(transcripts)
+        results_path = os.path.join(td, 'results.jsonl')
         server = StubServer()
         try:
             harnesses = [StubHarness('stub-first', 'fix', scratch, 'stub-model', server),
@@ -1120,14 +1511,27 @@ def selftest(root):
                          StubHarness('stub-idle', 'idle', scratch, 'stub-model', server),
                          StubHarness('stub-timed', 'fix', scratch, 'stub-model', server, sleep=0.4),
                          SilentStubHarness('stub-silent', 'silent', scratch, 'stub-model', server)]
-            rows, measured = run_matrix(root, tasks, harnesses, server, scratch, timeout=120,
-                                        transcripts=transcripts)
-            wall = time.time() - wall_start
-            price_rows(rows, 2.0, 6.0)
             meta = {'date': '2026-01-01', 'model': server.model, 'model_info': server.model_info,
                     'build': server.build, 'port': server.port, 'base_url': server.base_url,
-                    'scratch': scratch}
-            text = render_report(root, meta, rows, tasks, 2.0, 6.0)
+                    'tasks': [t['id'] for t in tasks], 'harnesses': [h.name for h in harnesses],
+                    'ctx': 100000, 'timeout': 120, 'price_in': 2.0, 'price_out': 6.0, 'machine': {},
+                    'override': False, 'tasks_named': False, 'scratch': scratch, 'scratch_kept': True}
+            results = Results(results_path)
+            write_run_header(results, meta)
+            rows, measured = run_matrix(root, tasks, harnesses, server, scratch, timeout=120,
+                                        transcripts=transcripts, results=results, ctx=100000)
+            results.end()
+            results.close()
+            wall = time.time() - wall_start
+            price_rows(rows, 2.0, 6.0)
+            report_path = os.path.join(td, 'report.md')
+            _, file_rows, file_tasks, problems, _ = report_from_results(results_path, report_path)
+            with open(report_path, encoding='utf-8') as fh:
+                text = fh.read()
+            _assert(len(problems) == 1 and 'stub-silent: unavailable' in problems[0],
+                    'a complete file should name exactly the unavailable harness: %r' % problems, fails)
+            _assert([t['id'] for t in file_tasks] == [t['id'] for t in tasks],
+                    'the report from the file lost or reordered the task set', fails)
 
             by = {row['harness']: row for row in rows}
             expected = {'stub-first': (len(tasks), len(tasks)), 'stub-late': (0, len(tasks)),
@@ -1176,6 +1580,177 @@ def selftest(root):
             _assert('| harness | version | first_run | assisted | minutes | cost_usd | tokens in/out |' in text,
                     'the report header lost a required column', fails)
 
+            # The results file: one object per attempt with the fields the report is rebuilt from, and a report
+            # rendered from that file alone that matches what the run measured.
+            with open(results_path, encoding='utf-8') as fh:
+                records = [json.loads(line) for line in fh if line.strip()]
+            kinds = [r['kind'] for r in records]
+            _assert(kinds and kinds[0] == 'run' and kinds[-1] == 'end' and kinds.count('run') == 1,
+                    'the results file is not one run record first and one end record last: %r' % kinds[:4], fails)
+            on_disk = [r for r in records if r['kind'] == 'attempt']
+            _assert(len(on_disk) == sum(row['sessions'] for row in rows),
+                    'the file holds %d attempt(s) for %d session(s) - an attempt was not recorded'
+                    % (len(on_disk), sum(row['sessions'] for row in rows)), fails)
+            for record in on_disk:
+                missing = [name for name in ATTEMPT_FIELDS if name not in record]
+                _assert(not missing, 'an attempt record is missing %r: %r' % (missing, record), fails)
+                _assert(record.get('seed') == 'seed.py' and isinstance(record.get('seed_sha256'), str),
+                        'an attempt record does not name the seed it was produced against: %r' % record, fails)
+                tokens = record.get('tokens') or {}
+                _assert(isinstance(tokens.get('in'), int) and isinstance(tokens.get('out'), int),
+                        'an attempt record has no token counters: %r' % record, fails)
+                _assert(isinstance(record.get('seconds'), (int, float)) and record['seconds'] >= 0,
+                        'an attempt record has no measured seconds: %r' % record, fails)
+            file_by = {row['harness']: row for row in file_rows}
+            _assert(set(file_by) == set(by), 'the report from the file names %r, the run %r'
+                    % (sorted(file_by), sorted(by)), fails)
+            for name, row in by.items():
+                derived = file_by.get(name)
+                if derived is None:
+                    continue
+                _assert(row['first_run'] == derived['first_run'] and row['assisted'] == derived['assisted']
+                        and row['sessions'] == derived['sessions'],
+                        '%s: the file-derived row %r/%r does not match the measured %r/%r'
+                        % (name, derived['first_run'], derived['assisted'], row['first_run'],
+                           row['assisted']), fails)
+                _assert(row['per_task'] == derived['per_task'],
+                        '%s: per-task verdicts differ between memory and the file: %r vs %r'
+                        % (name, row['per_task'], derived['per_task']), fails)
+                _assert(abs(row['minutes'] - derived['minutes']) < 1e-9,
+                        '%s: minutes from the file %r is not the measured %r'
+                        % (name, derived['minutes'], row['minutes']), fails)
+                if not row.get('unavailable'):
+                    _assert(row['tokens_in'] == derived['tokens_in']
+                            and row['tokens_out'] == derived['tokens_out'],
+                            '%s: tokens from the file are not the measured tokens' % name, fails)
+
+            # A prompt larger than the served context is a named refusal, refused before any copy, seed or request.
+            refusal_scratch = os.path.join(td, 'refusal-runs')
+            refusal_path = os.path.join(td, 'refusal.jsonl')
+            refusal_meta = dict(meta, tasks=[tasks[0]['id']], harnesses=['stub-refuse'], ctx=10,
+                                scratch=refusal_scratch)
+            requests_before = server.count()
+            refusal_results = Results(refusal_path)
+            write_run_header(refusal_results, refusal_meta)
+            refusal_rows, _ = run_matrix(root, tasks[:1],
+                                         [StubHarness('stub-refuse', 'fix', refusal_scratch, 'stub-model',
+                                                      server)],
+                                         server, refusal_scratch, timeout=120, transcripts=transcripts,
+                                         results=refusal_results, ctx=10)
+            refusal_results.end()
+            refusal_results.close()
+            verdict = refusal_rows[0]['per_task'][tasks[0]['id']]
+            _assert(re.match(r'^refused: prompt \d+ > ctx 10$', verdict or ''),
+                    'an oversized prompt was recorded as %r, not `refused: prompt N > ctx 10`' % verdict, fails)
+            _assert(server.count() - requests_before == 1,
+                    'a refused prompt still reached the model: %d request(s) beyond the canary'
+                    % (server.count() - requests_before - 1), fails)
+            _assert(not os.path.isdir(os.path.join(refusal_scratch, 'stub-refuse', tasks[0]['id'])),
+                    'a refused task still copied and seeded the repository', fails)
+            _assert(not os.path.isfile(os.path.join(transcripts, 'stub-refuse-%s-s1.txt' % tasks[0]['id'])),
+                    'a refused prompt still started a harness session', fails)
+            with open(refusal_path, encoding='utf-8') as fh:
+                refusal_records = [json.loads(line) for line in fh if line.strip()]
+            refused = [r for r in refusal_records if r['kind'] == 'attempt']
+            _assert(len(refused) == 1 and refused[0]['outcome'] == verdict,
+                    'the refusal is not in the results file: %r' % refused, fails)
+            _, refusal_report_rows, _, refusal_problems, _ = report_from_results(
+                refusal_path, os.path.join(td, 'refusal.md'))
+            _assert(refusal_report_rows[0]['per_task'][tasks[0]['id']] == verdict,
+                    'the report from a refusal file lost the refusal', fails)
+            _assert(any(verdict in problem for problem in refusal_problems),
+                    'a refusal was accepted as a complete comparison: %r' % refusal_problems, fails)
+
+            # A server 400 that names the context is the same refusal, read from the output the harness printed.
+            rejected_scratch = os.path.join(td, 'rejected-runs')
+            rejected_path = os.path.join(td, 'rejected.jsonl')
+            rejected_meta = dict(meta, tasks=[tasks[0]['id']], harnesses=['stub-400'], ctx=100000,
+                                 scratch=rejected_scratch)
+            rejected_results = Results(rejected_path)
+            write_run_header(rejected_results, rejected_meta)
+            rejected_rows, _ = run_matrix(root, tasks[:1],
+                                          [RefusedOutputHarness('stub-400', 'refused', rejected_scratch,
+                                                                'stub-model', server)],
+                                          server, rejected_scratch, timeout=120, transcripts=transcripts,
+                                          results=rejected_results, ctx=100000)
+            rejected_results.end()
+            rejected_results.close()
+            rejected = rejected_rows[0]['per_task'][tasks[0]['id']]
+            _assert(rejected == 'refused: prompt 35119 > ctx 32768',
+                    'the server context 400 was recorded as %r, not the refusal its own text names' % rejected,
+                    fails)
+            _assert(rejected_rows[0]['first_run'] == 0 and rejected_rows[0]['assisted'] == 0,
+                    'a refused task was counted as a pass', fails)
+            _assert(refusal_from_output('request (1,001 tokens) exceeds the available context size (512 tokens)')
+                    == (1001, 512),
+                    'thousands separators in the server text are not read', fails)
+
+            # --report alone: a complete results file renders a complete report and exits 0.
+            cli_path = os.path.join(td, 'cli.jsonl')
+            cli_meta = dict(meta, tasks=[tasks[0]['id']], harnesses=['stub-cli'], ctx=100000, scratch=scratch)
+            cli_results = Results(cli_path)
+            write_run_header(cli_results, cli_meta)
+            cli_rows, _ = run_matrix(root, tasks[:1],
+                                     [StubHarness('stub-cli', 'fix', scratch, 'stub-model', server)],
+                                     server, scratch, timeout=120, transcripts=transcripts,
+                                     results=cli_results, ctx=100000)
+            cli_results.end()
+            cli_results.close()
+            cli_out = os.path.join(td, 'report-cli.md')
+            proc = subprocess.run([sys.executable, os.path.abspath(__file__), '--report', cli_path,
+                                   '--out', cli_out], capture_output=True, text=True, timeout=120)
+            _assert(proc.returncode == 0,
+                    '--report on a complete file exited %d: %s'
+                    % (proc.returncode, (proc.stderr or proc.stdout or '')[-400:]), fails)
+            cli_text = ''
+            if os.path.isfile(cli_out):
+                with open(cli_out, encoding='utf-8') as fh:
+                    cli_text = fh.read()
+            else:
+                fails.append('--report wrote no report')
+            _assert('| stub-cli |' in cli_text and '1/1' in cli_text,
+                    'the regenerated report does not carry the attempt it was built from', fails)
+
+            # An interrupted run, killed with no handler: the finished attempt is already on disk, and --report
+            # can read that partial file and say it is partial.
+            interrupt_probe = os.path.join(td, 'interrupt_probe.py')
+            with open(interrupt_probe, 'w', encoding='utf-8', newline='\n') as fh:
+                fh.write(INTERRUPT_PROBE.replace('__MODULE__', repr(__file__)))
+            interrupted_path = os.path.join(td, 'interrupted.jsonl')
+            try:
+                child = subprocess.run([sys.executable, interrupt_probe, root, interrupted_path, td],
+                                       capture_output=True, text=True, timeout=180)
+                child_code = child.returncode
+                child_tail = (child.stderr or child.stdout or '')[-300:]
+            except subprocess.TimeoutExpired:
+                child_code = None
+                child_tail = 'timed out'
+            _assert(child_code == 9, 'the interrupted run exited %r, not the 9 the probe signals: %r'
+                    % (child_code, child_tail), fails)
+            interrupted = []
+            if os.path.isfile(interrupted_path):
+                with open(interrupted_path, encoding='utf-8') as fh:
+                    interrupted = [json.loads(line) for line in fh if line.strip()]
+            kept = [r for r in interrupted if r.get('kind') == 'attempt']
+            _assert(len(kept) == 1,
+                    'the interrupted run left %d attempt(s) on disk, not the one it finished' % len(kept), fails)
+            _assert(not any(r.get('kind') == 'end' for r in interrupted),
+                    'the interrupted run wrote an end record it never reached', fails)
+            for record in kept:
+                _assert(all(name in record for name in ATTEMPT_FIELDS),
+                        'an attempt left by an interrupted run is incomplete: %r' % record, fails)
+            partial_out = os.path.join(td, 'report-partial.md')
+            proc = subprocess.run([sys.executable, os.path.abspath(__file__), '--report', interrupted_path,
+                                   '--out', partial_out], capture_output=True, text=True, timeout=120)
+            _assert(proc.returncode == 1,
+                    '--report on a partial file exited %d, not 1 naming it incomplete' % proc.returncode, fails)
+            partial_text = ''
+            if os.path.isfile(partial_out):
+                with open(partial_out, encoding='utf-8') as fh:
+                    partial_text = fh.read()
+            _assert('Partial results' in partial_text and '| stub-interrupted |' in partial_text,
+                    'the report from a partial file does not carry its attempt and say it is partial', fails)
+
             receipts = []
             for name in by:
                 path = os.path.join(scratch, name, tasks[0]['id'], 'receipts.jsonl')
@@ -1197,7 +1772,7 @@ def selftest(root):
             problems = report_complete(broken)
             _assert(any('cost_usd' in p for p in problems),
                     'a row with no token counters was accepted as complete', fails)
-            broken_text = render_report(root, meta, broken, tasks, 2.0, 6.0)
+            broken_text = render_report(meta, broken, tasks, 2.0, 6.0)
             _assert('unavailable (no token counters)' in broken_text,
                     'the incomplete cell is not named in the report', fails)
 
@@ -1268,7 +1843,8 @@ def selftest(root):
         print('harness-compare: selftest FAILED')
         return 1
     print('harness-compare: selftest ok (%d task(s) x %d stub harnesses, a silent one refused, an incomplete row '
-          'refused)' % (len(tasks), len(rows)))
+          'refused, every attempt on disk, an oversized prompt refused, --report from the file alone)'
+          % (len(tasks), len(rows)))
     return 0
 
 
@@ -1314,17 +1890,27 @@ def smoke(root, only=''):
 
 
 # --- run -------------------------------------------------------------------------------------------------------
-def free_report_name(root, date):
-    base = os.path.join(root, 'docs')
-    name = 'HARNESS-COMPARE-%s.md' % date
-    if not os.path.exists(os.path.join(base, name)):
-        return os.path.join(base, name)
-    suffix = 'b'
+def free_name(base, template):
+    """The first unused name from `template % suffix` ('', 'b', 'c', ...): evidence is never overwritten."""
+    suffix = ''
     while True:
-        name = 'HARNESS-COMPARE-%s%s.md' % (date, suffix)
-        if not os.path.exists(os.path.join(base, name)):
-            return os.path.join(base, name)
-        suffix = chr(ord(suffix) + 1) if suffix != 'z' else raise_('too many runs today')
+        path = os.path.join(base, template % suffix)
+        if not os.path.exists(path):
+            return path
+        if not suffix:
+            suffix = 'b'
+            continue
+        if suffix == 'z':
+            raise_('too many runs today')
+        suffix = chr(ord(suffix) + 1)
+
+
+def free_report_name(root, date):
+    return free_name(os.path.join(root, 'docs'), 'HARNESS-COMPARE-%s%%s.md' % date)
+
+
+def free_results_name(root, date):
+    return free_name(os.path.join(root, 'docs'), 'HARNESS-COMPARE-%s%%s.results.jsonl' % date)
 
 
 def raise_(message):
@@ -1359,7 +1945,7 @@ def task_set_is_seeded(root):
 
 
 def run(root, model_path, port, names, threads, ctx, timeout, price_in, price_out, selftest_home, keep,
-        wanted=None, force=False, out_path=None):
+        wanted=None, force=False, out_path=None, results_path=None):
     model_path = resolve_model(model_path)
     if not model_path:
         raise SystemExit('harness-compare: no --model and no default model at %s' % DEFAULT_MODEL)
@@ -1380,43 +1966,50 @@ def run(root, model_path, port, names, threads, ctx, timeout, price_in, price_ou
           % (load['free_physical_gib'] or -1, load['commit_headroom_gib'] or -1, len(load['workers']),
              len(load['inference']), len(load['supervisors'])))
     date = time.strftime('%Y-%m-%d')
+    out = os.path.abspath(out_path) if out_path else free_report_name(root, date)
+    if results_path:
+        results_path = os.path.abspath(results_path)
+    elif out_path:
+        results_path = os.path.splitext(out)[0] + '.results.jsonl'
+    else:
+        results_path = free_results_name(root, date)
     scratch_parent = selftest_home or tempfile.gettempdir()
     scratch = tempfile.mkdtemp(prefix='harness-compare-%s-' % date, dir=scratch_parent)
     transcripts = os.path.join(scratch, 'transcripts')
     os.makedirs(transcripts, exist_ok=True)
     run_scratch = os.path.join(scratch, 'runs')
     os.makedirs(run_scratch, exist_ok=True)
+    print('harness-compare: results -> %s' % results_path)
     server = LlamaServer(model_path, port, threads=threads, ctx=ctx)
     harnesses = []
+    results = Results(results_path)
     try:
+        meta = {'date': date, 'model': server.model, 'model_info': server.model_info, 'build': server.build,
+                'port': server.port, 'base_url': server.base_url, 'tasks': [t['id'] for t in tasks],
+                'harnesses': names, 'ctx': ctx, 'timeout': timeout, 'price_in': price_in,
+                'price_out': price_out, 'machine': load, 'override': bool(problems),
+                'tasks_named': bool(wanted), 'scratch': scratch, 'scratch_kept': True}
+        write_run_header(results, meta)
         harnesses = [HARNESS_CLASSES[n](n, run_scratch, os.path.splitext(os.path.basename(model_path))[0],
                                         server) for n in names]
-        rows, _ = run_matrix(root, tasks, harnesses, server, run_scratch, timeout=timeout,
-                             transcripts=transcripts)
+        run_matrix(root, tasks, harnesses, server, run_scratch, timeout=timeout,
+                   transcripts=transcripts, results=results, ctx=ctx)
+        results.end()
     finally:
         for h in harnesses:
             h.close()
         server.close()
-    price_rows(rows, price_in, price_out)
-    meta = {'date': date, 'model': server.model, 'model_info': server.model_info, 'build': server.build,
-            'port': server.port, 'base_url': server.base_url, 'scratch': scratch, 'scratch_kept': True,
-            'machine': load, 'override': bool(problems), 'tasks_named': bool(wanted), 'ctx': ctx,
-            'timeout': timeout}
-    text = render_report(root, meta, rows, tasks, price_in, price_out)
-    out = os.path.abspath(out_path) if out_path else free_report_name(root, date)
-    os.makedirs(os.path.dirname(out) or '.', exist_ok=True)
-    with open(out, 'w', encoding='utf-8', newline='\n') as fh:
-        fh.write(text)
+        results.close()
+    _, _, _, problems, out = report_from_results(results_path, out)
     print('harness-compare: wrote %s' % out)
-    problems = report_complete(rows)
     for p in problems:
         print('  incomplete ' + p)
     if not keep and not problems:
         shutil.rmtree(scratch, ignore_errors=True)
-        meta['scratch_kept'] = False
-        meta['scratch'] = None
-        with open(out, 'w', encoding='utf-8', newline='\n') as fh:
-            fh.write(render_report(root, meta, rows, tasks, price_in, price_out))
+        # The prune is a fact about the run, so it goes into the results file and the report is re-rendered from it.
+        with open(results_path, 'a', encoding='utf-8', newline='\n') as fh:
+            fh.write(json.dumps({'kind': 'meta', 'scratch': None, 'scratch_kept': False}, sort_keys=True) + '\n')
+        _, _, _, problems, out = report_from_results(results_path, out)
     return 0 if not problems else 1
 
 
@@ -1430,7 +2023,13 @@ def main():
                     help='check everything --run needs and load nothing; exit 0 only when the run may start')
     ap.add_argument('--tasks', default='', help='with --run/--preflight: a comma list of task ids (default all)')
     ap.add_argument('--out', default=None,
-                    help='with --run: write the report here instead of docs/HARNESS-COMPARE-<date>.md (pilots)')
+                    help='with --run: write the report here instead of docs/HARNESS-COMPARE-<date>.md (pilots); '
+                         'with --report: the Markdown to write')
+    ap.add_argument('--results', default=None,
+                    help='with --run: the results.jsonl to append every attempt to (default: beside the report, '
+                         'docs/HARNESS-COMPARE-<date>.results.jsonl)')
+    ap.add_argument('--report', default=None, metavar='RESULTS',
+                    help='regenerate the Markdown report from a results.jsonl alone; no model, no task set')
     ap.add_argument('--force', action='store_true',
                     help='with --run: set the preflight aside; the report records the override')
     ap.add_argument('--run', action='store_true', help='start llama-server and drive the real harnesses')
@@ -1450,6 +2049,12 @@ def main():
     a = ap.parse_args()
     root = os.path.abspath(a.root)
 
+    if a.report:
+        _, _, _, problems, out = report_from_results(a.report, a.out)
+        print('harness-compare: wrote %s' % out)
+        for p in problems:
+            print('  incomplete ' + p)
+        return 0 if not problems else 1
     if a.selftest:
         return selftest(root)
     if a.smoke:
@@ -1483,7 +2088,8 @@ def main():
             ap.error('unknown harness(es): %s' % ', '.join(unknown))
         wanted = [t.strip() for t in a.tasks.split(',') if t.strip()]
         return run(root, a.model, a.port, names, a.threads, a.ctx, a.timeout, a.price_in, a.price_out,
-                   None, not a.prune_scratch, wanted=wanted, force=a.force, out_path=a.out)
+                   None, not a.prune_scratch, wanted=wanted, force=a.force, out_path=a.out,
+                   results_path=a.results)
     ap.print_help()
     return 2
 
