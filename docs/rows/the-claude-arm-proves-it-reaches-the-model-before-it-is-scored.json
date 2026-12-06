@@ -1,15 +1,15 @@
 {
-    "id": "the-claude-arm-proves-it-reaches-the-model-before-it-is-scored",
-    "title": "The claude arm's canary fails: a session reaches the fixed model zero times, so the arm is unavailable rather than scored",
-    "acceptance": "`python tools/harness-compare.py --run --harnesses plain,claude --ctx 65536 --timeout 900` writes a report whose claude row is measured (attempted 12/12, verifiable against `results.jsonl`), and the canary line for claude shows non-zero tokens on the fixed server; a session that reaches no tokens is refused as `unavailable` with the bridge log's last lines quoted, which is what the tool already does.",
-    "note": "Measured 2026-12-06: `--harnesses claude --force --timeout 900` produced 0/12 attempted and 'claude unavailable - its sessions did not reach the fixed model: the server saw no tokens for a canary session (exit -1, 180.5 s)'. `--smoke --harnesses claude` then died in teardown with WinError 32 on the session repo, i.e. a child still held it - the same class of defect as the orphaned sessions in the driver: a harness process outliving its session. The 600 s run of the same arm worked, so something in the bridge/session path regressed between the two; the bridge log under the smoke scratch is the evidence to read first. Until this is green, claude's column is unmeasured, and the 0.219.x comparisons must not be read as claude being worse.",
-    "files": [
-        "tools/harness-compare.py",
-        "tools/claude-bridge.py"
-    ],
-    "kind": "fix",
-    "size": "medium",
-    "budget": 60,
-    "origin": "human",
-    "status": "pending"
+  "id": "the-claude-arm-proves-it-reaches-the-model-before-it-is-scored",
+  "title": "The claude arm's canary fails: a session reaches the fixed model zero times, so the arm is unavailable rather than scored",
+  "acceptance": "`python tools/harness-compare.py --run --harnesses plain,claude --ctx 65536 --timeout 900` writes a report whose claude row is measured (attempted 12/12, verifiable against `results.jsonl`), and the canary line for claude shows non-zero tokens on the fixed server; a session that reaches no tokens is refused as `unavailable` with the bridge log's last lines quoted, which is what the tool already does.",
+  "note": "Measured 2026-12-06: `--harnesses claude --force --timeout 900` produced 0/12 attempted and 'claude unavailable - its sessions did not reach the fixed model: the server saw no tokens for a canary session (exit -1, 180.5 s)'. `--smoke --harnesses claude` then died in teardown with WinError 32 on the session repo, i.e. a child still held it - the same class of defect as the orphaned sessions in the driver: a harness process outliving its session. The 600 s run of the same arm worked, so something in the bridge/session path regressed between the two; the bridge log under the smoke scratch is the evidence to read first. Until this is green, claude's column is unmeasured, and the 0.219.x comparisons must not be read as claude being worse.\n\nMeasured 2026-12-06 (fixed): HARNESS-COMPARE-2026-12-06c, harness-compare.py e6c8423 - the claude arm now reaches the fixed model: canary ok, 12/12 attempted, 10/12 first_run (the two claims-gate-* cells hit the 900 s budget), 121.98 min, report docs/HARNESS-COMPARE-2026-12-06c.md. Cause fixed: sessions run in a kill-on-close job object, so nothing they fork outlives them.",
+  "files": [
+    "tools/harness-compare.py",
+    "tools/claude-bridge.py"
+  ],
+  "kind": "fix",
+  "size": "medium",
+  "budget": 60,
+  "origin": "human",
+  "status": "pending"
 }

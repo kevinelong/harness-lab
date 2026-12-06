@@ -14,17 +14,17 @@
 | harness | version | attempted | first_run | assisted | minutes | cost_usd | tokens in/out |
 |---|---|---|---|---|---|---|---|
 | plain | plain arm (one minimal session loop, no tools) | 12/12 | 1/12 | 1/12 | 1.97 | $0.0000 | 2609/104 |
-| omp | omp/19.4.6 | 12/12 | 6/12 | 8/12 | 69.47 | $0.0000 | unavailable |
+| omp | omp/19.4.6 | 12/12 | 6/12 | 8/12 | 69.47 | unavailable (no token counters) | unavailable |
 | opencode | 1.17.15 | 12/12 | 2/12 | 3/12 | 50.94 | $0.0000 | 6085/1269 |
-| codex | codex-cli 0.158.0 | 10/12, 2 refused | 4/10 | 4/10 | 53.63 | $0.0000 | unavailable |
+| codex | codex-cli 0.158.0 | 10/12, 2 refused | 4/10 | 4/10 | 53.63 | unavailable (no token counters) | unavailable |
 | claude | 2.1.266 (Claude Code) | 0/12 | unavailable | unavailable | unavailable | unavailable | 0/0 |
 
 ## Ranking
 
 `omp` scores 6/12 first_run against the plain arm's 1/12 - a lead of 5 task(s), the margin this report requires. The plain arm is the control and is not ranked.
 
-1. `omp` - first_run 6/12, assisted 8/12, 69.47 min, $0.0000
-2. `codex` - first_run 4/10, assisted 4/10, 53.63 min, $0.0000
+1. `omp` - first_run 6/12, assisted 8/12, 69.47 min, unavailable (no token counters)
+2. `codex` - first_run 4/10, assisted 4/10, 53.63 min, unavailable (no token counters)
 3. `opencode` - first_run 2/12, assisted 3/12, 50.94 min, $0.0000
 
 How a number is made: `first_run` is the count of tasks whose acceptance command exited 0 after the harness's first session, with no help; `assisted` counts tasks that passed after a second session handed the failing gate's output; `minutes` is wall clock of the sessions this tool started; `cost_usd` is tokens from the server's `/metrics` counters times the tariff above.

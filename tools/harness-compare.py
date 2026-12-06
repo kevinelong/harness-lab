@@ -2624,6 +2624,21 @@ def selftest(root):
         finally:
             server.close()
 
+    # The report and its results are ONE artifact. Measured 2026-12-06: the report name was chosen independently of
+    # an existing results file, so run "...-06c" wrote its report to "...-06b.md" and overwrote the previous run's report.
+    with tempfile.TemporaryDirectory(prefix='name-pair-') as nd:
+        os.makedirs(os.path.join(nd, 'docs'))
+        date = '2026-12-06'
+        for letter in ('', 'b'):
+            for ext in ('.md', '.results.jsonl'):
+                open(os.path.join(nd, 'docs', 'HARNESS-COMPARE-%s%s%s' % (date, letter, ext)), 'w',
+                     encoding='utf-8').close()
+        chosen, paired = free_pair_name(nd, date)
+        _assert(os.path.basename(chosen) == 'HARNESS-COMPARE-%sc.results.jsonl' % date,
+                'naming: a fresh run did not take the next unused letter past b (%s)' % chosen, fails)
+        _assert(not os.path.exists(paired),
+                'naming: the chosen results name pairs with an existing report - a new run would overwrite it', fails)
+
     after = snapshot(root)
     if before != after:
         changed = [p for p in sorted(set(before) | set(after)) if before.get(p) != after.get(p)]
@@ -2637,7 +2652,8 @@ def selftest(root):
     print('harness-compare: selftest ok (%d task(s) x %d stub harnesses, a silent one refused, an incomplete row '
           'refused, every attempt on disk, an oversized prompt refused, --report from the file alone, a resumed '
           'file skips what it measured and retries a refusal, the plain arm driven through one session and its '
-          'file blocks applied, a tie with it ranking nothing, a one-task lead ranked)' % (len(tasks), len(rows)))
+          'file blocks applied, a tie with it ranking nothing, a one-task lead ranked, a new run report name paired '
+          'with its results file and never with an older report)' % (len(tasks), len(rows)))
     return 0
 
 
@@ -2690,6 +2706,27 @@ def free_name(base, template):
         path = os.path.join(base, template % suffix)
         if not os.path.exists(path):
             return path
+        if not suffix:
+            suffix = 'b'
+            continue
+        if suffix == 'z':
+            raise_('too many runs today')
+        suffix = chr(ord(suffix) + 1)
+
+
+def free_pair_name(root, date):
+    """The first stem whose report AND results are both absent.
+
+    Measured 2026-12-06: choosing the two names separately let a fresh results file take a stem whose report already
+    existed (the report name was then derived from it), so a run overwrote a previous run's report. One decision.
+    """
+    suffix = ''
+    while True:
+        stem = 'HARNESS-COMPARE-%s%s' % (date, suffix)
+        report = os.path.join(root, 'docs', stem + '.md')
+        results = os.path.join(root, 'docs', stem + '.results.jsonl')
+        if not os.path.exists(report) and not os.path.exists(results):
+            return results, report
         if not suffix:
             suffix = 'b'
             continue
@@ -2759,13 +2796,18 @@ def run(root, model_path, port, names, threads, ctx, timeout, price_in, price_ou
           % (load['free_physical_gib'] or -1, load['commit_headroom_gib'] or -1, len(load['workers']),
              len(load['inference']), len(load['supervisors'])))
     date = time.strftime('%Y-%m-%d')
-    out = os.path.abspath(out_path) if out_path else free_report_name(root, date)
+    # The report and its results are ONE artifact with two files. Measured 2026-12-06: the report name was picked first
+    # and the results name derived from it when given, but a fresh report name was chosen independently of an existing
+    # results file - so run "...-06c" wrote its report to "...-06b.md" and overwrote the earlier run's report. The name is
+    # chosen once, from whichever side exists, and the other side derives from it.
     if results_path:
         results_path = os.path.abspath(results_path)
+        out = os.path.abspath(out_path) if out_path else os.path.splitext(results_path)[0] + '.md'
     elif out_path:
+        out = os.path.abspath(out_path)
         results_path = os.path.splitext(out)[0] + '.results.jsonl'
     else:
-        results_path = free_results_name(root, date)
+        results_path, out = free_pair_name(root, date)
     # A rerun aimed at an existing results file continues it; anything else starts a fresh one. The decision is
     # made from the file, before the model loads, so a mismatched run costs nothing. Measured 2026-12-05/06: this
     # tool truncated the file with mode `w` on a second --run, and a run killed at cell 40 of 48 could not resume
