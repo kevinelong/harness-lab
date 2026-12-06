@@ -53,6 +53,10 @@ SKIP_DIRS = {'.git', 'logs', 'notes', 'ai-posts-2026-11', 'photos-posts', '__pyc
 SKIP_SUFFIXES = ('.pyc', '.pyo')
 
 REQUIRED_COLUMNS = ('first_run', 'assisted', 'minutes', 'cost_usd')
+# Written by other tools between any two moments (the plan loop rewrites docs/PLAN.json; worker-dashboard writes
+# dashboard.html) and both are git-ignored. Measured 2026-12-05: the snapshot blamed the selftest for a PLAN.json
+# that the loop had rewritten at 16:05:09 while the selftest ran.
+FOREIGN_WRITERS = {'docs/PLAN.json', 'dashboard.html'}
 MIN_FREE_GIB = 9.0
 MIN_COMMIT_GIB = 8.0
 
@@ -103,28 +107,58 @@ def snapshot(root):
                 continue
             path = os.path.join(base, name)
             rel = os.path.relpath(path, root).replace(os.sep, '/')
+            if rel in FOREIGN_WRITERS:
+                continue
             with open(path, 'rb') as fh:
                 hashes[rel] = hashlib.sha256(fh.read()).hexdigest()
     return hashes
 
 
+def kill_tree(pid):
+    """Kill a process and everything it started.
+
+    Measured 2026-12-05: a harness's session is often a wrapper (.cmd) that starts the real program. Killing only
+    the wrapper left opencode.exe holding the pipes, so a 300 s timeout returned after 11.3 min, and the next after
+    37.0 min - the harness kept working the whole time and the budget was fiction.
+    """
+    if os.name == 'nt':
+        subprocess.run(['taskkill', '/T', '/F', '/PID', str(pid)], capture_output=True)
+    else:
+        try:
+            os.killpg(os.getpgid(pid), 9)
+        except (ProcessLookupError, PermissionError):
+            pass
+
+
 def run_argv(argv, cwd, timeout=None, env=None):
-    """Run one argv; `python` resolves to this interpreter. Returns (exit code, combined output, seconds)."""
+    """Run one argv; `python` resolves to this interpreter. Returns (exit code, combined output, seconds).
+
+    A timeout kills the whole tree and then drains the pipes for at most 30 s, so a session cannot outlive its
+    budget because a grandchild still holds stdout.
+    """
     cmd = [sys.executable if (i == 0 and tok in ('python', 'python3', 'py')) else tok
            for i, tok in enumerate(argv)]
     start = time.time()
+    kwargs = ({'creationflags': subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == 'nt'
+              else {'start_new_session': True})
     try:
-        p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding='utf-8',
-                           errors='replace', timeout=timeout, env=env, stdin=subprocess.DEVNULL)
-        rc, out = p.returncode, (p.stdout + p.stderr)
-    except subprocess.TimeoutExpired as e:
-        tail = ''
-        if e.stdout:
-            tail = e.stdout if isinstance(e.stdout, str) else e.stdout.decode('utf-8', 'replace')
-        rc, out = -1, tail + '\n[harness-compare] timed out after %s s' % timeout
+        p = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                             encoding='utf-8', errors='replace', env=env, stdin=subprocess.DEVNULL, **kwargs)
     except OSError as e:
-        rc, out = 127, '%s: %s' % (cmd[0], e)
-    return rc, out.strip(), time.time() - start
+        return 127, '%s: %s' % (cmd[0], e), time.time() - start
+    try:
+        out, _ = p.communicate(timeout=timeout)
+        rc = p.returncode
+    except subprocess.TimeoutExpired:
+        kill_tree(p.pid)
+        try:
+            out, _ = p.communicate(timeout=30)
+        except subprocess.TimeoutExpired:
+            out = ''
+        rc = -1
+        out = (out or '') + ('\n[harness-compare] timed out after %s s; the session and its children were killed'
+                             % timeout)
+    return rc, (out or '').strip(), time.time() - start
 
 
 def machine_load():
@@ -584,6 +618,9 @@ rec = os.environ.get('STUB_RECEIPT')
 if rec:
     with open(rec, 'a', encoding='utf-8') as fh:
         fh.write(json.dumps({'session': session, 'prompt': prompt}) + '\\n')
+if mode == 'late' and session == 1:
+    with open(os.path.join(os.environ['STUB_COPY'], 'docs', 'SEEDED-ATTEMPT.md'), 'w', encoding='utf-8') as fh:
+        fh.write('# A first attempt' + chr(10) + chr(10) + '2026-12-05' + chr(10))
 fix = mode == 'fix' or (mode == 'late' and session > 1)
 if fix:
     copy = os.environ['STUB_COPY']
@@ -737,6 +774,18 @@ class ClaudeHarness(Harness):
 
 HARNESS_CLASSES = {'omp': OmpHarness, 'opencode': OpenCodeHarness, 'codex': CodexHarness, 'claude': ClaudeHarness}
 
+# The timeout's own test: a harness whose child inherits the pipes and keeps running. Written as a file rather than
+# an inline -c so the quoting is readable; __MODULE__ and __CWD__ are substituted by the selftest.
+TIMEOUT_PROBE = """import importlib.util, sys
+spec = importlib.util.spec_from_file_location("hc", __MODULE__)
+hc = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(hc)
+grandchild = [sys.executable, "-c", "import time; time.sleep(120)"]
+parent = [sys.executable, "-c", "import subprocess, sys, time; subprocess.Popen(%r); time.sleep(120)" % (grandchild,)]
+rc, out, elapsed = hc.run_argv(parent, __CWD__, timeout=3)
+print(rc, round(elapsed, 1))
+"""
+
 
 # --- the run --------------------------------------------------------------------------------------------------
 def build_prompt(task, copy, session, hint=None):
@@ -780,6 +829,7 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts):
             rc, out, _ = run_argv([sys.executable, os.path.join('tasks', tid, task['seed']), copy], copy)
             if rc != 0:
                 raise SystemExit('harness-compare: %s: the seed failed (exit %d): %s' % (tid, rc, out[-600:]))
+            seeded = snapshot(copy)
             before = server.metrics()
             hint = None
             outcome = 'failed'
@@ -810,7 +860,13 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts):
                         row['first_run'] += 1
                     row['assisted'] += 1
                     break
-                hint = acc_out
+                if session == 1:
+                    if snapshot(copy) == seeded:
+                        # Nothing changed, so there is nothing to assist: a second session would only burn the
+                        # budget (measured: opencode analysed a task for 5 min, edited nothing, and did it again).
+                        outcome = 'failed (no attempt)'
+                        break
+                    hint = acc_out
             after = server.metrics()
             if before is not None and after is not None:
                 row['tokens_in'] += max(0, after['prompt_tokens'] - before['prompt_tokens'])
@@ -1024,6 +1080,10 @@ def selftest(root):
                     'no session prompt carried the task title - the pipeline is not feeding the task text', fails)
             _assert(any('Your previous attempt failed' in r['prompt'] for r in receipts),
                     'no second session carried the failing gate output - the assisted pass is not assisted', fails)
+            idle_task = by['stub-idle']['per_task'][tasks[0]['id']]
+            _assert(idle_task == 'failed (no attempt)',
+                    'a session that changed nothing was reported as %r, so a second session may not be skipped'
+                    % idle_task, fails)
 
             # The report must refuse rather than print a comparison it cannot fill.
             broken = [dict(by['stub-first'], harness='stub-broken', tokens_in=None, cost_usd=None,
@@ -1063,6 +1123,22 @@ def selftest(root):
                         'preflight accepted a port that is already serving', fails)
             finally:
                 busy.close()
+            # A timeout must kill what the harness started. Measured 2026-12-05: killing only the wrapper let the
+            # session run 37 min past a 300 s budget. Proven through a child of the test with a hard outer bound, so
+            # a regression fails the run instead of hanging it.
+            probe_path = os.path.join(td, 'timeout_probe.py')
+            with open(probe_path, 'w', encoding='utf-8', newline='\n') as fh:
+                fh.write(TIMEOUT_PROBE.replace('__MODULE__', repr(__file__))
+                         .replace('__CWD__', repr(os.path.dirname(root))))
+            try:
+                outer = subprocess.run([sys.executable, probe_path], capture_output=True, text=True, timeout=90)
+                parts = (outer.stdout or '').split()
+                _assert(len(parts) == 2 and parts[0] == '-1' and float(parts[1]) < 25,
+                        'a timed-out session holding its pipes was not killed promptly: %r %r'
+                        % (outer.stdout, (outer.stderr or '')[-300:]), fails)
+            except subprocess.TimeoutExpired:
+                fails.append('the timeout kill hung for 90 s - the session outlived its budget')
+
             # The task subset is exact, and an unknown id is refused rather than silently shrinking the set.
             pick = ['docs-gate-not-utf8', 'rows-gate-bad-status']
             _assert([t['id'] for t in select_tasks(root, pick)] == pick,
