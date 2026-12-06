@@ -207,6 +207,23 @@ harness in this run converted a second session into a pass.
 Run-to-run variance stands: omp scored 11/12 in the aborted run 1 and 12/12 in run 4 on the same tasks, model,
 context and budget. A single run is not a verdict.
 
+## A third point: claude at 64k with a 900 s budget (another session's run, read not claimed)
+
+A competing session ran `plain,claude` at `ctx 65536, timeout 900` at 11:09 and finished at 13:2x; its results file
+`docs/HARNESS-COMPARE-2026-12-06c.results.jsonl` is complete (24 attempts, `end complete`). Read here because it is the
+only measurement of claude's arm at 64k, and because it is the cleanest evidence that **the session budget, not the
+context, is what binds**:
+
+| arm | cells | first_run | minutes | sessions |
+|---|---|---|---|---|
+| claude 2.1.266 | 12/12 attempted | **10/12** | 122.0 | 12 |
+| plain (the **old**, file-blind definition) | 12/12 attempted | **0/12** | 6.1 | 12 |
+
+Claude at 900 s reaches 10/12 where at 300 s it managed 9/11 at 32k and could not be measured at 64k (contention). Its
+sessions average 10.2 minutes - inside the budget, unlike the 300 s runs where the same tasks were cut off. The plain
+row here is the arm *before* the file-list fix of 13:0x (it is shown 0/12 where the 64k/300 session had 1/12), so it is
+a second measurement of the old definition, not the control that will count. The control still needs its re-run.
+
 ## Not done, and why
 
 **Claude Code is not comparable on this substrate.** It speaks the Anthropic Messages API; llama-server answers
