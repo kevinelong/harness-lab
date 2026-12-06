@@ -93,3 +93,27 @@ not a verdict.
 
 Follow-up filed: `our-endpoint-cannot-drive-claude-code` - a translating proxy (Anthropic messages + tool_use to chat
 completions) is what would make the fourth row a number; the row is blocked until then.
+
+## 10. A claim record with no pid holds a file and refuses every row that needs it (2026-12-05 21:20)
+
+Observed on this repository after the comparison landed. Two pending rows (`our-endpoint-cannot-drive-claude-code`,
+`the-comparison-records-each-attempt-and-refuses-an-oversized-prompt`) both declare `tools/harness-compare.py`, and
+for twenty minutes every round printed:
+
+```
+claim: the-harnesses-are-compared-on-our-tasks is held for the same task by pid  (tools\harness-compare.py) - a concurrent worker, not this driver
+claim refused: the-harnesses-are-compared-on-our-tasks - tools\harness-compare.py is held by in-flight the-harnesses-are-compared-on-our-tasks
+```
+
+with `summary: rounds=0 ... nothing runnable (blocked=1, done=17, pending=2)` - two rows pending, none runnable. The
+pid is empty in that line: a claim record whose `pid` cannot be read was treated as a live worker, so it held its
+file against both pending rows *and* refused the row it named. The registry's own rule (`Test-LiveClaim`: "a record
+we cannot parse is not evidence") is not what happened.
+
+It cleared on its own when the driver rewrote the registry at 21:17 and started the bridge row (claim pid 8252,
+worker 68588 in `harness-lab-work/our-endpoint-cannot-drive-claude-code`), so this is recorded as the mechanism, not
+as an open outage. The fix belongs to the driver: a record with no readable pid must be dropped and announced, as
+the pid-is-gone case already is. The iimage row `the-claim-case-proves-a-refusal` is the same family.
+
+Follow-up work is now the loop's: the claude-bridge row is claimed and running, and the comparison row stays blocked
+until a bridge makes its fourth row a measurement.
