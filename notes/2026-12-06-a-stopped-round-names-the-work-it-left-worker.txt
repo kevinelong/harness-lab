@@ -5,8 +5,32 @@ Started: 2026-12-06 04:44
 
 ## What this turn changed
 
+tools/rounds.ps1: on a non-zero round it now re-reads the ledger after the round
+(Get-PlanStateAfterRound: split store via plan-state.ts dump, or docs/PLAN.json)
+and prints/logs one line naming the exit code, the row left running (or none), the
+pending rows remaining, and the minutes spent of the round's budget. Added
+-StopSelfTest with two fixtures: a stand-in round that claims a row and exits 1
+without releasing it, and a clean round that claims, releases and exits 0. Success
+line stays 'round finished, exit 0'; failure no longer says 'finished'. Summary
+line shape unchanged. Evidence: docs/evidence/a-stopped-round-names-the-work-it-left.md.
+
 ## What was measured
+
+-StopSelfTest PASS, exit 0, 3.24 s: stopped line read
+'stopped - fixture: round exit 1, active row fixture-stopped-round-row, 0 pending
+row(s) remaining, 0 of 1 min spent'; clean fixture printed no stop line; both
+summary lines kept 'rounds: 1 ran, 0 skipped, N failed, 1 min per round, 1 row(s)
+per project'. Store still 'running' after fixture 1, 'pending' after fixture 2.
+-SelfTest PASS (1.77 s). -CloseSelfTest PASS (17.60 s); it confirmed the real
+runner blocks a failed session and still exits 0, which is why the stop fixture
+stands where the round process stands.
 
 ## Not done, and why
 
+The stopped line counts pending rows rather than listing ids, to keep one line.
+
 ## What is now fragile
+
+The post-round re-read depends on 'bun' being on PATH when a round fails in a
+docs/rows repository; the pre-flight already depends on it, and a failure there is
+reported as 'unreadable (...)' rather than swallowed.

@@ -21,10 +21,15 @@
 #   tools\rounds.ps1 -DryRun                  # print the plan, run nothing
 #   tools\rounds.ps1 -SelfTest                # the reclaim's own test (a throwaway fixture, one round)
 #   tools\rounds.ps1 -CloseSelfTest           # the closing move's own test: a silent worker's round ends done+merged
+#   tools\rounds.ps1 -StopSelfTest            # the stop report's own test: a claimed row and a clean round
 #
-# Exit 0 only when every project that ran finished its round with exit 0 and its ledger shows no pending row left
-# behind by this run's claim. A project that is not drivable (no ledger, not a git work tree, no origin) is
-# skipped and named, never attempted.
+# A round that does not exit 0 prints one `stopped - <project>:` line naming the exit code, the row the round left
+# `active` (re-read from the store or the ledger AFTER the round, `none` when none is), the pending rows still
+# remaining, and the minutes spent of the round's budget. The line is written after the round, never guessed from the
+# exit code: g-harness-evals #21 (2026-12-04) stopped 104 of 150 week-runs and could not tell a stop from exhaustion
+# because nothing but the exit code was recorded. Exit 0 only when every project that ran finished its round with exit
+# 0 and its ledger shows no pending row left behind by this run's claim. A project that is not drivable (no ledger, not
+# a git work tree, no origin) is skipped and named, never attempted.
 
 [CmdletBinding()]
 param(
@@ -42,7 +47,11 @@ param(
     # `status` pending - which is what the brief instructs - had the row reported BLOCKED. The runner already runs the
     # gate on the branch, so it holds the verdict; this switch holds that behaviour in place, and the negative case too
     # (a session that commits nothing must still block). A stub runner would prove only the stub's own behaviour.
-    [switch]$CloseSelfTest
+    [switch]$CloseSelfTest,
+    # The stop report's own test: two throwaway fixtures through this same file - a round that exits 1 while a row is
+    # still claimed, and a round that finishes cleanly - asserting the `stopped -` line names the exit code, the active
+    # row, the pending rows left and the minutes spent, and that the summary keeps its shape.
+    [switch]$StopSelfTest
 )
 
 # --- A WORKTREE WITH NO WORK IS NOT IN-FLIGHT (2026-12-04) ------------------------------------------------------
@@ -413,6 +422,178 @@ exit 0
 
 if ($CloseSelfTest) { exit (Invoke-CloseSelfTest) }
 
+# --- WHAT A STOPPED ROUND LEFT BEHIND (2026-12-06) ---------------------------------------------------------------
+# Market 2026-12-06: g-harness-evals #21 (0.0.136, 2026-12-04T09:13Z) stopped 104 of its 150 week-runs at a planned
+# half-way look and could not tell a stop from exhaustion, because the only record was the exit code. The same gap was
+# here: the loop read the runner's exit code and never re-read the ledger, and both outcomes printed `round finished`.
+# So a round that did not exit 0 re-reads the two places the pre-flight reads - the split store (docs/rows +
+# logs/plan-state.db) or the file view (docs/PLAN.json) - after the round, and prints the row still claimed, the rows
+# still pending, and the minutes spent. `running` is the store's word for a claim a round did not hand back; an older
+# file ledger calls it the same, and `active` is accepted because the report must not read a synonym as no row.
+function Get-PlanStateAfterRound([string]$Path, [string]$StateTool = 'C:\Users\kevin\iimage\scripts\plan-state.ts') {
+    $rowsDir = Join-Path $Path 'docs\rows'
+    $ledger = Join-Path $Path 'docs\PLAN.json'
+    if (Test-Path -LiteralPath $rowsDir) {
+        $dump = ((& bun $StateTool dump --repo $Path 2>$null) -join '') | ConvertFrom-Json
+        $rows = @($dump.rows.PSObject.Properties | ForEach-Object { $_.Value })
+    } elseif (Test-Path -LiteralPath $ledger) {
+        $rows = @((Get-Content -Raw -Encoding utf8 -LiteralPath $ledger | ConvertFrom-Json).tasks)
+    } else {
+        return $null
+    }
+    $active = @($rows | Where-Object { @('running', 'active') -contains "$($_.status)".Trim().ToLowerInvariant() } |
+        ForEach-Object { "$($_.id)".Trim() } | Where-Object { $_ })
+    $pending = @($rows | Where-Object { "$($_.status)".Trim().ToLowerInvariant() -eq 'pending' } |
+        ForEach-Object { "$($_.id)".Trim() } | Where-Object { $_ })
+    return [pscustomobject]@{ active = $active; pending = $pending }
+}
+
+# The test the row asks for: two throwaway fixtures through THIS file. A round that claims a pending row and then
+# exits 1 without handing the claim back is the shape a crashed round leaves; the real runner blocks a failed row and
+# exits 0 (the existing -CloseSelfTest holds that behaviour), so a fixture that must exit non-zero necessarily stands
+# where the round process stands. The second fixture claims and releases its row and exits 0: a clean round, which must
+# print no stop line and keep the summary's shape.
+function Invoke-StopSelfTest {
+    $root = Join-Path $env:TEMP ('rounds-stop-selftest-{0}' -f ([guid]::NewGuid().ToString('N').Substring(0, 8)))
+    $stopRow = 'fixture-stopped-round-row'
+    $cleanRow = 'fixture-clean-round-row'
+    $problems = @()
+    $out = @()
+
+    # The state tool is the one beside the fleet's real runner, the same discovery the closing test uses; a fixture that
+    # named a second store tool would prove a tool the fleet does not run.
+    $registryPath = if ($Registry) { $Registry } else { Join-Path (Split-Path -Parent $PSScriptRoot) 'devloop.json' }
+    $runner = ''
+    try { $runner = "$((Get-Content -Raw -Encoding utf8 -LiteralPath $registryPath | ConvertFrom-Json).runner)".Trim() } catch { }
+    if (-not $runner) { $runner = 'C:\Users\kevin\iimage\scripts\run-plan.ps1' }
+    $stateTool = Join-Path (Split-Path -Parent $runner) 'plan-state.ts'
+    if (-not (Test-Path -LiteralPath $stateTool)) { $stateTool = 'C:\Users\kevin\iimage\scripts\plan-state.ts' }
+    if (-not (Test-Path -LiteralPath $stateTool)) {
+        Write-Host ("selftest: FAIL - the row state tool is missing at {0}, so the fixture's rows cannot be seeded or read" -f $stateTool)
+        return 1
+    }
+    $bunPath = (Get-Command bun -ErrorAction SilentlyContinue).Source
+    if (-not $bunPath) {
+        Write-Host "selftest: FAIL - bun is not on PATH, so a split-ledger fixture cannot be seeded"
+        return 1
+    }
+
+    # The stand-in for the round process: it takes the arguments the fleet passes its runner and does the one thing the
+    # report must be able to see - take a claim - then, in `stopped` mode, exits 1 still holding it. The claim survives
+    # because the process ends without the release a real round performs on its way out.
+    $standInBody = @'
+[CmdletBinding()]
+param(
+    [string]$Repo = '',
+    [string]$Main = 'master',
+    [int]$Max = 1,
+    [int]$Minutes = 60,
+    [string]$Test = '',
+    [string]$DependencyStore = '',
+    [string]$Omp = ''
+)
+$here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$control = Get-Content -Raw -LiteralPath (Join-Path $here 'control.json') | ConvertFrom-Json
+$bun = if ("$($control.bun)".Trim()) { $control.bun } else { 'bun' }
+$previous = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
+try { $null = & $bun $control.state claim --repo $control.repo --row $control.row --worker $control.worker 2>&1; $claimCode = $LASTEXITCODE }
+finally { $ErrorActionPreference = $previous }
+if ($claimCode -ne 0) { Write-Output ("stand-in: the claim failed with exit {0}" -f $claimCode); exit $claimCode }
+if ($control.mode -eq 'stopped') { exit 1 }
+try { $null = & $bun $control.state release --repo $control.repo --row $control.row --worker $control.worker 2>&1 }
+finally { $ErrorActionPreference = $previous }
+exit 0
+'@
+
+    function New-StopFixture([string]$Name, [string]$Mode, [string]$Row, [string]$Root, [string]$Body, [string]$State, [string]$Bun) {
+        $repo = Join-Path $Root $Name
+        New-Item -ItemType Directory -Force -Path (Join-Path $repo 'docs\rows') | Out-Null
+        $spec = @{ id = $Row; title = 'fixture: the round stops here'; acceptance = 'the fixture asserts it'; note = 'fixture row'; kind = 'none'; size = 'small'; budget = 1; origin = 'test'; status = 'pending' }
+        [System.IO.File]::WriteAllText((Join-Path $repo ('docs\rows\{0}.json' -f $Row)), ($spec | ConvertTo-Json -Depth 4))
+        [System.IO.File]::WriteAllText((Join-Path $repo 'README.md'), "Fixture repository for the stopped-round self-test.`n")
+        [System.IO.File]::WriteAllText((Join-Path $repo '.gitignore'), "logs/`n")
+        # Each fixture carries its own copy of the stand-in, so its control file sits beside the script it steers.
+        $standIn = Join-Path $repo 'stand-in-session.ps1'
+        [System.IO.File]::WriteAllText($standIn, $Body)
+        [System.IO.File]::WriteAllText((Join-Path $repo 'control.json'), (@{ mode = $Mode; row = $Row; repo = $repo; state = $State; bun = $Bun; worker = 'fixture' } | ConvertTo-Json))
+        $registry = Join-Path $repo 'registry.json'
+        [System.IO.File]::WriteAllText($registry, (@{ runner = $standIn; projects = @(@{ name = 'fixture'; path = $repo; test = 'cmd /c exit 0'; branch = 'master'; budget = 1 }) } | ConvertTo-Json -Depth 6))
+        $null = & git -C $repo init -q -b master 2>&1
+        $null = & git -C $repo config user.name rounds-selftest 2>&1
+        $null = & git -C $repo config user.email selftest@example.invalid 2>&1
+        $null = & git -C $repo config core.autocrlf false 2>&1
+        $null = & git -C $repo add -A 2>&1
+        $null = & git -C $repo commit -q -m 'fixture: one pending row' 2>&1
+        $null = & $Bun $State sync --repo $repo 2>&1
+        return [pscustomobject]@{ repo = $repo; registry = $registry }
+    }
+
+    # Exactly what the fleet does: this file, this registry, one project, one round.
+    function Invoke-FleetRound([string]$RegistryPath, [string]$FixtureRoot) {
+        $env:ROUNDS_SELFTEST_ROOT = $FixtureRoot
+        try {
+            $lines = @(& powershell -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -Registry $RegistryPath -Only fixture -Max 1 -Minutes 1 2>&1)
+            $code = $LASTEXITCODE
+        } finally { Remove-Item Env:ROUNDS_SELFTEST_ROOT -ErrorAction SilentlyContinue }
+        return [pscustomobject]@{ code = $code; text = (($lines | ForEach-Object { "$_" }) -join "`n") }
+    }
+
+    try {
+        $stopped = New-StopFixture 'fixture-stopped' 'stopped' $stopRow $root $standInBody $stateTool $bunPath
+        $clean = New-StopFixture 'fixture-clean' 'clean' $cleanRow $root $standInBody $stateTool $bunPath
+
+        # --- fixture 1: the round exits 1 while the row is still claimed ----------------------------------------------
+        $run = Invoke-FleetRound $stopped.registry $root
+        $out += @('fixture 1 (the round exits 1 while holding a claimed row):', $run.text)
+        if ($run.code -ne 1) { $problems += ("the stopped round's fleet pass exited {0}, not 1" -f $run.code) }
+        $stopPattern = 'stopped - fixture: round exit 1, active row ' + [regex]::Escape($stopRow) + ', 0 pending row\(s\) remaining, [0-9.]+ of 1 min spent'
+        $stopLines = @($run.text -split "`n" | Where-Object { $_ -match '^stopped - ' })
+        if ($stopLines.Count -ne 1) { $problems += ("expected exactly one stopped line, found {0}: {1}" -f $stopLines.Count, ($stopLines -join ' | ')) }
+        if ($run.text -notmatch $stopPattern) { $problems += "the stopped line did not name the exit code, the claimed row, the pending rows and the minutes spent" }
+        if ($run.text -notmatch 'rounds: 1 ran, 0 skipped, 1 failed, 1 min per round, 1 row\(s\) per project') {
+            $problems += "the summary line lost its shape"
+        }
+        $rowStatus = ''
+        try {
+            $dump = ((& $bunPath $stateTool dump --repo $stopped.repo 2>&1) -join '') | ConvertFrom-Json
+            $rowStatus = "$($dump.rows.PSObject.Properties[$stopRow].Value.status)"
+        } catch { }
+        if ($rowStatus -ne 'running') {
+            $problems += ("the store records the stopped row as '{0}', so the stop line was not read from a held claim" -f $rowStatus)
+        }
+
+        # --- fixture 2: a round that finishes cleanly prints no stop line and keeps the summary's shape ----------------
+        $run2 = Invoke-FleetRound $clean.registry $root
+        $out += @('fixture 2 (the round finishes cleanly):', $run2.text)
+        if ($run2.code -ne 0) { $problems += ("the clean round's fleet pass exited {0}, not 0" -f $run2.code) }
+        if ($run2.text -match '^stopped - ') { $problems += "a round that exited 0 printed a stop line" }
+        if ($run2.text -notmatch 'round finished, exit 0') { $problems += "the clean round was not reported as finished, exit 0" }
+        if ($run2.text -notmatch 'rounds: 1 ran, 0 skipped, 0 failed, 1 min per round, 1 row\(s\) per project') {
+            $problems += "the clean round's summary line lost its shape"
+        }
+        $cleanStatus = ''
+        try {
+            $dump2 = ((& $bunPath $stateTool dump --repo $clean.repo 2>&1) -join '') | ConvertFrom-Json
+            $cleanStatus = "$($dump2.rows.PSObject.Properties[$cleanRow].Value.status)"
+        } catch { }
+        if ($cleanStatus -ne 'pending') {
+            $problems += ("the clean fixture's row is '{0}', so it was not handed back" -f $cleanStatus)
+        }
+    } finally {
+        Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    foreach ($line in $out) { foreach ($one in ($line -split "`n")) { Write-Host $one } }
+    if ($problems.Count) {
+        foreach ($p in $problems) { Write-Host ("selftest: FAIL {0}" -f $p) }
+        return 1
+    }
+    Write-Host "selftest: PASS - a round that exited 1 while holding a claimed row printed one line naming exit 1, that row, 0 pending rows and the minutes spent; a round that exited 0 printed no stop line; the summary kept its shape"
+    return 0
+}
+
+if ($StopSelfTest) { exit (Invoke-StopSelfTest) }
+
 $ErrorActionPreference = 'Stop'
 if (-not $Registry) { $Registry = Join-Path (Split-Path -Parent $PSScriptRoot) 'devloop.json' }
 if (-not (Test-Path -LiteralPath $Registry)) { Write-Output ("rounds: no registry at {0}" -f $Registry); exit 2 }
@@ -543,6 +724,7 @@ foreach ($p in $projects) {
     $stores = @($p.dependencyStores | Where-Object { "$_".Trim() })
     if ($stores.Count) { $storeArg = " -DependencyStore '" + ($stores -join ',') + "'" }
     $code = 1
+    $roundStarted = Get-Date
     try {
         & powershell -NoProfile -ExecutionPolicy Bypass -Command "& '$runner' -Repo '$path' -Main '$branch' -Max $Max -Minutes $Minutes -Test '$test'$storeArg$ompArg"
         $code = $LASTEXITCODE
@@ -550,14 +732,39 @@ foreach ($p in $projects) {
         Write-Output ("{0}: the runner threw - {1}" -f $p.name, $_.Exception.Message)
         $code = 1
     }
-    if ($code -eq 0) { $ran += ("{0}: round finished, exit 0" -f $p.name) }
-    else { $ran += ("{0}: round finished, exit {1}" -f $p.name, $code); $failed += $p.name }
+    $spent = [math]::Round(((Get-Date) - $roundStarted).TotalMinutes, 1)
+    if ($code -eq 0) {
+        $ran += ("{0}: round finished, exit 0" -f $p.name)
+        $logLine = ("{0} {1}: rounds.ps1 round exit 0" -f $stamp, $p.name)
+    } else {
+        # A STOP NAMES WHAT IT LEFT, NOT JUST ITS CODE (2026-12-06). Read after the round, from the same ledgers the
+        # pre-flight read, because only the post-round state can say whether a row is still claimed and how many are
+        # left. A state that cannot be read is said to be unreadable rather than reported as `none`.
+        $failed += $p.name
+        $active = 'unknown'
+        $leftPending = 0
+        try {
+            $after = Get-PlanStateAfterRound -Path $path
+            if ($null -eq $after) {
+                $active = 'unknown (no ledger)'
+            } else {
+                $active = if ($after.active.Count) { $after.active -join ',' } else { 'none' }
+                $leftPending = $after.pending.Count
+            }
+        } catch {
+            $active = ('unreadable ({0})' -f $_.Exception.Message)
+        }
+        $stopLine = ("stopped - {0}: round exit {1}, active row {2}, {3} pending row(s) remaining, {4} of {5} min spent" -f $p.name, $code, $active, $leftPending, $spent, $Minutes)
+        Write-Output $stopLine
+        $ran += ("{0}: round stopped, exit {1}" -f $p.name, $code)
+        $logLine = ("{0} {1}" -f $stamp, $stopLine)
+    }
 
     $logDir = Join-Path $path 'logs'
     if (-not (Test-Path -LiteralPath $logDir)) { New-Item -ItemType Directory -Path $logDir -Force | Out-Null }
     [System.IO.File]::AppendAllText(
         (Join-Path $logDir 'rounds.log'),
-        ("{0} {1}: rounds.ps1 round exit {2}`r`n" -f $stamp, $p.name, $code),
+        ("{0}`r`n" -f $logLine),
         (New-Object System.Text.UTF8Encoding($false)))
 }
 
