@@ -1,9 +1,9 @@
 {
-    "task":  "a-resumed-comparison-skips-a-cell-it-measured",
-    "branch":  "plan/a-resumed-comparison-skips-a-cell-it-measured",
-    "tree":  "C:\\Users\\kevin\\harness-lab-work\\a-resumed-comparison-skips-a-cell-it-measured",
-    "started":  "2026-12-06 04:59:13",
-    "elapsed":  1264,
-    "pid":  4200,
+    "task":  "the-comparison-carries-a-plain-arm",
+    "branch":  "plan/the-comparison-carries-a-plain-arm",
+    "tree":  "C:\\Users\\kevin\\harness-lab-work\\the-comparison-carries-a-plain-arm",
+    "started":  "2026-12-06 05:22:04",
+    "elapsed":  993,
+    "pid":  14920,
     "alive":  true
 }
