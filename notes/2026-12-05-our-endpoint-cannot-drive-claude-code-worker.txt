@@ -1,0 +1,12 @@
+# Claude Code's traffic must reach our fixed model, or the exclusion is the answer - our-endpoint-cannot-drive-claude-code
+
+Task: our-endpoint-cannot-drive-claude-code
+Started: 2026-12-05 21:15
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile

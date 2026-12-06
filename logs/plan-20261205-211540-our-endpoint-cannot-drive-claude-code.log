@@ -1,0 +1,2 @@
+task our-endpoint-cannot-drive-claude-code: Claude Code's traffic must reach our fixed model, or the exclusion is the answer
+engine=omp model=config-default thinking=high budget=120m row=our-endpoint-cannot-drive-claude-code
