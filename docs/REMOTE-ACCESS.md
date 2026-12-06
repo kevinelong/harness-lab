@@ -40,10 +40,20 @@ port-forwarded SSH/RDP, ngrok without auth | never |
 1. **No long-lived secrets in the APK.** No DeepSeek key, no YouTube profile, no Google cookies - those stay on the box.
 2. The APK holds a **per-device token** (submit/read), revocable, expiring, kept in Android Keystore.
 3. Talk only to the manager over TLS; the tailnet supplies the certificate.
-4. Rotation is a **three**-step, because `manager.py` reads `MANAGER_TOKEN` once at `--serve` and keeps it for the life of
-   the process: `manager-stop.ps1`, then delete the token file, then `manager-start.ps1` (which mints a new one). Deleting
-   the file under a running manager revokes nothing - the old token keeps verifying until the process is replaced - and
-   removing the device from the tailnet is a separate step, not a substitute.
+4. **Revocation is per device, and it takes effect on the next request** (measured 2026-12-06). Tokens live in a
+   registry at `%LOCALAPPDATA%\omp\manager-tokens.json` - a hash per device, a created date, an optional expiry and a
+   revocation stamp - and the service re-reads it when its mtime moves:
+
+   ```
+   python tools\manager.py --issue phone --label "S23" --days 365   # prints the value once, stores its SHA-256
+   python tools\manager.py --list                                   # who exists, and whether each is live
+   python tools\manager.py --revoke phone                           # that device's next request is a 401
+   ```
+
+   The registry holds no plaintext token, so a copy of it grants nothing. The five verbs are unchanged; only the
+   caller's identity is. Before this, `MANAGER_TOKEN` was read once at `--serve`, so revoking one phone meant
+   restarting the service for every device - the reason this exists. The legacy single token is still honoured **only
+   when no registry exists**, and `manager-start.ps1` stops minting it the moment one does.
 
 ## Why not just "expose the harness"
 

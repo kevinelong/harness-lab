@@ -173,3 +173,25 @@ rows carry `id/status/owner` only (the surface has no verb for a title; that tex
 `manager.py` still holds **one** shared token, so per-device revocation is the next server change.
 
 Not done: release signing (debug-signed APK), notifications, an in-tunnel TLS front, and installing it on the phone.
+
+## 14. Per-device tokens: revocation that lands without a restart (2026-12-06 20:45)
+
+`tools/manager.py` 0.2. The old shape read `MANAGER_TOKEN` once at `--serve`, so "revoke this phone" meant restarting
+the service for every device - a shared secret with a restart as its only lever. Now a registry at
+`%LOCALAPPDATA%\omp\manager-tokens.json` holds a **hash** per device with created/expires/revoked, and the service
+**re-reads it when the file's mtime moves**, so a revoke is a 401 on that device's next request while the others keep
+serving. `--issue/--rotate/--list/--revoke` are the four commands; audit rows now carry `manager/<device>`; a per-device
+limit is 60 requests a minute (429 past it). The five verbs are untouched - `capability: repos, rows, last, report,
+unblock` - because this changes who may call, not what exists.
+
+Selftest, 14/14 PASS: unauth 401; device 200; legacy 200 only while a registry serves; unknown 401; unblock flips and
+is idempotent; the audit names `manager/selftest-phone`; **revoked -> 401 with no restart**; rotation kills the old
+value; expired 401; the registry contains no plaintext token; the 61st request in a minute 429s; `/exec` still 404.
+
+Deployed and measured on the live surface (bound `100.83.169.1:8765`, pid 11736, log line `auth: 1 device token(s):
+phone`): phone token **200**, old shared token **401**, no token **401**. The phone's token is
+`%LOCALAPPDATA%\omp\manager-token-phone` (written once at issue, ACL-restricted like the old file);
+`manager-start.ps1` no longer mints or passes the shared token when a registry exists.
+
+Open: the APK is installed by Kevin but not yet exercised against this surface by me; notifications and an in-tunnel
+TLS front remain v0.2. `docs/REMOTE-ACCESS.md` and the app README carry the new rotation steps.
