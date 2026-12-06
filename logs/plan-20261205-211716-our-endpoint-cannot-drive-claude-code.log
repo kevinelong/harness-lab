@@ -2460,3 +2460,4 @@ tree settled: our-endpoint-cannot-drive-claude-code was read 2 time(s) over 586 
 [6A[4L[38;2;127;148;135m[3mGÇ+ recap: Claude Code now reaches our fixed local model through a new translating[0m[B[3;38;2;127;148;135mbridge, and the acceptance command passes with a canary and measured tokens. The[0m[B[3;38;2;127;148;135mtask is committed; next, the driver merges the branch and closes the row.[23m[39m[0m[K[?7h[4B[4G[?2026l]11;?[c]11;?[c]11;?[c]11;?[c]11;?[c]11;?[c]11;?[c]11;?[c]11;?[c]11;?[c]11;?[c
 exit=1 minutes=28
 measured: our-endpoint-cannot-drive-claude-code ran 1655.4 s - the ledger records 27.59 minute(s), minutes_source=measured
+bookkeeping: committed logs/brief-our-endpoint-cannot-drive-claude-code-20261205-211717.md, logs/plan-20261205-211716-our-endpoint-cannot-drive-claude-code.log, logs/plan-heartbeat.json, logs/plan-state.db as 'plan: bookkeeping (measured our-endpoint-cannot-drive-claude-code)'

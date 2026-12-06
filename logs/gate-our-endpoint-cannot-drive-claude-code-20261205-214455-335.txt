@@ -1,0 +1,2 @@
+﻿check-docs: 149 markdown file(s) under C:\Users\kevin\harness-lab-work\our-endpoint-cannot-drive-claude-code
+check-docs: ok
