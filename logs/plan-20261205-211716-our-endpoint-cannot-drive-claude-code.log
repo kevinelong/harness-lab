@@ -2461,3 +2461,6 @@ tree settled: our-endpoint-cannot-drive-claude-code was read 2 time(s) over 586 
 exit=1 minutes=28
 measured: our-endpoint-cannot-drive-claude-code ran 1655.4 s - the ledger records 27.59 minute(s), minutes_source=measured
 bookkeeping: committed logs/brief-our-endpoint-cannot-drive-claude-code-20261205-211717.md, logs/plan-20261205-211716-our-endpoint-cannot-drive-claude-code.log, logs/plan-heartbeat.json, logs/plan-state.db as 'plan: bookkeeping (measured our-endpoint-cannot-drive-claude-code)'
+bookkeeping: committed logs/gate-our-endpoint-cannot-drive-claude-code-20261205-214455-335.txt, logs/plan-20261205-211716-our-endpoint-cannot-drive-claude-code.log, logs/plan-state.db as 'plan: bookkeeping (before merging our-endpoint-cannot-drive-claude-code)'
+installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
+row: our-endpoint-cannot-drive-claude-code is done at 8c0d8665c, the commit master carries - the status and its evidence in one write
