@@ -57,6 +57,18 @@ def tokens_path():
         os.environ.get('LOCALAPPDATA') or os.path.expanduser('~'), 'omp', 'manager-tokens.json')
 
 
+def note_refusal(presented):
+    """What a refusal records: how long the presented value was, and its fingerprint.
+
+    Measured 2026-12-06: an app reported "43 characters were sent" and was still refused, and nothing distinguished a
+    wrong value of the right length from a right value the service mishandled. Eight hex of a 256-bit token's SHA-256
+    answers that from the log without being the token.
+    """
+    if not presented:
+        return 'chars=0 sha256=-'
+    return 'chars=%d sha256=%s' % (len(presented), hashlib.sha256(presented.encode('utf-8', 'replace')).hexdigest()[:8])
+
+
 def hash_token(text):
     return hashlib.sha256(text.encode('utf-8')).hexdigest()
 
@@ -306,8 +318,11 @@ def make_handler(tokens):
             self.end_headers()
             self.wfile.write(body)
         def _auth(self):
-            device = tokens.device_for(self.headers.get('Authorization'))
+            header = self.headers.get('Authorization') or ''
+            device = tokens.device_for(header)
             if device is None:
+                presented = header[7:].strip() if header.startswith('Bearer ') else ''
+                print('auth refused: presented %s' % note_refusal(presented), flush=True)
                 self._send(401, {'error': 'unauthorised'})
                 return None
             if not tokens.allow(device):
@@ -476,6 +491,7 @@ def main():
     ap.add_argument('--rotate', action='store_true', help='replace an existing device token')
     ap.add_argument('--revoke', metavar='DEVICE', help='stop accepting this device on its next request')
     ap.add_argument('--list', action='store_true', dest='list_tokens')
+    ap.add_argument('--fingerprints', action='store_true', help='with --list: the SHA-256 prefix a device token has')
     a = ap.parse_args()
     if a.selftest:
         sys.exit(selftest())
@@ -494,8 +510,9 @@ def main():
             print('no device tokens; issue one with --issue <device>')
         for r in records:
             state = 'REVOKED' if r.get('revoked') else ('live' if is_live(r) else 'expired')
-            print('%-20s %-24s created %s  expires %s  %s' % (
-                r.get('id'), r.get('label'), (r.get('created') or '')[:19], (r.get('expires') or '-')[:19], state))
+            extra = ('  sha256=' + (r.get('hash') or '')[:8]) if a.fingerprints else ''
+            print('%-20s %-24s created %s  expires %s  %s%s' % (
+                r.get('id'), r.get('label'), (r.get('created') or '')[:19], (r.get('expires') or '-')[:19], state, extra))
         return
     if not a.serve:
         ap.print_help()
