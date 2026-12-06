@@ -1846,3 +1846,6 @@ tree settled: the-comparison-carries-a-plain-arm was read 2 time(s) over 574 ms 
 exit=1 minutes=17
 measured: the-comparison-carries-a-plain-arm ran 993.4 s - the ledger records 16.56 minute(s), minutes_source=measured
 bookkeeping: committed logs/brief-the-comparison-carries-a-plain-arm-20261206-052204.md, logs/plan-20261206-052202-the-comparison-carries-a-plain-arm.log, logs/plan-heartbeat.json, logs/plan-state.db as 'plan: bookkeeping (measured the-comparison-carries-a-plain-arm)'
+bookkeeping: committed logs/gate-the-comparison-carries-a-plain-arm-20261206-053839-519.txt, logs/plan-20261206-052202-the-comparison-carries-a-plain-arm.log, logs/plan-state.db as 'plan: bookkeeping (before merging the-comparison-carries-a-plain-arm)'
+installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
+row: the-comparison-carries-a-plain-arm is done at 21df3a056, the commit master carries - the status and its evidence in one write
