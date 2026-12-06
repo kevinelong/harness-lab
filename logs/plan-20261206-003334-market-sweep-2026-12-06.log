@@ -1422,3 +1422,4 @@ bookkeeping: committed logs/brief-market-sweep-2026-12-06-20261206-003336.md, lo
 bookkeeping: committed logs/gate-market-sweep-2026-12-06-20261206-004611-415.txt, logs/plan-20261206-003334-market-sweep-2026-12-06.log, logs/plan-state.db as 'plan: bookkeeping (before merging market-sweep-2026-12-06)'
 installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
 row: market-sweep-2026-12-06 is done at dbcfe3cae, the commit master carries - the status and its evidence in one write
+bookkeeping: committed logs/gate-market-sweep-2026-12-06-merged-20261206-004612-761.txt, logs/plan-20261206-003334-market-sweep-2026-12-06.log, logs/plan-state.db as 'plan: bookkeeping (done market-sweep-2026-12-06 at dbcfe3cae, runner dfa400499)'
