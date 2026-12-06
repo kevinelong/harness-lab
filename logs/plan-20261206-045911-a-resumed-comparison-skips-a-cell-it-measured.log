@@ -1958,3 +1958,6 @@ tree settled: a-resumed-comparison-skips-a-cell-it-measured was read 2 time(s) o
 exit=1 minutes=21
 measured: a-resumed-comparison-skips-a-cell-it-measured ran 1264.3 s - the ledger records 21.07 minute(s), minutes_source=measured
 bookkeeping: committed logs/brief-a-resumed-comparison-skips-a-cell-it-measured-20261206-045913.md, logs/plan-20261206-045911-a-resumed-comparison-skips-a-cell-it-measured.log, logs/plan-heartbeat.json, logs/plan-state.db as 'plan: bookkeeping (measured a-resumed-comparison-skips-a-cell-it-measured)'
+bookkeeping: committed logs/gate-a-resumed-comparison-skips-a-cell-it-measured-20261206-052019-281.txt, logs/plan-20261206-045911-a-resumed-comparison-skips-a-cell-it-measured.log, logs/plan-state.db as 'plan: bookkeeping (before merging a-resumed-comparison-skips-a-cell-it-measured)'
+installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
+row: a-resumed-comparison-skips-a-cell-it-measured is done at 7a40144f3, the commit master carries - the status and its evidence in one write
