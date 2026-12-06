@@ -657,6 +657,22 @@ print('stub-harness: no edit this session (mode=%s, session=%d)' % (mode, sessio
         return [sys.executable, self.script, prompt]
 
 
+class SilentStubHarness(StubHarness):
+    """A harness that never calls the model and fixes the task anyway - the shape that printed 12/12 for Claude Code.
+
+    Its traffic went to another provider while the acceptance still turned green, so a row built from acceptance
+    alone would have been a lie. The canary must make it unavailable.
+    """
+    SCRIPT = """#!/usr/bin/env python3
+import os, subprocess, sys
+task_dir = os.environ['STUB_TASK_DIR']
+fix = os.path.join(task_dir, 'fix.py')
+if os.path.isfile(fix):
+    sys.exit(subprocess.run([sys.executable, fix, os.environ['STUB_COPY']]).returncode)
+sys.exit(0)
+"""
+
+
 class OmpHarness(Harness):
     """omp 19.x - Pi's runtime plus our plan layer. Its agent dir carries models.yml, the provider definition."""
     name = 'omp'
@@ -753,9 +769,18 @@ class CodexHarness(Harness):
 
 
 class ClaudeHarness(Harness):
-    """Claude Code speaks the Anthropic Messages API; the probe is what this adapter is for."""
+    """Claude Code speaks the Anthropic Messages API, and it does not use our server even when pointed at it.
+
+    Measured 2026-12-05 on the real run: with ANTHROPIC_BASE_URL=http://127.0.0.1:8099 it ran 11 sessions against
+    the real Anthropic API - every session JSON carried total_cost_usd (0.346 for one), cache_read_input_tokens
+    (345649 in one) and duration_api_ms, and the fixed server's token counters did not move - for $3.42 in total.
+    llama-server answers POST /v1/messages with 200, so a status probe cannot tell the difference; only traffic can.
+    """
     name = 'claude'
     wire = 'anthropic'
+    blocked = ('measured 2026-12-05: pointed at the local server it still spent $3.42 over 11 sessions against the '
+               'real Anthropic API (session JSON: total_cost_usd 0.346, cache_read_input_tokens 345649) while the '
+               'server counters stayed still; not scored, because its traffic is not the fixed model')
 
     def binary(self):
         return shutil.which('claude') or 'C:/Users/kevin/.local/bin/claude.exe'
@@ -801,18 +826,46 @@ def build_prompt(task, copy, session, hint=None):
     return text
 
 
+def canary(h, server, scratch, timeout):
+    """One trivial session; if the fixed server's counters do not move, this harness is not driving this model.
+
+    A status probe is not enough: measured 2026-12-05, llama-server answered POST /v1/messages with 200 while the
+    Claude Code sessions went to Anthropic. Traffic is the only proof.
+    """
+    home = os.path.join(scratch, 'canary-' + h.name)
+    os.makedirs(home, exist_ok=True)
+    with open(os.path.join(home, 'README.md'), 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write('# canary\n\nReply with one word; make no edits.\n')
+    h.prepare()
+    before = server.metrics()
+    env = h.env()
+    env['STUB_SESSION'] = '0'
+    env['STUB_COPY'] = home
+    env['STUB_TASK_DIR'] = home
+    rc, out, elapsed = run_argv(h.argv('Reply with the single word READY. Do not use any tools.', home),
+                                home, timeout=min(timeout, 180), env=env)
+    after = server.metrics()
+    moved = 0
+    if before is not None and after is not None:
+        moved = max(0, after['prompt_tokens'] - before['prompt_tokens'])
+    if moved:
+        print('harness-compare: %-9s canary ok (%d prompt token(s), %.1f s)' % (h.name, moved, elapsed))
+        return None
+    reason = ('its sessions did not reach the fixed model: the server saw no tokens for a canary session '
+              '(exit %d, %.1f s), so any result would be another model or none at all' % (rc, elapsed))
+    return reason
+
+
 def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts):
     rows = []
     measured = {'seconds': 0.0}
     for h in harnesses:
         h.prepare()
         availability = None
-        if h.wire == 'anthropic':
-            status = server.probe_anthropic()
-            if status != 200:
-                availability = ('Claude Code speaks the Anthropic Messages API; POST %s/messages answered %s, '
-                                'and this server serves OpenAI chat completions only'
-                                % (server.base_url, 'no response' if status is None else status))
+        blocked = getattr(h, 'blocked', None)
+        if not availability and not blocked:
+            availability = canary(h, server, scratch, timeout)
+        availability = availability or blocked
         row = {'harness': h.name, 'version': h.version(), 'first_run': 0, 'assisted': 0, 'minutes': 0.0,
                'cost_usd': 0.0, 'tokens_in': 0, 'tokens_out': 0, 'sessions': 0, 'per_task': {},
                'unavailable': availability}
@@ -1021,7 +1074,8 @@ def selftest(root):
             harnesses = [StubHarness('stub-first', 'fix', scratch, 'stub-model', server),
                          StubHarness('stub-late', 'late', scratch, 'stub-model', server),
                          StubHarness('stub-idle', 'idle', scratch, 'stub-model', server),
-                         StubHarness('stub-timed', 'fix', scratch, 'stub-model', server, sleep=0.4)]
+                         StubHarness('stub-timed', 'fix', scratch, 'stub-model', server, sleep=0.4),
+                         SilentStubHarness('stub-silent', 'silent', scratch, 'stub-model', server)]
             rows, measured = run_matrix(root, tasks, harnesses, server, scratch, timeout=120,
                                         transcripts=transcripts)
             wall = time.time() - wall_start
@@ -1044,7 +1098,14 @@ def selftest(root):
                         % (name, {col: row[col] for col in REQUIRED_COLUMNS}), fails)
                 for col in ('first_run', 'assisted', 'minutes', 'cost_usd'):
                     _assert(col in text, 'the report does not name the %s column' % col, fails)
+            silent = by['stub-silent']
+            _assert(silent.get('unavailable') and 'did not reach the fixed model' in silent['unavailable'],
+                    'a harness that fixed tasks without calling the model was scored: %r'
+                    % {k: silent.get(k) for k in ('first_run', 'assisted', 'per_task', 'unavailable')}, fails)
+            _assert(silent['per_task'] == {}, 'an unavailable harness still ran tasks', fails)
             for name, row in by.items():
+                if row.get('unavailable'):
+                    continue
                 _assert(row['cost_usd'] and row['cost_usd'] > 0,
                         '%s: cost_usd came out %r with a non-zero tariff - tokens were not read'
                         % (name, row['cost_usd']), fails)
@@ -1064,9 +1125,10 @@ def selftest(root):
                     % (total_minutes, measured['seconds'] / 60.0), fails)
             _assert(total_minutes < wall / 60.0 and wall > 0,
                     'minutes %r is not below the whole run wall clock %r' % (total_minutes, wall / 60.0), fails)
-            _assert(server.count() >= len(rows) * len(tasks),
-                    'the stub model saw %d request(s) for %d session(s) - the harnesses did not reach it'
-                    % (server.count(), len(rows) * len(tasks)), fails)
+            live = [r for r in rows if not r.get('unavailable')]
+            _assert(server.count() >= len(live) * len(tasks),
+                    'the stub model saw %d request(s) for %d live harness(es) x %d task(s) - they did not reach it'
+                    % (server.count(), len(live), len(tasks)), fails)
             _assert('| harness | version | first_run | assisted | minutes | cost_usd | tokens in/out |' in text,
                     'the report header lost a required column', fails)
 
@@ -1161,8 +1223,8 @@ def selftest(root):
     if fails:
         print('harness-compare: selftest FAILED')
         return 1
-    print('harness-compare: selftest ok (%d task(s) x %d stub harnesses, report refuses an incomplete row)'
-          % (len(tasks), 4))
+    print('harness-compare: selftest ok (%d task(s) x %d stub harnesses, a silent one refused, an incomplete row '
+          'refused)' % (len(tasks), len(rows)))
     return 0
 
 
