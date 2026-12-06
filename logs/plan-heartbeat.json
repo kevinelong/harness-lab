@@ -1,9 +1,9 @@
 {
-    "task":  "a-stopped-round-names-the-work-it-left",
-    "branch":  "plan/a-stopped-round-names-the-work-it-left",
-    "tree":  "C:\\Users\\kevin\\harness-lab-work\\a-stopped-round-names-the-work-it-left",
-    "started":  "2026-12-06 04:44:53",
-    "elapsed":  752,
-    "pid":  68240,
+    "task":  "a-resumed-comparison-skips-a-cell-it-measured",
+    "branch":  "plan/a-resumed-comparison-skips-a-cell-it-measured",
+    "tree":  "C:\\Users\\kevin\\harness-lab-work\\a-resumed-comparison-skips-a-cell-it-measured",
+    "started":  "2026-12-06 04:59:13",
+    "elapsed":  1264,
+    "pid":  4200,
     "alive":  true
 }
