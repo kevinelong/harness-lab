@@ -1419,3 +1419,6 @@ tree settled: market-sweep-2026-12-06 was read 2 time(s) over 586 ms and gave tw
 exit=1 minutes=13
 measured: market-sweep-2026-12-06 ran 753 s - the ledger records 12.55 minute(s), minutes_source=measured
 bookkeeping: committed logs/brief-market-sweep-2026-12-06-20261206-003336.md, logs/plan-20261206-003334-market-sweep-2026-12-06.log, logs/plan-heartbeat.json, logs/plan-state.db as 'plan: bookkeeping (measured market-sweep-2026-12-06)'
+bookkeeping: committed logs/gate-market-sweep-2026-12-06-20261206-004611-415.txt, logs/plan-20261206-003334-market-sweep-2026-12-06.log, logs/plan-state.db as 'plan: bookkeeping (before merging market-sweep-2026-12-06)'
+installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
+row: market-sweep-2026-12-06 is done at dbcfe3cae, the commit master carries - the status and its evidence in one write
