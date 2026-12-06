@@ -173,31 +173,39 @@ published a wrong number. That is the value of running the pipeline rather than 
 |---|---|---|---|
 | 1 | 13:59-16:02 | a 300 s session budget returned after 11.3 min, then 37.0 min: killing the `.cmd` wrapper left `opencode.exe` holding the pipes | the budget was fiction; fixed by killing the process tree |
 | 2 | 16:25-17:25 | every codex command was `rejected: blocked by policy` under `--sandbox workspace-write` | codex scored 0/12 on a repository it could not read; fixed with full access (isolation is the throwaway copy) |
-| 3 | 17:25-19:15 | Claude Code, pointed at the local server, ran 11 sessions against the real Anthropic API ($3.42) while the local counters stayed still | a status probe cannot prove routing; fixed by the traffic canary and a measured block for claude |
-| 4 | 19:45-20:10 | - | the report: `docs/HARNESS-COMPARE-2026-12-05.md` |
+| 3 | 17:25-19:15 | Claude Code, pointed at the local server, ran 11 sessions against the real Anthropic API ($3.42) while the local counters stayed still | a status probe cannot prove routing; fixed by the traffic canary and a measured block |
+| 4 | 19:45-20:10 | - | `docs/HARNESS-COMPARE-2026-12-05.md`: three harnesses, claude excluded, exit 1 |
+| 5 | 21:55-00:25 | - (finished) | `docs/HARNESS-COMPARE-2026-12-05b.md`: all four harnesses, claude through `tools/claude-bridge.py` |
 
-Run 4, as written by the tool (model `Qwen3-Coder-30B-A3B-Instruct.i1-IQ4_XS`, build 12611, port 8099, 32768-token
-context, 300 s per session, at most 2 sessions per task, zero tariff):
+Run 5 is the answer. One fixed model (`Qwen3-Coder-30B-A3B-Instruct.i1-IQ4_XS`, llama.cpp build 12611, port 8099),
+32768-token context, 300 s per session, at most two sessions per task, zero tariff, machine at start 31.1 GiB free /
+0 workers. Attempts are the denominator, because three harnesses could not send every prompt:
 
-| harness | version | first_run | assisted | minutes | cost_usd | tokens in/out |
-|---|---|---|---|---|---|---|
-| omp | omp/19.4.5 | **12/12** | 12/12 | 22.88 | $0.00 | 5,756 / 1,092 |
-| codex | codex-cli 0.158.0 | **7/12** | 7/12 | 39.08 | $0.00 | 6,079 / 1,384 |
-| opencode | 1.17.15 | **3/12** | 5/12 | 51.58 | $0.00 | 8,177 / 1,279 |
-| claude | 2.1.266 | unavailable | - | - | - | 0 / 0 |
+| harness | version | attempted | first_run | assisted | minutes | cost_usd | tokens in/out |
+|---|---|---|---|---|---|---|---|
+| omp | 19.4.5 | 12/12 | **11/12** | 11/12 | 25.59 | $0.00 | 6,552 / 1,218 |
+| claude | 2.1.266 | 11/12 (1 refused) | **9/11** | 9/11 | 53.71 | $0.00 | 8,228 / 253 |
+| codex | 0.158.0 | 10/12 (2 refused) | **6/10** | 6/10 | 29.32 | $0.00 | 6,738 / 1,063 |
+| opencode | 1.17.15 | 7/12 (5 refused) | **3/7** | 3/7 | 26.13 | $0.00 | 7,831 / 625 |
 
-Run-to-run variance, measured: omp scored **11/12** in the aborted run 1 (`rows-gate-absolute-path` failed after two
-sessions) and **12/12** in run 4 on the same tasks, model, context and budget. A single run is not a verdict, and
-the report names one run.
+Two findings from this run, both published as they are:
 
-The per-task table names each harness's failure shape: opencode's split between real failures and `failed (no
-attempt)` - it often analyses a task, identifies the file, and declines to edit ("I can't modify the repository
-without explicit instruction"), which is why the tool no longer offers it a second session; codex fails mostly with
-an attempt that did not land (`failed`), and its seven passes are the cheap tasks.
+1. **The 32k context is the limit, not the harness.** The tool refuses a prompt larger than the served context by
+   name (`refused: prompt 46153 > ctx 32768`) and records it as "the request never reached generation", so a refusal
+   is never counted as a failed attempt. opencode and claude carry the largest own prompts (system + tools), codex
+   less; 8 of 48 task-attempts were refused on this 12 GB card at 32k. A 64k run would attempt more and be slower;
+   the report names the context for exactly this reason.
+2. **The first rendering of run 5 was wrong and was fixed by reading it.** It printed `first_run 3/12` for opencode
+   while five of those twelve tasks were refused before generation - a reader would have seen a harness that failed
+   nine tasks rather than one that was never given five. The table now carries `attempted` and the refusal count,
+   `first_run`/`assisted` are over attempts, and `--report` regenerated the file from `results.jsonl` alone
+   (`docs/HARNESS-COMPARE-2026-12-05.results.jsonl`, 51 attempts) so the numbers and the file cannot disagree.
 
-The run exits 1: one requested harness carries no numbers. That is deliberate - a comparison asked for four
-harnesses that reports three is not complete - and the report names the fourth's measured reason instead of printing
-a zero.
+Assisted equals first_run in every row: with the "a session that changed nothing gets no second one" rule, no
+harness in this run converted a second session into a pass.
+
+Run-to-run variance stands: omp scored 11/12 in the aborted run 1 and 12/12 in run 4 on the same tasks, model,
+context and budget. A single run is not a verdict.
 
 ## Not done, and why
 

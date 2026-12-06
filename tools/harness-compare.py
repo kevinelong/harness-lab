@@ -1125,6 +1125,8 @@ def rows_from_results(meta, records):
             row['unavailable'] = ('no attempt from this harness is in the results file - the run stopped before '
                                   'it finished its first task')
         tokens_ok = True
+        row['attempted'] = 0
+        row['refused'] = 0
         for task in tasks:
             task_attempts = sorted(mine.get(task['id'], []), key=lambda a: a.get('session') or 0)
             for attempt in task_attempts:
@@ -1143,6 +1145,10 @@ def rows_from_results(meta, records):
                 continue
             verdict = task_outcome(task_attempts)
             row['per_task'][task['id']] = verdict
+            if str(verdict).startswith('refused:'):
+                row['refused'] += 1
+            else:
+                row['attempted'] += 1
             if verdict == 'first_run':
                 row['first_run'] += 1
                 row['assisted'] += 1
@@ -1351,7 +1357,10 @@ def cell(row, col, total_tasks):
             return 'unavailable (no token counters)'
         return 'unavailable'
     if col in ('first_run', 'assisted'):
-        return '%d/%d' % (value, total_tasks)
+        total = row.get('attempted')
+        if total is None:
+            total = total_tasks
+        return '%d/%d' % (value, total)
     if col == 'minutes':
         return '%.2f' % value
     return '$%.4f' % value
@@ -1393,13 +1402,17 @@ def render_report(meta, rows, tasks, price_in, price_out):
         lines.append('- **Partial results**: the results file has no end record, so the run stopped early and '
                      'every number below covers only the attempts that landed.')
     lines.append('')
-    lines.append('| harness | version | first_run | assisted | minutes | cost_usd | tokens in/out |')
-    lines.append('|---|---|---|---|---|---|---|')
+    lines.append('| harness | version | attempted | first_run | assisted | minutes | cost_usd | tokens in/out |')
+    lines.append('|---|---|---|---|---|---|---|---|')
     for row in rows:
         tokens = ('unavailable' if row.get('tokens_in') is None
                   else '%d/%d' % (row['tokens_in'], row['tokens_out']))
-        lines.append('| %s | %s | %s | %s | %s | %s | %s |'
-                     % (row['harness'], row['version'], cell(row, 'first_run', len(tasks)),
+        attempted = row.get('attempted')
+        tried = ('%d/%d' % (attempted, len(tasks)) if attempted is not None else 'unavailable')
+        if row.get('refused'):
+            tried += ', %d refused' % row['refused']
+        lines.append('| %s | %s | %s | %s | %s | %s | %s | %s |'
+                     % (row['harness'], row['version'], tried, cell(row, 'first_run', len(tasks)),
                         cell(row, 'assisted', len(tasks)), cell(row, 'minutes', len(tasks)),
                         cell(row, 'cost_usd', len(tasks)), tokens))
     lines.append('')
@@ -1457,9 +1470,13 @@ def report_complete(rows):
         for col in REQUIRED_COLUMNS:
             if row.get(col) is None:
                 problems.append('%s: %s is unavailable' % (row['harness'], col))
-        for tid, verdict in sorted(row.get('per_task', {}).items()):
-            if str(verdict).startswith('refused:'):
-                problems.append('%s/%s: %s' % (row['harness'], tid, verdict))
+        attempted = row.get('attempted')
+        if attempted is None:
+            attempted = sum(1 for v in (row.get('per_task') or {}).values()
+                            if not str(v).startswith('refused:') and v != 'not run')
+        if attempted == 0:
+            problems.append('%s: no task was attempted - every prompt it sent was refused before generation'
+                            % row['harness'])
     return problems
 
 
@@ -1577,7 +1594,8 @@ def selftest(root):
             _assert(server.count() >= len(live) * len(tasks),
                     'the stub model saw %d request(s) for %d live harness(es) x %d task(s) - they did not reach it'
                     % (server.count(), len(live), len(tasks)), fails)
-            _assert('| harness | version | first_run | assisted | minutes | cost_usd | tokens in/out |' in text,
+            _assert('| harness | version | attempted | first_run | assisted | minutes | cost_usd | '
+                    'tokens in/out |' in text,
                     'the report header lost a required column', fails)
 
             # The results file: one object per attempt with the fields the report is rebuilt from, and a report
@@ -1658,8 +1676,17 @@ def selftest(root):
                 refusal_path, os.path.join(td, 'refusal.md'))
             _assert(refusal_report_rows[0]['per_task'][tasks[0]['id']] == verdict,
                     'the report from a refusal file lost the refusal', fails)
-            _assert(any(verdict in problem for problem in refusal_problems),
-                    'a refusal was accepted as a complete comparison: %r' % refusal_problems, fails)
+            _assert(any('no task was attempted' in problem for problem in refusal_problems),
+                    'a harness whose every prompt was refused was accepted as a complete comparison: %r'
+                    % refusal_problems, fails)
+            partial = [{'harness': 'stub-partial', 'first_run': 1, 'assisted': 1, 'minutes': 1.0, 'cost_usd': 0.0,
+                        'tokens_in': 10, 'tokens_out': 5, 'attempted': 1, 'refused': 1, 'unavailable': None,
+                        'per_task': {'a': 'first_run', 'b': 'refused: prompt 9 > ctx 8'}}]
+            _assert(report_complete(partial) == [],
+                    'a harness with one named refusal and one pass was called incomplete: %r'
+                    % report_complete(partial), fails)
+            _assert(cell(partial[0], 'first_run', 2) == '1/1',
+                    'first_run is not shown over the attempts it made: %r' % cell(partial[0], 'first_run', 2), fails)
 
             # A server 400 that names the context is the same refusal, read from the output the harness printed.
             rejected_scratch = os.path.join(td, 'rejected-runs')

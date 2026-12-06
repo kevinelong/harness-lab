@@ -23,9 +23,9 @@ report per day, dated claims with sources), different subject.
   defects the repository's own gates refuse), scored by first-run pass, assisted pass, minutes and cost; Claude Code is
   reported unavailable because the server speaks OpenAI chat/Responses and not the Anthropic Messages API.
   `--selftest` runs the whole pipeline offline against a stub model; `--run --model <gguf>` writes
-  `docs/HARNESS-COMPARE-<date>.md`. The 2026-12-05 run is in `docs/HARNESS-COMPARE-2026-12-05.md`: omp 12/12,
-  codex 7/12, opencode 3/12 (5 assisted), and Claude Code unavailable because its traffic does not reach the fixed
-  model - measured, not assumed.
+  `docs/HARNESS-COMPARE-<date>.md`. The four-harness run is `docs/HARNESS-COMPARE-2026-12-05b.md` (attempts, not the
+  task set, are the denominator): omp 11/12, claude 9/11, codex 6/10, opencode 3/7, with 8 of 48 attempts refused by
+  name because the prompt outgrew the 32k context; Claude Code reaches the model through `tools/claude-bridge.py`.
 
 ## Rules the scan runs under
 

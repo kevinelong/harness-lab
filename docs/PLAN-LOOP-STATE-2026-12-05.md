@@ -64,35 +64,36 @@ session anyway (hook 3 times where 2 expected), so a task pinned by name appears
 is downstream of it; `case 2` fails only on message order (the fact - a weakened test blocks the row - is correct). The
 earlier `case 1` junction failures did **not** reproduce quiet: those were two workers compiling at the same time.
 
-## 9. The comparison landed, and the fourth harness is a measured exclusion (2026-12-05 20:15)
+## 9. The comparison landed with all four harnesses, and the denominators moved (2026-12-06 00:40)
 
-Row `the-harnesses-are-compared-on-our-tasks` is **blocked on Claude Code**, not on the work it set out to do. The
-artifact exists: `docs/HARNESS-COMPARE-2026-12-05.md`, written by `tools/harness-compare.py --run` at 20:10 against
-one fixed model (`Qwen3-Coder-30B-A3B-Instruct.i1-IQ4_XS`, llama.cpp build 12611, port 8099, 32768-token context,
-300 s per session, at most two sessions per task):
+`docs/HARNESS-COMPARE-2026-12-05b.md`, written from `docs/HARNESS-COMPARE-2026-12-05.results.jsonl` (51 attempts),
+one fixed model (`Qwen3-Coder-30B-A3B-Instruct.i1-IQ4_XS`, llama.cpp b12611, port 8099, 32768 ctx, 300 s/session, at
+most two sessions per task):
 
-| harness | first_run | assisted | minutes | cost_usd | tokens in/out |
+| harness | attempted | first_run | assisted | minutes | cost_usd |
 |---|---|---|---|---|---|
-| omp 19.4.5 | 12/12 | 12/12 | 22.88 | $0.00 | 5,756 / 1,092 |
-| codex 0.158.0 | 7/12 | 7/12 | 39.08 | $0.00 | 6,079 / 1,384 |
-| opencode 1.17.15 | 3/12 | 5/12 | 51.58 | $0.00 | 8,177 / 1,279 |
-| claude 2.1.266 | unavailable | - | - | - | 0 / 0 |
+| omp 19.4.5 | 12/12 | 11/12 | 11/12 | 25.59 | $0.00 |
+| claude 2.1.266 (through tools/claude-bridge.py) | 11/12 | 9/11 | 9/11 | 53.71 | $0.00 |
+| codex 0.158.0 | 10/12 | 6/10 | 6/10 | 29.32 | $0.00 |
+| opencode 1.17.15 | 7/12 | 3/7 | 3/7 | 26.13 | $0.00 |
 
-Four runs were needed and the first three were stopped, each on a defect that would have published a wrong number:
+Eight of forty-eight task-attempts were refused before generation (`prompt N > ctx 32768`): opencode and claude send
+the largest own prompts, and this 12 GB card serves 32k. The tool refuses by name and never counts a refusal as a
+failed attempt - but the first rendering showed `first_run 3/12` for opencode regardless, which is the number a reader
+would quote. Attempts are now the denominator and the refusal count is a column; `--report` rebuilt the file from the
+results alone.
 
-1. a 300 s session budget returned after 11.3 min and then 37.0 min, because killing a `.cmd` wrapper left
-   `opencode.exe` holding the pipes - the budget was fiction until the whole tree was killed;
-2. codex scored 0/12 with every command `rejected: blocked by policy` under `--sandbox workspace-write` - it scored a
-   repository it could not read, and the fix was full access on a throwaway copy;
+Five runs were needed, and the first three were stopped on defects that would have published wrong numbers:
+
+1. a 300 s session budget returned after 11.3 min, then 37.0 min, because killing a `.cmd` wrapper left
+   `opencode.exe` holding the pipes;
+2. codex scored 0/12 with every command `rejected: blocked by policy` under `--sandbox workspace-write`;
 3. **Claude Code, pointed at 127.0.0.1:8099, ran 11 sessions against the real Anthropic API for $3.42** while the
-   local counters stayed still; a 200 on `POST /v1/messages` could not tell, so the tool now canaries every harness
-   and refuses a row whose traffic does not move the server's counters.
+   local counters stayed still - a 200 on `POST /v1/messages` could not tell, so every harness is canaried now and a
+   row whose traffic does not move the server's counters is unavailable, never scored.
 
-Variance, measured: omp scored 11/12 in the aborted first run and 12/12 here on the same tasks and budget. One run is
+Variance, measured: omp scored 11/12 in the aborted run 1 and 12/12 in run 4 on the same tasks and budget. One run is
 not a verdict.
-
-Follow-up filed: `our-endpoint-cannot-drive-claude-code` - a translating proxy (Anthropic messages + tool_use to chat
-completions) is what would make the fourth row a number; the row is blocked until then.
 
 ## 10. A claim record with no pid holds a file and refuses every row that needs it (2026-12-05 21:20)
 
