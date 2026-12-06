@@ -1,0 +1,4 @@
+task the-harnesses-are-compared-on-our-tasks: Four harnesses drive one local model over the 12-task seeded set, scored by first-run pass, assisted pass, minutes and cost
+engine=omp model=config-default thinking=high budget=60m row=the-harnesses-are-compared-on-our-tasks
+claim: the-harnesses-are-compared-on-our-tasks is held for the same task by pid  (tools\harness-compare.py) - a concurrent worker, not this driver
+claim refused: the-harnesses-are-compared-on-our-tasks - tools\harness-compare.py is held by in-flight the-harnesses-are-compared-on-our-tasks
