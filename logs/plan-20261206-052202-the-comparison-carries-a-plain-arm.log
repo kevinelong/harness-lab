@@ -1,0 +1,2 @@
+task the-comparison-carries-a-plain-arm: The harness comparison scores a plain arm before it ranks harnesses
+engine=omp model=config-default thinking=high budget=45m row=the-comparison-carries-a-plain-arm

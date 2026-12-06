@@ -1,0 +1,12 @@
+# The harness comparison scores a plain arm before it ranks harnesses - the-comparison-carries-a-plain-arm
+
+Task: the-comparison-carries-a-plain-arm
+Started: 2026-12-06 05:22
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
