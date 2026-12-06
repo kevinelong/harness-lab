@@ -45,6 +45,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 LLAMA = 'D:/build/llamacpp-b12611/build-cuda/bin/llama-server.exe'
+# The fixed model the 2026-12-05 comparison ran on. A bare `--run` uses it so the documented acceptance command
+# (`--run --harnesses claude --tasks ...`) needs no path; a missing file is still an error, never a silent skip.
+DEFAULT_MODEL = 'D:/models/qwen3-coder-30b/Qwen3-Coder-30B-A3B-Instruct.i1-IQ4_XS.gguf'
+BRIDGE = os.path.join(HERE, 'claude-bridge.py')
 
 # What a throwaway copy leaves out: history, transcripts, image captures and dependency stores. No acceptance
 # command in tasks/ reads any of them, and copying them per task would buy nothing.
@@ -209,7 +213,9 @@ def preflight_problems(load, model_path, port, names, tasks_ok, pilot=False):
     if load['commit_headroom_gib'] is not None and load['commit_headroom_gib'] < MIN_COMMIT_GIB:
         problems.append('%.1f GiB commit headroom, the gate is %.0f GiB'
                         % (load['commit_headroom_gib'], MIN_COMMIT_GIB))
-    if model_path and not os.path.isfile(model_path):
+    if model_path is None:
+        problems.append('no --model and no default model at %s' % DEFAULT_MODEL)
+    elif not os.path.isfile(model_path):
         problems.append('no model at %s' % model_path)
     if port and is_port_open(port):
         problems.append('port %d is already serving; a fixed model needs the port it names' % port)
@@ -295,22 +301,6 @@ class Server:
                 except ValueError:
                     pass
         return out
-
-    def probe_anthropic(self):
-        """Does this endpoint speak the Anthropic Messages API? Status of POST /v1/messages, or None."""
-        body = json.dumps({'model': self.model, 'max_tokens': 8,
-                           'messages': [{'role': 'user', 'content': 'ping'}]}).encode()
-        req = urllib.request.Request(self.root + '/v1/messages', data=body,
-                                     headers={'Content-Type': 'application/json',
-                                              'x-api-key': 'local', 'anthropic-version': '2023-06-01'})
-        try:
-            with urllib.request.urlopen(req, timeout=15) as r:
-                r.read()
-                return r.status
-        except urllib.error.HTTPError as e:
-            return e.code
-        except (urllib.error.URLError, OSError):
-            return None
 
 
 def body_from(raw):
@@ -451,21 +441,6 @@ class StubServer(Server):
     def metrics(self):
         return Server.metrics(self)
 
-    def probe_anthropic(self):
-        body = json.dumps({'model': 'stub-model', 'max_tokens': 8,
-                           'messages': [{'role': 'user', 'content': 'ping'}]}).encode()
-        req = urllib.request.Request(self.root + '/v1/messages', data=body,
-                                     headers={'Content-Type': 'application/json', 'x-api-key': 'local',
-                                              'anthropic-version': '2023-06-01'})
-        try:
-            with urllib.request.urlopen(req, timeout=10) as r:
-                r.read()
-                return r.status
-        except urllib.error.HTTPError as e:
-            return e.code
-        except (urllib.error.URLError, OSError):
-            return None
-
     def close(self):
         self.httpd.shutdown()
         self.httpd.server_close()
@@ -555,10 +530,19 @@ def is_port_open(port):
         s.close()
 
 
+def free_port():
+    """A port the bridge can bind now. The probe's server starts immediately, so the race window is tiny."""
+    s = socket.socket()
+    try:
+        s.bind(('127.0.0.1', 0))
+        return s.getsockname()[1]
+    finally:
+        s.close()
+
+
 # --- harness adapters -----------------------------------------------------------------------------------------
 class Harness:
     """One CLI driven non-interactively against the fixed endpoint. Subclasses own only their own wiring."""
-    wire = 'openai'
 
     def __init__(self, name, scratch, model_id, server):
         self.name = name
@@ -593,6 +577,9 @@ class Harness:
     def parse_tokens(self, transcript):
         """Optional transcript-side fallback when the server publishes no counters."""
         return None
+
+    def close(self):
+        """Release anything prepare() started. Most harnesses start nothing; Claude owns a bridge."""
 
 
 class StubHarness(Harness):
@@ -769,32 +756,91 @@ class CodexHarness(Harness):
 
 
 class ClaudeHarness(Harness):
-    """Claude Code speaks the Anthropic Messages API, and it does not use our server even when pointed at it.
+    """Claude Code speaks the Anthropic Messages API; tools/claude-bridge.py is the endpoint it talks to.
 
-    Measured 2026-12-05 on the real run: with ANTHROPIC_BASE_URL=http://127.0.0.1:8099 it ran 11 sessions against
-    the real Anthropic API - every session JSON carried total_cost_usd (0.346 for one), cache_read_input_tokens
-    (345649 in one) and duration_api_ms, and the fixed server's token counters did not move - for $3.42 in total.
-    llama-server answers POST /v1/messages with 200, so a status probe cannot tell the difference; only traffic can.
+    Measured 2026-12-05: pointed at the OpenAI server directly, Claude Code cannot be scored (no Messages API), and
+    a status probe is not evidence of routing - the third comparison run spent $3.42 at Anthropic while the local
+    counters stayed still. The bridge is therefore the only endpoint this harness is given, and the run's canary
+    (server token counters before/after one session) is the proof that its traffic reached the fixed model. The
+    client's config lives under the scratch dir and its API key is a local placeholder, so no OAuth login or
+    keychain entry can take the traffic elsewhere.
     """
     name = 'claude'
-    wire = 'anthropic'
-    blocked = ('measured 2026-12-05: pointed at the local server it still spent $3.42 over 11 sessions against the '
-               'real Anthropic API (session JSON: total_cost_usd 0.346, cache_read_input_tokens 345649) while the '
-               'server counters stayed still; not scored, because its traffic is not the fixed model')
 
     def binary(self):
         return shutil.which('claude') or 'C:/Users/kevin/.local/bin/claude.exe'
 
+    def prepare(self):
+        if getattr(self, 'bridge', None):
+            return
+        config = os.path.join(self.dir, 'config')
+        os.makedirs(config, exist_ok=True)
+        port = free_port()
+        log_path = os.path.join(self.dir, 'bridge.log')
+        self.bridge_log = open(log_path, 'w', encoding='utf-8', errors='replace')
+        self.bridge = subprocess.Popen(
+            [sys.executable, BRIDGE, '--upstream', self.server.base_url, '--model', self.model_id,
+             '--port', str(port), '--max-output', '2048'],
+            cwd=self.dir, stdout=self.bridge_log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+        self.bridge_url = 'http://127.0.0.1:%d' % port
+        deadline = time.time() + 30
+        while time.time() < deadline:
+            if self.bridge.poll() is not None:
+                break
+            try:
+                with urllib.request.urlopen(self.bridge_url + '/health', timeout=2) as response:
+                    if response.status == 200:
+                        return
+            except (urllib.error.URLError, OSError):
+                pass
+            time.sleep(0.2)
+        self.close()
+        tail = ''
+        try:
+            with open(log_path, encoding='utf-8', errors='replace') as fh:
+                tail = fh.read()[-800:]
+        except OSError:
+            pass
+        raise SystemExit('harness-compare: the Claude bridge did not start on %s\n%s' % (self.bridge_url, tail))
+
     def env(self):
         env = super().env()
-        env['ANTHROPIC_BASE_URL'] = 'http://127.0.0.1:%d' % self.server.port
+        env['ANTHROPIC_BASE_URL'] = self.bridge_url
         env['ANTHROPIC_API_KEY'] = 'local'
+        env['CLAUDE_CONFIG_DIR'] = os.path.join(self.dir, 'config')
+        # Nothing that could authenticate against api.anthropic.com survives into the session.
+        for name in ('ANTHROPIC_AUTH_TOKEN', 'CLAUDE_CODE_OAUTH_TOKEN', 'ANTHROPIC_API_KEY_HELPER',
+                     'CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX'):
+            env.pop(name, None)
         env['CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC'] = '1'
+        env['DISABLE_TELEMETRY'] = '1'
+        env['DISABLE_ERROR_REPORTING'] = '1'
+        env['DISABLE_AUTOUPDATER'] = '1'
         return env
 
     def argv(self, prompt, cwd):
         return [self.binary(), '-p', prompt, '--output-format', 'json',
                 '--permission-mode', 'bypassPermissions']
+
+    def close(self):
+        bridge = getattr(self, 'bridge', None)
+        if bridge is not None:
+            try:
+                bridge.terminate()
+                bridge.wait(timeout=10)
+            except Exception:
+                try:
+                    bridge.kill()
+                except Exception:
+                    pass
+            self.bridge = None
+        log = getattr(self, 'bridge_log', None)
+        if log is not None:
+            try:
+                log.close()
+            except Exception:
+                pass
+            self.bridge_log = None
 
 
 HARNESS_CLASSES = {'omp': OmpHarness, 'opencode': OpenCodeHarness, 'codex': CodexHarness, 'claude': ClaudeHarness}
@@ -861,17 +907,14 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts):
     measured = {'seconds': 0.0}
     for h in harnesses:
         h.prepare()
-        availability = None
-        blocked = getattr(h, 'blocked', None)
-        if not availability and not blocked:
-            availability = canary(h, server, scratch, timeout)
-        availability = availability or blocked
+        availability = canary(h, server, scratch, timeout)
         row = {'harness': h.name, 'version': h.version(), 'first_run': 0, 'assisted': 0, 'minutes': 0.0,
                'cost_usd': 0.0, 'tokens_in': 0, 'tokens_out': 0, 'sessions': 0, 'per_task': {},
                'unavailable': availability}
         if availability:
             rows.append(row)
             print('harness-compare: %-9s unavailable - %s' % (h.name, availability))
+            h.close()
             continue
         for task in tasks:
             tid = task['id']
@@ -934,6 +977,7 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts):
             row['per_task'][tid] = outcome
             print('harness-compare: %-9s %-32s %s' % (h.name, tid, outcome))
         rows.append(row)
+        h.close()
     return rows, measured
 
 
@@ -1247,11 +1291,6 @@ def smoke(root, only=''):
                 if 'not installed' in version:
                     print('smoke: %-9s not installed' % name)
                     continue
-                if h.wire == 'anthropic':
-                    status = server.probe_anthropic()
-                    print('smoke: %-9s %s | POST /v1/messages -> %s (chat-completions-only endpoint)'
-                          % (name, version, 'no response' if status is None else status))
-                    continue
                 h.prepare()
                 copy = os.path.join(scratch, name, 'repo')
                 copy_tree(root, copy)
@@ -1264,12 +1303,13 @@ def smoke(root, only=''):
                          'REACHED THE MODEL' if seen else 'did not reach the model: ' + out.strip()[-300:]))
                 if not seen:
                     fails.append(name)
+                h.close()
         finally:
             server.close()
     if fails:
         print('smoke: %d harness(es) did not reach the endpoint: %s' % (len(fails), ', '.join(fails)))
         return 1
-    print('smoke: every OpenAI-compatible harness reached the endpoint')
+    print('smoke: every harness reached the endpoint (Claude Code through its Messages API bridge)')
     return 0
 
 
@@ -1289,6 +1329,13 @@ def free_report_name(root, date):
 
 def raise_(message):
     raise SystemExit('harness-compare: ' + message)
+
+
+def resolve_model(path):
+    """The GGUF to serve: the one named, or the fixed 2026-12-05 model when it is on the box."""
+    if path:
+        return path
+    return DEFAULT_MODEL if os.path.isfile(DEFAULT_MODEL) else None
 
 
 def select_tasks(root, wanted):
@@ -1313,6 +1360,9 @@ def task_set_is_seeded(root):
 
 def run(root, model_path, port, names, threads, ctx, timeout, price_in, price_out, selftest_home, keep,
         wanted=None, force=False, out_path=None):
+    model_path = resolve_model(model_path)
+    if not model_path:
+        raise SystemExit('harness-compare: no --model and no default model at %s' % DEFAULT_MODEL)
     tasks = select_tasks(root, wanted)
     load = machine_load()
     seeded = task_set_is_seeded(root)
@@ -1337,12 +1387,15 @@ def run(root, model_path, port, names, threads, ctx, timeout, price_in, price_ou
     run_scratch = os.path.join(scratch, 'runs')
     os.makedirs(run_scratch, exist_ok=True)
     server = LlamaServer(model_path, port, threads=threads, ctx=ctx)
+    harnesses = []
     try:
         harnesses = [HARNESS_CLASSES[n](n, run_scratch, os.path.splitext(os.path.basename(model_path))[0],
                                         server) for n in names]
         rows, _ = run_matrix(root, tasks, harnesses, server, run_scratch, timeout=timeout,
                              transcripts=transcripts)
     finally:
+        for h in harnesses:
+            h.close()
         server.close()
     price_rows(rows, price_in, price_out)
     meta = {'date': date, 'model': server.model, 'model_info': server.model_info, 'build': server.build,
@@ -1381,11 +1434,14 @@ def main():
     ap.add_argument('--force', action='store_true',
                     help='with --run: set the preflight aside; the report records the override')
     ap.add_argument('--run', action='store_true', help='start llama-server and drive the real harnesses')
-    ap.add_argument('--model', default=None, help='the GGUF to serve (--run)')
+    ap.add_argument('--model', default=None,
+                    help='the GGUF to serve (--run); defaults to %s' % DEFAULT_MODEL)
     ap.add_argument('--port', type=int, default=8099)
     ap.add_argument('--harnesses', default='omp,opencode,codex,claude')
     ap.add_argument('--threads', type=int, default=16)
-    ap.add_argument('--ctx', type=int, default=16384)
+    ap.add_argument('--ctx', type=int, default=32768,
+                    help='served context; 32768 because Claude Code\'s Anthropic system prompt and tools '
+                         'overflow 16384 (measured 2026-12-05)')
     ap.add_argument('--timeout', type=int, default=600, help='seconds per harness session')
     ap.add_argument('--price-in', type=float, default=0.0)
     ap.add_argument('--price-out', type=float, default=0.0)
@@ -1404,7 +1460,8 @@ def main():
         wanted = [t.strip() for t in a.tasks.split(',') if t.strip()]
         tasks = select_tasks(root, wanted)
         names = [n.strip() for n in a.harnesses.split(',') if n.strip()]
-        problems = preflight_problems(load, a.model, a.port, names, seeded, pilot=bool(wanted))
+        problems = preflight_problems(load, resolve_model(a.model), a.port, names, seeded,
+                                      pilot=bool(wanted))
         print('preflight: %d task(s) selected, %.1f GiB free, %.1f GiB commit headroom, %d plan worker(s) %s, '
               '%d inference process(es), %d supervisor(s)'
               % (len(tasks), load['free_physical_gib'] or -1, load['commit_headroom_gib'] or -1,
@@ -1417,8 +1474,9 @@ def main():
         print('preflight: the run may start')
         return 0
     if a.run:
+        a.model = resolve_model(a.model)
         if not a.model:
-            ap.error('--run needs --model <gguf>')
+            ap.error('--run needs --model <gguf> (no default model at %s)' % DEFAULT_MODEL)
         names = [n.strip() for n in a.harnesses.split(',') if n.strip()]
         unknown = [n for n in names if n not in HARNESS_CLASSES]
         if unknown:

@@ -46,8 +46,20 @@ That "all four can drive it" was wrong on 2026-12-05 and is corrected here, meas
   `opencode.json` with `@ai-sdk/openai-compatible`). Both reached our server on their first attempt.
 - **codex 0.158.0** no longer supports `wire_api = "chat"`; it drives our server through `/v1/responses`, which
   llama.cpp b12611 serves. Its home also cannot live under `%TEMP%`.
-- **Claude Code** speaks the Anthropic Messages API. `POST /v1/messages` on our server answers 404, so it is
-  reported **unavailable** with that status rather than scored on nothing.
+- **Claude Code** speaks the Anthropic Messages API, which llama-server does not serve, so it is given a translating
+  endpoint: `tools/claude-bridge.py` accepts `/v1/messages` (streaming and not), system blocks, `tool_use` /
+  `tool_result` and tool schemas, and drives `/v1/chat/completions`. Measured 2026-12-05 with a one-task run: the
+  canary saw 675 of the fixed server's prompt tokens for a Claude Code session, the session's acceptance came back
+  green, and the bridge log carried every request. Earlier that day the same harness, pointed straight at the
+  server, was declared unavailable because its traffic did not move those counters - a status code is not evidence
+  of routing, and the canary is.
 
-So three of the four are comparable on this substrate, and the fourth needs a translating proxy. The exact
-invocations and the full measurement record are in `docs/evidence/the-harnesses-are-compared-on-our-tasks.md`.
+One correction that the bridge run forces: Claude Code's session JSON reports `total_cost_usd` and `input_tokens`
+from its own model-price table, not from a server. The run through the bridge still printed
+`total_cost_usd: 1.289795` and `input_tokens: 251584`, so those fields cannot be used as evidence that traffic went
+to Anthropic - the earlier `$3.42` was the same client-side estimate, not a bill. Routing is measured by the fixed
+server's counters, and only by those.
+
+So all four are comparable on this substrate, with Claude Code through the bridge. The exact invocations and the
+full measurement record are in `docs/evidence/the-harnesses-are-compared-on-our-tasks.md` and
+`docs/evidence/our-endpoint-cannot-drive-claude-code.md`.

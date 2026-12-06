@@ -5,8 +5,34 @@ Started: 2026-12-05 21:15
 
 ## What this turn changed
 
+- New `tools/claude-bridge.py`: an Anthropic Messages API endpoint (streaming and non-streaming, system/messages/
+  tool_use/tool_result/tools) that drives our OpenAI `/v1/chat/completions` server. `--selftest` proves the
+  translation and that an empty upstream cannot turn a seeded task green.
+- `tools/harness-compare.py`: Claude Code is given only the bridge URL, with scratch config and OAuth env removed;
+  the `blocked` status and the `/v1/messages` probe are gone, the existing token-counter canary is the routing
+  gate; `--smoke` drives Claude Code through the bridge; a bare `--run` uses the fixed model and a 32768 context.
+- `docs/LOCAL-HARNESS-LINEAGE.md`: the "three of four" paragraph is corrected with the bridge measurement and with
+  the client-side `total_cost_usd` correction.
+
 ## What was measured
+
+- Acceptance command exits 0: `claude canary ok (675 prompt token(s), 25.7 s)`, task `first_run`, report row
+  `1/1 | 1/1 | 5.50 | $0.0000 | 697/28`, 381.50 s wall.
+- Bridge log in the scratch: one canary request (`in=16846`) and 13 task requests (`in=17012` to `in=20396`); the
+  seeded empty file was removed and `check-docs: ok`.
+- `claude-bridge.py --selftest` rc 0; `harness-compare.py --selftest` rc 0 (12 tasks x 5 stubs);
+  `--smoke --only claude` reports `REACHED THE MODEL`.
+- Correction: the same session JSON reports `total_cost_usd 1.289795` and `input_tokens 251584` although every
+  request is in the bridge log - those are the client's own estimates, so the earlier `$3.42` was not a bill.
 
 ## Not done, and why
 
+- One task and one run; no 12-task Claude Code verdict is claimed.
+- Thinking, output_config, metadata, context_management are not translated (stated in the evidence).
+
 ## What is now fragile
+
+- The bridge follows Claude Code 2.1.266's request shape; a changed client shape fails the canary rather than
+  printing a wrong row.
+- 32768 context fits the measured 16,846-token first prompt plus tool loops, not every possible conversation.
+- The bridge's 2048 output cap must track llama-server's `-n`.
