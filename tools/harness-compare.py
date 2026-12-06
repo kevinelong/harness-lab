@@ -20,7 +20,8 @@ Modes
                the adapter's configuration reached the model. A harness that cannot speak this wire is named.
   --run        start llama-server on a GGUF, drive every harness over every task, append every finished
                attempt to a results.jsonl as it lands, and write docs/HARNESS-COMPARE-<date>.md from that
-               file.
+               file. A --results path that already holds a run is resumed: a cell with a completed attempt is
+               announced and skipped, a cell whose only attempt was `refused:` is retried.
   --report     regenerate the Markdown report from a results.jsonl alone - no model, no task set, no memory.
 
 The results file is the run's evidence, not a draft: measured 2026-12-05, a two-hour run produced 15 attempts and
@@ -33,8 +34,10 @@ plan loop refuses to reclaim a worktree holding one. Measured 2026-12-05: this r
 previous attempt's `.hc/` scratch directory. Scratch therefore lives outside the tree, and --selftest proves it.
 """
 import argparse
+import contextlib
 import ctypes
 import hashlib
+import io
 import json
 import os
 import re
@@ -994,14 +997,18 @@ class Results:
     Measured 2026-12-05: a two-hour comparison recorded 15 attempts in memory and lost every one of them when no
     report was written. `.write()` flushes and fsyncs, so a killed process or a lost machine still leaves the
     attempts that finished.
+
+    `append=True` continues the file a previous run left (a rerun aimed at the same path): the header and every
+    attempt already measured stay, and only the new records are added. The default truncates, because a fresh run
+    that silently reused a stale file would report attempts it never made.
     """
 
-    def __init__(self, path):
+    def __init__(self, path, append=False):
         self.path = os.path.abspath(path)
         parent = os.path.dirname(self.path)
         if parent:
             os.makedirs(parent, exist_ok=True)
-        self.fh = open(self.path, 'w', encoding='utf-8', newline='\n')
+        self.fh = open(self.path, 'a' if append else 'w', encoding='utf-8', newline='\n')
         self._lock = threading.Lock()
 
     def write(self, record):
@@ -1062,13 +1069,76 @@ def task_outcome(attempts):
     return 'failed'
 
 
+def latest_generation(attempts):
+    """A cell's attempts from its latest run: a retried pair starts again at session 1.
+
+    A pair whose only attempt was `refused:` is retried by a resumed `--run`, so the file holds the refusal and
+    then a fresh generation for the same (harness, task, seed). Only the latest generation is that cell's result;
+    keeping the refusal too would count one cell twice (`--report`'s rule) and charge its tokens and minutes.
+    """
+    for index in range(len(attempts) - 1, -1, -1):
+        if attempts[index].get('session') == 1:
+            return attempts[index:]
+    return attempts
+
+
+def pair_key(record):
+    """The cell an attempt measured: (harness, task, seed). A different seed is a different measurement."""
+    return (record.get('harness'), record.get('task'), record.get('seed'))
+
+
+def completed_pairs(records):
+    """The (harness, task, seed) pairs the file already holds a completed attempt for.
+
+    Completed means a session that ran: `passed` or `failed`. A pair whose ONLY attempt is `refused:` is not
+    completed - the request never reached generation, so the harness was never measured and the pair is retried.
+    A pair with a refusal after a real attempt (session 2 refused after a failed session 1) is complete: that
+    harness did fail the task.
+    """
+    by_pair = {}
+    for record in records:
+        if record.get('kind') == 'attempt':
+            by_pair.setdefault(pair_key(record), []).append(record)
+    return {key for key, attempts in by_pair.items()
+            if not all(str(a.get('outcome', '')).startswith('refused:') for a in attempts)}
+
+
+def resume_state(results_path, model_path, ctx, price_in, price_out):
+    """What `--run --results <path>` already holds: (meta, records, completed pairs), or (None, [], set()).
+
+    A path with no results file is a fresh run; an existing one is continued, so a run killed at cell 40 of 48
+    resumes from the 40 instead of truncating them. The file must describe the same model, context and tariff -
+    mixing them in one report would compare runs that are not comparable - and an empty file counts as fresh
+    because it holds nothing to keep.
+    """
+    if not os.path.isfile(results_path) or os.path.getsize(results_path) == 0:
+        return None, [], set()
+    meta, records = load_results(results_path)
+    mismatches = []
+    if meta.get('schema') != RESULTS_SCHEMA:
+        mismatches.append('schema %r, this tool writes %d' % (meta.get('schema'), RESULTS_SCHEMA))
+    if meta.get('model') != os.path.basename(model_path):
+        mismatches.append('model %r, %r requested' % (meta.get('model'), os.path.basename(model_path)))
+    if meta.get('ctx') != ctx:
+        mismatches.append('ctx %r, %r requested' % (meta.get('ctx'), ctx))
+    for key, value in (('price_in', price_in), ('price_out', price_out)):
+        if float(meta.get(key) or 0.0) != float(value):
+            mismatches.append('%s %r, %r requested' % (key, meta.get(key), value))
+    if mismatches:
+        raise SystemExit('harness-compare: %s holds a different run (%s); a resumed comparison keeps the model, '
+                         'context and tariff it started with - pass a new --results path'
+                         % (results_path, '; '.join(mismatches)))
+    return meta, records, completed_pairs(records)
+
+
 def load_results(path):
     """The run record and every attempt/harness record: the only input a report reads."""
     if not os.path.isfile(path):
         raise SystemExit('harness-compare: no results file at %s' % path)
     meta = None
     records = []
-    ended = False
+    last_attempt = -1
+    last_end = -1
     with open(path, encoding='utf-8') as fh:
         for number, line in enumerate(fh, 1):
             line = line.strip()
@@ -1088,17 +1158,21 @@ def load_results(path):
                 if meta is not None:
                     meta.update({k: v for k, v in record.items() if k != 'kind'})
             elif kind == 'end':
-                ended = True
+                last_end = number
                 if meta is not None:
                     meta.update({k: v for k, v in record.items() if k != 'kind'})
             elif kind in ('attempt', 'harness'):
+                if kind == 'attempt':
+                    last_attempt = number
                 records.append(record)
             else:
                 raise SystemExit('harness-compare: %s line %d has unknown record kind %r'
                                  % (path, number, kind))
     if not meta:
         raise SystemExit('harness-compare: %s holds no run record, so it is not a results file' % path)
-    meta['complete'] = ended
+    # An end record vouches for the attempts before it, not for attempts a later resumed run appended: a file
+    # resumed and then killed must still read as partial, or its last cells would be silently missing.
+    meta['complete'] = last_end > last_attempt
     return meta, records
 
 
@@ -1108,7 +1182,12 @@ def rows_from_results(meta, records):
     attempts = {}
     for record in records:
         if record['kind'] == 'harness':
-            harness_meta[record['harness']] = record
+            # A resumed run that cannot start a harness NOW must not erase what the file already measured with
+            # it: the last record that names a usable harness wins, and an unavailable note only stands when no
+            # available record exists.
+            prev = harness_meta.get(record['harness'])
+            if prev is None or prev.get('unavailable') is not None or record.get('unavailable') is None:
+                harness_meta[record['harness']] = record
         else:
             attempts.setdefault(record['harness'], {}).setdefault(record['task'], []).append(record)
     tasks = [{'id': tid} for tid in meta.get('tasks') or []]
@@ -1128,7 +1207,9 @@ def rows_from_results(meta, records):
         row['attempted'] = 0
         row['refused'] = 0
         for task in tasks:
-            task_attempts = sorted(mine.get(task['id'], []), key=lambda a: a.get('session') or 0)
+            # One cell, one measurement: a refusal retried by a resumed run leaves both generations in the file.
+            task_attempts = sorted(latest_generation(mine.get(task['id'], [])),
+                                   key=lambda a: a.get('session') or 0)
             for attempt in task_attempts:
                 row['minutes'] += float(attempt.get('seconds') or 0.0) / 60.0
                 row['sessions'] += 1
@@ -1205,11 +1286,15 @@ def canary(h, server, scratch, timeout):
     return reason
 
 
-def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, results=None, ctx=None):
+def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, results=None, ctx=None,
+               skip_pairs=None):
     """Drive every harness over every task; append one results record per attempt as it finishes.
 
     `ctx` is the context the server was started with. A prompt larger than it is recorded as a named refusal and
     never sent, because measured 2026-12-05 the server's 400s (54 of them) were being read as harness failures.
+
+    `skip_pairs` names the (harness, task, seed) cells a resumed run already measured: they are announced and left
+    alone, so the file is not given a second, differently-timed attempt at a cell it holds.
     """
     rows = []
     measured = {'seconds': 0.0}
@@ -1230,6 +1315,10 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
             continue
         for task in tasks:
             tid = task['id']
+            if skip_pairs and (h.name, tid, task['seed']) in skip_pairs:
+                row['per_task'][tid] = 'skipped (already measured)'
+                print('harness-compare: %-9s %-32s skipped (already measured)' % (h.name, tid))
+                continue
             seed_sha = file_sha256(os.path.join(root, 'tasks', tid, task['seed']))
             base = os.path.join(scratch, h.name, tid)
             copy = os.path.join(base, 'repo')
@@ -1778,6 +1867,159 @@ def selftest(root):
             _assert('Partial results' in partial_text and '| stub-interrupted |' in partial_text,
                     'the report from a partial file does not carry its attempt and say it is partial', fails)
 
+            # A rerun aimed at an existing results file continues it instead of truncating what the first run
+            # measured. The file here is truncated the way a killed run leaves one: no end record, last attempt
+            # missing. Resume must skip the cell it still holds, run the lost one, and finish a complete file.
+            resume_path = os.path.join(td, 'resume.jsonl')
+            resume_scratch = os.path.join(td, 'resume-runs')
+            os.makedirs(resume_scratch)
+            resume_tasks = tasks[:2]
+            resume_name = 'stub-resume'
+            resume_meta = dict(meta, tasks=[t['id'] for t in resume_tasks], harnesses=[resume_name],
+                               scratch=resume_scratch)
+            first_run = Results(resume_path)
+            write_run_header(first_run, resume_meta)
+            run_matrix(root, resume_tasks,
+                       [StubHarness(resume_name, 'fix', resume_scratch, 'stub-model', server)],
+                       server, resume_scratch, timeout=120, transcripts=transcripts, results=first_run,
+                       ctx=100000)
+            first_run.end()
+            first_run.close()
+            with open(resume_path, encoding='utf-8') as fh:
+                written = [line for line in fh if line.strip()]
+            kept_lines = [line for line in written if json.loads(line).get('kind') != 'end'][:-1]
+            with open(resume_path, 'w', encoding='utf-8', newline='\n') as fh:
+                fh.writelines(kept_lines)
+            truncated_meta, truncated_records = load_results(resume_path)
+            _assert(not truncated_meta['complete'],
+                    'a truncated results file still reads as complete', fails)
+            skip = completed_pairs(truncated_records)
+            _assert(skip == {(resume_name, resume_tasks[0]['id'], resume_tasks[0]['seed'])},
+                    'the truncated file names %r as already measured, not the one attempt it kept' % skip, fails)
+            # What `--run --results <path>` decides from the path, before it loads a model.
+            state_meta, state_records, state_skip = resume_state(resume_path, 'stub-model', 100000, 2.0, 6.0)
+            _assert(state_meta is not None and state_skip == skip
+                    and len(state_records) == len(truncated_records),
+                    'the run\'s own resume decision did not read the truncated file it was given', fails)
+            try:
+                resume_state(resume_path, 'stub-model', 32768, 2.0, 6.0)
+                fails.append('a resume at a different context was accepted')
+            except SystemExit:
+                pass
+            _assert(resume_state(os.path.join(td, 'no-such-file.jsonl'), 'stub-model', 100000, 2.0, 6.0)
+                    == (None, [], set()),
+                    'a path with no results file was read as a resume, so a fresh run would append', fails)
+            # A real rerun gets its own scratch, as `run()` gives it, so this one does too.
+            resume_scratch2 = os.path.join(td, 'resume-runs-2')
+            os.makedirs(resume_scratch2)
+            resumed = Results(resume_path, append=True)
+            console = io.StringIO()
+            with contextlib.redirect_stdout(console):
+                run_matrix(root, resume_tasks,
+                           [StubHarness(resume_name, 'fix', resume_scratch2, 'stub-model', server)],
+                           server, resume_scratch2, timeout=120, transcripts=transcripts, results=resumed,
+                           ctx=100000, skip_pairs=skip)
+                resumed.end()
+            resumed.close()
+            said = console.getvalue()
+            _assert('skipped (already measured)' in said,
+                    'a resumed run did not announce the cell it skipped: %r' % said[-400:], fails)
+            _assert(said.count('skipped (already measured)') == 1,
+                    'a resumed run announced %d skips for 1 cell it held'
+                    % said.count('skipped (already measured)'), fails)
+            resumed_meta, resumed_records = load_results(resume_path)
+            on_disk = [r for r in resumed_records if r['kind'] == 'attempt']
+            _assert(resumed_meta['complete'], 'the resumed run did not finish its results file', fails)
+            _assert(len(on_disk) == 2,
+                    'the resumed file holds %d attempt(s), expected the kept one plus the retried cell'
+                    % len(on_disk), fails)
+            _assert([r['task'] for r in on_disk] == [t['id'] for t in resume_tasks],
+                    'the kept attempt was rewritten or the resumed cell was written twice: %r'
+                    % [r['task'] for r in on_disk], fails)
+            skipped_dir = os.path.join(resume_scratch2, resume_name, resume_tasks[0]['id'])
+            _assert(not os.path.exists(skipped_dir),
+                    'the cell the file already held was copied and driven again (%s exists)' % skipped_dir, fails)
+            _assert(os.path.isdir(os.path.join(resume_scratch2, resume_name, resume_tasks[1]['id'])),
+                    'the cell the file had lost was not run on the resume', fails)
+            _, resume_rows, _, resume_problems, _ = report_from_results(
+                resume_path, os.path.join(td, 'resume.md'))
+            _assert(resume_problems == [],
+                    'the resumed file is not a complete comparison: %r' % resume_problems, fails)
+            _assert(resume_rows[0]['first_run'] == 2 and resume_rows[0]['attempted'] == 2,
+                    'the report from the resumed file counts first_run/attempted %r/%r, not 2/2'
+                    % (resume_rows[0]['first_run'], resume_rows[0]['attempted']), fails)
+
+            # A cell whose only attempt is `refused:` was never measured, so a resumed run retries it - and the
+            # report counts that cell once, from the latest generation rather than the refusal plus the retry.
+            refused_file = os.path.join(td, 'resume-refused.jsonl')
+            refused_scratch = os.path.join(td, 'resume-refused-runs')
+            os.makedirs(refused_scratch)
+            refused_name = 'stub-resume-refused'
+            refused_task = resume_tasks[0]
+            refused_meta = dict(meta, tasks=[refused_task['id']], harnesses=[refused_name],
+                                scratch=refused_scratch)
+            refused_seed_sha = file_sha256(os.path.join(root, 'tasks', refused_task['id'],
+                                                        refused_task['seed']))
+            refused_seed = Results(refused_file)
+            write_run_header(refused_seed, refused_meta)
+            refused_seed.write({'kind': 'harness', 'harness': refused_name, 'version': 'stub (fix)',
+                                'unavailable': None})
+            refused_seed.attempt(harness=refused_name, task=refused_task['id'], seed=refused_task['seed'],
+                                 seed_sha256=refused_seed_sha, session=1, prompt_tokens=10,
+                                 tokenizer='tokenizer', outcome='refused: prompt 10 > ctx 8',
+                                 tokens={'in': 0, 'out': 0}, seconds=0.0, changed=False, acceptance_rc=None)
+            refused_seed.close()
+            refused_meta, refused_records = load_results(refused_file)
+            _assert(not refused_meta['complete'], 'a refused-only file reads as complete', fails)
+            _assert(completed_pairs(refused_records) == set(),
+                    'a cell whose only attempt was refused was treated as measured', fails)
+            refused_append = Results(refused_file, append=True)
+            run_matrix(root, tasks[:1],
+                       [StubHarness(refused_name, 'fix', refused_scratch, 'stub-model', server)],
+                       server, refused_scratch, timeout=120, transcripts=transcripts, results=refused_append,
+                       ctx=100000, skip_pairs=completed_pairs(refused_records))
+            refused_append.end()
+            refused_append.close()
+            refused_meta, refused_records = load_results(refused_file)
+            refused_attempts = [r for r in refused_records if r['kind'] == 'attempt']
+            _assert([str(r['outcome']) for r in refused_attempts] == ['refused: prompt 10 > ctx 8', 'passed'],
+                    'the refused cell was not retried after the refusal: %r'
+                    % [r['outcome'] for r in refused_attempts], fails)
+            _, refused_rows, _, refused_problems, _ = report_from_results(
+                refused_file, os.path.join(td, 'resume-refused.md'))
+            _assert(refused_problems == [],
+                    'the retried file is not a complete comparison: %r' % refused_problems, fails)
+            _assert(refused_rows[0]['per_task'][refused_task['id']] == 'first_run',
+                    'the retried cell reads %r, not first_run'
+                    % refused_rows[0]['per_task'][refused_task['id']], fails)
+            _assert(refused_rows[0]['sessions'] == 1 and refused_rows[0]['first_run'] == 1,
+                    'the report counted the retried cell twice: sessions=%r first_run=%r'
+                    % (refused_rows[0]['sessions'], refused_rows[0]['first_run']), fails)
+
+            # A fresh run - a path with no results file - still truncates and completes. Resume is a property of
+            # the path, not a default that would let a stale file leak into a run that never measured it.
+            fresh_path = os.path.join(td, 'fresh.jsonl')
+            with open(fresh_path, 'w', encoding='utf-8', newline='\n') as fh:
+                fh.write('stale line that is not a results record\n')
+            fresh = Results(fresh_path)
+            fresh_meta = dict(meta, tasks=[resume_tasks[0]['id']], harnesses=['stub-fresh'],
+                              scratch=resume_scratch)
+            write_run_header(fresh, fresh_meta)
+            run_matrix(root, tasks[:1],
+                       [StubHarness('stub-fresh', 'fix', resume_scratch, 'stub-model', server)],
+                       server, resume_scratch, timeout=120, transcripts=transcripts, results=fresh,
+                       ctx=100000)
+            fresh.end()
+            fresh.close()
+            with open(fresh_path, encoding='utf-8') as fh:
+                fresh_text = fh.read()
+            _assert('stale line' not in fresh_text,
+                    'a fresh run appended to a file instead of replacing it', fails)
+            fresh_loaded, fresh_records = load_results(fresh_path)
+            _assert(fresh_loaded['complete']
+                    and any(r['kind'] == 'attempt' for r in fresh_records),
+                    'a fresh run did not write a complete results file', fails)
+
             receipts = []
             for name in by:
                 path = os.path.join(scratch, name, tasks[0]['id'], 'receipts.jsonl')
@@ -1870,8 +2112,8 @@ def selftest(root):
         print('harness-compare: selftest FAILED')
         return 1
     print('harness-compare: selftest ok (%d task(s) x %d stub harnesses, a silent one refused, an incomplete row '
-          'refused, every attempt on disk, an oversized prompt refused, --report from the file alone)'
-          % (len(tasks), len(rows)))
+          'refused, every attempt on disk, an oversized prompt refused, --report from the file alone, a resumed '
+          'file skips what it measured and retries a refusal)' % (len(tasks), len(rows)))
     return 0
 
 
@@ -2000,6 +2242,17 @@ def run(root, model_path, port, names, threads, ctx, timeout, price_in, price_ou
         results_path = os.path.splitext(out)[0] + '.results.jsonl'
     else:
         results_path = free_results_name(root, date)
+    # A rerun aimed at an existing results file continues it; anything else starts a fresh one. The decision is
+    # made from the file, before the model loads, so a mismatched run costs nothing. Measured 2026-12-05/06: this
+    # tool truncated the file with mode `w` on a second --run, and a run killed at cell 40 of 48 could not resume
+    # without either losing the 40 or hand-editing the file.
+    resumed_meta, resumed_records, skip_pairs = resume_state(results_path, model_path, ctx, price_in, price_out)
+    if resumed_meta is not None:
+        cells = len(names) * len(tasks)
+        skipped = sum(1 for n in names for t in tasks if (n, t['id'], t['seed']) in skip_pairs)
+        on_disk = len([r for r in resumed_records if r['kind'] == 'attempt'])
+        print('harness-compare: resuming %s - %d attempt(s) on disk, %d of %d cell(s) already measured, %d to run'
+              % (results_path, on_disk, skipped, cells, cells - skipped))
     scratch_parent = selftest_home or tempfile.gettempdir()
     scratch = tempfile.mkdtemp(prefix='harness-compare-%s-' % date, dir=scratch_parent)
     transcripts = os.path.join(scratch, 'transcripts')
@@ -2009,18 +2262,35 @@ def run(root, model_path, port, names, threads, ctx, timeout, price_in, price_ou
     print('harness-compare: results -> %s' % results_path)
     server = LlamaServer(model_path, port, threads=threads, ctx=ctx)
     harnesses = []
-    results = Results(results_path)
+    results = Results(results_path, append=resumed_meta is not None)
     try:
         meta = {'date': date, 'model': server.model, 'model_info': server.model_info, 'build': server.build,
                 'port': server.port, 'base_url': server.base_url, 'tasks': [t['id'] for t in tasks],
                 'harnesses': names, 'ctx': ctx, 'timeout': timeout, 'price_in': price_in,
                 'price_out': price_out, 'machine': load, 'override': bool(problems),
                 'tasks_named': bool(wanted), 'scratch': scratch, 'scratch_kept': True}
-        write_run_header(results, meta)
+        if resumed_meta is None:
+            write_run_header(results, meta)
+        else:
+            additions = {}
+            known_harnesses = list(resumed_meta.get('harnesses') or [])
+            extra_harnesses = [n for n in names if n not in known_harnesses]
+            if extra_harnesses:
+                additions['harnesses'] = known_harnesses + extra_harnesses
+            known_tasks = list(resumed_meta.get('tasks') or [])
+            extra_tasks = [t['id'] for t in tasks if t['id'] not in known_tasks]
+            if extra_tasks:
+                additions['tasks'] = known_tasks + extra_tasks
+            if additions:
+                results.write(dict(additions, kind='meta'))
+            # The resume is a fact about the file, so the file says so (a fallback must announce itself).
+            results.write({'kind': 'meta', 'resumed_at': time.strftime('%Y-%m-%dT%H:%M:%S'),
+                           'resumed_from_attempts': len([r for r in resumed_records
+                                                         if r['kind'] == 'attempt'])})
         harnesses = [HARNESS_CLASSES[n](n, run_scratch, os.path.splitext(os.path.basename(model_path))[0],
                                         server) for n in names]
         run_matrix(root, tasks, harnesses, server, run_scratch, timeout=timeout,
-                   transcripts=transcripts, results=results, ctx=ctx)
+                   transcripts=transcripts, results=results, ctx=ctx, skip_pairs=skip_pairs)
         results.end()
     finally:
         for h in harnesses:
@@ -2054,7 +2324,8 @@ def main():
                          'with --report: the Markdown to write')
     ap.add_argument('--results', default=None,
                     help='with --run: the results.jsonl to append every attempt to (default: beside the report, '
-                         'docs/HARNESS-COMPARE-<date>.results.jsonl)')
+                         'docs/HARNESS-COMPARE-<date>.results.jsonl); an existing file is resumed - completed '
+                         '(harness, task, seed) cells are skipped, refused-only cells are retried')
     ap.add_argument('--report', default=None, metavar='RESULTS',
                     help='regenerate the Markdown report from a results.jsonl alone; no model, no task set')
     ap.add_argument('--force', action='store_true',

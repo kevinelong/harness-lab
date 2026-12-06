@@ -5,8 +5,48 @@ Started: 2026-12-06 04:59
 
 ## What this turn changed
 
+tools/harness-compare.py:
+- `Results(path, append=True)` opens mode `a`; the default still truncates.
+- `resume_state(path, model, ctx, price_in, price_out)` decides from the file, before the model loads: no file
+  -> fresh; existing -> continued; a different schema/model/ctx/tariff -> SystemExit naming every mismatch.
+- `completed_pairs()` / `pair_key()`: a (harness, task, seed) is complete when an attempt ran (`passed` or
+  `failed`); a pair whose only attempt is `refused:` is retried.
+- `run_matrix(..., skip_pairs=...)` announces `skipped (already measured)` and starts nothing for those cells.
+- `latest_generation()` in `rows_from_results()` makes `--report` count a retried cell once (sessions, minutes,
+  tokens from the latest generation only); an available harness record now wins over a later unavailable note.
+- `load_results()` reports partial when an attempt follows the last `end` (a resumed-and-killed file).
+- A resume writes a `meta` record with `resumed_at` / `resumed_from_attempts`, and extends the header's
+  harness/task lists if the resume names more.
+- `--results` help and the module docstring describe the resume rules.
+
+docs/evidence/a-resumed-comparison-skips-a-cell-it-measured.md: the evidence for all of it.
+
 ## What was measured
+
+- `python tools/harness-compare.py --selftest` -> exit 0, 96.51 s. New assertions: truncated file reads partial;
+  resume_state picks exactly the held cell and refuses a different ctx; resumed matrix prints one skip, creates no
+  scratch dir for the held cell, writes one attempt; report reads 2/2 with no problems; a refused-only file is
+  retried and reported once (first_run 1, sessions 1); a fresh path is truncated and complete.
+- Old (HEAD) vs new `--report` on docs/HARNESS-COMPARE-2026-12-06.results.jsonl: both exit 0, `diff` empty.
+- Real 2026-12-06 file truncated (no end, last attempt gone): resume_state -> 50 attempts on disk, 47 of 48 cells
+  complete, 1 to run, and the dropped attempt is exactly `claude tasks-gate-missing-seed session 1 failed`.
+- Same file with one attempt rewritten as `refused: prompt 65537 > ctx 65536`: that pair is NOT in the completed
+  set (47 of 48), so a resume retries it.
 
 ## Not done, and why
 
+- No real model was loaded and `run()` was not driven end to end: `--run` starts llama-server and the lab memory
+  gates apply. The decision function and the matrix call are the same ones the selftest exercises.
+- The skip rule compares the seed file NAME, as the acceptance phrases the pair; seed_sha256 recorded on attempts
+  is not part of the comparison.
+- `--prune-scratch` on a resume replaces the recorded scratch with None (existing meta semantics); the first
+  run's scratch is not deleted.
+
 ## What is now fragile
+
+- `latest_generation()` assumes a retry starts at session 1. A harness that writes a session-2 attempt without a
+  session-1 attempt for the same pair in the same generation would have its earlier attempts dropped.
+- Skipped cells are left out of run_matrix's in-memory row (per_task says `skipped (already measured)`), so a
+  resumed run's console row is not a full row; the report is rendered from the file, which is complete.
+- Two concurrent `--run` processes aimed at one results path would interleave appends (no file lock); the plan
+  loop runs one inference workload at a time, which is what keeps that out of scope.
