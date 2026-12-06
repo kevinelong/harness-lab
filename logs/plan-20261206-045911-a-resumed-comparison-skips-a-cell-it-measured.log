@@ -1961,3 +1961,4 @@ bookkeeping: committed logs/brief-a-resumed-comparison-skips-a-cell-it-measured-
 bookkeeping: committed logs/gate-a-resumed-comparison-skips-a-cell-it-measured-20261206-052019-281.txt, logs/plan-20261206-045911-a-resumed-comparison-skips-a-cell-it-measured.log, logs/plan-state.db as 'plan: bookkeeping (before merging a-resumed-comparison-skips-a-cell-it-measured)'
 installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
 row: a-resumed-comparison-skips-a-cell-it-measured is done at 7a40144f3, the commit master carries - the status and its evidence in one write
+bookkeeping: committed logs/gate-a-resumed-comparison-skips-a-cell-it-measured-merged-20261206-052020-626.txt, logs/plan-20261206-045911-a-resumed-comparison-skips-a-cell-it-measured.log, logs/plan-state.db as 'plan: bookkeeping (done a-resumed-comparison-skips-a-cell-it-measured at 7a40144f3, runner dfa400499)'
