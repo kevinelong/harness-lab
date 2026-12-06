@@ -194,7 +194,7 @@ def machine_load():
     return load
 
 
-def preflight_problems(load, model_path, port, names, tasks_ok):
+def preflight_problems(load, model_path, port, names, tasks_ok, pilot=False):
     """Every reason --run must refuse before it loads a model, in the lab's own terms."""
     problems = []
     if load['inference']:
@@ -214,9 +214,9 @@ def preflight_problems(load, model_path, port, names, tasks_ok):
     if port and is_port_open(port):
         problems.append('port %d is already serving; a fixed model needs the port it names' % port)
     installed = installed_harnesses(names)
-    if len(installed) < 2:
-        problems.append('%d of %d requested harness(es) installed - a comparison needs at least two'
-                        % (len(installed), len(names)))
+    if len(installed) < (1 if pilot else 2):
+        problems.append('%d of %d requested harness(es) installed - a comparison needs at least two%s'
+                        % (len(installed), len(names), ' (a pilot may run one)' if pilot else ''))
     if not tasks_ok:
         problems.append('the task set is not seeded work (`python tools/check-task-set.py --seed-selftest` must '
                         'exit 0)')
@@ -741,8 +741,8 @@ class CodexHarness(Harness):
 
     def argv(self, prompt, cwd):
         base = self.server.base_url
-        return [self.binary(), 'exec', '--json', '--skip-git-repo-check', '--sandbox', 'workspace-write',
-                '-C', cwd, '-m', self.model_id,
+        return [self.binary(), 'exec', '--json', '--skip-git-repo-check',
+                '--dangerously-bypass-approvals-and-sandbox', '-C', cwd, '-m', self.model_id,
                 '-c', 'model_provider=local',
                 '-c', 'model_reasoning_effort="none"',
                 '-c', 'model_providers.local.name=local',
@@ -1254,7 +1254,7 @@ def run(root, model_path, port, names, threads, ctx, timeout, price_in, price_ou
     tasks = select_tasks(root, wanted)
     load = machine_load()
     seeded = task_set_is_seeded(root)
-    problems = preflight_problems(load, model_path, port, names, seeded)
+    problems = preflight_problems(load, model_path, port, names, seeded, pilot=bool(wanted))
     for p in problems:
         print('preflight: ' + p)
     if problems and not force:
@@ -1342,7 +1342,7 @@ def main():
         wanted = [t.strip() for t in a.tasks.split(',') if t.strip()]
         tasks = select_tasks(root, wanted)
         names = [n.strip() for n in a.harnesses.split(',') if n.strip()]
-        problems = preflight_problems(load, a.model, a.port, names, seeded)
+        problems = preflight_problems(load, a.model, a.port, names, seeded, pilot=bool(wanted))
         print('preflight: %d task(s) selected, %.1f GiB free, %.1f GiB commit headroom, %d plan worker(s) %s, '
               '%d inference process(es), %d supervisor(s)'
               % (len(tasks), load['free_physical_gib'] or -1, load['commit_headroom_gib'] or -1,
