@@ -1,0 +1,12 @@
+# A rerun of the harness comparison continues from its results file instead of truncating what it measured - a-resumed-comparison-skips-a-cell-it-measured
+
+Task: a-resumed-comparison-skips-a-cell-it-measured
+Started: 2026-12-06 04:59
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile

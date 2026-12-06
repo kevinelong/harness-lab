@@ -1,0 +1,2 @@
+task a-resumed-comparison-skips-a-cell-it-measured: A rerun of the harness comparison continues from its results file instead of truncating what it measured
+engine=omp model=config-default thinking=high budget=35m row=a-resumed-comparison-skips-a-cell-it-measured
