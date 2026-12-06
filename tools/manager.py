@@ -69,6 +69,17 @@ def note_refusal(presented):
     return 'chars=%d sha256=%s' % (len(presented), hashlib.sha256(presented.encode('utf-8', 'replace')).hexdigest()[:8])
 
 
+def request_note(method, path, code, device=None):
+    """One line per request: what arrived, from which device, and what it got.
+
+    Measured 2026-12-06: a phone reported a refusal, then nothing appeared in the log for twenty minutes and there was
+    no way to tell "the app was never opened" from "the request never left the phone" from "it succeeded" - only 401s
+    were recorded. A surface whose log cannot say whether a request happened is a surface you diagnose by guessing.
+    """
+    where = (' device=' + device) if device else ''
+    return 'request %s %s -> %d%s' % (method, path.split('?')[0], code, where)
+
+
 def hash_token(text):
     return hashlib.sha256(text.encode('utf-8')).hexdigest()
 
@@ -317,6 +328,7 @@ def make_handler(tokens):
             self.send_header('Content-Length', str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+            print(request_note(self.command, self.path, code, getattr(self, 'device', None)), flush=True)
         def _auth(self):
             header = self.headers.get('Authorization') or ''
             device = tokens.device_for(header)
@@ -325,10 +337,10 @@ def make_handler(tokens):
                 print('auth refused: presented %s' % note_refusal(presented), flush=True)
                 self._send(401, {'error': 'unauthorised'})
                 return None
+            self.device = device
             if not tokens.allow(device):
                 self._send(429, {'error': 'too many requests for this device', 'per_minute': PER_DEVICE_PER_MINUTE})
                 return None
-            self.device = device
             return device
         def do_GET(self):
             if not self._auth():
@@ -472,6 +484,10 @@ def selftest():
 
     s, _ = get('/exec', rotated)
     check('there is no shell verb even for an authorised caller', s == 404, 'code=%d' % s)
+    check('a request line names method, path, code and device',
+          request_note('GET', '/repos?status=blocked', 200, 'phone') == 'request GET /repos -> 200 device=phone')
+    check('a refused request line carries no device',
+          request_note('GET', '/repos', 401) == 'request GET /repos -> 401')
 
     srv.shutdown()
     print('capability: %s' % ', '.join(SAFE_VERBS))
