@@ -1,0 +1,15 @@
+{
+    "id": "the-comparison-records-each-attempt-and-refuses-an-oversized-prompt",
+    "title": "Every harness attempt is appended as it lands, and a prompt larger than the context is a named refusal",
+    "acceptance": "`python tools/harness-compare.py --run ...` writes `results.jsonl` with one object per attempt (harness, task, seed, outcome, tokens, seconds) *as each attempt finishes*, so an interrupted run leaves every finished attempt on disk; a prompt bigger than the context is recorded as `refused: prompt N > ctx M` instead of producing an HTTP 400 that reads as a harness failure; and `python tools/harness-compare.py --report <results.jsonl> --out docs/HARNESS-COMPARE-<date>.md` regenerates the report from the file alone.",
+    "note": "Measured 2026-12-05: the first run produced 15 omp attempts in ~2 h, 54 server rejections 'request (35119 tokens) exceeds the available context size (32768 tokens)', no opencode/codex/claude transcripts, and no report - results were held in memory until the end. Evidence: docs/evidence/harness-compare-died-2026-12-05.md. The fix is not a rerun with a bigger --ctx alone: the tool must survive its own interruption and must never let a 400 masquerade as a harness verdict.",
+    "files": [
+        "tools/harness-compare.py",
+        "docs/evidence/harness-compare-died-2026-12-05.md"
+    ],
+    "kind": "fix",
+    "size": "medium",
+    "budget": 60,
+    "origin": "human",
+    "status": "pending"
+}
