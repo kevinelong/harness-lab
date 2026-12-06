@@ -1,0 +1,2 @@
+task the-comparison-records-each-attempt-and-refuses-an-oversized-prompt: Every harness attempt is appended as it lands, and a prompt larger than the context is a named refusal
+engine=omp model=config-default thinking=high budget=60m row=the-comparison-records-each-attempt-and-refuses-an-oversized-prompt
