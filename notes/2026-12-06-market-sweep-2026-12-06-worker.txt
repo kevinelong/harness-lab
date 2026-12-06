@@ -1,0 +1,12 @@
+# The next candidates come from comparable products, each with a source and a date - market-sweep-2026-12-06
+
+Task: market-sweep-2026-12-06
+Started: 2026-12-06 00:33
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
