@@ -1,0 +1,12 @@
+# A round that stops names the row it left open and the work it did not finish, not just an exit code - a-stopped-round-names-the-work-it-left
+
+Task: a-stopped-round-names-the-work-it-left
+Started: 2026-12-06 04:44
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile

@@ -567,3 +567,5 @@
 2026-12-05 21:17:16 claimed our-endpoint-cannot-drive-claude-code for w1 (size medium, files tools\claude-bridge.py, tools\harness-compare.py, docs\local-harness-lineage.md)
 2026-12-05 21:46:40 claimed the-comparison-records-each-attempt-and-refuses-an-oversized-prompt for w1 (size medium, files tools\harness-compare.py, docs\evidence\harness-compare-died-2026-12-05.md)
 2026-12-06 00:33:34 claimed market-sweep-2026-12-06 for w1 (size medium, files docs\market, docs\rows)
+2026-12-06 04:44:51 claimed a-stopped-round-names-the-work-it-left for w1 (size small, files tools\rounds.ps1, docs\evidence\a-stopped-round-names-the-work-it-left.md)
+2026-12-06 04:44:51 pass-over a-resumed-comparison-skips-a-cell-it-measured: size medium, and a small task was free

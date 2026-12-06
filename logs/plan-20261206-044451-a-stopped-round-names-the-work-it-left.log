@@ -1,0 +1,2 @@
+task a-stopped-round-names-the-work-it-left: A round that stops names the row it left open and the work it did not finish, not just an exit code
+engine=omp model=config-default thinking=high budget=25m row=a-stopped-round-names-the-work-it-left
