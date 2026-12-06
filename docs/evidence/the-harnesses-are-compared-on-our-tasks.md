@@ -134,11 +134,11 @@ anyway and the report carries "PREFLIGHT WAS OVERRIDDEN", so a contended measure
 The selftest exercises every refusal on synthetic loads (a worker pid, an inference pid, 1 GiB free, a busy port, a
 missing model, an unproven task set) and one clean machine.
 
-Measured 2026-12-05 15:40, before the pilot: `preflight: 12 task(s) selected, 28.7 GiB free, 24.5 GiB commit headroom,
-0 plan worker(s) [], 0 inference process(es), 0 supervisor(s)` - `the run may start`. At 14:45 the same check would
+Measured 2026-12-05 13:44, before the pilot: `preflight: 12 task(s) selected, 28.7 GiB free, 24.5 GiB commit headroom,
+0 plan worker(s) [], 0 inference process(es), 0 supervisor(s)` - `the run may start`. At 13:35 the same check would
 have refused with two worker pids, which is the state this row was deferred in.
 
-## The pilot, and the two defects it found (2026-12-05 16:00)
+## The pilot, and the two defects it found (2026-12-05 13:45-13:51)
 
 One task (`docs-gate-empty-document`), two harnesses, the real GGUF servable model at port 8099:
 
@@ -164,30 +164,50 @@ rc=1
 
 Both defects are exactly the class this row exists to expose, and neither was visible from the stub alone.
 
+## The four runs (2026-12-05, 13:59-20:10)
+
+The comparison was attempted four times; the first three were stopped because each exposed a defect that would have
+published a wrong number. That is the value of running the pipeline rather than trusting the stub.
+
+| run | window | stopped because | what it proved |
+|---|---|---|---|
+| 1 | 13:59-16:02 | a 300 s session budget returned after 11.3 min, then 37.0 min: killing the `.cmd` wrapper left `opencode.exe` holding the pipes | the budget was fiction; fixed by killing the process tree |
+| 2 | 16:25-17:25 | every codex command was `rejected: blocked by policy` under `--sandbox workspace-write` | codex scored 0/12 on a repository it could not read; fixed with full access (isolation is the throwaway copy) |
+| 3 | 17:25-19:15 | Claude Code, pointed at the local server, ran 11 sessions against the real Anthropic API ($3.42) while the local counters stayed still | a status probe cannot prove routing; fixed by the traffic canary and a measured block for claude |
+| 4 | 19:45-20:10 | - | the report: `docs/HARNESS-COMPARE-2026-12-05.md` |
+
+Run 4, as written by the tool (model `Qwen3-Coder-30B-A3B-Instruct.i1-IQ4_XS`, build 12611, port 8099, 32768-token
+context, 300 s per session, at most 2 sessions per task, zero tariff):
+
+| harness | version | first_run | assisted | minutes | cost_usd | tokens in/out |
+|---|---|---|---|---|---|---|
+| omp | omp/19.4.5 | **12/12** | 12/12 | 22.88 | $0.00 | 5,756 / 1,092 |
+| codex | codex-cli 0.158.0 | **7/12** | 7/12 | 39.08 | $0.00 | 6,079 / 1,384 |
+| opencode | 1.17.15 | **3/12** | 5/12 | 51.58 | $0.00 | 8,177 / 1,279 |
+| claude | 2.1.266 | unavailable | - | - | - | 0 / 0 |
+
+Run-to-run variance, measured: omp scored **11/12** in the aborted run 1 (`rows-gate-absolute-path` failed after two
+sessions) and **12/12** in run 4 on the same tasks, model, context and budget. A single run is not a verdict, and
+the report names one run.
+
+The per-task table names each harness's failure shape: opencode's split between real failures and `failed (no
+attempt)` - it often analyses a task, identifies the file, and declines to edit ("I can't modify the repository
+without explicit instruction"), which is why the tool no longer offers it a second session; codex fails mostly with
+an attempt that did not land (`failed`), and its seven passes are the cheap tasks.
+
+The run exits 1: one requested harness carries no numbers. That is deliberate - a comparison asked for four
+harnesses that reports three is not complete - and the report names the fourth's measured reason instead of printing
+a zero.
+
 ## Not done, and why
 
-**The real run has not been started.** It is one inference workload of 12 tasks x 3 drivable harnesses (up to two
-sessions each) against one GGUF, and the machine's rule is one inference workload at a time with no unattended
-workers resident. Measured at decision time (2026-12-05 14:45): 28.1 GiB free physical, 24.7 GiB commit headroom,
-RTX 5070 with 12,227 MiB of which 2,450 MiB was in use, and **six** `run-plan.ps1` supervisors live. The model
-candidates are `D:/models/qwen3-coder-30b/Qwen3-Coder-30B-A3B-Instruct.i1-IQ4_XS.gguf` (about 17 GB, so hybrid
-offload on a 12 GB card) or `D:/models/bonsai/Ternary-Bonsai-2.5-27B-Q2_0.gguf` (7.3 GiB resident, fits, weaker).
-The command is ready:
+**Claude Code is not comparable on this substrate.** It speaks the Anthropic Messages API; llama-server answers
+`POST /v1/messages` with 200 but the CLI's traffic went to Anthropic anyway. Making it comparable needs a
+translating proxy (messages and tool_use/tool_result to chat completions and back), which is its own row
+(`our-endpoint-cannot-drive-claude-code`). Until then its row is `unavailable` with the evidence above, not a number.
+
+The real run's command:
 
 ```
 python tools/harness-compare.py --run --model D:/models/qwen3-coder-30b/Qwen3-Coder-30B-A3B-Instruct.i1-IQ4_XS.gguf --port 8099 --ctx 32768 --timeout 300
 ```
-
-The pilot above is this command restricted to one task and two harnesses (`--tasks ... --harnesses omp,opencode
---out %TEMP%/hc-pilot.md`), and it drove the real model end to end.
-
-**Claude Code is unavailable on this wire** and will be a row carrying the 404, with the reason, unless a translating
-proxy is built. That is a finding, not a missing number.
-
-## What is now fragile
-
-- The stub server's Responses stream implements the events codex's client reads today (0.158.0); a codex upgrade can
-  move that contract, and `--smoke` is the cheap detector.
-- `--smoke` is not part of `--selftest`: an offline acceptance cannot depend on three installed CLIs.
-- The task set's 12 tasks cover three gates. Growing it to the other instruments needs their inputs in the tree
-  first (a comments cache fixture, a GGUF build fixture), which is its own row.

@@ -2,7 +2,7 @@
   "id": "the-harnesses-are-compared-on-our-tasks",
   "title": "Four harnesses drive one local model over the 12-task seeded set, scored by first-run pass, assisted pass, minutes and cost",
   "acceptance": "python tools/harness-compare.py --selftest must exit 0 on a stub model, and a real run must write docs/HARNESS-COMPARE-<date>.md with one row per harness carrying first_run, assisted, minutes and cost_usd from the transcripts - and it must name the model, its build and the port it was served on; python tools/check-docs.py --root . must exit 0",
-  "note": "The side-chat read \"13-harness comparison: Pi 73.2, OpenCode 74.7, Hermes 64.8\" and asked for our own. omp is Pi-based (docs/LOCAL-HARNESS-LINEAGE.md, 813 pi-ai strings), so omp-vs-Pi is a sibling comparison; the informative set is omp, OpenCode (1.17.15), Codex (0.158.0) and Claude Code, all installed, against our own llama-server so the model is held fixed. Reuses the task set, the first-run metric and the cost reader built this week.\n\nMeasured 2026-12-05: tools/harness-compare.py exists with --selftest (12 tasks x 4 stub harnesses, rc=0), --smoke (omp, OpenCode and Codex reach the endpoint; Claude Code answers /v1/messages with 404 because the server speaks OpenAI chat completions and Responses only, so it is reported unavailable), and --run. The task set is 12 seeded tasks over three gates (check-claims, check-docs, check-task-set) - the other instruments need inputs outside a copy (a comments cache, a GGUF plus build, the generated dashboard, vendored skills, a responder) and get no task rather than a validator. The real run is still open: one inference workload of 12 tasks x 3 drivable harnesses, deferred because six run-plan supervisors were live and the lab runs one inference workload at a time with no workers resident. Evidence: docs/evidence/the-harnesses-are-compared-on-our-tasks.md.",
+  "note": "The side-chat read \"13-harness comparison: Pi 73.2, OpenCode 74.7, Hermes 64.8\" and asked for our own. omp is Pi-based (docs/LOCAL-HARNESS-LINEAGE.md, 813 pi-ai strings), so omp-vs-Pi is a sibling comparison; the informative set is omp, OpenCode, Codex and Claude Code against our own llama-server so the model is held fixed.\n\nLanded 2026-12-05 20:10: docs/HARNESS-COMPARE-2026-12-05.md, written by tools/harness-compare.py over 12 seeded tasks with Qwen3-Coder-30B-A3B-IQ4_XS (llama.cpp b12611, port 8099, 32768 ctx, 300 s/session): omp 12/12 first_run, codex 7/12, opencode 3/12 (5 assisted), claude unavailable. Four runs were needed; the first three were stopped on defects that would have published a wrong number - a session budget that outlived itself by 30x, codex scoring a repository its sandbox would not let it read, and Claude Code spending $3.42 on the real Anthropic API while pointed at our server.\n\nBLOCKED on the fourth harness: claude cannot drive an OpenAI-compatible endpoint (measured; see docs/evidence/the-harnesses-are-compared-on-our-tasks.md). Its row is a measured exclusion, not a number, so this row does not yet meet its own acceptance. Follow-up: our-endpoint-cannot-drive-claude-code.",
   "files": [
     "tools/harness-compare.py",
     "docs/LOCAL-HARNESS-LINEAGE.md"
@@ -11,6 +11,6 @@
   "size": "large",
   "budget": 60,
   "origin": "requested",
-  "status": "pending",
+  "status": "blocked",
   "position": 17
 }

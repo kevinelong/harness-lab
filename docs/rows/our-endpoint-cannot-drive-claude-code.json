@@ -1,0 +1,16 @@
+{
+  "id": "our-endpoint-cannot-drive-claude-code",
+  "title": "Claude Code's traffic must reach our fixed model, or the exclusion is the answer",
+  "acceptance": "python tools/harness-compare.py --run --harnesses claude --tasks docs-gate-empty-document --out %TEMP%/bridge.md must exit 0 and print 'canary ok' for claude, with its row carrying tokens in > 0 - today it prints the measured block and writes no numbers",
+  "note": "Measured 2026-12-05 on the aborted third comparison run: Claude Code, with ANTHROPIC_BASE_URL pointed at 127.0.0.1:8099, ran 11 sessions against the real Anthropic API ($3.42; one session JSON: total_cost_usd 0.346, cache_read_input_tokens 345649) while the local server's token counters stayed still. llama-server answers POST /v1/messages with 200, so a status probe cannot tell; the harness comparison now canaries every harness and refuses a row whose traffic does not move the counters.\n\nWhat would make the fourth row a number: a translating proxy that accepts the Anthropic Messages API (messages, system, tool_use and tool_result blocks, streaming) and drives our OpenAI chat-completions server, plus a test that the proxy itself cannot pass a task by doing nothing. The alternative is a dated decision that three harnesses are the comparable set on this substrate - the row asks for one or the other, not a zero printed in claude's name.",
+  "files": [
+    "tools/claude-bridge.py",
+    "tools/harness-compare.py",
+    "docs/LOCAL-HARNESS-LINEAGE.md"
+  ],
+  "kind": "none",
+  "size": "large",
+  "budget": 120,
+  "origin": "measured",
+  "status": "pending"
+}

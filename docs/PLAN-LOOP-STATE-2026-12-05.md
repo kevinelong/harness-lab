@@ -38,7 +38,7 @@ red for the right reason and green only after work. `opencode` driving our own l
 
 ## 5. What is running now
 
-Corrected 2026-12-05 15:05, because this section was true at 07:00 and not at noon. Measured: **six**
+Corrected 2026-12-05 13:37, because this section was true at 07:00 and not at noon. Measured: **six**
 `run-plan.ps1` supervisors live (iimage, kevin-long-resume-project, local-llm-lab and three more), 28.1 GiB free
 physical, 24.7 GiB commit headroom, RTX 5070 with 12,227 MiB of which 2,450 MiB was in use. No inference process
 resident (0 llama-server/llama-cli/llama-bench). The night's shape was: `local-llm-lab` pending 1 (the instrument
@@ -64,19 +64,32 @@ session anyway (hook 3 times where 2 expected), so a task pinned by name appears
 is downstream of it; `case 2` fails only on message order (the fact - a weakened test blocks the row - is correct). The
 earlier `case 1` junction failures did **not** reproduce quiet: those were two workers compiling at the same time.
 
-## 9. The comparison instrument exists and its task set is 12; the run waits for the box (2026-12-05 15:10)
+## 9. The comparison landed, and the fourth harness is a measured exclusion (2026-12-05 20:15)
 
-Row `the-harnesses-are-compared-on-our-tasks`, still pending. What is measured now:
+Row `the-harnesses-are-compared-on-our-tasks` is **blocked on Claude Code**, not on the work it set out to do. The
+artifact exists: `docs/HARNESS-COMPARE-2026-12-05.md`, written by `tools/harness-compare.py --run` at 20:10 against
+one fixed model (`Qwen3-Coder-30B-A3B-Instruct.i1-IQ4_XS`, llama.cpp build 12611, port 8099, 32768-token context,
+300 s per session, at most two sessions per task):
 
-- `tools/harness-compare.py` runs the whole pipeline offline (`--selftest`, 12 tasks x 4 stub harnesses, rc=0, 62.9 s)
-  and points each real CLI at the model once (`--smoke`): omp 19.4.5, OpenCode 1.17.15 and Codex 0.158.0 reached the
-  endpoint; Claude Code answered `POST /v1/messages` with 404 because our server speaks OpenAI chat completions and
-  Responses, so it will be reported unavailable, never scored on nothing.
-- The task set grew 4 -> 12 seeded defects (`check-task-set.py --seed-selftest`: every task clean=PASS, seeded=FAIL,
-  fixed=PASS, 15.2 s). It covers three gates; the other instruments need inputs a copy cannot carry, and that is
-  stated in the evidence instead of padded with validators.
-- The row's blocked worktree was the previous attempt's `.hc/` scratch (`?? .hc/`), and the branch tip was an
-  ancestor of master, so nothing was lost when it was removed. The tool now writes scratch to %TEMP% and `--selftest`
-  proves the tree is byte-identical afterwards.
-- **The real run is deferred, not done**: it is one inference workload of 12 tasks x 3 harnesses, and six supervisors
-  are live on the box. Command and candidate model are in `docs/evidence/the-harnesses-are-compared-on-our-tasks.md`.
+| harness | first_run | assisted | minutes | cost_usd | tokens in/out |
+|---|---|---|---|---|---|
+| omp 19.4.5 | 12/12 | 12/12 | 22.88 | $0.00 | 5,756 / 1,092 |
+| codex 0.158.0 | 7/12 | 7/12 | 39.08 | $0.00 | 6,079 / 1,384 |
+| opencode 1.17.15 | 3/12 | 5/12 | 51.58 | $0.00 | 8,177 / 1,279 |
+| claude 2.1.266 | unavailable | - | - | - | 0 / 0 |
+
+Four runs were needed and the first three were stopped, each on a defect that would have published a wrong number:
+
+1. a 300 s session budget returned after 11.3 min and then 37.0 min, because killing a `.cmd` wrapper left
+   `opencode.exe` holding the pipes - the budget was fiction until the whole tree was killed;
+2. codex scored 0/12 with every command `rejected: blocked by policy` under `--sandbox workspace-write` - it scored a
+   repository it could not read, and the fix was full access on a throwaway copy;
+3. **Claude Code, pointed at 127.0.0.1:8099, ran 11 sessions against the real Anthropic API for $3.42** while the
+   local counters stayed still; a 200 on `POST /v1/messages` could not tell, so the tool now canaries every harness
+   and refuses a row whose traffic does not move the server's counters.
+
+Variance, measured: omp scored 11/12 in the aborted first run and 12/12 here on the same tasks and budget. One run is
+not a verdict.
+
+Follow-up filed: `our-endpoint-cannot-drive-claude-code` - a translating proxy (Anthropic messages + tool_use to chat
+completions) is what would make the fourth row a number; the row is blocked until then.
