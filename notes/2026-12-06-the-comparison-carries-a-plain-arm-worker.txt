@@ -5,8 +5,38 @@ Started: 2026-12-06 05:22
 
 ## What this turn changed
 
+tools/harness-compare.py:
+- PlainHarness (`plain`): the fixed model through one minimal session loop - one chat completion per task, the
+  task text plus a `<file path="...">` block convention, blocks applied verbatim, no tools, no skill pack, no
+  second session. Registered in HARNESS_CLASSES, so `--harnesses plain` selects it; it writes its attempts and
+  harness record to results.jsonl through the same run_matrix/Results path as the CLI harnesses.
+- Harness.max_sessions (2 for CLIs, 1 for plain) and Harness.prompt() so the plain arm can ask for file blocks.
+- ranking()/ranking_lines(): the report presents a ranking only when the best contender's first_run is at least
+  RANK_MARGIN (1) task above the plain arm's, and renders "## Ranking refused" naming both numbers otherwise.
+  report_from_results() appends that refusal as a problem when the control exists but is not cleared (exit 1);
+  files with no plain arm stay readable (exit 0) and say why they cannot rank.
+- Default --harnesses is now plain,omp,opencode,codex,claude; preflight lets a plain-only baseline start on one
+  installed arm and still refuses a named comparison that lacks the control plus a contender.
+- selftest: drives the real PlainHarness over one task (1 session, canary + 1 request, attempt on disk, report
+  names the control), proves block application and traversal refusal against a purpose-built reply, proves a
+  stub plain arm that ties the best harness is refused with both numbers, and proves a one-task lead is ranked.
+
+docs/evidence/the-comparison-carries-a-plain-arm.md: the acceptance table, commands, measurements and limits.
+
 ## What was measured
+
+- `python tools/harness-compare.py --selftest` exit 0 in 97.8 s over 12 real tasks (5 stub harnesses plus plain).
+- `--report` on docs/HARNESS-COMPARE-2026-12-05.results.jsonl and -12-06.results.jsonl: exit 0, both carry
+  "## Ranking refused" because neither has a plain arm.
+- No model was loaded; the lab's memory gates and one-inference rule were not exercised.
 
 ## Not done, and why
 
+- A real `--run --harnesses plain` on the 30B GGUF was not run: it needs the >=9 GiB free / >=8 GiB commit gates
+  and the machine to be free of inference. This row's acceptance is the tool's behaviour, proven in --selftest.
+
 ## What is now fragile
+
+- The plain arm's quality depends on the model following the whole-file block convention; a model that ignores it
+  scores 0 first_run, which is the honest one-shot result but makes the control weak.
+- Ranking compares raw first_run counts; a named task subset gives a smaller denominator and a coarser margin.
