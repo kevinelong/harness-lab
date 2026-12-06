@@ -138,3 +138,21 @@ the comparison. Three are gaps and are rows, smallest first:
 Checked here before filing: the three specs carry `origin: market`, the two cited code facts are where the sweep says
 (`:1004` open `'w'`, `:927` `HARNESS_CLASSES`, `:1463` `report_complete`), both source URLs answer 200 today, and
 `check-task-set`, `check-docs`, `check-claims` are green (24 rows, 12 tasks). The loop will take the three in order.
+
+## 12. The 64k/300s rerun answered the context question and exposed an unfair control (2026-12-06 12:20)
+
+Row `the-harnesses-are-compared-on-our-tasks`, evidence updated. Two runs now differ only in context
+(`docs/HARNESS-COMPARE-2026-12-05b.md` 32k/300 and `2026-12-06b.md` 64k/300): omp 11/12 at 32k against 6/12 (8 with
+assistance) at 64k, opencode 3/12 against 2/12, codex 6/12 against 4/10, because a session at 64k costs **2.3x the
+wall clock** (1.97 -> 4.63 min for omp) on a 12 GB card. Context bought nothing at a fixed budget.
+
+Two findings, both fixed in `b887ed3`:
+
+- **the plain control was unfair** - it was given the task text and no file contents, so it was asked to repair
+  files it had never read (1/12). It now sees the copy's file list, the text of every path the seed touched, and a
+  delete directive; its old 12 cells are the first definition's and are to be re-measured.
+- a row with no token counters printed `$0.0000` beside `tokens unavailable`; cost is now unavailable too.
+
+**claude's arm is the open work**: its canary stalled 186.8 s (no tokens) while another session's `plain,claude`
+run held a second 64k server from 11:09, and this session's cargo builds overlapped it. The resume skips the 60
+measured cells and runs claude's 12 when the box is quiet.

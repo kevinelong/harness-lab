@@ -219,3 +219,37 @@ The real run's command:
 ```
 python tools/harness-compare.py --run --model D:/models/qwen3-coder-30b/Qwen3-Coder-30B-A3B-Instruct.i1-IQ4_XS.gguf --port 8099 --ctx 32768 --timeout 300
 ```
+
+## The controlled rerun: context held fixed against the budget (2026-12-06, 08:12-11:28)
+
+Two runs now hold everything but the context: `docs/HARNESS-COMPARE-2026-12-05b.md` (32768, 300 s) and
+`docs/HARNESS-COMPARE-2026-12-06b.md` (65536, 300 s), same model, build, port family, tasks and session budget.
+
+| arm | 32k / 300 s | 64k / 300 s | session cost 32k -> 64k |
+|---|---|---|---|
+| plain (control) | not run | 1/12 | 0.16 min |
+| omp 19.4.6 | 11/12 | 6/12, 8/12 with assistance | 1.97 -> **4.63 min** |
+| opencode 1.17.15 | 3/12 | 2/12, 3/12 with assistance | 2.01 -> 3.18 |
+| codex 0.158.0 | 6/12 | 4/10 (2 refused) | 2.26 -> 3.83 |
+| claude 2.1.266 | 9/11 | **unavailable** | 4.48 -> — |
+
+**Context is not free.** A session at 65536 costs 2.3x the wall clock of the same session at 32768, because the
+extra KV pushes layers off the 12 GB card to CPU; held to the same 300 s, that buys strictly fewer finished tasks.
+The earlier 64k run matched 32k's scores only because it was given 600 s a session.
+
+Two defects this run exposed, both fixed in `tools/harness-compare.py` (b887ed3):
+
+1. **The control was unfair.** `PlainHarness.prompt` sent the task text alone, so an arm with no tools was asked to
+   repair files it had never read - 1/12, which measures a model without eyes. It now carries the copy's file list
+   and the full text of every path the task's seed touched (bounded, truncation announced), and `<delete path>` so a
+   removal is expressible. Its 12 cells in `2026-12-06b.results.jsonl` are the *first* definition's and must be
+   re-measured; the report keeps them as that record.
+2. **A cost with no tokens read `$0.0000`** beside `tokens unavailable` on the same row, because cost was the
+   initial value; it is now unavailable too.
+
+**Claude's arm is missing because of contention, not a regression.** Another session ran
+`--harnesses plain,claude --ctx 65536 --timeout 900` from 11:09 and kept a second 64k server resident; claude's
+canary then ran 186.8 s with no tokens and the traffic guard marked it unavailable. This session's own `cargo`
+builds for the iimage fix overlapped the same window. Finish by resuming the same results file on a quiet box:
+`--run --ctx 65536 --timeout 300 --results docs/HARNESS-COMPARE-2026-12-06b.results.jsonl` - the 60 measured cells
+are announced and skipped, and claude's 12 run.
