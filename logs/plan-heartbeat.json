@@ -1,9 +1,9 @@
 {
-    "task":  "market-sweep-2026-12-06",
-    "branch":  "plan/market-sweep-2026-12-06",
-    "tree":  "C:\\Users\\kevin\\harness-lab-work\\market-sweep-2026-12-06",
-    "started":  "2026-12-06 00:33:36",
-    "elapsed":  753,
-    "pid":  56964,
+    "task":  "a-stopped-round-names-the-work-it-left",
+    "branch":  "plan/a-stopped-round-names-the-work-it-left",
+    "tree":  "C:\\Users\\kevin\\harness-lab-work\\a-stopped-round-names-the-work-it-left",
+    "started":  "2026-12-06 04:44:53",
+    "elapsed":  752,
+    "pid":  68240,
     "alive":  true
 }
