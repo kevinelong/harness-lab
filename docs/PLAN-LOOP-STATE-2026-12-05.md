@@ -156,3 +156,20 @@ Two findings, both fixed in `b887ed3`:
 **claude's arm is the open work**: its canary stalled 186.8 s (no tokens) while another session's `plain,claude`
 run held a second 64k server from 11:09, and this session's cargo builds overlapped it. The resume skips the 60
 measured cells and runs claude's 12 when the box is quiet.
+
+## 13. A new project: the phone gets its own client for the five verbs (2026-12-06 12:35)
+
+`C:\Users\kevin\harness-manager-android` (**Fleet**, 0.1.1, private repo `kevinelong/harness-manager-android`,
+`origin/main` = `800229b`): Kotlin/Compose over `tools/manager.py`'s surface - Fleet (counts and the last round line
+verbatim, stamped `as of`), Rows (filter, Unblock with a confirmation and the server's own answer), Report, and a
+Connect screen that keeps the token under an Android Keystore key. Built here: JDK 17 + SDK on `D:/android-sdk`
+(platform 35, build-tools 35.0.0), Gradle caches on `D:/gradle-home` because C: has 8.4 GiB free, `app-debug.apk`
+8,756,531 bytes, **5 JVM tests green** (the tailnet-only plain-http rule, `repos`, `rows`, `unblock`, `report`).
+
+The concession is stated in the manifest and compensated in code: `usesCleartextTraffic=true` because the manager
+serves plain HTTP on its 100.64/10 address and the tailnet is WireGuard; `UrlRules` refuses plain http anywhere else,
+and a test pins that `100.200.0.1` is refused. Two limits are written in the README rather than discovered later:
+rows carry `id/status/owner` only (the surface has no verb for a title; that text would be a file read by path), and
+`manager.py` still holds **one** shared token, so per-device revocation is the next server change.
+
+Not done: release signing (debug-signed APK), notifications, an in-tunnel TLS front, and installing it on the phone.
