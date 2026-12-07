@@ -1,0 +1,15 @@
+{
+  "id": "the-control-can-pass-a-task-with-a-second-response",
+  "title": "The plain control can be shown to pass a task, so its zero is about the model and not the plumbing",
+  "acceptance": "`python tools/harness-compare.py --run --harnesses plain,plain2` (or the plain arm's own second attempt) hands the plain arm the gate's failing output after its first response, exactly as the other arms get a second session; the results file records both attempts per cell, and `--report` shows the plain arm's `assisted` count beside `first_run`. `--selftest` proves both directions with stub models: one whose second response carries the reference fix must make the plain arm reach `first_run` or `assisted`, and one whose second response is still wrong must leave the cell failed - so a control that scores 0 is distinguishable from a control whose file-block plumbing never applies an edit at all.",
+  "note": "Measured 2026-12-06 (HARNESS-COMPARE-2026-12-06c, docs/HARNESS-COMPARE-2026-12-06c.md): the plain arm attempted 12/12 and scored 0/12 in 6.07 min (244-268 prompt tokens per cell), while claude scored 10/12 on the same tasks and model - including claims-gate-evidence-without-date and claims-gate-missing-evidence, which earlier runs passed for omp, codex, opencode and claude. That is enough to say the tasks are reachable, but not enough to say the control measured the model: it gets one chat completion with no tools and one shot at applying file blocks, so a 0/12 cannot distinguish 'the model cannot write that edit' from 'the arm never applied anything'. Today's report presents the zero as a floor, which is honest but weak - a control that cannot pass anything makes every lead a comparison against nothing. The cheap fix is the arm's own allowance: a second attempt that is handed the failing gate's output, with the selftest proving a stub that fixes on the second response in fact passes, and one that does not, fails.",
+  "files": [
+    "tools/harness-compare.py",
+    "docs/evidence/the-control-can-pass-a-task-with-a-second-response.md"
+  ],
+  "kind": "none",
+  "size": "medium",
+  "budget": 60,
+  "origin": "measured",
+  "status": "pending"
+}
