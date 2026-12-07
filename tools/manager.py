@@ -69,7 +69,7 @@ def note_refusal(presented):
     return 'chars=%d sha256=%s' % (len(presented), hashlib.sha256(presented.encode('utf-8', 'replace')).hexdigest()[:8])
 
 
-def request_note(method, path, code, device=None):
+def request_note(method, path, code, device=None, ua=None, at=None):
     """One line per request: what arrived, from which device, and what it got.
 
     Measured 2026-12-06: a phone reported a refusal, then nothing appeared in the log for twenty minutes and there was
@@ -77,7 +77,11 @@ def request_note(method, path, code, device=None):
     were recorded. A surface whose log cannot say whether a request happened is a surface you diagnose by guessing.
     """
     where = (' device=' + device) if device else ''
-    return 'request %s %s -> %d%s' % (method, path.split('?')[0], code, where)
+    # The client is named because a device token identifies *who*, not *what*: this box's own curl probes authenticate
+    # as the same device the phone uses, so without this a probe and the app are indistinguishable in the log.
+    client = (' ua=' + ua) if ua else ''
+    clock = (at + ' ') if at else ''
+    return '%srequest %s %s -> %d%s%s' % (clock, method, path.split('?')[0], code, where, client)
 
 
 def hash_token(text):
@@ -328,7 +332,9 @@ def make_handler(tokens):
             self.send_header('Content-Length', str(len(body)))
             self.end_headers()
             self.wfile.write(body)
-            print(request_note(self.command, self.path, code, getattr(self, 'device', None)), flush=True)
+            ua = (self.headers.get('User-Agent') or '-')[:40]
+            print(request_note(self.command, self.path, code, getattr(self, 'device', None), ua,
+                               time.strftime('%H:%M:%S')), flush=True)
         def _auth(self):
             header = self.headers.get('Authorization') or ''
             device = tokens.device_for(header)
@@ -485,7 +491,8 @@ def selftest():
     s, _ = get('/exec', rotated)
     check('there is no shell verb even for an authorised caller', s == 404, 'code=%d' % s)
     check('a request line names method, path, code and device',
-          request_note('GET', '/repos?status=blocked', 200, 'phone') == 'request GET /repos -> 200 device=phone')
+          request_note('GET', '/repos?status=blocked', 200, 'phone', 'Dalvik/2.1.0 Test', '10:09:12')
+          == '10:09:12 request GET /repos -> 200 device=phone ua=Dalvik/2.1.0 Test')
     check('a refused request line carries no device',
           request_note('GET', '/repos', 401) == 'request GET /repos -> 401')
 
