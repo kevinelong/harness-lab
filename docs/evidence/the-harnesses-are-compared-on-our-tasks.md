@@ -216,16 +216,17 @@ table that keeps only the best one is how a control becomes a myth:
 |---|---|---|---|---|---|---|
 | 06c | 64k / 900 s | claude | 12/12 | 10/12 | 10/12 | 1,365 |
 | 06c | 64k / 900 s | plain - **file-blind** (old definition) | 12/12 | 0/12 | 0/12 | 325 |
-| 06d | 64k / 300 s | plain - fixed prompt, 300 s | 12/12 | 0/12 | 0/12 | **3** - 16 s for twelve sessions: an artifact, superseded |
+| 06d | 64k / 900 s | plain - **file-blind**, and its replies came back empty | 12/12 | 0/12 | 0/12 | **3** - 0-1 per task, 1-2 s each: the arm never acted |
 | `plain-arm-sees-the-copy` | 32k / 900 s | plain - fixed | 12/12 | **7/12** | 7/12 | 63 |
 | dae4045 / 06e | 64k / 900 s | plain - fixed, plus the second attempt every other arm gets | 12/12 | **6/12** | **9/12** | 64 |
 | 06e | 64k / 900 s | claude against that control | 12/12 | **12/12** | 12/12 | 728 |
 
 What that record says, precisely:
 
-- the `0/12` in 06c is the **file-blind** arm (it was never shown the files it had to repair), and the `0/12` in 06d is
-  an artifact of the same arm under a 300 s budget: three output tokens across twelve tasks is not a model failing, it
-  is a prompt that never produced one;
+- both zeros are the **file-blind** arm - it was never shown the files it had to repair - and they failed differently:
+  06c's tried (325 output tokens across twelve), 06d's returned **0-1 token per task** in one or two seconds each
+  (150-334 input tokens a task), so nothing was ever proposed. A first draft of this page called 06d a "300 s" run;
+  its own record says `ctx 65536, timeout 900`, and the empty replies are the cause, not a clock;
 - the fixed control scores **7/12** at 32k/900 and **6/12 first-run, 9/12 assisted** at 64k/900 - so the control's own
   score moves with the settings, which is why every row above carries its settings;
 - claude against the fair control is **12/12**; its sessions average ~11 minutes, so no 300 s run can measure it, and
@@ -272,8 +273,8 @@ Two defects this run exposed, both fixed in `tools/harness-compare.py` (b887ed3)
    repair files it had never read - 1/12, which measures a model without eyes. It now carries the copy's file list
    and the full text of every path the task's seed touched (bounded, truncation announced), and `<delete path>` so a
    removal is expressible. Its 12 cells in `2026-12-06b.results.jsonl` are the *first* definition's; the fix was measured later and needs its settings quoted: 7/12 at 32k/900, then 6/12
-   first-run and 9/12 assisted at 64k/900 (`dae4045`) - and 06d's 0/12 is the artifact of the same arm at 300 s
-   (three output tokens for twelve sessions), which the section below lists rather than hides.
+   first-run and 9/12 assisted at 64k/900 (`dae4045`) - and 06d's 0/12 (64k/900, 0-1 output token a task)
+   is that same file-blind arm returning nothing, which the section below lists rather than hides.
 2. **A cost with no tokens read `$0.0000`** beside `tokens unavailable` on the same row, because cost was the
    initial value; it is now unavailable too.
 
