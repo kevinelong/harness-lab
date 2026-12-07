@@ -1,0 +1,15 @@
+{
+  "id": "the-manager-steers-in-typed-verbs",
+  "title": "Steering reaches the manager as two typed verbs - comment and queue - audited, idempotent, and refused while a round is live",
+  "acceptance": "python tools/manager.py --selftest must exit 0 and include checks that a comment and a queued row each write once (a repeat writes nothing), are audited with the calling device id, are refused while that repository has a live plan claim, and name no path outside docs/rows or docs/reviews; python tools/check-docs.py --root . must exit 0",
+  "note": "Kevin 2026-12-07: 'do all these interfaces allow me to steer and comment... should all the steering be going through the manager levels?' Measured gap: MANAGER-CYCLE.md grants the cycle five kinds of action (read everything, queue rows, fix a false block, merge a held PR, write the note) while the HTTP surface grants one write (unblock). A phone can therefore look and release, not steer. The two verbs a phone needs are comment (append to a row's spec note plus a review file) and queue (a new docs/rows/<id>.json with a machine acceptance); priority and pause are deferred until a need shows. Guardrails the acceptance pins: typed JSON with ids checked against the ledger, length caps, an audit row naming the device, a refusal while that repository has a live claim (a write into a dirty main tree wedges rounds), paths confined to docs/rows and docs/reviews, and the change committed as its own bookkeeping step. Out of scope by the contract's 'must not without Kevin': merging, visibility, licence, release version, AGENTS.md, and any command execution - these verbs queue intent and never land code. A comment from the phone and an edit from the desk must land in the same field, and a test should say so.",
+  "files": [
+    "tools/manager.py",
+    "docs/REMOTE-ACCESS.md"
+  ],
+  "kind": "none",
+  "size": "medium",
+  "budget": 45,
+  "origin": "requested",
+  "status": "pending"
+}
