@@ -195,3 +195,25 @@ phone`): phone token **200**, old shared token **401**, no token **401**. The ph
 
 Open: the APK is installed by Kevin but not yet exercised against this surface by me; notifications and an in-tunnel
 TLS front remain v0.2. `docs/REMOTE-ACCESS.md` and the app README carry the new rotation steps.
+
+## 15. The phone is blocked on its token, and the box can now prove which one arrived (2026-12-06 15:30)
+
+Install went in, then a refusal: 0.1.2 reported "43 characters were sent" and the service refused it, while the same 43
+characters from `manager-token-phone` answer **200** from this box and hash to the live registry record (`bc001147`).
+0.1.2 fixed one real defect on the way - it saved the *trimmed* token while sending the field's *raw* text, so a paste
+carrying the file's trailing newline failed every call in the session; 0.1.3 adds the SHA-256 prefix of exactly what it
+sent to the refusal message, so the next attempt names the value.
+
+The box side stopped guessing: a refusal logs `auth refused: presented chars=N sha256=xxxxxxxx`, and every response
+logs `request <METHOD> <path> -> <code> device=<id>`, because after the refusal the log was silent for twenty minutes
+and there was no way to tell "the app was never opened" from "the request never left the phone" from "it succeeded".
+`python tools/manager.py --list --fingerprints` prints each device's hash prefix to compare with the app's number.
+
+**Open and measurable:** the phone has made no request in the last ninety minutes (five logged requests, all mine), so
+the failure is either the paste or the phone's path to the box. One browser test decides it: `http://100.83.169.1:8765/repos`
+on the phone answers `{"error": "unauthorised"}` if the path is fine. Wireless adb (pairing code) would let me read
+logcat instead of asking.
+
+Also queued for the comparison: the **plain arm's re-run** against the fixed control (the old file-blind definition
+scored 1/12 at 64k/300 and 0/12 at 64k/900; both are measurements of the arm that had no file text, not the control),
+and claude's missing **64k/300** cell. Neither can run while another session holds the GPU.
