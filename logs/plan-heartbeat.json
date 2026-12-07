@@ -1,9 +1,9 @@
 {
-    "task":  "the-comparison-carries-a-plain-arm",
-    "branch":  "plan/the-comparison-carries-a-plain-arm",
-    "tree":  "C:\\Users\\kevin\\harness-lab-work\\the-comparison-carries-a-plain-arm",
-    "started":  "2026-12-06 05:22:04",
-    "elapsed":  993,
-    "pid":  14920,
+    "task":  "an-arm-runs-at-the-context-the-run-serves",
+    "branch":  "plan/an-arm-runs-at-the-context-the-run-serves",
+    "tree":  "C:\\Users\\kevin\\harness-lab-work\\an-arm-runs-at-the-context-the-run-serves",
+    "started":  "2026-12-07 10:34:14",
+    "elapsed":  1114,
+    "pid":  25516,
     "alive":  true
 }
