@@ -1432,6 +1432,27 @@ def task_outcome(attempts):
     return 'failed'
 
 
+def solved_tasks(row):
+    """Tasks whose acceptance passed on either session: `assisted` counts a first-session pass too."""
+    return row.get('solved', row.get('assisted') or 0)
+
+
+def per_solved(row, col):
+    """A per-solved-task ratio from the row's totals, or None when it has no denominator or no token counters.
+
+    The numerator is the same total the report already prints, so a failed attempt - a retry, or a task that never
+    passed - stays in it and an arm that needed one pays for it in the ratio.
+    """
+    solved = solved_tasks(row)
+    if not solved:
+        return None
+    if col == 'minutes_per_solved':
+        return float(row.get('minutes') or 0.0) / solved
+    if row.get('tokens_in') is None or row.get('tokens_out') is None:
+        return None
+    return (row['tokens_in'] + row['tokens_out']) / solved
+
+
 def latest_generation(attempts):
     """A cell's attempts from its latest run: a retried pair starts again at session 1.
 
@@ -1614,6 +1635,12 @@ def rows_from_results(meta, records):
             row['cost_usd'] = None
         else:
             row['cost_usd'] = (row['tokens_in'] / 1e6) * price_in + (row['tokens_out'] / 1e6) * price_out
+        # Market 2026-12-07: g-harness-evals and FrontierHarness rank by cost per solved task, not by spend; with a
+        # local zero tariff the comparable currency is time and tokens. `minutes` and the token totals above cover
+        # every attempt on disk, failed ones included, and `assisted` is the count that passed at all.
+        row['solved'] = row['assisted']
+        row['minutes_per_solved'] = per_solved(row, 'minutes_per_solved')
+        row['tokens_per_solved'] = per_solved(row, 'tokens_per_solved')
         rows.append(row)
     return rows, tasks
 
@@ -1866,6 +1893,15 @@ def price_rows(rows, price_in, price_out):
 def cell(row, col, total_tasks):
     if row.get('unavailable'):
         return 'unavailable'
+    if col in ('minutes_per_solved', 'tokens_per_solved'):
+        if not solved_tasks(row):
+            return 'unavailable (0 solved)'
+        value = row.get(col)
+        if value is None:
+            value = per_solved(row, col)
+        if value is None:
+            return 'unavailable (no token counters)'
+        return '%.2f' % value if col == 'minutes_per_solved' else '%.0f' % value
     value = row.get(col)
     if value is None:
         if col == 'cost_usd':
@@ -1982,8 +2018,9 @@ def render_report(meta, rows, tasks, price_in, price_out):
         lines.append('- **Partial results**: the results file has no end record, so the run stopped early and '
                      'every number below covers only the attempts that landed.')
     lines.append('')
-    lines.append('| harness | version | attempted | first_run | assisted | minutes | cost_usd | tokens in/out |')
-    lines.append('|---|---|---|---|---|---|---|---|')
+    lines.append('| harness | version | attempted | first_run | assisted | minutes | min/solved task | cost_usd | '
+                 'tokens in/out | tokens/solved task |')
+    lines.append('|---|---|---|---|---|---|---|---|---|---|')
     for row in rows:
         tokens = ('unavailable' if row.get('tokens_in') is None
                   else '%d/%d' % (row['tokens_in'], row['tokens_out']))
@@ -1991,17 +2028,21 @@ def render_report(meta, rows, tasks, price_in, price_out):
         tried = ('%d/%d' % (attempted, len(tasks)) if attempted is not None else 'unavailable')
         if row.get('refused'):
             tried += ', %d refused' % row['refused']
-        lines.append('| %s | %s | %s | %s | %s | %s | %s | %s |'
+        lines.append('| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |'
                      % (row['harness'], row['version'], tried, cell(row, 'first_run', len(tasks)),
                         cell(row, 'assisted', len(tasks)), cell(row, 'minutes', len(tasks)),
-                        cell(row, 'cost_usd', len(tasks)), tokens))
+                        cell(row, 'minutes_per_solved', len(tasks)), cell(row, 'cost_usd', len(tasks)),
+                        tokens, cell(row, 'tokens_per_solved', len(tasks))))
     lines.append('')
     lines.extend(ranking_lines(rows, len(tasks)))
     lines.append('')
     lines.append('How a number is made: `first_run` is the count of tasks whose acceptance command exited 0 after '
                  'the harness\'s first session, with no help; `assisted` counts tasks that passed after a second '
                  'session handed the failing gate\'s output; `minutes` is wall clock of the sessions this tool '
-                 'started; `cost_usd` is tokens from the server\'s `/metrics` counters times the tariff above.')
+                 'started; `cost_usd` is tokens from the server\'s `/metrics` counters times the tariff above; '
+                 '`min/solved task` and `tokens/solved task` divide those totals by the tasks the arm solved - '
+                 'acceptance passing on either session - and a failed attempt stays in the numerator, so the arm '
+                 'that needed a retry shows the retry.')
     lines.append('')
     lines.append('| task | ' + ' | '.join(row['harness'] for row in rows) + ' |')
     lines.append('|---|' + '---|' * len(rows))
@@ -2192,8 +2233,8 @@ def selftest(root):
             _assert(server.count() >= len(live) * len(tasks),
                     'the stub model saw %d request(s) for %d live harness(es) x %d task(s) - they did not reach it'
                     % (server.count(), len(live), len(tasks)), fails)
-            _assert('| harness | version | attempted | first_run | assisted | minutes | cost_usd | '
-                    'tokens in/out |' in text,
+            _assert('| harness | version | attempted | first_run | assisted | minutes | min/solved task | '
+                    'cost_usd | tokens in/out | tokens/solved task |' in text,
                     'the report header lost a required column', fails)
 
             # The results file: one object per attempt with the fields the report is rebuilt from, and a report
@@ -2736,6 +2777,103 @@ def selftest(root):
             _assert('unavailable (no token counters)' in broken_text,
                     'the incomplete cell is not named in the report', fails)
 
+            # Time and tokens per solved task, from the attempts on disk. Two arms: one solves its task at the first
+            # session, the other only at its second, and each also fails a task nobody solved - so the failed
+            # attempts are exactly the spend that must stay in the numerator. The arithmetic is asserted with the
+            # numbers a reader can redo by hand, not against the code's own output.
+            per_path = os.path.join(td, 'per-solved.jsonl')
+            per_tasks = ['solved-at-once', 'solved-on-second', 'never-solved']
+            per_meta = dict(meta, tasks=per_tasks, harnesses=['stub-atonce', 'stub-onsecond'], scratch=scratch)
+            per = Results(per_path)
+            write_run_header(per, per_meta)
+            for name in ('stub-atonce', 'stub-onsecond'):
+                per.write({'kind': 'harness', 'harness': name, 'version': 'stub (fix)', 'unavailable': None})
+            # 120 s of a pass, plus 30 s on a task that never passed.
+            per.attempt(harness='stub-atonce', task='solved-at-once', seed='seed.py', seed_sha256='0' * 64,
+                        session=1, outcome='passed', tokens={'in': 1000, 'out': 500}, seconds=120.0,
+                        changed=True, acceptance_rc=0)
+            per.attempt(harness='stub-atonce', task='never-solved', seed='seed.py', seed_sha256='0' * 64,
+                        session=1, outcome='failed', tokens={'in': 300, 'out': 100}, seconds=30.0,
+                        changed=False, acceptance_rc=1)
+            # A failed first session (60 s, 400/100) and the second-session pass (180 s, 600/300).
+            per.attempt(harness='stub-onsecond', task='solved-on-second', seed='seed.py',
+                        seed_sha256='0' * 64, session=1, outcome='failed', tokens={'in': 400, 'out': 100},
+                        seconds=60.0, changed=False, acceptance_rc=1)
+            per.attempt(harness='stub-onsecond', task='solved-on-second', seed='seed.py',
+                        seed_sha256='0' * 64, session=2, outcome='passed', tokens={'in': 600, 'out': 300},
+                        seconds=180.0, changed=True, acceptance_rc=0)
+            per.end()
+            per.close()
+            per_loaded, per_records = load_results(per_path)
+            per_rows, per_task_list = rows_from_results(per_loaded, per_records)
+            per_by = {row['harness']: row for row in per_rows}
+            atonce, onsecond = per_by['stub-atonce'], per_by['stub-onsecond']
+            _assert(atonce['solved'] == 1 and abs(atonce['minutes'] - 2.5) < 1e-9,
+                    'per-solved: the one-attempt arm reads solved/minutes %r/%r, not 1/2.5'
+                    % (atonce.get('solved'), atonce.get('minutes')), fails)
+            _assert(atonce['minutes_per_solved'] is not None
+                    and abs(atonce['minutes_per_solved'] - 2.5) < 1e-9,
+                    'per-solved: time per solved task is %r, not 2.5 min (150 s over one solve)'
+                    % (atonce.get('minutes_per_solved'),), fails)
+            _assert(atonce['tokens_per_solved'] is not None
+                    and abs(atonce['tokens_per_solved'] - 1900.0) < 1e-9,
+                    'per-solved: tokens per solved task are %r, not 1900 (1300 in + 600 out)'
+                    % (atonce.get('tokens_per_solved'),), fails)
+            _assert(onsecond['solved'] == 1 and abs(onsecond['minutes'] - 4.0) < 1e-9,
+                    'per-solved: the second-session arm reads solved/minutes %r/%r, not 1/4.0'
+                    % (onsecond.get('solved'), onsecond.get('minutes')), fails)
+            _assert(onsecond['minutes_per_solved'] is not None
+                    and abs(onsecond['minutes_per_solved'] - 4.0) < 1e-9,
+                    'per-solved: an arm solved only at its second session reads %r min/solved, not 4.0 '
+                    '(240 s over one solve, retry included)' % (onsecond.get('minutes_per_solved'),), fails)
+            _assert(onsecond['tokens_per_solved'] is not None
+                    and abs(onsecond['tokens_per_solved'] - 1400.0) < 1e-9,
+                    'per-solved: the retried arm reads %r tokens/solved, not 1400 (1000 in + 400 out over both '
+                    'sessions)' % (onsecond.get('tokens_per_solved'),), fails)
+            _assert(cell(atonce, 'minutes_per_solved', len(per_tasks)) == '2.50'
+                    and cell(atonce, 'tokens_per_solved', len(per_tasks)) == '1900',
+                    'per-solved: the one-attempt row cells are %r/%r, not 2.50/1900'
+                    % (cell(atonce, 'minutes_per_solved', len(per_tasks)),
+                       cell(atonce, 'tokens_per_solved', len(per_tasks))), fails)
+            _assert(cell(dict(by['stub-first'], assisted=0), 'minutes_per_solved', len(tasks))
+                    == 'unavailable (0 solved)',
+                    'per-solved: an arm that solved nothing did not say so', fails)
+            _, _, _, per_problems, per_report = report_from_results(
+                per_path, os.path.join(td, 'per-solved.md'))
+            _assert(per_problems == [],
+                    'per-solved: a complete stub file was reported incomplete: %r' % per_problems, fails)
+            with open(per_report, encoding='utf-8') as fh:
+                per_text = fh.read()
+            _assert('| harness | version | attempted | first_run | assisted | minutes | min/solved task | '
+                    'cost_usd | tokens in/out | tokens/solved task |' in per_text,
+                    'per-solved: the table header does not name the per-solved units', fails)
+            atonce_line = next((line for line in per_text.splitlines() if line.startswith('| stub-atonce |')), '')
+            onsecond_line = next((line for line in per_text.splitlines() if line.startswith('| stub-onsecond |')),
+                                 '')
+            _assert('2.50' in atonce_line and '1900' in atonce_line,
+                    'per-solved: the one-attempt report line does not carry 2.50 min and 1900 tokens: %r'
+                    % atonce_line, fails)
+            _assert('4.00' in onsecond_line and '1400' in onsecond_line,
+                    'per-solved: the second-session report line does not carry 4.00 min and 1400 tokens: %r'
+                    % onsecond_line, fails)
+            # The acceptance's own surface: `--report` alone prints the two ratios from that file.
+            per_cli = os.path.join(td, 'per-solved-cli.md')
+            proc = subprocess.run([sys.executable, os.path.abspath(__file__), '--report', per_path,
+                                   '--out', per_cli], capture_output=True, text=True, timeout=120)
+            _assert(proc.returncode == 0,
+                    'per-solved: --report on the stub file exited %d: %s'
+                    % (proc.returncode, (proc.stderr or proc.stdout or '')[-400:]), fails)
+            if os.path.isfile(per_cli):
+                with open(per_cli, encoding='utf-8') as fh:
+                    cli_per_text = fh.read()
+                _assert('min/solved task' in cli_per_text and 'tokens/solved task' in cli_per_text,
+                        'per-solved: the CLI report does not name the per-solved units', fails)
+                _assert('2.50' in cli_per_text and '1900' in cli_per_text
+                        and '4.00' in cli_per_text and '1400' in cli_per_text,
+                        'per-solved: the CLI report does not carry both arms\' ratios', fails)
+            else:
+                fails.append('per-solved: --report wrote no report')
+
             # The plain arm: one minimal session loop per task, its row in the same results file, and the report
             # naming it as the control. The stub model answers with prose and no file block, so first_run is 0 -
             # exactly what a bare model with no scaffold can do here, and the row records the one session it ran.
@@ -2987,7 +3125,8 @@ def selftest(root):
           'row and beside the refusals while the served size is not, --report from the file alone, a resumed '
           'file skips what it measured and retries a refusal, the plain arm driven through one session and its '
           'file blocks applied, a first prompt built only after the copy and its seed exist, a control fixing only on '
-          'its second attempt scored assisted, a tie with it ranking nothing, a one-task lead ranked, a new run report '
+          'its second attempt scored assisted, time and tokens per solved task on a stub file with a first-session '
+          'and a second-session solve, a tie with it ranking nothing, a one-task lead ranked, a new run report '
           'name paired '
           'with its results file and never with an older report)' % (len(tasks), len(rows)))
     return 0

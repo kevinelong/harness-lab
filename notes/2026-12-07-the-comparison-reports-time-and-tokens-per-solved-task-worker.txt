@@ -2,11 +2,43 @@
 
 Task: the-comparison-reports-time-and-tokens-per-solved-task
 Started: 2026-12-07 10:33
+Finished: 2026-12-07
 
 ## What this turn changed
 
+tools/harness-compare.py:
+- solved_tasks(row): the denominator - a task whose acceptance passed on either session (`assisted` counts both).
+- per_solved(row, col): `minutes` or `tokens_in + tokens_out` divided by that count; the numerator is the existing
+  total over every attempt on disk, so failed attempts and retries stay in it.
+- rows_from_results() records `solved`, `minutes_per_solved`, `tokens_per_solved` on every row.
+- cell() renders the two new columns; zero solves -> `unavailable (0 solved)`, no counters -> `unavailable (no
+  token counters)`.
+- render_report(): main table gains `min/solved task` and `tokens/solved task` (unit in the header), and the
+  "How a number is made" paragraph states the denominator and that failed spend is kept.
+- selftest: a stub results file with two arms - one solved at session 1, one only at session 2 - asserting
+  2.50 min / 1900 tokens and 4.00 min / 1400 tokens by hand, through cell(), through the rendered row, and
+  through `--report` on the stub file. Also asserts `unavailable (0 solved)` and the new header line.
+
+docs/evidence/the-comparison-reports-time-and-tokens-per-solved-task.md: new evidence file.
+
 ## What was measured
+
+- `python tools/harness-compare.py --selftest`: exit 0, 115.67 s; the summary names "time and tokens per solved
+  task on a stub file with a first-session and a second-session solve".
+- `python tools/harness-compare.py --report docs/HARNESS-COMPARE-2026-12-06e.results.jsonl --out <temp>`: exit 0.
+  Table: plain 2.57 min, min/solved 0.43, tokens 6823/64, tokens/solved 1148; claude 137.53 min, min/solved 11.46,
+  tokens 6100/728, tokens/solved 569. Checked by hand: 137.53/12=11.46, 6828/12=569, 2.57/6=0.43, 6887/6=1148.
 
 ## Not done, and why
 
+- No `cost/solved task` column: the local tariff is $0.00 per 1M tokens, so it would be zeros; the market row's
+  note says time and tokens are the local currency.
+- Nothing else on this row remains.
+
 ## What is now fragile
+
+- The ratios inherit `minutes`: they cover the sessions this tool started, and a refused prompt's recorded seconds
+  count because it is an attempt on disk.
+- A future column that changes `minutes` or the token totals changes both ratios with it - which is intended
+  (they are the same total), but a reader comparing across report versions should know the denominator is
+  `assisted`, not `attempted`.
