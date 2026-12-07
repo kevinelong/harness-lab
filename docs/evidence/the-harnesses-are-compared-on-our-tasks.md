@@ -207,29 +207,32 @@ harness in this run converted a second session into a pass.
 Run-to-run variance stands: omp scored 11/12 in the aborted run 1 and 12/12 in run 4 on the same tasks, model,
 context and budget. A single run is not a verdict.
 
-## A third point: claude at 64k with a 900 s budget (another session's run, read not claimed)
+## A third point: claude at 64k, and the control that finally counts (other sessions' runs, read not claimed)
 
-A competing session ran `plain,claude` at `ctx 65536, timeout 900` at 11:09 and finished at 13:2x; its results file
-`docs/HARNESS-COMPARE-2026-12-06c.results.jsonl` is complete (24 attempts, `end complete`). Read here because it is the
-only measurement of claude's arm at 64k, and because it is the cleanest evidence that **the session budget, not the
-context, is what binds**:
+A competing session ran `plain,claude` at `ctx 65536, timeout 900` (finished 13:2x, `docs/HARNESS-COMPARE-2026-12-06c.md`),
+and the loop then re-ran the control after the file-list fix. The sequence, in order:
 
-| arm | cells | first_run | minutes | sessions |
-|---|---|---|---|---|
-| claude 2.1.266 | 12/12 attempted | **10/12** | 122.0 | 12 |
-| plain (the **old**, file-blind definition) | 12/12 attempted | **0/12** | 6.1 | 12 |
+| run | arm | cells | first_run | assisted | minutes |
+|---|---|---|---|---|---|
+| 06c | claude | 12/12 | 10/12 | 10/12 | 122.0 |
+| 06c | plain - **file-blind**, the old definition | 12/12 | 0/12 | 0/12 | 6.1 |
+| d6fed69 | plain - fixed: file list, seed text, `<delete>` | 12/12 | **7/12** | - | - |
+| dae4045 | plain - fixed, plus the second attempt every other arm gets | 12/12 | **6/12** | **9/12** | 2.6 |
+| 06e | claude against that fair control | 12/12 | **12/12** | 12/12 | 137.5 |
 
-Claude at 900 s reaches 10/12 where at 300 s it managed 9/11 at 32k and could not be measured at 64k (contention). Its
-sessions average 10.2 minutes - inside the budget, unlike the 300 s runs where the same tasks were cut off. The plain
-row here is the arm *before* the file-list fix of 13:0x (it is shown 0/12 where the 64k/300 session had 1/12), so it is
-a second measurement of the old definition, not the control that will count. The control still needs its re-run.
+So the earlier `0/12` was an artifact of an arm that had never been shown the files: the fixed control scores 6/12
+first-run and 9/12 with a second attempt, and claude reaches 12/12 against it. The budget conclusion stands and is
+sharper now - claude's sessions average ~11 minutes, so a 300 s run cannot measure it at any context, and the 64k/900
+runs are where its row is real. `06f` (plain, omp, codex, opencode at 64k/900) was in flight when this was written.
 
 ## Not done, and why
 
-**Claude Code is not comparable on this substrate.** It speaks the Anthropic Messages API; llama-server answers
-`POST /v1/messages` with 200 but the CLI's traffic went to Anthropic anyway. Making it comparable needs a
-translating proxy (messages and tool_use/tool_result to chat completions and back), which is its own row
-(`our-endpoint-cannot-drive-claude-code`). Until then its row is `unavailable` with the evidence above, not a number.
+**Claude Code is comparable now, through a bridge, and its rows are measurements.** `tools/claude-bridge.py` translates
+the Anthropic Messages API to this endpoint and back; its selftest proves an empty upstream cannot turn a seeded task
+green, and the traffic canary proves the CLI's requests reach the fixed model. The row that asked for it
+(`our-endpoint-cannot-drive-claude-code`) is done, and claude's numbers live in `docs/HARNESS-COMPARE-2026-12-06c.md`
+and `-06e.md`. What is still open in *this* record is not claude's comparability but the controlled 300 s cell (the
+budget cannot contain its ~11-minute sessions) - and the control, which the loop re-ran after the file-list fix.
 
 The real run's command:
 
@@ -259,8 +262,9 @@ Two defects this run exposed, both fixed in `tools/harness-compare.py` (b887ed3)
 1. **The control was unfair.** `PlainHarness.prompt` sent the task text alone, so an arm with no tools was asked to
    repair files it had never read - 1/12, which measures a model without eyes. It now carries the copy's file list
    and the full text of every path the task's seed touched (bounded, truncation announced), and `<delete path>` so a
-   removal is expressible. Its 12 cells in `2026-12-06b.results.jsonl` are the *first* definition's and must be
-   re-measured; the report keeps them as that record.
+   removal is expressible. Its 12 cells in `2026-12-06b.results.jsonl` are the *first* definition's; the fix was measured later - 7/12 file-aware (`d6fed69`), then 6/12
+   first-run and 9/12 with the second attempt every other arm gets (`dae4045`) - so the report keeps those twelve as
+   the old arm's record and the control's real score is the later one.
 2. **A cost with no tokens read `$0.0000`** beside `tokens unavailable` on the same row, because cost was the
    initial value; it is now unavailable too.
 
