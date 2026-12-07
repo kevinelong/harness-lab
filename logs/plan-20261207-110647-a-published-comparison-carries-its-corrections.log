@@ -1,0 +1,2 @@
+task a-published-comparison-carries-its-corrections: A published comparison carries its corrections, with dates and reasons, in the report itself
+engine=omp model=config-default thinking=high budget=60m row=a-published-comparison-carries-its-corrections

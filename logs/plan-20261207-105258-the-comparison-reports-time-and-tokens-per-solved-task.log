@@ -1015,3 +1015,4 @@ bookkeeping: committed logs/brief-the-comparison-reports-time-and-tokens-per-sol
 bookkeeping: committed logs/gate-the-comparison-reports-time-and-tokens-per-solved-task-20261207-110638-031.txt, logs/plan-20261207-105258-the-comparison-reports-time-and-tokens-per-solved-task.log, logs/plan-state.db as 'plan: bookkeeping (before merging the-comparison-reports-time-and-tokens-per-solved-task)'
 installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
 row: the-comparison-reports-time-and-tokens-per-solved-task is done at 2088f03a3, the commit master carries - the status and its evidence in one write
+bookkeeping: committed logs/gate-the-comparison-reports-time-and-tokens-per-solved-task-merged-20261207-110640-029.txt, logs/plan-20261207-105258-the-comparison-reports-time-and-tokens-per-solved-task.log, logs/plan-state.db as 'plan: bookkeeping (done the-comparison-reports-time-and-tokens-per-solved-task at 2088f03a3, runner be8fa62e1)'

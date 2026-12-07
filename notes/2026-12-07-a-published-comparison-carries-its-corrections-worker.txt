@@ -1,0 +1,12 @@
+# A published comparison carries its corrections, with dates and reasons, in the report itself - a-published-comparison-carries-its-corrections
+
+Task: a-published-comparison-carries-its-corrections
+Started: 2026-12-07 11:06
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
