@@ -1,0 +1,12 @@
+# The comparison reports time and tokens per solved task, not just per run - the-comparison-reports-time-and-tokens-per-solved-task
+
+Task: the-comparison-reports-time-and-tokens-per-solved-task
+Started: 2026-12-07 10:33
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile

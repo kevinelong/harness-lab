@@ -571,3 +571,6 @@
 2026-12-06 04:44:51 pass-over a-resumed-comparison-skips-a-cell-it-measured: size medium, and a small task was free
 2026-12-06 04:59:11 claimed a-resumed-comparison-skips-a-cell-it-measured for w1 (size medium, files tools\harness-compare.py, docs\evidence\a-resumed-comparison-skips-a-cell-it-measured.md)
 2026-12-06 05:22:02 claimed the-comparison-carries-a-plain-arm for w1 (size medium, files tools\harness-compare.py, docs\evidence\the-comparison-carries-a-plain-arm.md)
+2026-12-07 10:33:27 claimed the-comparison-reports-time-and-tokens-per-solved-task for w1 (size small, files tools\harness-compare.py, docs\evidence\the-comparison-reports-time-and-tokens-per-solved-task.md)
+2026-12-07 10:33:27 pass-over a-published-comparison-carries-its-corrections: size medium, and a small task was free
+2026-12-07 10:33:27 pass-over every-score-in-the-comparison-carries-an-interval: size medium, and a small task was free
