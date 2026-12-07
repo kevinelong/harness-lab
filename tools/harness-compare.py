@@ -1605,11 +1605,22 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
             seed_sha = file_sha256(os.path.join(root, 'tasks', tid, task['seed']))
             base = os.path.join(scratch, h.name, tid)
             copy = os.path.join(base, 'repo')
+            # The copy and its seed come FIRST, then the prompt: measured 2026-12-06, prompt() was built on a path that
+            # did not exist yet (the repository copy was made a few lines later), so the plain arm - whose prompt carries
+            # the file list and the seeded files so a tool-less model can see the copy - was sent an empty inventory and
+            # answered by echoing the template's own example. Every arm's first session for 12 tasks, 0/12, and a report
+            # that read as "the control cannot" when the control had never been shown a file.
+            os.makedirs(base, exist_ok=True)
+            copy_tree(root, copy)
+            rc, out, _ = run_argv([sys.executable, os.path.join('tasks', tid, task['seed']), copy], copy)
+            if rc != 0:
+                raise SystemExit('harness-compare: %s: the seed failed (exit %d): %s' % (tid, rc, out[-600:]))
+            seeded = snapshot(copy)
             prompt = h.prompt(task, copy, 1)
             prompt_tokens, tokenizer = server.token_count(prompt)
             if ctx and prompt_tokens > ctx:
-                # The check runs before the repository copy and its seed: a request that cannot fit costs nothing
-                # and reads as a refusal, never as an attempt the harness failed.
+                # A request that cannot fit is a named refusal, never an attempt the harness failed. The copy has been
+                # made by now, and that cost is the price of measuring the prompt that is actually sent.
                 outcome = 'refused: prompt %d > ctx %d' % (prompt_tokens, ctx)
                 row['per_task'][tid] = outcome
                 if results is not None:
@@ -1618,13 +1629,10 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                                     outcome=outcome, tokens={'in': 0, 'out': 0}, seconds=0.0,
                                     changed=False, acceptance_rc=None)
                 print('harness-compare: %-9s %-32s %s' % (h.name, tid, outcome))
+                # The copy was needed to measure the prompt that is really sent (the 2026-12-06 order defect); a
+                # refusal still leaves nothing behind, which is what the selftest asserts.
+                shutil.rmtree(base, ignore_errors=True)
                 continue
-            os.makedirs(base, exist_ok=True)
-            copy_tree(root, copy)
-            rc, out, _ = run_argv([sys.executable, os.path.join('tasks', tid, task['seed']), copy], copy)
-            if rc != 0:
-                raise SystemExit('harness-compare: %s: the seed failed (exit %d): %s' % (tid, rc, out[-600:]))
-            seeded = snapshot(copy)
             hint = None
             outcome = 'failed'
             # A plain arm is one session: the second, assisted session is exactly the scaffolding a control must
@@ -2396,6 +2404,28 @@ def selftest(root):
                     and any(r['kind'] == 'attempt' for r in fresh_records),
                     'a fresh run did not write a complete results file', fails)
 
+            # The prompt is built FROM the copy. Measured 2026-12-06: run_matrix built it on a path that did not
+            # exist yet and reused it for the first session of every arm, so the plain control was sent an empty file
+            # list for 12 tasks - 0/12 that said nothing about the model. This probe records how much existed at the
+            # moment the prompt was made.
+            seen_at_prompt = []
+
+            class OrderProbe(StubHarness):
+                def prompt(self, task, copy, session, hint=None):
+                    seen_at_prompt.append(len(os.listdir(copy)) if os.path.isdir(copy) else -1)
+                    return super().prompt(task, copy, session, hint)
+
+            order_results = Results(os.path.join(td, 'order.jsonl'))
+            write_run_header(order_results, dict(meta, tasks=[tasks[0]['id']], harnesses=['stub-order'],
+                                                 ctx=100000, scratch=scratch))
+            run_matrix(root, tasks[:1], [OrderProbe('stub-order', 'fix', scratch, 'stub-model', server)],
+                       server, scratch, timeout=120, transcripts=transcripts, results=order_results, ctx=100000)
+            order_results.end()
+            order_results.close()
+            _assert(seen_at_prompt and seen_at_prompt[0] > 0,
+                    'the first session prompt was built before the repository copy existed (%r entries): a tool-less '
+                    'arm is asked to repair a file it was never shown' % (seen_at_prompt[:1],), fails)
+
             receipts = []
             for name in by:
                 path = os.path.join(scratch, name, tasks[0]['id'], 'receipts.jsonl')
@@ -2670,7 +2700,7 @@ def selftest(root):
     print('harness-compare: selftest ok (%d task(s) x %d stub harnesses, a silent one refused, an incomplete row '
           'refused, every attempt on disk, an oversized prompt refused, --report from the file alone, a resumed '
           'file skips what it measured and retries a refusal, the plain arm driven through one session and its '
-          'file blocks applied, a tie with it ranking nothing, a one-task lead ranked, a new run report name paired '
+          'file blocks applied, a first prompt built only after the copy and its seed exist, a tie with it ranking nothing, a one-task lead ranked, a new run report name paired '
           'with its results file and never with an older report)' % (len(tasks), len(rows)))
     return 0
 
