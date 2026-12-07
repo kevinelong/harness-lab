@@ -36,7 +36,14 @@ Nothing, as far as this box can tell: the live log holds only probes marked `ua=
 connects it will appear as `ua=Dalvik/...`. The phone's token is `%LOCALAPPDATA%\omp\manager-token-phone`
 (43 chars, `sha256 bc001147`), and the downloaded page still carries it - **strip it from
 `C:\Users\kevin\apk-share\index.html` and stop the `apk-share` service once the app is confirmed connected**
-(`o2ctl services stop apk-share`). The answers it needs, if it refuses: `401` with `sha256 bc001147` means a correct
+(`o2ctl services stop apk-share`). **A browser probe is not a check.** The log's one non-probe line on 2026-12-07 was
+`10:35:35 request GET /health -> 401 ua=Mozilla/5.0 (Windows NT; Windows NT 10.0` - a Windows browser, not the app,
+asking for a path this surface does not have. Auth runs before routing, so a browser gets **401 without a token** on any
+path, and **404 with one**: `{"error": "not a verb this surface has", "verbs": ["repos","rows","last","report","unblock"]}`.
+The desk-equivalent check is `python tools/manager.py --status`, or curl with the header; `/health` was deliberately not
+added so the surface stays five verbs wide.
+
+The answers it needs, if it refuses: `401` with `sha256 bc001147` means a correct
 token was refused (my bug); any other fingerprint means a different 43 characters arrived; no log line means the
 request never reached the box.
 
