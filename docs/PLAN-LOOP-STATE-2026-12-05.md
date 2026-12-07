@@ -217,3 +217,27 @@ logcat instead of asking.
 Also queued for the comparison: the **plain arm's re-run** against the fixed control (the old file-blind definition
 scored 1/12 at 64k/300 and 0/12 at 64k/900; both are measurements of the arm that had no file text, not the control),
 and claude's missing **64k/300** cell. Neither can run while another session holds the GPU.
+
+## 16. The control thread closed itself, and the record had to be corrected to say so (2026-12-07 09:20)
+
+The comparison's last open question was the control: my section 12 said the plain arm's zeros measured an arm that had
+never been shown the files, and that its fair re-run was still owed. The loop did that overnight, and the honest record
+is now five measurements rather than the two I had:
+
+| run | settings | arm | first_run | assisted |
+|---|---|---|---|---|
+| 06c | 64k/900 | plain, file-blind | 0/12 | 0/12 |
+| 06d | 64k/300 | plain, fixed prompt at 300 s | 0/12 | 0/12 (three output tokens for twelve sessions - an artifact) |
+| plain-arm-sees-the-copy | 32k/900 | plain, fixed | **7/12** | 7/12 |
+| dae4045 / 06e | 64k/900 | plain, fixed + the second attempt | 6/12 | **9/12** |
+| 06e | 64k/900 | claude against that control | **12/12** | 12/12 |
+
+Three claims in `docs/evidence/the-harnesses-are-compared-on-our-tasks.md` were false by the time I reread it, and all
+three were corrected in place rather than left to be believed: "Claude Code is not comparable on this substrate" (the
+bridge exists and its row is done), "the control still needs its re-run" (it had had four), and the note that the old
+arm's twelve cells "must be re-measured" (they were; the control's scores are 7/12 at 32k/900 and 6/12 first-run /
+9/12 assisted at 64k/900). A control's own score moves with the settings, so every row now carries them.
+
+`06f` (plain, omp, codex, opencode at 64k/900) was still running at 09:20 - 30 attempts, opencode not started - so the
+box is not available for a measurement of mine, and the phone has still never made a request. Both are external waits,
+not work in progress.
