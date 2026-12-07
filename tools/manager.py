@@ -439,11 +439,19 @@ def add_row(root, body, who):
     rows_dir = os.path.join(root, 'docs', 'rows')
     if not os.path.isdir(rows_dir):
         return 400, {'ok': False, 'error': 'this repository keeps no docs/rows directory, so a row has nowhere to live'}
-    title = ' '.join(str(body.get('title') or '').split())
+    raw_title = ' '.join(str(body.get('title') or '').split())
     note = str(body.get('note') or body.get('text') or '').strip()
     acceptance = ' '.join(str(body.get('acceptance') or '').split())
-    if not title or len(title) > 160:
-        return 400, {'ok': False, 'error': 'a row needs a title of 1-160 characters'}
+    if raw_title:
+        if len(raw_title) > 160:
+            return 400, {'ok': False, 'error': 'a row needs a title of 1-160 characters'}
+        title = raw_title
+    else:
+        # One input is the normal case: the first non-empty line becomes the title, and the slug follows from it.
+        first = next((line.strip() for line in note.splitlines() if line.strip()), '')
+        title = ' '.join(first.split())[:160].rstrip()
+    if not title:
+        return 400, {'ok': False, 'error': 'refused: a row needs some text - a title, or the work in your words'}
     if not acceptance:
         return 400, {'ok': False, 'error': 'refused: a row needs an acceptance - the command or observation that proves it is done'}
     kind = str(body.get('kind') or 'none').strip().lower()
@@ -524,14 +532,19 @@ PAGE = """<!doctype html>
 <title>manager</title>
 <style>
 :root { color-scheme: light dark }
-body { font: 16px/1.45 system-ui, sans-serif; max-width: 54rem; margin: 1rem auto; padding: 0 1rem }
+body { font: 16px/1.45 system-ui, sans-serif; max-width: 72rem; margin: 1rem auto; padding: 0 1rem }
 h1 { font-size: 1.35rem } h2 { font-size: 1.1rem; margin-top: 1.5rem }
 label { display: block; margin: .7rem 0 .2rem; font-weight: 600 }
 input, textarea, select, button { font: inherit; box-sizing: border-box; padding: .45rem }
 input, textarea, select { width: 100% }
-textarea { min-height: 5.5rem; resize: vertical }
+textarea { line-height: 1.45; min-height: 3.3rem; resize: vertical; overflow-y: auto }
 button { margin-top: .6rem; padding: .5rem 1rem }
-.row { display: flex; gap: .8rem; flex-wrap: wrap } .row > div { flex: 1 1 10rem }
+details { border: 1px solid #8884; border-radius: 6px; padding: .3rem .7rem .7rem }
+summary { cursor: pointer; font-weight: 600 }
+.row { display: flex; gap: .8rem; flex-wrap: wrap } .row > div { flex: 1 1 12rem }
+.bar { display: flex; align-items: center; gap: .8rem; margin-top: 1.5rem }
+.bar h2 { margin: 0 } .bar button { margin: 0 }
+.bar label { margin: 0; font-weight: 400 } input[type=checkbox] { width: auto }
 table { width: 100%; border-collapse: collapse; margin-top: .5rem }
 td, th { text-align: left; padding: .3rem; border-bottom: 1px solid #8884; vertical-align: top }
 .msg { margin-top: .8rem; white-space: pre-wrap } small { opacity: .75 }
@@ -539,31 +552,40 @@ td, th { text-align: left; padding: .3rem; border-bottom: 1px solid #8884; verti
 </head>
 <body>
 <h1>Manager</h1>
-<p id="state"><small>Paste a device token to read the queues and file work.</small></p>
-<label for="tok">Device token</label>
+<details id="auth">
+<summary>Device token</summary>
+<p><small>Paste a token once; this tab keeps it and sends it on every call. Nothing is stored on the server.</small></p>
+<label for="tok">Token</label>
 <input id="tok" type="password" autocomplete="off" spellcheck="false">
 <button id="save" type="button">Use token</button>
 <button id="forget" type="button">Forget</button>
-<h2>File work</h2>
+</details>
+<p id="state"><small>No token yet.</small></p>
+
+<div class="bar"><h2>New work</h2><button id="new" type="button">+ New</button></div>
 <form id="add">
-<label for="repo">Repository</label><select id="repo"></select>
-<label for="title">Title</label><input id="title" maxlength="160" required>
-<label for="text">The work, in your words</label><textarea id="text"></textarea>
-<label for="acc">What proves it is done (a command and what it prints)</label><textarea id="acc" required></textarea>
+<label for="repo">Repository (which queue this joins)</label>
+<select id="repo"></select>
+<label for="text">What needs doing</label>
+<textarea id="text" rows="3" placeholder="One thought, in your words. The first line becomes the row's title."></textarea>
+<label for="acc">What proves it is done</label>
+<textarea id="acc" rows="2" required placeholder="A command and what it prints, e.g. `python tools/check.py` exits 0 and prints 4/4."></textarea>
 <div class="row">
 <div><label for="kind">Kind</label><select id="kind"><option>fix</option><option>feature</option><option selected>none</option></select></div>
 <div><label for="size">Size</label><select id="size"><option>small</option><option selected>medium</option><option>long</option></select></div>
+<div><label for="files">Files it may touch</label><input id="files" placeholder="comma separated"></div>
 </div>
-<label for="files">Files it may touch (comma separated)</label><input id="files">
 <button type="submit">File row</button>
 </form>
 <div id="msg" class="msg"></div>
-<h2>Queue</h2>
+
+<div class="bar"><h2>Queue</h2><label class="inline"><input type="checkbox" id="done"> show done</label></div>
 <table><thead><tr><th>row</th><th>status</th><th></th></tr></thead><tbody id="rows"></tbody></table>
 <script>
 const $ = (id) => document.getElementById(id);
 let token = sessionStorage.getItem('manager-token') || '';
 $('tok').value = token;
+$('auth').open = !token;
 function say(text) { $('msg').textContent = text; }
 async function api(path, opts) {
   opts = opts || {};
@@ -574,13 +596,25 @@ async function api(path, opts) {
   if (!res.ok) throw new Error(body.error || ('HTTP ' + res.status));
   return body;
 }
-$('save').onclick = () => { token = $('tok').value.trim(); sessionStorage.setItem('manager-token', token); load(); };
+$('save').onclick = () => {
+  token = $('tok').value.trim();
+  sessionStorage.setItem('manager-token', token);
+  $('auth').open = !token;
+  load();
+};
+$('new').onclick = () => {
+  $('text').value = ''; $('acc').value = ''; $('files').value = '';
+  say('new row for ' + ($('repo').value || 'a repository'));
+  $('text').focus();
+  $('text').scrollIntoView({block: 'center'});
+};
 $('forget').onclick = () => {
   token = ''; sessionStorage.removeItem('manager-token'); $('tok').value = '';
+  $('auth').open = true;
   $('state').textContent = 'token forgotten'; $('rows').innerHTML = ''; $('repo').innerHTML = ''; say('');
 };
 async function load() {
-  if (!token) { $('state').textContent = 'paste a device token'; return; }
+  if (!token) { $('auth').open = true; $('state').textContent = 'paste a device token'; return; }
   try {
     const data = await api('/repos');
     const repos = data.repos || [];
@@ -596,6 +630,7 @@ async function load() {
     }
     if (chosen) $('repo').value = chosen;
     $('repo').onchange = () => { localStorage.setItem('manager-repo', $('repo').value); loadRows(); };
+    $('done').onchange = loadRows;
     await loadRows();
   } catch (e) { $('state').textContent = e.message; }
 }
@@ -606,6 +641,7 @@ async function loadRows() {
     const data = await api('/rows/' + encodeURIComponent(repo));
     body.innerHTML = '';
     for (const row of (data.rows || [])) {
+      if (row.status === 'done' && !$('done').checked) continue;
       const tr = document.createElement('tr');
       const a = document.createElement('td'); a.textContent = row.id;
       const b = document.createElement('td'); b.textContent = row.status;
@@ -638,12 +674,13 @@ $('add').onsubmit = async (ev) => {
     const j = await api('/repos/' + encodeURIComponent(repo) + '/add', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({
-        title: $('title').value, note: $('text').value, acceptance: $('acc').value,
+        note: $('text').value, acceptance: $('acc').value,
         kind: $('kind').value, size: $('size').value, files: $('files').value
       })
     });
-    say('filed ' + j.row + (j.committed ? ' (committed ' + j.commit + ')' : ' (NOT committed: ' + (j.commit_note || '') + ')'));
-    $('title').value = ''; $('text').value = ''; $('acc').value = ''; $('files').value = '';
+    say('filed ' + j.row + ' into ' + repo + (j.committed ? ' (committed ' + j.commit + ')' : ' (NOT committed: ' + (j.commit_note || '') + ')'));
+    $('text').value = ''; $('acc').value = ''; $('files').value = '';
+    $('text').focus();
     load(); loadRows();
   } catch (e) { say(e.message); }
 };
@@ -889,6 +926,12 @@ def selftest():
     check('a different row under the same title is refused', s == 409, 'code=%d' % s)
     s, refused = get('/repos/selftest-repo/add', phone, 'POST', {'title': 'A row with no gate'})
     check('a row with no acceptance is refused by name', s == 400 and 'acceptance' in ((refused or {}).get('error') or ''))
+    s, derived = get('/repos/selftest-repo/add', phone, 'POST',
+                     {'note': 'A derived title from the first line\n\nMore detail below.', 'acceptance': 'the check exits 0'})
+    check('a title is derived from the work text', s == 200 and (derived or {}).get('row') == 'a-derived-title-from-the-first-line',
+          'code=%s %r' % (s, derived))
+    s, refused = get('/repos/selftest-repo/add', phone, 'POST', {'acceptance': 'the check exits 0'})
+    check('a row with no text at all is refused', s == 400 and 'some text' in ((refused or {}).get('error') or ''))
     s, refused = get('/repos/selftest-repo/add', phone, 'POST',
                      {'title': 'A bad kind', 'acceptance': 'x' * 20, 'kind': 'research'})
     check('an invalid kind is refused by name', s == 400 and 'fix|feature|none' in ((refused or {}).get('error') or ''))

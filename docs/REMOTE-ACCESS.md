@@ -106,8 +106,11 @@ says *why*, because a zero with no reason is how an hour of idling went unnotice
 
 `GET /` serves a self-contained page. It holds no data and no token: the person pastes a device token into a password
 field, the page keeps it in `sessionStorage`, and every API call then sets `Authorization: Bearer <token>` itself. The
-page lists the repositories, shows each queue with an `unblock` action, and has a form that files a row (title, the work
-in the person's words, acceptance, kind, size, declared files).
+page is one composer at the top - the repository picker, a full-width "what needs doing" textarea, and a "what proves
+it is done" textarea - then the queue for the selected repository. The first line of the work text becomes the row's
+title (so one input is enough), and the repository picker is the only context that decides which queue the row joins:
+the loop has one worker per claimed row, not a worker per form, so there is nothing per-worker to choose. `+ New`
+resets and focuses the composer; the target is always the repository shown in the picker, never inferred from the text.
 
 That closes the gap measured on 2026-12-05, when the surface had no person-facing client:
 
@@ -149,7 +152,7 @@ plain `http://100.x:8765` is inside WireGuard, which is the point of using the t
 
 | step | state |
 |---|---|
-manager + token + six verbs + browser page, loopback | done 2026-12-07, selftest 28/28 PASS, pid alive |
+manager + token + six verbs + browser page, loopback | done 2026-12-07, selftest 29/29 PASS, pid alive |
 Tailscale on the box | installed - the live manager is bound to `100.83.169.1` (2026-12-07) |
 Tailscale on the phone, same tailnet | Kevin's step; it is the sign-in that decides disclosure |
 Bind to the tailnet address | done - `manager.py --serve --host 100.83.169.1` (2026-12-07) |
