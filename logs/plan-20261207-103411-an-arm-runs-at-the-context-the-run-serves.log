@@ -1319,3 +1319,6 @@ tree settled: an-arm-runs-at-the-context-the-run-serves was read 2 time(s) over 
 exit=1 minutes=19
 measured: an-arm-runs-at-the-context-the-run-serves ran 1114.2 s - the ledger records 18.57 minute(s), minutes_source=measured
 bookkeeping: committed logs/brief-an-arm-runs-at-the-context-the-run-serves-20261207-103414.md, logs/plan-20261207-103411-an-arm-runs-at-the-context-the-run-serves.log, logs/plan-heartbeat.json, logs/plan-state.db as 'plan: bookkeeping (measured an-arm-runs-at-the-context-the-run-serves)'
+bookkeeping: committed logs/gate-an-arm-runs-at-the-context-the-run-serves-20261207-105250-079.txt, logs/plan-20261207-103411-an-arm-runs-at-the-context-the-run-serves.log, logs/plan-state.db as 'plan: bookkeeping (before merging an-arm-runs-at-the-context-the-run-serves)'
+installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
+row: an-arm-runs-at-the-context-the-run-serves is done at bc938cff2, the commit master carries - the status and its evidence in one write
