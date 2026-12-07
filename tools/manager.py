@@ -2,17 +2,22 @@
 """The manager: one narrow HTTP surface over the per-repository loop ledgers.
 
 Why it exists. Everything this week showed that the dangerous part of remote access is not the transport, it is the
-capability behind it: a shell over a phone is a shell; a cookie jar in an APK is a session. So the phone gets FIVE
-verbs and nothing else - list repositories, list rows, read the last round, read the 07:05 report, and unblock a row
-(the one mechanical write a person actually does at 3 am). There is no endpoint that runs a command, reads a file by
-path, or touches a browser profile. Transport is expected to be a tailnet or a tunnel; this process binds loopback by
-default and refuses every request without a bearer token.
+capability behind it: a shell over a phone is a shell; a cookie jar in an APK is a session. So the surface is six
+verbs wide - list repositories, list rows, read the last round, read the 07:05 report, unblock a row, and file a row
+from text. There is no endpoint that runs a caller's command, reads a file by a caller's path, or touches a browser
+profile: `add` writes one spec file into docs/rows of a repository on this list, after checking every field, and
+commits that one path. Transport is expected to be a tailnet or a tunnel; this process binds loopback by default and
+refuses every API request without a bearer token.
 
-    python tools/manager.py --selftest                    # proves auth, the verbs, idempotent unblock, no shell path
+GET / is a static page (no data, no token) that lets a browser paste a device token and then call the six verbs; until
+2026-12-07 no stock browser could set an Authorization header, so the surface had no person-facing client.
+
+    python tools/manager.py --selftest                    # proves auth, the verbs, idempotent writes, no shell path
     python tools/manager.py --serve --host 127.0.0.1 --port 8765
     MANAGER_TOKEN=... curl -H "Authorization: Bearer $MANAGER_TOKEN" http://127.0.0.1:8765/repos
 
-Ledgers are opened read-only where possible; the single write is an UPDATE of one row's status to 'pending'.
+Ledgers are opened read-only where possible; the two writes are a row's status back to 'pending', and a new row spec
+committed to the repository's trunk.
 """
 import argparse
 import base64
@@ -21,6 +26,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import sqlite3
 import subprocess
@@ -36,14 +42,17 @@ ROOTS = {
     'model-pack-safety': r'C:\Users\kevin\model-pack-safety',
     'iimage': r'C:\Users\kevin\iimage',
 }
-SAFE_VERBS = ('repos', 'rows', 'last', 'report', 'unblock')
+SAFE_VERBS = ('repos', 'rows', 'last', 'report', 'unblock', 'add')
+ROW_KINDS = ('fix', 'feature', 'none')
+ROW_SIZES = ('small', 'medium', 'long')
+MAX_BODY = 262144
 
 # --- per-device tokens -----------------------------------------------------------------------
 #
 # Measured 2026-12-06: one MANAGER_TOKEN read once at start made "revoke this phone" mean restarting the service, so
 # every device shared one secret and a lost phone could not be cut off on its own. The registry fixes exactly that
 # and nothing else: each device gets a named token whose SHA-256 is stored (never the token), with a created date, an
-# optional expiry and a revocation stamp. The five verbs do not change; only who is allowed to call them.
+# optional expiry and a revocation stamp. The verbs do not change; only who is allowed to call them.
 #
 # The file is written 0600-equivalent (icacls: inheritance off, the account reads) and holds hashes only - a copy of
 # it grants nothing.
@@ -75,7 +84,7 @@ def note_refusal(presented):
 
 
 def status_report(roots=None, as_json=False):
-    """The same five verbs' read half, on the desk, with no HTTP and no token.
+    """The same read verbs, on the desk, with no HTTP and no token.
 
     Measured 2026-12-07: the phone client needs a token, a tailnet address and a server; a person at the desk needs a
     sentence. Reading the ledgers directly is strictly less surface than any client - no secret to hold, no port to
@@ -326,7 +335,7 @@ def last_round(root):
 
 
 def unblock(root, row_id, note, who):
-    """The only write. Idempotent: a second call reports that the row was already pending, and writes nothing."""
+    """One of the two writes. Idempotent: a second call reports that the row was already pending, and writes nothing."""
     p = ledger(root)
     if not os.path.exists(p):
         return {'ok': False, 'error': 'no ledger at this repository'}
@@ -347,6 +356,304 @@ def unblock(root, row_id, note, who):
         c.close()
 
 
+def audit(verb, repo, row, note, who):
+    """Every write leaves a line next to the token registry, so 'who filed this' outlives one ledger database."""
+    stamp = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
+    line = '%s\t%s\t%s\t%s\t%s\t%s\n' % (stamp, who, verb, repo, row,
+                                         ' '.join(str(note or '').split())[:300])
+    path = os.path.join(os.path.dirname(tokens_path()) or '.', 'manager-audit.log')
+    try:
+        os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
+        with open(path, 'a', encoding='utf-8', newline='\n') as fh:
+            fh.write(line)
+    except OSError as e:
+        print('audit: could not write %s - %s' % (path, e), flush=True)
+
+
+def _slug(text):
+    return re.sub(r'[^a-z0-9]+', '-', (text or '').lower()).strip('-')[:60].rstrip('-')
+
+
+def _next_position(rows_dir):
+    best = 0
+    try:
+        names = os.listdir(rows_dir)
+    except OSError:
+        return 10
+    for name in names:
+        if not name.endswith('.json'):
+            continue
+        try:
+            with open(os.path.join(rows_dir, name), encoding='utf-8') as fh:
+                value = int((json.load(fh) or {}).get('position') or 0)
+            best = max(best, value)
+        except (OSError, ValueError, TypeError):
+            continue
+    return best + 10
+
+
+def _git(root, *args, timeout=30):
+    return subprocess.run(['git', '-C', root] + list(args), capture_output=True, text=True, timeout=timeout)
+
+
+def commit_row(root, row_id, title):
+    """Commit exactly the new spec, so the loop cannot claim a row its worktree (cut from the trunk) does not carry.
+
+    The driver commits its own bookkeeping on the same trunk, so an index lock is expected rather than exceptional:
+    retry the same pair (git add, git commit --only) 40 x 250 ms, and treat any other refusal as fatal so the caller
+    can remove the file and say why. A row written but not committed is the bug this exists to prevent - measured
+    2026-12-07: the loop reads docs/rows from the primary checkout and cuts a worktree from master, so an untracked
+    spec is in the queue and absent from the tree the worker is told to read.
+    """
+    rel = 'docs/rows/%s.json' % row_id
+    probe = _git(root, 'rev-parse', '--is-inside-work-tree', timeout=20)
+    if probe.returncode != 0:
+        return {'committed': False, 'commit_note': 'not a git work tree, so the row is written but not committed'}
+    branch = _git(root, 'rev-parse', '--abbrev-ref', 'HEAD', timeout=20).stdout.strip()
+    if branch in ('', 'HEAD'):
+        return {'committed': False, 'fatal': True,
+                'error': 'the row was not filed: %s is on a detached HEAD, so a commit would have no branch to land on' % root}
+    message = 'manager: file row %s from the web page\n\n%s' % (row_id, (title or '')[:200])
+    last = ''
+    for _ in range(40):
+        added = _git(root, 'add', '--', rel)
+        if added.returncode == 0:
+            made = _git(root, 'commit', '--only', '-m', message, '--', rel, timeout=60)
+            if made.returncode == 0:
+                rev = _git(root, 'rev-parse', '--short', 'HEAD', timeout=20).stdout.strip()
+                return {'committed': True, 'commit': rev}
+            last = (made.stderr or made.stdout).strip()
+        else:
+            last = (added.stderr or added.stdout).strip()
+        low = last.lower()
+        if 'index.lock' in low or 'cannot lock' in low or 'unable to create' in low or 'another git process' in low:
+            time.sleep(0.25)
+            continue
+        break
+    return {'committed': False, 'fatal': True,
+            'error': 'the row was not filed: could not commit %s to %s (%s)' % (rel, branch, last[-300:])}
+
+
+def add_row(root, body, who):
+    """File one row spec from text. Returns (http status, payload)."""
+    rows_dir = os.path.join(root, 'docs', 'rows')
+    if not os.path.isdir(rows_dir):
+        return 400, {'ok': False, 'error': 'this repository keeps no docs/rows directory, so a row has nowhere to live'}
+    title = ' '.join(str(body.get('title') or '').split())
+    note = str(body.get('note') or body.get('text') or '').strip()
+    acceptance = ' '.join(str(body.get('acceptance') or '').split())
+    if not title or len(title) > 160:
+        return 400, {'ok': False, 'error': 'a row needs a title of 1-160 characters'}
+    if not acceptance:
+        return 400, {'ok': False, 'error': 'refused: a row needs an acceptance - the command or observation that proves it is done'}
+    kind = str(body.get('kind') or 'none').strip().lower()
+    if kind not in ROW_KINDS:
+        return 400, {'ok': False, 'error': "refused: kind %r is not one of fix|feature|none" % kind}
+    size = str(body.get('size') or 'medium').strip().lower()
+    if size not in ROW_SIZES:
+        return 400, {'ok': False, 'error': "refused: size %r is not one of small|medium|long" % size}
+    raw_files = body.get('files') or []
+    if isinstance(raw_files, str):
+        raw_files = [part.strip() for part in raw_files.split(',')]
+    files = []
+    for item in raw_files:
+        path = str(item).strip().replace('\\', '/')
+        if not path:
+            continue
+        if path.startswith('/') or re.match(r'^[A-Za-z]:', path) or '..' in path.split('/'):
+            return 400, {'ok': False, 'error': 'refused: %r is not a repository-relative path' % path}
+        files.append(path)
+    budget = body.get('budget')
+    if budget in (None, ''):
+        budget = None
+    else:
+        try:
+            budget = int(budget)
+        except (TypeError, ValueError):
+            return 400, {'ok': False, 'error': 'refused: budget is a number of minutes'}
+        if not 1 <= budget <= 600:
+            return 400, {'ok': False, 'error': 'refused: budget is 1-600 minutes'}
+    raw_id = str(body.get('id') or '').strip()
+    if raw_id:
+        if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,79}', raw_id):
+            return 400, {'ok': False, 'error': 'refused: an id is lowercase letters, digits and dashes, at most 80 characters'}
+        row_id = raw_id
+    else:
+        row_id = _slug(title) or ('work-' + time.strftime('%Y%m%d-%H%M%S'))
+    payload = {'id': row_id, 'title': title, 'acceptance': acceptance, 'note': note,
+               'files': files, 'kind': kind, 'size': size, 'budget': budget, 'origin': 'manager'}
+    path = os.path.join(rows_dir, row_id + '.json')
+    if os.path.exists(path):
+        try:
+            with open(path, encoding='utf-8') as fh:
+                existing = json.load(fh)
+        except (OSError, ValueError):
+            return 409, {'ok': False, 'error': 'row %s exists and does not parse; nothing was written' % row_id}
+        if all(existing.get(key) == value for key, value in payload.items()):
+            return 200, {'ok': True, 'changed': False, 'row': row_id, 'path': 'docs/rows/%s.json' % row_id,
+                         'note': 'already filed exactly like this'}
+        return 409, {'ok': False, 'error': 'row %s already exists with different text; pick another title or id' % row_id}
+    payload['position'] = _next_position(rows_dir)
+    tmp = path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8', newline='\n') as fh:
+        json.dump(payload, fh, indent=4, ensure_ascii=False)
+        fh.write('\n')
+    os.replace(tmp, path)
+    result = commit_row(root, row_id, title)
+    if result.get('fatal'):
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+        return 409, {'ok': False, 'error': result['error']}
+    audit('add', root, row_id, note, who)
+    answer = {'ok': True, 'changed': True, 'row': row_id, 'path': 'docs/rows/%s.json' % row_id,
+              'committed': bool(result.get('committed'))}
+    if result.get('committed'):
+        answer['commit'] = result['commit']
+    else:
+        answer['commit_note'] = result.get('commit_note')
+    return 200, answer
+
+
+PAGE = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>manager</title>
+<style>
+:root { color-scheme: light dark }
+body { font: 16px/1.45 system-ui, sans-serif; max-width: 54rem; margin: 1rem auto; padding: 0 1rem }
+h1 { font-size: 1.35rem } h2 { font-size: 1.1rem; margin-top: 1.5rem }
+label { display: block; margin: .7rem 0 .2rem; font-weight: 600 }
+input, textarea, select, button { font: inherit; box-sizing: border-box; padding: .45rem }
+input, textarea, select { width: 100% }
+textarea { min-height: 5.5rem; resize: vertical }
+button { margin-top: .6rem; padding: .5rem 1rem }
+.row { display: flex; gap: .8rem; flex-wrap: wrap } .row > div { flex: 1 1 10rem }
+table { width: 100%; border-collapse: collapse; margin-top: .5rem }
+td, th { text-align: left; padding: .3rem; border-bottom: 1px solid #8884; vertical-align: top }
+.msg { margin-top: .8rem; white-space: pre-wrap } small { opacity: .75 }
+</style>
+</head>
+<body>
+<h1>Manager</h1>
+<p id="state"><small>Paste a device token to read the queues and file work.</small></p>
+<label for="tok">Device token</label>
+<input id="tok" type="password" autocomplete="off" spellcheck="false">
+<button id="save" type="button">Use token</button>
+<button id="forget" type="button">Forget</button>
+<h2>File work</h2>
+<form id="add">
+<label for="repo">Repository</label><select id="repo"></select>
+<label for="title">Title</label><input id="title" maxlength="160" required>
+<label for="text">The work, in your words</label><textarea id="text"></textarea>
+<label for="acc">What proves it is done (a command and what it prints)</label><textarea id="acc" required></textarea>
+<div class="row">
+<div><label for="kind">Kind</label><select id="kind"><option>fix</option><option>feature</option><option selected>none</option></select></div>
+<div><label for="size">Size</label><select id="size"><option>small</option><option selected>medium</option><option>long</option></select></div>
+</div>
+<label for="files">Files it may touch (comma separated)</label><input id="files">
+<button type="submit">File row</button>
+</form>
+<div id="msg" class="msg"></div>
+<h2>Queue</h2>
+<table><thead><tr><th>row</th><th>status</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+<script>
+const $ = (id) => document.getElementById(id);
+let token = sessionStorage.getItem('manager-token') || '';
+$('tok').value = token;
+function say(text) { $('msg').textContent = text; }
+async function api(path, opts) {
+  opts = opts || {};
+  const headers = Object.assign({'Authorization': 'Bearer ' + token}, opts.headers || {});
+  const res = await fetch(path, Object.assign({}, opts, {headers: headers}));
+  let body = null;
+  try { body = await res.json(); } catch (e) { body = {error: 'the answer was not JSON (HTTP ' + res.status + ')'}; }
+  if (!res.ok) throw new Error(body.error || ('HTTP ' + res.status));
+  return body;
+}
+$('save').onclick = () => { token = $('tok').value.trim(); sessionStorage.setItem('manager-token', token); load(); };
+$('forget').onclick = () => {
+  token = ''; sessionStorage.removeItem('manager-token'); $('tok').value = '';
+  $('state').textContent = 'token forgotten'; $('rows').innerHTML = ''; $('repo').innerHTML = ''; say('');
+};
+async function load() {
+  if (!token) { $('state').textContent = 'paste a device token'; return; }
+  try {
+    const data = await api('/repos');
+    const repos = data.repos || [];
+    $('state').textContent = repos.length + ' repository(s) readable';
+    const chosen = $('repo').value || localStorage.getItem('manager-repo') || '';
+    $('repo').innerHTML = '';
+    for (const r of repos) {
+      const o = document.createElement('option');
+      o.value = r.repo;
+      const c = r.rows || {};
+      o.textContent = r.repo + ' - ' + (c.pending || 0) + ' pending, ' + (c.blocked || 0) + ' blocked';
+      $('repo').appendChild(o);
+    }
+    if (chosen) $('repo').value = chosen;
+    $('repo').onchange = () => { localStorage.setItem('manager-repo', $('repo').value); loadRows(); };
+    await loadRows();
+  } catch (e) { $('state').textContent = e.message; }
+}
+async function loadRows() {
+  const repo = $('repo').value, body = $('rows');
+  if (!repo) { body.innerHTML = ''; return; }
+  try {
+    const data = await api('/rows/' + encodeURIComponent(repo));
+    body.innerHTML = '';
+    for (const row of (data.rows || [])) {
+      const tr = document.createElement('tr');
+      const a = document.createElement('td'); a.textContent = row.id;
+      const b = document.createElement('td'); b.textContent = row.status;
+      const c = document.createElement('td');
+      if (row.status === 'blocked') {
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.textContent = 'unblock';
+        btn.onclick = async () => {
+          try {
+            const r = await api('/repos/' + encodeURIComponent(repo) + '/unblock', {
+              method: 'POST', headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify({row: row.id, note: 'unblocked from the web page'})
+            });
+            say('row ' + row.id + ': ' + (r.changed ? 'now pending' : (r.note || 'already pending')));
+            loadRows(); load();
+          } catch (e) { say(e.message); }
+        };
+        c.appendChild(btn);
+      }
+      tr.appendChild(a); tr.appendChild(b); tr.appendChild(c);
+      body.appendChild(tr);
+    }
+  } catch (e) { say(e.message); }
+}
+$('add').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const repo = $('repo').value;
+  if (!repo) { say('pick a repository first'); return; }
+  try {
+    const j = await api('/repos/' + encodeURIComponent(repo) + '/add', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        title: $('title').value, note: $('text').value, acceptance: $('acc').value,
+        kind: $('kind').value, size: $('size').value, files: $('files').value
+      })
+    });
+    say('filed ' + j.row + (j.committed ? ' (committed ' + j.commit + ')' : ' (NOT committed: ' + (j.commit_note || '') + ')'));
+    $('title').value = ''; $('text').value = ''; $('acc').value = ''; $('files').value = '';
+    load(); loadRows();
+  } catch (e) { say(e.message); }
+};
+if (token) load(); else $('state').textContent = 'paste a device token to read the queues and file work';
+</script>
+</body>
+</html>
+"""
+
+
 def api_get(path, token, base):
     req = urllib.request.Request(base + path, headers={'Authorization': 'Bearer ' + token})
     try:
@@ -358,7 +665,7 @@ def api_get(path, token, base):
 
 def make_handler(tokens):
     class H(BaseHTTPRequestHandler):
-        server_version = 'manager/0.2'
+        server_version = 'manager/0.3'
         def log_message(self, fmt, *a):
             pass
         def _send(self, code, payload):
@@ -366,6 +673,18 @@ def make_handler(tokens):
             self.send_response(code)
             self.send_header('Content-Type', 'application/json; charset=utf-8')
             self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            if _REQUEST_LOG:
+                ua = (self.headers.get('User-Agent') or '-')[:40]
+                print(request_note(self.command, self.path, code, getattr(self, 'device', None), ua,
+                                   time.strftime('%H:%M:%S')), flush=True)
+        def _send_html(self, code, text):
+            body = text.encode('utf-8')
+            self.send_response(code)
+            self.send_header('Content-Type', 'text/html; charset=utf-8')
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Cache-Control', 'no-store')
             self.end_headers()
             self.wfile.write(body)
             if _REQUEST_LOG:
@@ -386,6 +705,15 @@ def make_handler(tokens):
                 return None
             return device
         def do_GET(self):
+            path = self.path.split('?')[0]
+            if path in ('/', '/index.html'):
+                self._send_html(200, PAGE)
+                return
+            if path == '/favicon.ico':
+                self.send_response(204)
+                self.send_header('Content-Length', '0')
+                self.end_headers()
+                return
             if not self._auth():
                 return
             parts = [p for p in self.path.split('?')[0].split('/') if p]
@@ -416,6 +744,9 @@ def make_handler(tokens):
                 return
             parts = [p for p in self.path.split('?')[0].split('/') if p]
             n = int(self.headers.get('Content-Length') or 0)
+            if n > MAX_BODY:
+                self._send(413, {'error': 'the body is larger than %d bytes' % MAX_BODY})
+                return
             body = {}
             if n:
                 try:
@@ -429,6 +760,13 @@ def make_handler(tokens):
                     return
                 self._send(200, unblock(root, body.get('row') or '', body.get('note'),
                                         'manager/' + str(self.device)))
+            elif len(parts) == 3 and parts[0] == 'repos' and parts[2] == 'add':
+                root = ROOTS.get(parts[1])
+                if not root:
+                    self._send(404, {'error': 'unknown repo'})
+                    return
+                code, answer = add_row(root, body, 'manager/' + str(self.device))
+                self._send(code, answer)
             else:
                 self._send(404, {'error': 'not a verb this surface has'})
     return H
@@ -440,6 +778,14 @@ def selftest():
     import tempfile
     d = tempfile.mkdtemp(prefix='manager-selftest-')
     os.makedirs(os.path.join(d, 'logs'), exist_ok=True)
+    os.makedirs(os.path.join(d, 'docs', 'rows'), exist_ok=True)
+    subprocess.run(['git', 'init', '-q', d], capture_output=True, text=True)
+    subprocess.run(['git', '-C', d, 'config', 'user.email', 'selftest@example.invalid'], capture_output=True, text=True)
+    subprocess.run(['git', '-C', d, 'config', 'user.name', 'selftest'], capture_output=True, text=True)
+    with open(os.path.join(d, 'README.md'), 'w', encoding='utf-8') as fh:
+        fh.write('fixture\n')
+    subprocess.run(['git', '-C', d, 'add', 'README.md'], capture_output=True, text=True)
+    subprocess.run(['git', '-C', d, 'commit', '-qm', 'base'], capture_output=True, text=True)
     db = os.path.join(d, 'logs', 'plan-state.db')
     c = sqlite3.connect(db)
     c.execute('create table plan_rows (id text primary key, status text, owner text, claimed text, finished text)')
@@ -471,7 +817,20 @@ def selftest():
             with urllib.request.urlopen(req, timeout=10) as r:
                 return r.status, json.loads(r.read().decode())
         except urllib.error.HTTPError as e:
-            return e.code, None
+            try:
+                return e.code, json.loads(e.read().decode())
+            except Exception:
+                return e.code, None
+
+    def fetch(path, token=None):
+        req = urllib.request.Request(base + path)
+        if token:
+            req.add_header('Authorization', 'Bearer ' + token)
+        try:
+            with urllib.request.urlopen(req, timeout=10) as r:
+                return r.status, r.headers.get('Content-Type', ''), r.read().decode('utf-8')
+        except urllib.error.HTTPError as e:
+            return e.code, e.headers.get('Content-Type', ''), e.read().decode('utf-8')
 
     try:
         urllib.request.urlopen(base + '/repos', timeout=10)
@@ -496,6 +855,50 @@ def selftest():
     c.close()
     check('the write is audited once, under the device that made it', n == 1 and who == 'manager/selftest-phone',
           'who=%r rows=%d' % (who, n))
+
+    s, ctype, text = fetch('/')
+    check('the page is served without a token', s == 200 and 'text/html' in ctype and 'File work' in text,
+          'code=%s type=%r' % (s, ctype))
+    good = {'title': 'The preview answers the size it was asked for',
+            'note': 'Filed from the web page during the selftest.',
+            'acceptance': 'python tools/manager.py --selftest exits 0 and prints the add cases PASS',
+            'kind': 'fix', 'size': 'small', 'files': 'tools/manager.py'}
+    s, filed = get('/repos/selftest-repo/add', phone, 'POST', good)
+    filed = filed or {}
+    check('a row is filed from text and committed', s == 200 and filed.get('changed') is True and filed.get('committed') is True,
+          'code=%s %r' % (s, filed))
+    row_id = filed.get('row') or ''
+    spec = os.path.join(d, 'docs', 'rows', row_id + '.json')
+    stored = {}
+    if os.path.exists(spec):
+        with open(spec, encoding='utf-8') as fh:
+            stored = json.load(fh)
+    check('the spec holds the acceptance, the note and origin manager',
+          stored.get('acceptance') == good['acceptance'] and stored.get('note') == good['note']
+          and stored.get('origin') == 'manager' and stored.get('kind') == 'fix',
+          'row=%r fields=%r' % (row_id, sorted(stored)))
+    shown = subprocess.run(['git', '-C', d, 'show', '--name-only', '--format=', 'HEAD'],
+                           capture_output=True, text=True).stdout
+    check('the commit carries only the new spec', bool(row_id) and ('docs/rows/%s.json' % row_id) in shown,
+          'shown=%r' % shown.strip()[:120])
+    s, again = get('/repos/selftest-repo/add', phone, 'POST', good)
+    check('filing the same text again writes nothing', s == 200 and (again or {}).get('changed') is False)
+    different = dict(good)
+    different['acceptance'] = 'a different gate for the same title'
+    s, _ = get('/repos/selftest-repo/add', phone, 'POST', different)
+    check('a different row under the same title is refused', s == 409, 'code=%d' % s)
+    s, refused = get('/repos/selftest-repo/add', phone, 'POST', {'title': 'A row with no gate'})
+    check('a row with no acceptance is refused by name', s == 400 and 'acceptance' in ((refused or {}).get('error') or ''))
+    s, refused = get('/repos/selftest-repo/add', phone, 'POST',
+                     {'title': 'A bad kind', 'acceptance': 'x' * 20, 'kind': 'research'})
+    check('an invalid kind is refused by name', s == 400 and 'fix|feature|none' in ((refused or {}).get('error') or ''))
+    s, refused = get('/repos/selftest-repo/add', phone, 'POST',
+                     {'id': '../evil', 'title': 'traversal', 'acceptance': 'x' * 20})
+    check('a path-shaped id is refused', s == 400, 'code=%d' % s)
+    s, _ = get('/repos/nope/add', phone, 'POST', good)
+    check('filing to an unknown repository is refused', s == 404, 'code=%d' % s)
+    s, _ = get('/repos/selftest-repo/add', 'not-a-token', 'POST', good)
+    check('filing a row needs a token', s == 401, 'code=%d' % s)
 
     # revocation takes effect on the next request, without restarting the process
     revoke_token('selftest-phone')
@@ -548,7 +951,7 @@ def selftest():
 
 
 def main():
-    ap = argparse.ArgumentParser(description='The manager: five verbs over the loop ledgers, per-device tokens.')
+    ap = argparse.ArgumentParser(description='The manager: six verbs over the loop ledgers, per-device tokens.')
     ap.add_argument('--serve', action='store_true')
     ap.add_argument('--selftest', action='store_true')
     ap.add_argument('--host', default='127.0.0.1')

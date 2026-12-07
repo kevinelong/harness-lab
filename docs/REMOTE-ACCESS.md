@@ -1,7 +1,7 @@
 # Remote access: what the phone is allowed to do
 
 The question this answers: *"what is the safest way to operate this machine from an Android phone, off my own network?"*
-The answer is a capability, not an app, and the capability is deliberately five verbs wide.
+The answer is a capability, not an app, and the capability is deliberately six verbs and one static page wide.
 
 ## The surface
 
@@ -9,17 +9,28 @@ The answer is a capability, not an app, and the capability is deliberately five 
 
 | verb | method | effect |
 |---|---|---|
+`/` | GET | a static HTML page (no data, no token) that lets a browser paste a device token, read the queues and file work |
 `/repos` | GET | per-repository row counts and the last round line |
 `/rows/<repo>?status=` | GET | rows, optionally filtered |
 `/last/<repo>` | GET | the last round's summary line |
 `/report` | GET | the same, across repositories, for the 07:05 check |
-`/repos/<repo>/unblock` | POST | the **only write**: one row's status back to `pending`, idempotent, audited |
+`/repos/<repo>/unblock` | POST | one row's status back to `pending`, idempotent, audited |
+`/repos/<repo>/add` | POST | **file a new row spec** from text: validated, written as `docs/rows/<id>.json`, and committed to the trunk as that one path |
 
-There is no verb that runs a command, reads a file by path, or touches a browser profile. The selftest asserts that
-`/exec` is a 404 **with** a valid token, because a boundary that only stops strangers is not a boundary.
+There is no verb that runs a caller's command, reads a file by a caller's path, or touches a browser profile. `add`
+accepts only six fields it understands, refuses a missing acceptance or a bad `kind` by name, derives or checks the
+id, refuses a repository-relative `files` path that escapes (`..`, absolute, drive letter), and cannot overwrite an
+existing row. It commits exactly the new spec with `git commit --only -- docs/rows/<id>.json`, retrying an index lock
+40 x 250 ms and rolling the file back if the commit cannot be made - a row that is in the queue but absent from the
+worktree (cut from the trunk) is the bug this prevents. The write is appended to `%LOCALAPPDATA%\omp\manager-audit.log`
+with the device that made it.
 
-Refusals built in: no `MANAGER_TOKEN` means it will not start; a non-loopback host needs `MANAGER_ALLOW_NONLOOPBACK=1`
-on purpose.
+The selftest asserts that `/exec` is a 404 **with** a valid token, because a boundary that only stops strangers is not a
+boundary.
+
+Refusals built in: no `MANAGER_TOKEN` and no device registry means it will not start; a non-loopback host needs
+`MANAGER_ALLOW_NONLOOPBACK=1` on purpose.
+
 
 ## The transport
 
@@ -50,16 +61,17 @@ port-forwarded SSH/RDP, ngrok without auth | never |
    python tools\manager.py --revoke phone                           # that device's next request is a 401
    ```
 
-   The registry holds no plaintext token, so a copy of it grants nothing. The five verbs are unchanged; only the
+   The registry holds no plaintext token, so a copy of it grants nothing. The verbs are unchanged; only the
    caller's identity is. Before this, `MANAGER_TOKEN` was read once at `--serve`, so revoking one phone meant
    restarting the service for every device - the reason this exists. The legacy single token is still honoured **only
    when no registry exists**, and `manager-start.ps1` stops minting it the moment one does.
 
 ## Why not just "expose the harness"
 
-Because the whole week's evidence says a login screen is not a boundary. The manager's five verbs are a boundary: the
-worst a compromised phone reaches is the same row a person would unblock at 3 am - and that action is written to
-`manager_audit` with a timestamp.
+Because the whole week's evidence says a login screen is not a boundary. The manager's verbs are the boundary: the
+worst a compromised phone reaches is a row a person would unblock at 3 am, or a row spec it files - and both writes are
+recorded with the device and a timestamp. A filed row is text an agent worker will read, so treat a token as write
+access to the queue rather than as a read-only key.
 
 ## Running it as a service (measured 2026-12-05)
 
@@ -90,10 +102,14 @@ The token is created once in `%LOCALAPPDATA%\omp\manager-token`, ACL-restricted 
 That last line is the point of the whole exercise: the phone sees the same sentence the log carries, and the sentence
 says *why*, because a zero with no reason is how an hour of idling went unnoticed.
 
-## There is no client for this surface today (measured 2026-12-05)
+## The browser client (added 2026-12-07)
 
-`_auth` accepts exactly one shape: an `Authorization: Bearer <token>` header, compared with `hmac.compare_digest`.
-Everything a stock phone app can send instead was probed against the live process and refused:
+`GET /` serves a self-contained page. It holds no data and no token: the person pastes a device token into a password
+field, the page keeps it in `sessionStorage`, and every API call then sets `Authorization: Bearer <token>` itself. The
+page lists the repositories, shows each queue with an `unblock` action, and has a form that files a row (title, the work
+in the person's words, acceptance, kind, size, declared files).
+
+That closes the gap measured on 2026-12-05, when the surface had no person-facing client:
 
 | client-shaped request | result |
 |---|---|
@@ -101,15 +117,10 @@ Everything a stock phone app can send instead was probed against the live proces
 `GET /repos` with HTTP Basic `-u x:<token>` | **401** |
 `GET /repos` with `Authorization: Bearer nope` | **401** |
 
-No phone browser can set a request header by navigating, so **there is no browser path**; Element and Telegram speak
-their own protocols and cannot reach an arbitrary host at all. The first working client is therefore one of:
-
-- the APK (per-device token in Android Keystore), or
-- a small relay on the box that holds the token and translates one chat command per verb, or
-- a client that can set headers (`curl` in Termux is the cheapest proof, and needs the token on the phone).
-
-Say this plainly rather than shipping a plan whose step 3 is "point the phone at it": until one of those exists, the
-five verbs are reachable by a machine, not by a person holding a phone.
+Those refusals are unchanged, and they are why the page exists: a browser cannot attach a header by navigating, so the
+token is pasted once and the page's own `fetch` calls carry it. No token in the URL, no cookie, no server-side session.
+The page is plain HTML and JavaScript with no external resource, so it works over the tailnet's plain HTTP and does not
+need a CDN or a build step.
 
 ## Who may reach the port (measured 2026-12-05)
 
@@ -138,11 +149,11 @@ plain `http://100.x:8765` is inside WireGuard, which is the point of using the t
 
 | step | state |
 |---|---|
-manager + token + five verbs, loopback | done, selftest 7/7 PASS, pid alive |
-Tailscale on the box | **not installed** - `where tailscale` finds nothing; needs an elevated `winget install --id Tailscale.Tailscale -e` |
+manager + token + six verbs + browser page, loopback | done 2026-12-07, selftest 28/28 PASS, pid alive |
+Tailscale on the box | installed - the live manager is bound to `100.83.169.1` (2026-12-07) |
 Tailscale on the phone, same tailnet | Kevin's step; it is the sign-in that decides disclosure |
-Bind to the tailnet address | blocked on the above; `-Address 100.x.y.z` |
+Bind to the tailnet address | done - `manager.py --serve --host 100.83.169.1` (2026-12-07) |
 Firewall rule scoped to `100.64.0.0/10` | needs the elevated shell |
 Tailnet grant narrowed to one user | admin console, not a local step |
 Logon task with a 30 s delay | not created |
-First client | not decided; see "no client" above |
+First client | the browser page at `GET /` (2026-12-07); the APK is still not built |
