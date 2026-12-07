@@ -1012,3 +1012,6 @@ tree settled: the-comparison-reports-time-and-tokens-per-solved-task was read 2 
 exit=1 minutes=14
 measured: the-comparison-reports-time-and-tokens-per-solved-task ran 813.2 s - the ledger records 13.55 minute(s), minutes_source=measured
 bookkeeping: committed logs/brief-the-comparison-reports-time-and-tokens-per-solved-task-20261207-105300.md, logs/plan-20261207-105258-the-comparison-reports-time-and-tokens-per-solved-task.log, logs/plan-heartbeat.json, logs/plan-state.db as 'plan: bookkeeping (measured the-comparison-reports-time-and-tokens-per-solved-task)'
+bookkeeping: committed logs/gate-the-comparison-reports-time-and-tokens-per-solved-task-20261207-110638-031.txt, logs/plan-20261207-105258-the-comparison-reports-time-and-tokens-per-solved-task.log, logs/plan-state.db as 'plan: bookkeeping (before merging the-comparison-reports-time-and-tokens-per-solved-task)'
+installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
+row: the-comparison-reports-time-and-tokens-per-solved-task is done at 2088f03a3, the commit master carries - the status and its evidence in one write
