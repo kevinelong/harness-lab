@@ -68,7 +68,19 @@ headroom was 6.0 GiB against the lab's 8 GiB gate. A detached launcher waits for
 powershell -NoProfile -File C:\Users\kevin\harness-lab\tools\rounds.ps1 -Only harness-lab -Max 1 -Minutes 30
 ```
 
-Its log is `%TEMP%\handoff-worker.log` and its last line says what the round did. If it never starts, the gate never
+Its log is `%TEMP%\handoff-worker.log` **Status at 10:35: the gates opened and the worker is running.** 06f ended, the box went to 34.4 GiB free and 24.7 GiB
+headroom, and the launcher started a round which is now driving the loop's own row
+`an-arm-runs-at-the-context-the-run-serves` (an `omp` session under `harness-lab-work`). The launcher allows three
+rounds, so the steering row is behind that one in the queue rather than orphaned.
+
+**The first attempt at this handover proved a trap worth naming:** the round claimed a row, then stopped with
+*"the working tree is not clean: commit or stash before running the plan"* - because this repository **tracks `logs/`**,
+and my own ledger write (the row insert) plus the driver's deleted `run-plan.pid` made the tree dirty. The driver says
+so itself: *"logs/plan-state.db is NOT git-ignored in this repository ... add logs/ to .gitignore"*. So before starting
+any round by hand, check `git status` and commit the bookkeeping state; the deeper fix - ignoring `logs/`, because the
+state store belongs with the runtime and not the record - is a row, not a close-out edit.
+
+and its last line says what the round did. If it never starts, the gate never
 opened - start it by hand when the box is quiet; the row stays `pending` until something claims it.
 
 ## Also open, all small
