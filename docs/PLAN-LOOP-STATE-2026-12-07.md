@@ -49,6 +49,15 @@ repository has a live plan claim, paths confined to `docs/rows` and `docs/review
 bookkeeping. Everything in the contract's "must not without Kevin" list (merge, visibility, licence, release version,
 `AGENTS.md`, running anything) stays out of the verbs.
 
+**Filing a row is not enough to make it runnable - measured at this close-out.** The row was written as a spec
+(`docs/rows/<id>.json`, committed) and inserted into the store, and `tools/rounds.ps1 -Only harness-lab -DryRun` still
+said **"skipped - harness-lab: no pending row"**, because the driver plans from the generated view `docs/PLAN.json`,
+which held 24 rows and not this one. Adding the entry to the view turned the same dry run into
+**"harness-lab: 1 pending row(s) ... would run"**. So after filing a row, run the dry run and check; if it says no
+pending row, add the entry to `docs/PLAN.json` (generated, git-ignored) from the spec plus the store. The deeper fix -
+the driver regenerating the view from `docs/rows` and the store before planning - is not done, and belongs in its own
+row with an acceptance like *"a newly filed spec appears as pending to `rounds.ps1 -DryRun` with no hand edit"*.
+
 **A worker is queued for it, not running:** at 10:31 `llama-server` was resident (another session's `06f`) and commit
 headroom was 6.0 GiB against the lab's 8 GiB gate. A detached launcher waits for 9 GiB free, 8 GiB headroom, no
 `llama-server` and no `harness-compare` python, then runs one round:
