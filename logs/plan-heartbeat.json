@@ -1,9 +1,9 @@
 {
-    "task":  "the-comparison-reports-time-and-tokens-per-solved-task",
-    "branch":  "plan/the-comparison-reports-time-and-tokens-per-solved-task",
-    "tree":  "C:\\Users\\kevin\\harness-lab-work\\the-comparison-reports-time-and-tokens-per-solved-task",
-    "started":  "2026-12-07 10:53:00",
-    "elapsed":  813,
-    "pid":  66340,
+    "task":  "a-published-comparison-carries-its-corrections",
+    "branch":  "plan/a-published-comparison-carries-its-corrections",
+    "tree":  "C:\\Users\\kevin\\harness-lab-work\\a-published-comparison-carries-its-corrections",
+    "started":  "2026-12-07 11:06:49",
+    "elapsed":  994,
+    "pid":  32132,
     "alive":  true
 }
