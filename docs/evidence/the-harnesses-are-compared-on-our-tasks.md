@@ -235,6 +235,23 @@ What that record says, precisely:
 `06f` (plain, omp, codex, opencode at 64k/900) was still running when this was written; its numbers belong beside these
 when it lands, and this section should be extended rather than replaced.
 
+## 06f landed: the 64k/900 column is complete (2026-12-07 10:33)
+
+`docs/HARNESS-COMPARE-2026-12-06f.md`, `ctx 65536, timeout 900`, 57 attempts, end complete - four arms plus the control,
+so this column no longer has holes:
+
+| arm | attempted | first_run | assisted | minutes |
+|---|---|---|---|---|
+| omp 19.4.6 | 12/12 | **12/12** | 12/12 | 24.57 |
+| plain (control, fixed) | 12/12 | **7/12** | **10/12** | 3.37 |
+| opencode 1.17.15 | 12/12 | **6/12** | 7/12 | 36.96 |
+| codex 0.158.0 | 9/12, 3 refused | **7/9** | 8/9 | 41.56 |
+
+Read against the 300 s runs, this is the cleanest statement of the budget effect: omp goes 6/12 -> 12/12, opencode
+2/12 -> 6/12, and the control 6/12 -> 7/12 (10/12 assisted), with no change but the session cap. Codex still loses 3
+cells to its **own** 32768-token catalog (`prompt ... > ctx 32768`), which our window cannot fix - the same shape as the
+two refusals in the 64k/300 run, and the reason its row says 9/12 attempted and not 12.
+
 ## Not done, and why
 
 **Claude Code is comparable now, through a bridge, and its rows are measurements.** `tools/claude-bridge.py` translates

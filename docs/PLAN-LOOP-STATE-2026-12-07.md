@@ -12,8 +12,10 @@ twice, failing two different ways), the fixed arm scores **7/12** at 32k/900 and
 64k/900, and claude scores **12/12** against that control (`06e`). The controlled pair (32k/300 vs 64k/300) says a
 session at 64k costs ~2.3x the wall clock on this 12 GB card, so at a fixed budget the larger window loses completions;
 every 64k/900 run shows claude's sessions average ~11 minutes, which is why a 300 s run cannot measure it. `06f`
-(plain, omp, codex, opencode at 64k/900) was still running at 10:31 in another session - when it lands, add its rows
-to that evidence section rather than replacing it.
+(plain, omp, codex, opencode at 64k/900) **landed at 10:33** and is no longer in flight: omp 12/12, opencode 6/12
+(7/12 with a second attempt), codex 7/9 with 3 cells refused by its own 32768-token catalog, control 7/12 first and
+10/12 assisted. The evidence file carries the table; the reading is that the budget, not the window, is what those 300 s
+runs measured.
 
 **The manager service (0.2) is live** on `100.83.169.1:8765`, pid from `%LOCALAPPDATA%\omp\manager.pid`:
 - per-device tokens in `%LOCALAPPDATA%\omp\manager-tokens.json` (hashes only), `--issue/--rotate/--list/--revoke`, and
