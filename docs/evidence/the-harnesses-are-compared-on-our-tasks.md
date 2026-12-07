@@ -207,23 +207,32 @@ harness in this run converted a second session into a pass.
 Run-to-run variance stands: omp scored 11/12 in the aborted run 1 and 12/12 in run 4 on the same tasks, model,
 context and budget. A single run is not a verdict.
 
-## A third point: claude at 64k, and the control that finally counts (other sessions' runs, read not claimed)
+## Every control measurement, and claude at 64k (other sessions' runs, read not claimed)
 
-A competing session ran `plain,claude` at `ctx 65536, timeout 900` (finished 13:2x, `docs/HARNESS-COMPARE-2026-12-06c.md`),
-and the loop then re-ran the control after the file-list fix. The sequence, in order:
+The control was measured five times before it was credible. All five rows are below, parameters included, because a
+table that keeps only the best one is how a control becomes a myth:
 
-| run | arm | cells | first_run | assisted | minutes |
-|---|---|---|---|---|---|
-| 06c | claude | 12/12 | 10/12 | 10/12 | 122.0 |
-| 06c | plain - **file-blind**, the old definition | 12/12 | 0/12 | 0/12 | 6.1 |
-| d6fed69 | plain - fixed: file list, seed text, `<delete>` | 12/12 | **7/12** | - | - |
-| dae4045 | plain - fixed, plus the second attempt every other arm gets | 12/12 | **6/12** | **9/12** | 2.6 |
-| 06e | claude against that fair control | 12/12 | **12/12** | 12/12 | 137.5 |
+| run | settings | arm | cells | first_run | assisted | tokens out |
+|---|---|---|---|---|---|---|
+| 06c | 64k / 900 s | claude | 12/12 | 10/12 | 10/12 | 1,365 |
+| 06c | 64k / 900 s | plain - **file-blind** (old definition) | 12/12 | 0/12 | 0/12 | 325 |
+| 06d | 64k / 300 s | plain - fixed prompt, 300 s | 12/12 | 0/12 | 0/12 | **3** - 16 s for twelve sessions: an artifact, superseded |
+| `plain-arm-sees-the-copy` | 32k / 900 s | plain - fixed | 12/12 | **7/12** | 7/12 | 63 |
+| dae4045 / 06e | 64k / 900 s | plain - fixed, plus the second attempt every other arm gets | 12/12 | **6/12** | **9/12** | 64 |
+| 06e | 64k / 900 s | claude against that control | 12/12 | **12/12** | 12/12 | 728 |
 
-So the earlier `0/12` was an artifact of an arm that had never been shown the files: the fixed control scores 6/12
-first-run and 9/12 with a second attempt, and claude reaches 12/12 against it. The budget conclusion stands and is
-sharper now - claude's sessions average ~11 minutes, so a 300 s run cannot measure it at any context, and the 64k/900
-runs are where its row is real. `06f` (plain, omp, codex, opencode at 64k/900) was in flight when this was written.
+What that record says, precisely:
+
+- the `0/12` in 06c is the **file-blind** arm (it was never shown the files it had to repair), and the `0/12` in 06d is
+  an artifact of the same arm under a 300 s budget: three output tokens across twelve tasks is not a model failing, it
+  is a prompt that never produced one;
+- the fixed control scores **7/12** at 32k/900 and **6/12 first-run, 9/12 assisted** at 64k/900 - so the control's own
+  score moves with the settings, which is why every row above carries its settings;
+- claude against the fair control is **12/12**; its sessions average ~11 minutes, so no 300 s run can measure it, and
+  the 64k/900 runs are where its row is real.
+
+`06f` (plain, omp, codex, opencode at 64k/900) was still running when this was written; its numbers belong beside these
+when it lands, and this section should be extended rather than replaced.
 
 ## Not done, and why
 
@@ -262,9 +271,9 @@ Two defects this run exposed, both fixed in `tools/harness-compare.py` (b887ed3)
 1. **The control was unfair.** `PlainHarness.prompt` sent the task text alone, so an arm with no tools was asked to
    repair files it had never read - 1/12, which measures a model without eyes. It now carries the copy's file list
    and the full text of every path the task's seed touched (bounded, truncation announced), and `<delete path>` so a
-   removal is expressible. Its 12 cells in `2026-12-06b.results.jsonl` are the *first* definition's; the fix was measured later - 7/12 file-aware (`d6fed69`), then 6/12
-   first-run and 9/12 with the second attempt every other arm gets (`dae4045`) - so the report keeps those twelve as
-   the old arm's record and the control's real score is the later one.
+   removal is expressible. Its 12 cells in `2026-12-06b.results.jsonl` are the *first* definition's; the fix was measured later and needs its settings quoted: 7/12 at 32k/900, then 6/12
+   first-run and 9/12 assisted at 64k/900 (`dae4045`) - and 06d's 0/12 is the artifact of the same arm at 300 s
+   (three output tokens for twelve sessions), which the section below lists rather than hides.
 2. **A cost with no tokens read `$0.0000`** beside `tokens unavailable` on the same row, because cost was the
    initial value; it is now unavailable too.
 
