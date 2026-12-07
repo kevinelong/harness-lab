@@ -871,7 +871,10 @@ class PlainHarness(Harness):
     in every report and excluded from the ranking it makes possible.
     """
 
-    max_sessions = 1
+    # Two attempts, like every other arm: measured 2026-12-06 a single-shot control scored 6/12 in one run and 7/12 in
+    # another, so its zero cannot say whether the model could not write the edit or one response without tools was not
+    # enough. The second attempt is handed the gate's own output and nothing else the harnesses have.
+    max_sessions = 2
 
     SCRIPT = '''#!/usr/bin/env python3
 import json, os, re, sys, urllib.request
@@ -967,6 +970,12 @@ print('plain: applied %d file block(s)' % wrote)
 
         budget = self.TEXT_LIMIT
         touched = []
+        # Session 2 shows the copy as the arm left it: the same target files, now read from the copy after its own
+        # edit, plus the gate's output. That is the whole of the assistance - no tools, no skills, no extra turns.
+        preamble = ''
+        if session > 1 and hint:
+            preamble = ('Your previous attempt failed. The acceptance command printed:\n%s\n\n' % hint.strip()[-3000:])
+
         for entry in task.get('targets') or []:
             path = os.path.join(copy, *[p for p in str(entry).replace('\\', '/').split('/') if p])
             paths = []
@@ -989,7 +998,8 @@ print('plain: applied %d file block(s)' % wrote)
                 touched.append('<file path="%s">\n%s\n</file>' % (rel, body))
             budget = max(0, budget)
 
-        return ('You are being scored on one seeded defect in this repository copy at %s.\n\n'
+        return (preamble +
+                'You are being scored on one seeded defect in this repository copy at %s.\n\n'
                 'Task: %s\n%s\n\n'
                 'The acceptance command that must exit 0 is:\n    %s\n\n'
                 'You have no tools and cannot run commands. Here is what the copy holds, so a change you propose is '
@@ -1635,8 +1645,9 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                 continue
             hint = None
             outcome = 'failed'
-            # A plain arm is one session: the second, assisted session is exactly the scaffolding a control must
-            # not have. Harnesses keep the two-session loop (first_run, then assisted).
+            # Every arm, the control included, gets first_run then one assisted session. Measured 2026-12-06: with one
+            # session the control scored 6/12 and 7/12 on consecutive runs, so its failures could not be told apart from
+            # 'one response was not enough'.
             for session in range(1, h.max_sessions + 1):
                 if session == 2:
                     prompt = h.prompt(task, copy, session, hint)
@@ -1833,7 +1844,7 @@ def render_report(meta, rows, tasks, price_in, price_out):
                      'session - scored over the same tasks, by the same acceptance commands, into the same '
                      'results file. No harness is ranked unless it clears this arm.')
     if meta.get('ctx'):
-        lines.append('- **Sessions**: up to %.0f s each, at most 2 per task (the plain arm one), served at a '
+        lines.append('- **Sessions**: up to %.0f s each, at most 2 per task, served at a '
                      '%s-token context' % (meta.get('timeout') or 0, meta.get('ctx')))
     machine = meta.get('machine')
     if machine:
@@ -2184,6 +2195,55 @@ def selftest(root):
             _assert('Files (paths relative to the copy):' in probe_prompt,
                     'the plain arm gets no file list', fails)
             _assert('<delete path=' in probe_prompt, 'the plain arm cannot express a deletion', fails)
+
+            # Session 2 for the control, both halves: it is handed the gate output with the copy as the arm left it,
+            # and an arm that fixes only on its second attempt is scored `assisted` rather than `failed`.
+            two = plain_probe.prompt(probe_task, probe_copy, 2, 'GATE SAID NO')
+            _assert('GATE SAID NO' in two and 'previous attempt failed' in two,
+                    'the plain arm second attempt is not handed the failing gate output', fails)
+            _assert('docs/SUBSTRATES.md' in two,
+                    'the plain arm second attempt does not show the file it must change', fails)
+
+            assist_script = os.path.join(td, 'plain-assist.py')
+            with open(assist_script, 'w', encoding='utf-8', newline='\n') as fh:
+                fh.write("import json, os, subprocess, sys, urllib.request\n"
+                         "copy, td = os.environ['STUB_COPY'], os.environ['STUB_TASK_DIR']\n"
+                         "session = os.environ.get('STUB_SESSION')\n"
+                         "if session not in ('1', '2'):\n"
+                         "    body = json.dumps({'model': 'stub-model', 'messages': [{'role': 'user', "
+                         "'content': 'canary'}]}).encode()\n"
+                         "    req = urllib.request.Request(os.environ.get('STUB_BASE') or os.environ['PLAIN_BASE'] + '/chat/completions', data=body,"
+                         " headers={'Content-Type': 'application/json'})\n"
+                         "    urllib.request.urlopen(req, timeout=60).read()\n"
+                         "    sys.exit(0)\n"
+                         "task = json.load(open(os.path.join(td, 'task.json'), encoding='utf-8'))\n"
+                         "if os.environ.get('STUB_SESSION') == '1':\n"
+                         "    for t in task.get('targets') or []:\n"
+                         "        p = os.path.join(copy, *[x for x in t.replace(os.sep, '/').split('/') if x])\n"
+                         "        if os.path.isfile(p):\n"
+                         "            open(p, 'a', encoding='utf-8').write(chr(10))\n"
+                         "else:\n"
+                         "    sys.exit(subprocess.run([sys.executable, os.path.join(td, 'fix.py'), copy]).returncode)\n")
+
+            class FixesOnlySecond(PlainHarness):
+                def argv(self, prompt, cwd):
+                    return [sys.executable, assist_script, prompt]
+
+            assist_results = Results(os.path.join(td, 'assist.jsonl'))
+            write_run_header(assist_results, dict(meta, tasks=[probe_task['id']], harnesses=['plain-assist'],
+                                                  ctx=100000, scratch=scratch))
+            assist_rows, _ = run_matrix(root, [probe_task],
+                                        [FixesOnlySecond('plain-assist', scratch, 'stub-model', server)],
+                                        server, scratch, timeout=120, transcripts=transcripts,
+                                        results=assist_results, ctx=100000)
+            assist_results.end()
+            assist_results.close()
+            verdict2 = assist_rows[0]['per_task'].get(probe_task['id'])
+            _assert(verdict2 == 'assisted',
+                    'a control that fixes only on its second attempt scored %r (unavailable=%r), not `assisted`'
+                    % (verdict2, assist_rows[0]['unavailable']), fails)
+            _assert(assist_rows[0]['assisted'] == 1,
+                    'the assisted session was not counted (%r)' % (assist_rows[0]['assisted'],), fails)
 
             # --report alone: a complete results file renders a complete report and exits 0.
             cli_path = os.path.join(td, 'cli.jsonl')
@@ -2700,7 +2760,9 @@ def selftest(root):
     print('harness-compare: selftest ok (%d task(s) x %d stub harnesses, a silent one refused, an incomplete row '
           'refused, every attempt on disk, an oversized prompt refused, --report from the file alone, a resumed '
           'file skips what it measured and retries a refusal, the plain arm driven through one session and its '
-          'file blocks applied, a first prompt built only after the copy and its seed exist, a tie with it ranking nothing, a one-task lead ranked, a new run report name paired '
+          'file blocks applied, a first prompt built only after the copy and its seed exist, a control fixing only on '
+          'its second attempt scored assisted, a tie with it ranking nothing, a one-task lead ranked, a new run report '
+          'name paired '
           'with its results file and never with an older report)' % (len(tasks), len(rows)))
     return 0
 
