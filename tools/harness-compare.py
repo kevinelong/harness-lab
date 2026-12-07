@@ -20,6 +20,13 @@ Row `the-harnesses-are-compared-on-our-tasks`. Every number a harness row carrie
 The model is held fixed: one GGUF served by our own llama-server on one port, named in the report with its path,
 size, mtime and - on request - its sha256, plus the loader's build line.
 
+Every arm is also compared at its OWN context configuration, not only at the `--ctx` the server was given.
+`--preflight` and `--run` name an arm whose configured window is smaller than the served one, and that arm's row
+records `ctx_mismatch: <arm> <n> < served <m>`; the report repeats the line beside the arm's refusals. An arm
+either runs at the served size (omp's models.yml is written with it) or says, in its row, that it did not.
+Measured 2026-12-06f: codex refused three tasks with `prompt 35119 > ctx 32768` while the run served 65536 - its
+own configured window - and nothing in the report said the arm had a smaller one than the model.
+
 Modes
   --selftest   stub model server + stub harnesses over the real `tasks/`, plus the report's own refusal.
                Nothing is inferred and the real tree must be byte-identical afterwards.
@@ -85,6 +92,12 @@ RANK_MARGIN = 1
 FOREIGN_WRITERS = {'docs/PLAN.json', 'dashboard.html'}
 MIN_FREE_GIB = 9.0
 MIN_COMMIT_GIB = 8.0
+# The window a harness brings for itself, when its CLI configures one and this tool does not overwrite it. codex-cli
+# 0.158.0 refused three tasks at `prompt 35119 > ctx 32768` while the run served 65536 (measured 2026-12-06f): its
+# 32768 is the arm's configuration, not the server's, so it is compared with --ctx and recorded rather than hidden.
+CODEX_DEFAULT_CTX = 32768
+# omp's models.yml is written by this tool; before 2026-12-07 it hard-coded 16384 whatever --ctx said.
+OMP_DEFAULT_CTX = 16384
 
 
 # --- the task set --------------------------------------------------------------------------------------------
@@ -347,6 +360,50 @@ def preflight_problems(load, model_path, port, names, tasks_ok, pilot=False):
         problems.append('the task set is not seeded work (`python tools/check-task-set.py --seed-selftest` must '
                         'exit 0)')
     return problems
+
+
+def ctx_mismatch(name, own, served):
+    """The line an arm earns for configuring itself below the served context, or None when it does not.
+
+    The shape is fixed because the row and the report carry it verbatim: `ctx_mismatch: <arm> <n> < served <m>`.
+    """
+    if own is not None and served and own < served:
+        return 'ctx_mismatch: %s %d < served %d' % (name, own, served)
+    return None
+
+
+REFUSAL_CTX_RE = re.compile(r'^refused: prompt \d+ > ctx (\d+)$')
+
+
+def ctx_from_refusal(name, verdict, served):
+    """The `ctx_mismatch` line a refusal verdict proves, or None when it was refused at the served size."""
+    match = REFUSAL_CTX_RE.match(str(verdict or ''))
+    if not match or not served:
+        return None
+    return ctx_mismatch(name, int(match.group(1)), served)
+
+
+def ctx_comparison(names, served):
+    """`--preflight`'s comparison: each named arm's own window against the served `--ctx`, before anything loads.
+
+    An adapter is constructed only for its `own_ctx()`, with a temporary scratch directory removed here; prepare()
+    is not called, so this neither writes a configuration nor probes a binary. An arm that takes the served size
+    (omp writes it into models.yml) contributes nothing; an arm with its own smaller window (codex) is named.
+    """
+    scratch = tempfile.mkdtemp(prefix='harness-compare-ctx-')
+    lines = []
+    try:
+        for name in names:
+            h = HARNESS_CLASSES[name](name, scratch, 'probe', None, ctx=served)
+            try:
+                line = ctx_mismatch(name, h.own_ctx(), served)
+            finally:
+                h.close()
+            if line:
+                lines.append(line)
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+    return lines
 
 
 def installed_harnesses(names):
@@ -719,12 +776,24 @@ class Harness:
     # Assisted scoring is a second session. The plain arm is one session by definition, so it lowers this to 1.
     max_sessions = 2
 
-    def __init__(self, name, scratch, model_id, server):
+    def __init__(self, name, scratch, model_id, server, ctx=None):
         self.name = name
         self.dir = os.path.join(scratch, 'harness-' + name)
         os.makedirs(self.dir, exist_ok=True)
         self.model_id = model_id
         self.server = server
+        # The context the run serves. An arm whose CLI configures its own window writes this number into that
+        # configuration where it can (omp), and reports its own number where it cannot (codex).
+        self.ctx = ctx
+
+    def own_ctx(self):
+        """The context this arm's own configuration gives its model, or None when it takes the served one.
+
+        A refusal at `prompt N > ctx M` with M below the served `--ctx` is a fact about the arm, not about the
+        model. `--preflight` compares this number with the served context and `--run` records the difference on
+        the row, so a smaller window can never be read as a smaller model.
+        """
+        return None
 
     def binary(self):
         return None
@@ -798,13 +867,18 @@ if fix:
 print('stub-harness: no edit this session (mode=%s, session=%d)' % (mode, session))
 '''
 
-    def __init__(self, name, mode, scratch, model_id, server, sleep=0.0):
-        super().__init__(name, scratch, model_id, server)
+    def __init__(self, name, mode, scratch, model_id, server, sleep=0.0, ctx=None, own_context=None):
+        super().__init__(name, scratch, model_id, server, ctx=ctx)
         self.mode = mode
         self.sleep = sleep
+        self.own_context = own_context
         self.script = os.path.join(self.dir, 'stub-harness.py')
         with open(self.script, 'w', encoding='utf-8', newline='\n') as fh:
             fh.write(self.SCRIPT)
+
+    def own_ctx(self):
+        """What this stub's configuration says, when the selftest gives it one to compare."""
+        return self.own_context
 
     def binary(self):
         return sys.executable
@@ -844,7 +918,8 @@ class RefusedOutputHarness(StubHarness):
 
     Measured 2026-12-05: 54 requests were answered `request (35119 tokens) exceeds the available context size
     (32768 tokens)`. This stub reproduces that text for a real session (its canary still calls the model), so the
-    reader is proven on the output the tool actually sees.
+    reader is proven on the output the tool actually sees. Its two numbers are settable so the selftest can prove
+    both halves: a window below the served context earns a `ctx_mismatch`, one at the served size does not.
     """
     SCRIPT = '''#!/usr/bin/env python3
 import json, os, sys, urllib.request
@@ -856,9 +931,17 @@ if session == 0:
                                  headers={'Content-Type': 'application/json', 'Authorization': 'Bearer local'})
     urllib.request.urlopen(req, timeout=60).read()
     sys.exit(0)
-sys.stdout.write('error: request (35119 tokens) exceeds the available context size (32768 tokens)\\n')
+sys.stdout.write('error: request (__PROMPT__ tokens) exceeds the available context size (__CTX__ tokens)\\n')
 sys.exit(2)
 '''
+
+    def __init__(self, name, mode, scratch, model_id, server, prompt_tokens=35119, ctx_error=32768, **kwargs):
+        super().__init__(name, mode, scratch, model_id, server, **kwargs)
+        self.prompt_tokens = prompt_tokens
+        self.ctx_error = ctx_error
+        with open(self.script, 'w', encoding='utf-8', newline='\n') as fh:
+            fh.write(self.SCRIPT.replace('__PROMPT__', str(prompt_tokens)).replace('__CTX__', str(ctx_error)))
+
 
 
 class PlainHarness(Harness):
@@ -924,8 +1007,8 @@ for match in re.finditer(r'<file path="([^"]+)">\\r?\\n(.*?)\\r?\\n</file>', tex
 print('plain: applied %d file block(s)' % wrote)
 '''
 
-    def __init__(self, name, scratch, model_id, server):
-        super().__init__(name, scratch, model_id, server)
+    def __init__(self, name, scratch, model_id, server, ctx=None):
+        super().__init__(name, scratch, model_id, server, ctx=ctx)
         self.script = os.path.join(self.dir, 'plain-arm.py')
         with open(self.script, 'w', encoding='utf-8', newline='\n') as fh:
             fh.write(self.SCRIPT)
@@ -1024,6 +1107,7 @@ class OmpHarness(Harness):
     def prepare(self):
         agent = os.path.join(self.dir, 'agent')
         os.makedirs(agent, exist_ok=True)
+        window = self.own_ctx()
         models = {'providers': {'local': {
             'type': 'llama.cpp',
             'baseUrl': self.server.base_url,
@@ -1032,12 +1116,16 @@ class OmpHarness(Harness):
             'models': [{'id': self.model_id, 'name': self.model_id, 'api': 'openai-completions',
                         'reasoning': False, 'input': ['text'],
                         'cost': {'input': 0, 'output': 0, 'cacheRead': 0, 'cacheWrite': 0},
-                        'contextWindow': 16384, 'maxTokens': 2048}]}}}
+                        'contextWindow': window, 'maxTokens': 2048}]}}}
         with open(os.path.join(agent, 'models.yml'), 'w', encoding='utf-8', newline='\n') as fh:
             json.dump(models, fh, indent=2)
         with open(os.path.join(agent, 'config.yml'), 'w', encoding='utf-8', newline='\n') as fh:
             fh.write('tools:\n  approvalMode: yolo\ndefaultThinkingLevel: off\n')
         self.agent = agent
+
+    def own_ctx(self):
+        """This arm's models.yml carries the run's window, so it runs at the served size rather than a smaller one."""
+        return self.ctx or OMP_DEFAULT_CTX
 
     def env(self):
         env = super().env()
@@ -1082,6 +1170,10 @@ class CodexHarness(Harness):
 
     def binary(self):
         return shutil.which('codex') or 'C:/Users/kevin/AppData/Roaming/npm/codex.cmd'
+
+    def own_ctx(self):
+        """codex's own model window. This tool does not pass it, so it is the arm's setting, not the served one."""
+        return CODEX_DEFAULT_CTX
 
     def prepare(self):
         # Measured 2026-12-05: codex refuses a CODEX_HOME under the temporary directory ("Refusing to create
@@ -1469,8 +1561,10 @@ def rows_from_results(meta, records):
         known = harness_meta.get(name) or {}
         row = {'harness': name, 'version': known.get('version') or 'not recorded', 'first_run': 0,
                'assisted': 0, 'minutes': 0.0, 'cost_usd': 0.0, 'tokens_in': 0, 'tokens_out': 0,
-               'sessions': 0, 'per_task': {}, 'unavailable': known.get('unavailable')}
+               'sessions': 0, 'per_task': {}, 'unavailable': known.get('unavailable'),
+               'ctx_config': known.get('ctx_config'), 'ctx_mismatch': known.get('ctx_mismatch')}
         mine = attempts.get(name, {})
+        served_ctx = meta.get('ctx')
         if row['unavailable'] is None and not mine:
             row['unavailable'] = ('no attempt from this harness is in the results file - the run stopped before '
                                   'it finished its first task')
@@ -1499,6 +1593,12 @@ def rows_from_results(meta, records):
             row['per_task'][task['id']] = verdict
             if str(verdict).startswith('refused:'):
                 row['refused'] += 1
+                # A results file written before this row existed has the refusal but no ctx_mismatch record; the
+                # refusal itself names the window, so the report can still say the arm's window was the smaller
+                # one. A recorded line is never replaced by a derived one.
+                derived = ctx_from_refusal(name, verdict, served_ctx)
+                if derived and not row.get('ctx_mismatch'):
+                    row['ctx_mismatch'] = derived
             else:
                 row['attempted'] += 1
             if verdict == 'first_run':
@@ -1595,12 +1695,22 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
         budget = arm_timeout_for(h.name, timeout)
         availability = canary(h, server, scratch, budget)
         version = h.version()
+        # The arm's own window, compared with the served one before its first task: an arm that runs at the served
+        # size records no difference, one that brings a smaller window records it on the row even if no prompt
+        # happens to be refused (measured 2026-12-06f: codex refused at 32768 while the run served 65536).
+        own_ctx = h.own_ctx()
+        ctx_diff = ctx_mismatch(h.name, own_ctx, ctx)
         row = {'harness': h.name, 'version': version, 'timeout_s': budget, 'first_run': 0, 'assisted': 0, 'minutes': 0.0,
                'cost_usd': 0.0, 'tokens_in': 0, 'tokens_out': 0, 'sessions': 0, 'per_task': {},
+               'ctx_config': own_ctx, 'ctx_mismatch': ctx_diff,
                'unavailable': availability}
         if results is not None:
             results.write({'kind': 'harness', 'harness': h.name, 'version': version, 'timeout_s': budget,
+                           'ctx_config': own_ctx, 'ctx_mismatch': ctx_diff,
                            'unavailable': availability})
+        if ctx_diff:
+            print('harness-compare: %-9s %s - the arm is configured below the served context; its row records it'
+                  % (h.name, ctx_diff))
         if availability:
             rows.append(row)
             print('harness-compare: %-9s unavailable - %s' % (h.name, availability))
@@ -1692,6 +1802,18 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                     n, m = rejected
                     outcome = 'refused: prompt %d > ctx %d' % (n, m or ctx or 0)
                     row['per_task'][tid] = outcome
+                    # The refusal names the window the arm itself used. When it is smaller than the one this run
+                    # served, that difference goes on the row and into the file - the refusal alone says the arm
+                    # lost a request, not why its window was smaller than the model's.
+                    seen_diff = ctx_mismatch(h.name, m, ctx)
+                    if seen_diff and row.get('ctx_mismatch') != seen_diff:
+                        row['ctx_mismatch'] = seen_diff
+                        if results is not None:
+                            results.write({'kind': 'harness', 'harness': h.name, 'version': version,
+                                           'timeout_s': budget, 'ctx_config': m, 'ctx_mismatch': seen_diff,
+                                           'unavailable': None})
+                        print('harness-compare: %-9s %s - refused at its own window, not the served one'
+                              % (h.name, seen_diff))
                     if results is not None:
                         results.attempt(outcome=outcome, tokens={'in': t_in, 'out': t_out}, seconds=elapsed,
                                         changed=False, acceptance_rc=None, **attempt)
@@ -1895,12 +2017,22 @@ def render_report(meta, rows, tasks, price_in, price_out):
     refused = [(row['harness'], tid, verdict) for row in rows
                for tid, verdict in sorted(row.get('per_task', {}).items())
                if str(verdict).startswith('refused:')]
-    if refused:
+    mismatched = [(row['harness'], row['ctx_mismatch']) for row in rows if row.get('ctx_mismatch')]
+    if refused or mismatched:
         lines.append('## Refused, and why')
         lines.append('')
         for harness, tid, verdict in refused:
             lines.append('- **%s / %s**: %s - the request never reached generation, so this is not a harness '
                          'verdict' % (harness, tid, verdict))
+        if mismatched:
+            if refused:
+                lines.append('')
+            lines.append('### Context: the window each arm configured for itself')
+            lines.append('')
+            for harness, line in mismatched:
+                lines.append('- **%s**: `%s` - this arm\'s own setting is smaller than the context this run '
+                             'served, so a request larger than that window is refused before generation. The '
+                             'refusal records the arm\'s window, not the model\'s limit.' % (harness, line))
         lines.append('')
     unavailable = [row for row in rows if row.get('unavailable')]
     if unavailable:
@@ -2177,6 +2309,99 @@ def selftest(root):
             _assert(refusal_from_output('request (1,001 tokens) exceeds the available context size (512 tokens)')
                     == (1001, 512),
                     'thousands separators in the server text are not read', fails)
+
+            # An arm that refuses at ITS OWN smaller window says so on its row, and the report repeats the line
+            # beside the refusal. Measured 2026-12-06f: codex refused `prompt 35119 > ctx 32768` while the run served
+            # 65536, and nothing in the report said its window was the smaller one.
+            expected_mismatch = 'ctx_mismatch: stub-400 32768 < served 100000'
+            _assert(rejected_rows[0].get('ctx_mismatch') == expected_mismatch,
+                    'an arm refusing at its own smaller context recorded %r, not %r'
+                    % (rejected_rows[0].get('ctx_mismatch'), expected_mismatch), fails)
+            _, _, _, _, rejected_report = report_from_results(rejected_path, os.path.join(td, 'rejected.md'))
+            with open(rejected_report, encoding='utf-8') as fh:
+                rejected_text = fh.read()
+            _assert(expected_mismatch in rejected_text,
+                    'the report does not name the arm\'s smaller context beside its refusal', fails)
+            _assert('### Context: the window each arm configured for itself' in rejected_text,
+                    'the report has no context section beside the refusals', fails)
+
+            # The other half: a refusal at exactly the served size is a refusal, not a context mismatch. The stub's
+            # 100000 is the run's --ctx, so its row must carry no ctx_mismatch line and the report none.
+            served_scratch = os.path.join(td, 'served-runs')
+            served_path = os.path.join(td, 'served.jsonl')
+            served_meta = dict(meta, tasks=[tasks[0]['id']], harnesses=['stub-400-served'], ctx=100000,
+                               scratch=served_scratch)
+            served_results = Results(served_path)
+            write_run_header(served_results, served_meta)
+            served_rows, _ = run_matrix(root, tasks[:1],
+                                        [RefusedOutputHarness('stub-400-served', 'refused', served_scratch,
+                                                              'stub-model', server, prompt_tokens=135119,
+                                                              ctx_error=100000)],
+                                        server, served_scratch, timeout=120, transcripts=transcripts,
+                                        results=served_results, ctx=100000)
+            served_results.end()
+            served_results.close()
+            _assert(served_rows[0]['per_task'][tasks[0]['id']] == 'refused: prompt 135119 > ctx 100000',
+                    'a refusal at the served size was recorded as %r'
+                    % served_rows[0]['per_task'][tasks[0]['id']], fails)
+            _assert(served_rows[0].get('ctx_mismatch') is None,
+                    'an arm configured at the served size recorded %r'
+                    % served_rows[0].get('ctx_mismatch'), fails)
+            _, _, _, _, served_report = report_from_results(served_path, os.path.join(td, 'served.md'))
+            with open(served_report, encoding='utf-8') as fh:
+                served_text = fh.read()
+            _assert('ctx_mismatch: stub-400-served' not in served_text,
+                    'the report named a context mismatch for an arm refused at the served size', fails)
+
+            # A refused verdict in an older results file (written before the row carried the field) still yields the
+            # line, so `--report` on 06f names codex's window instead of leaving the reader to infer it.
+            _assert(ctx_from_refusal('codex', 'refused: prompt 35119 > ctx 32768', 65536)
+                    == 'ctx_mismatch: codex 32768 < served 65536',
+                    'a refusal at a smaller window is not turned into a ctx_mismatch line', fails)
+            _assert(ctx_from_refusal('codex', 'refused: prompt 135119 > ctx 65536', 65536) is None,
+                    'a refusal at the served context was read as a mismatch', fails)
+
+            # --preflight compares each arm's configuration itself: codex's 32768 is named against a 65536 served
+            # context, not against one equal to it, and omp writes the served size into its models.yml so it is
+            # never named.
+            _assert(ctx_comparison(['codex'], 65536) == ['ctx_mismatch: codex 32768 < served 65536'],
+                    'preflight did not name codex\'s 32768 against a 65536 served context: %r'
+                    % (ctx_comparison(['codex'], 65536),), fails)
+            _assert(ctx_comparison(['codex'], 32768) == [],
+                    'preflight named codex against a served context equal to its own: %r'
+                    % (ctx_comparison(['codex'], 32768),), fails)
+            _assert(ctx_comparison(['omp'], 65536) == [],
+                    'preflight named omp although its models.yml is written at the served context: %r'
+                    % (ctx_comparison(['omp'], 65536),), fails)
+
+            # A configured arm that never happens to be refused still records the difference: the row is written
+            # before the first task, not inferred from a failure that may not occur.
+            declared_scratch = os.path.join(td, 'declared-runs')
+            declared_path = os.path.join(td, 'declared.jsonl')
+            declared_meta = dict(meta, tasks=[tasks[0]['id']], harnesses=['stub-declared'], ctx=100000,
+                                 scratch=declared_scratch)
+            declared_results = Results(declared_path)
+            write_run_header(declared_results, declared_meta)
+            declared_rows, _ = run_matrix(root, tasks[:1],
+                                          [StubHarness('stub-declared', 'fix', declared_scratch, 'stub-model',
+                                                       server, own_context=32768)],
+                                          server, declared_scratch, timeout=120, transcripts=transcripts,
+                                          results=declared_results, ctx=100000)
+            declared_results.end()
+            declared_results.close()
+            _assert(declared_rows[0]['first_run'] == 1,
+                    'the configured stub did not pass its task, so the row proves nothing', fails)
+            _assert(declared_rows[0].get('ctx_mismatch') == 'ctx_mismatch: stub-declared 32768 < served 100000',
+                    'an arm configured below the served context recorded %r on its row'
+                    % declared_rows[0].get('ctx_mismatch'), fails)
+            _, declared_file_rows, _, _, declared_report = report_from_results(
+                declared_path, os.path.join(td, 'declared.md'))
+            _assert(declared_file_rows[0]['ctx_mismatch'] == declared_rows[0]['ctx_mismatch'],
+                    'the ctx_mismatch line was lost when the report was rebuilt from the results file', fails)
+            with open(declared_report, encoding='utf-8') as fh:
+                _assert('ctx_mismatch: stub-declared 32768 < served 100000' in fh.read(),
+                        'the report of a configured arm that never refused does not name its smaller window',
+                        fails)
 
             # The control is only a control if it is shown what a harness's first read would show: the file list
             # and the text of every path the seed touched, and a way to delete. A control that cannot see the file
@@ -2758,7 +2983,8 @@ def selftest(root):
         print('harness-compare: selftest FAILED')
         return 1
     print('harness-compare: selftest ok (%d task(s) x %d stub harnesses, a silent one refused, an incomplete row '
-          'refused, every attempt on disk, an oversized prompt refused, --report from the file alone, a resumed '
+          'refused, every attempt on disk, an oversized prompt refused, a smaller configured context named on its '
+          'row and beside the refusals while the served size is not, --report from the file alone, a resumed '
           'file skips what it measured and retries a refusal, the plain arm driven through one session and its '
           'file blocks applied, a first prompt built only after the copy and its seed exist, a control fixing only on '
           'its second attempt scored assisted, a tie with it ranking nothing, a one-task lead ranked, a new run report '
@@ -2964,7 +3190,15 @@ def run(root, model_path, port, names, threads, ctx, timeout, price_in, price_ou
                            'resumed_from_attempts': len([r for r in resumed_records
                                                          if r['kind'] == 'attempt'])})
         harnesses = [HARNESS_CLASSES[n](n, run_scratch, os.path.splitext(os.path.basename(model_path))[0],
-                                        server) for n in names]
+                                        server, ctx=ctx) for n in names]
+        # The same comparison --preflight makes, repeated where the arms are actually built: an arm whose own
+        # configuration is below the served context is named before its first task can be read as a smaller model.
+        for h in harnesses:
+            line = ctx_mismatch(h.name, h.own_ctx(), ctx)
+            if line:
+                print('harness-compare: %s - the arm is configured below the served context; its row records it'
+                      % line)
+
         run_matrix(root, tasks, harnesses, server, run_scratch, timeout=timeout,
                    transcripts=transcripts, results=results, ctx=ctx, skip_pairs=skip_pairs)
         results.end()
@@ -3047,6 +3281,15 @@ def main():
               '%d inference process(es), %d supervisor(s)'
               % (len(tasks), load['free_physical_gib'] or -1, load['commit_headroom_gib'] or -1,
                  len(load['workers']), load['workers'], len(load['inference']), len(load['supervisors'])))
+        unknown = [n for n in names if n not in HARNESS_CLASSES]
+        if unknown:
+            problems.append('unknown harness(es): %s' % ', '.join(unknown))
+        # Each arm's own context configuration is compared with the one this run would serve. A smaller window is
+        # not a reason to refuse the run - it is a reason to record what the arm will refuse, on its own row.
+        for line in ctx_comparison([n for n in names if n in HARNESS_CLASSES], a.ctx):
+            print('preflight: ' + line)
+            print('preflight: that arm is not configured at the size this run serves; its refusals will name its '
+                  'own window, and its row records the difference')
         for p in problems:
             print('  FAIL ' + p)
         if problems:
