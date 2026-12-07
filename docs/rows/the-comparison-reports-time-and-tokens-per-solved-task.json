@@ -1,0 +1,15 @@
+{
+  "id": "the-comparison-reports-time-and-tokens-per-solved-task",
+  "title": "The comparison reports time and tokens per solved task, not just per run",
+  "acceptance": "`--report` prints, per arm, time per solved task and tokens per solved task, computed from the attempts on disk (a solved task is one whose acceptance passed on either session; a failed task's spend still counts in the total so retries are visible); `--selftest` proves the arithmetic on a stub results file with two arms, one solved in one attempt and one solved only on its second, and the unit is named in the table header.",
+  "note": "Market 2026-12-07: garrytan/g-harness-evals (https://github.com/garrytan/g-harness-evals, read 2026-12-07) ranks harnesses by 'cost per solved task', not by spend, and reports 'median time per try' beside it; FrontierHarness Eval v1.1 (https://runta.com/blog/introducing-frontierharness-eval-v1-1/, 2026-11-17) likewise quotes $/task per model. Our report gives `minutes` and `tokens in/out` per arm over the whole run (tools/harness-compare.py), which hides exactly the question the loop cares about: HARNESS-COMPARE-2026-12-06e has claude spending 137.53 min to solve 12 and plain 2.87 min to solve 9, and neither number is comparable until it is divided by what each arm solved. Local runs have a zero tariff, so cost per solved task is not the local metric - time and tokens per solved task are.",
+  "files": [
+    "tools/harness-compare.py",
+    "docs/evidence/the-comparison-reports-time-and-tokens-per-solved-task.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 40,
+  "origin": "market",
+  "status": "pending"
+}

@@ -1,0 +1,15 @@
+{
+  "id": "a-published-comparison-carries-its-corrections",
+  "title": "A published comparison carries its corrections, with dates and reasons, in the report itself",
+  "acceptance": "`--report` renders a `Corrections` section whenever the results file holds a correction record (`kind: correction`), naming the date, what was wrong and which numbers moved; a correction recorded after a report was first committed renders the same report with the section, and `--selftest` proves a corrected run's report differs from the uncorrected one and that a run with no corrections prints no section rather than an empty heading.",
+  "note": "Market 2026-12-07: garrytan/g-harness-evals publishes dated corrections inside its rankings (https://github.com/garrytan/g-harness-evals, read 2026-12-07: 'Corrected 2026-11-09: cost per solved task no longer counts reservation charges ...', and a 2026-11-10 correction for an egress cutoff that charged for calls it killed), because a number that changes after publication must say so where the number is read. We corrected two published reports by hand on 2026-12-06 - HARNESS-COMPARE-2026-12-06c and ...-06d keep valid claude rows whose plain 0/12 was a prompt-order artifact - and that correction lives in docs/STATE-2026-12-06.md and the row notes, not in the reports a reader opens. The same day a report was overwritten by a name collision before the naming fix; the correction record is how a reader can tell which numbers moved and which never were.",
+  "files": [
+    "tools/harness-compare.py",
+    "docs/evidence/a-published-comparison-carries-its-corrections.md"
+  ],
+  "kind": "none",
+  "size": "medium",
+  "budget": 60,
+  "origin": "market",
+  "status": "pending"
+}

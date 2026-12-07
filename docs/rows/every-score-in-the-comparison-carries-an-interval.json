@@ -1,0 +1,15 @@
+{
+  "id": "every-score-in-the-comparison-carries-an-interval",
+  "title": "Every score in the comparison is published with an interval, and a lead whose intervals overlap is not called one",
+  "acceptance": "`python tools/harness-compare.py --report <results.jsonl> --out %TEMP%/r.md` prints, beside each arm's `first_run` and `assisted` counts, a 95% interval for that proportion and the task count it came from, and beside the lead a 95% interval for the difference; when the difference interval includes zero the report says `not separated` instead of a rank. `--selftest` proves both directions on stub counts: 12/12 against 6/12 of 12 is `not separated`, and 12/12 against 0/12 of 12 is separated with an interval that excludes zero.",
+  "note": "Market 2026-12-07: garrytan/g-harness-evals README (https://github.com/garrytan/g-harness-evals, read 2026-12-07) reports '95% clustered bootstrap intervals (clustered by task or repository per study) and sample sizes for every headline comparison', and its rank 1 is guarded: 'A harness can hold rank 1 only if its pass rate is not clearly behind the model's pass-rate leader ... (either the paired 95% task-bootstrap range of its pass-rate difference against the leader includes 0, or the paired clustered sign-flip test has p >= 0.05)'. Our own record shows why: HARNESS-COMPARE-2026-12-06e is claude 12/12 against plain 6/12 first_run (9/12 assisted), which we have been quoting as a 3-task gap; over 12 seeded tasks a single task is 8.3 points, so the difference cannot be stated as a precise lead without an interval, and the report (tools/harness-compare.py, the `| harness |` table) currently prints counts with no uncertainty at all.",
+  "files": [
+    "tools/harness-compare.py",
+    "docs/evidence/every-score-in-the-comparison-carries-an-interval.md"
+  ],
+  "kind": "none",
+  "size": "medium",
+  "budget": 60,
+  "origin": "market",
+  "status": "pending"
+}
