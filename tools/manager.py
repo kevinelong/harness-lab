@@ -51,6 +51,11 @@ SAFE_VERBS = ('repos', 'rows', 'last', 'report', 'unblock')
 TOKENS_ENV = 'MANAGER_TOKENS'
 PER_DEVICE_PER_MINUTE = 60
 
+# Request lines are written from the serving thread. The selftest runs 60 requests while its own PASS lines come from the
+# main thread, and on 2026-12-07 that interleaving split lines in the pipe: three runs of the same suite reported 17, 17
+# and 16 checks. A suite whose output cannot be counted is not evidence, so the suite silences the request log.
+_REQUEST_LOG = True
+
 
 def tokens_path():
     return os.environ.get(TOKENS_ENV) or os.path.join(
@@ -67,6 +72,37 @@ def note_refusal(presented):
     if not presented:
         return 'chars=0 sha256=-'
     return 'chars=%d sha256=%s' % (len(presented), hashlib.sha256(presented.encode('utf-8', 'replace')).hexdigest()[:8])
+
+
+def status_report(roots=None, as_json=False):
+    """The same five verbs' read half, on the desk, with no HTTP and no token.
+
+    Measured 2026-12-07: the phone client needs a token, a tailnet address and a server; a person at the desk needs a
+    sentence. Reading the ledgers directly is strictly less surface than any client - no secret to hold, no port to
+    reach, no TLS question - and it is the same `counts`/`last_round` the HTTP surface answers with, so the two cannot
+    disagree about what a repository contains.
+    """
+    report = []
+    for name, root in sorted((roots or ROOTS).items()):
+        counts_ = counts(root) or {}
+        last = last_round(root)
+        report.append({
+            'repo': name,
+            'rows': counts_,
+            'last_round': last,
+            'ledger': os.path.exists(ledger(root)),
+        })
+    if as_json:
+        print(json.dumps({'repos': report}, indent=1))
+        return report
+    width = max([len(r['repo']) for r in report] + [4])
+    print('%-*s  %7s %7s %7s %6s  %s' % (width, 'repo', 'blocked', 'running', 'pending', 'done', 'last round'))
+    for r in report:
+        c = r['rows']
+        last = (r['last_round'] or ('no ledger' if not r['ledger'] else 'no round yet'))
+        print('%-*s  %7d %7d %7d %6d  %s' % (width, r['repo'], c.get('blocked', 0), c.get('running', 0),
+                                             c.get('pending', 0), c.get('done', 0), last))
+    return report
 
 
 def request_note(method, path, code, device=None, ua=None, at=None):
@@ -332,9 +368,10 @@ def make_handler(tokens):
             self.send_header('Content-Length', str(len(body)))
             self.end_headers()
             self.wfile.write(body)
-            ua = (self.headers.get('User-Agent') or '-')[:40]
-            print(request_note(self.command, self.path, code, getattr(self, 'device', None), ua,
-                               time.strftime('%H:%M:%S')), flush=True)
+            if _REQUEST_LOG:
+                ua = (self.headers.get('User-Agent') or '-')[:40]
+                print(request_note(self.command, self.path, code, getattr(self, 'device', None), ua,
+                                   time.strftime('%H:%M:%S')), flush=True)
         def _auth(self):
             header = self.headers.get('Authorization') or ''
             device = tokens.device_for(header)
@@ -398,6 +435,8 @@ def make_handler(tokens):
 
 
 def selftest():
+    global _REQUEST_LOG
+    _REQUEST_LOG = False
     import tempfile
     d = tempfile.mkdtemp(prefix='manager-selftest-')
     os.makedirs(os.path.join(d, 'logs'), exist_ok=True)
@@ -495,6 +534,12 @@ def selftest():
           == '10:09:12 request GET /repos -> 200 device=phone ua=Dalvik/2.1.0 Test')
     check('a refused request line carries no device',
           request_note('GET', '/repos', 401) == 'request GET /repos -> 401')
+    desk = status_report(roots={'selftest-repo': d})
+    # the row was blocked when the fixture was built and unblocked earlier in this suite, so the assertion is that
+    # the desk view read the ledger, not that the row is still blocked - a check that pinned the status would be
+    # testing the fixture's order, not the reader
+    check('the desk view reads the ledger without HTTP or a token',
+          desk[0]['repo'] == 'selftest-repo' and sum(desk[0]['rows'].values()) == 1 and desk[0]['ledger'] is True)
 
     srv.shutdown()
     print('capability: %s' % ', '.join(SAFE_VERBS))
@@ -515,9 +560,14 @@ def main():
     ap.add_argument('--revoke', metavar='DEVICE', help='stop accepting this device on its next request')
     ap.add_argument('--list', action='store_true', dest='list_tokens')
     ap.add_argument('--fingerprints', action='store_true', help='with --list: the SHA-256 prefix a device token has')
+    ap.add_argument('--status', action='store_true', help='the desk view: the same read-only report, no HTTP and no token')
+    ap.add_argument('--json', action='store_true', help='with --status: the structure, for a script or a notifier')
     a = ap.parse_args()
     if a.selftest:
         sys.exit(selftest())
+    if a.status:
+        status_report(as_json=a.json)
+        return
     if a.issue:
         token, record = issue_token(a.issue, a.label, a.days, a.rotate)
         print('device %s issued - shown once, stored as a hash:' % record['id'])
