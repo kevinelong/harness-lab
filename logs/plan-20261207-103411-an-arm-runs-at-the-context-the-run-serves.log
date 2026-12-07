@@ -1,0 +1,2 @@
+task an-arm-runs-at-the-context-the-run-serves: An arm refuses only at the served context, and its own smaller setting is recorded, not hidden
+engine=omp model=config-default thinking=high budget=45m row=an-arm-runs-at-the-context-the-run-serves

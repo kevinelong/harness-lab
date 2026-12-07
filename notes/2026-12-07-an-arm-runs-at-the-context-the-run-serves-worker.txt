@@ -1,0 +1,12 @@
+# An arm refuses only at the served context, and its own smaller setting is recorded, not hidden - an-arm-runs-at-the-context-the-run-serves
+
+Task: an-arm-runs-at-the-context-the-run-serves
+Started: 2026-12-07 10:34
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
