@@ -933,3 +933,4 @@ bookkeeping: committed logs/brief-a-published-comparison-carries-its-corrections
 bookkeeping: committed logs/gate-a-published-comparison-carries-its-corrections-20261207-112325-332.txt, logs/plan-20261207-110647-a-published-comparison-carries-its-corrections.log, logs/plan-state.db as 'plan: bookkeeping (before merging a-published-comparison-carries-its-corrections)'
 installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
 row: a-published-comparison-carries-its-corrections is done at 0718382e3, the commit master carries - the status and its evidence in one write
+bookkeeping: committed logs/gate-a-published-comparison-carries-its-corrections-merged-20261207-112326-711.txt, logs/plan-20261207-110647-a-published-comparison-carries-its-corrections.log, logs/plan-state.db as 'plan: bookkeeping (done a-published-comparison-carries-its-corrections at 0718382e3, runner be8fa62e1)'
