@@ -43,6 +43,11 @@ The results file is the run's evidence, not a draft: measured 2026-12-05, a two-
 attempt is written and fsynced as each attempt finishes, so an interrupted run leaves what it measured; the report
 is rendered from that file, so `--report` and `--run` cannot disagree.
 
+A number that changes after publication says so where the number is read. A correction is one more appended record
+(`kind: correction` with `date`, `wrong`, `numbers`), so it can be added to a finished run - `--correction '{...}'
+--results <file>` - and the next `--report` renders it in a `Corrections` section after the table. A run with no
+correction record prints no section at all, rather than an empty heading.
+
 Why the scratch is in %TEMP%: a run that writes inside the repository leaves an untracked directory behind, and the
 plan loop refuses to reclaim a worktree holding one. Measured 2026-12-05: this row was blocked three times by the
 previous attempt's `.hc/` scratch directory. Scratch therefore lives outside the tree, and --selftest proves it.
@@ -1387,6 +1392,20 @@ class Results:
             raise ValueError('harness-compare: an attempt record is missing %s' % ', '.join(missing))
         self.write(dict(fields, kind='attempt'))
 
+    def correction(self, date, wrong, numbers):
+        """Append a dated correction: what a published report got wrong and which numbers moved.
+
+        Market 2026-12-07 (garrytan/g-harness-evals keeps its `Corrected <date>:` lines inside the rankings): a
+        number that changed after publication must say so where it is read. Because the file is append-only, the
+        correction sits beside the attempts it corrects and the report stays a function of this file - a
+        correction recorded after the report was first written is rendered by the next `--report`, with no other
+        change.
+        """
+        for name, value in (('date', date), ('wrong', wrong), ('numbers', numbers)):
+            if not str(value if value is not None else '').strip():
+                raise ValueError('harness-compare: a correction must name %s' % name)
+        self.write({'kind': 'correction', 'date': date, 'wrong': wrong, 'numbers': numbers})
+
     def end(self, **fields):
         self.write(dict(fields, kind='end', complete=True))
 
@@ -1521,6 +1540,7 @@ def load_results(path):
         raise SystemExit('harness-compare: no results file at %s' % path)
     meta = None
     records = []
+    corrections = []
     last_attempt = -1
     last_end = -1
     with open(path, encoding='utf-8') as fh:
@@ -1549,11 +1569,24 @@ def load_results(path):
                 if kind == 'attempt':
                     last_attempt = number
                 records.append(record)
+            elif kind == 'correction':
+                # A correction is not an attempt and it changes no number: it is dated commentary on numbers
+                # already in this file, and the report renders it. Without a date, what was wrong, or which
+                # numbers moved, it is a note that cannot be read as a correction, so the file is refused.
+                lacking = [key for key in ('date', 'wrong', 'numbers')
+                           if not (isinstance(record.get(key), str) and record[key].strip())]
+                if lacking:
+                    raise SystemExit('harness-compare: %s line %d is a correction without %s - a correction '
+                                     'names the date it was made, what was wrong and which numbers moved'
+                                     % (path, number, ', '.join(lacking)))
+                corrections.append(dict(record))
             else:
                 raise SystemExit('harness-compare: %s line %d has unknown record kind %r'
                                  % (path, number, kind))
     if not meta:
         raise SystemExit('harness-compare: %s holds no run record, so it is not a results file' % path)
+    if corrections:
+        meta['corrections'] = corrections
     # An end record vouches for the attempts before it, not for attempts a later resumed run appended: a file
     # resumed and then killed must still read as partial, or its last cells would be silently missing.
     meta['complete'] = last_end > last_attempt
@@ -2036,6 +2069,20 @@ def render_report(meta, rows, tasks, price_in, price_out):
     lines.append('')
     lines.extend(ranking_lines(rows, len(tasks)))
     lines.append('')
+    corrections = meta.get('corrections') or []
+    if corrections:
+        # Where the numbers are read, not where a change is logged: a reader who takes a figure from the table
+        # meets the date it was corrected one paragraph later.
+        lines.append('## Corrections')
+        lines.append('')
+        lines.append('A number in this report changed after it was first published. Each entry dates the '
+                     'correction, names what was wrong and states which numbers moved; the table above is the '
+                     'corrected version.')
+        lines.append('')
+        for entry in corrections:
+            lines.append('- **%s** - wrong: %s - numbers moved: %s'
+                         % (entry['date'], entry['wrong'], entry['numbers']))
+        lines.append('')
     lines.append('How a number is made: `first_run` is the count of tasks whose acceptance command exited 0 after '
                  'the harness\'s first session, with no help; `assisted` counts tasks that passed after a second '
                  'session handed the failing gate\'s output; `minutes` is wall clock of the sessions this tool '
@@ -3036,6 +3083,62 @@ def selftest(root):
             _assert('1. `stub-best`' in clear_text and '2. `stub-second`' in clear_text,
                     'the ranking is not presented in order', fails)
 
+            # A correction lives in the report a reader opens, not only in a note beside it. Market 2026-12-07
+            # (g-harness-evals keeps `Corrected <date>:` inside its rankings). The same results file is rendered
+            # before and after one correction record is appended: the second report differs only by the section,
+            # and it names the date, what was wrong and which numbers moved. A file with no correction prints no
+            # heading at all.
+            corrected_path = write_stub_comparison(os.path.join(td, 'corrections.jsonl'),
+                                                   [(PLAIN_NAME, False), ('stub-best', True)])
+            _, _, _, corrected_problems, corrected_out = report_from_results(
+                corrected_path, os.path.join(td, 'corrections.md'))
+            with open(corrected_out, encoding='utf-8') as fh:
+                uncorrected_text = fh.read()
+            _assert('## Corrections' not in uncorrected_text,
+                    'a report with no correction record printed a Corrections heading', fails)
+            appended = Results(corrected_path, append=True)
+            appended.correction('2026-12-06',
+                                'the plain arm\'s 0/12 was a prompt-order artifact, not a harness result',
+                                'plain 0/12 -> not quoted as a lead; claude rows 10/12 and 12/12 unchanged')
+            appended.close()
+            _, _, _, after_problems, after_out = report_from_results(corrected_path, corrected_out)
+            with open(after_out, encoding='utf-8') as fh:
+                corrected_text = fh.read()
+            _assert('## Corrections' in corrected_text,
+                    'a correction recorded after the report was first written did not reach the report', fails)
+            _assert(corrected_text != uncorrected_text,
+                    'the corrected report is byte-identical to the uncorrected one', fails)
+            _assert(corrected_text.count('## Corrections\n') == 1,
+                    'the corrected report holds %d Corrections headings, not one'
+                    % corrected_text.count('## Corrections\n'), fails)
+            head, rest = corrected_text.split('## Corrections\n', 1)
+            tail = rest.split('\nHow a number is made:', 1)[1]
+            _assert(head + 'How a number is made:' + tail == uncorrected_text,
+                    'the correction changed more than the Corrections section it belongs in', fails)
+            for needle in ('2026-12-06', 'prompt-order artifact', 'plain 0/12',
+                           'claude rows 10/12 and 12/12 unchanged'):
+                _assert(needle in corrected_text,
+                        'the Corrections section does not name %r, so it does not say what moved' % needle,
+                        fails)
+            _assert(after_problems == corrected_problems,
+                    'recording a correction changed the completeness verdict: %r vs %r'
+                    % (after_problems, corrected_problems), fails)
+            _assert(load_results(corrected_path)[0].get('corrections')[0]['date'] == '2026-12-06',
+                    'the correction record was not read back from the results file', fails)
+            # A correction without the numbers it moved is not a correction: the file is refused, naming the gap.
+            lacking_path = os.path.join(td, 'corrections-lacking.jsonl')
+            shutil.copyfile(corrected_path, lacking_path)
+            with open(lacking_path, 'a', encoding='utf-8', newline='\n') as fh:
+                fh.write(json.dumps({'kind': 'correction', 'date': '2026-12-06',
+                                     'wrong': 'a wrong number'}) + '\n')
+            try:
+                load_results(lacking_path)
+                fails.append('a correction that names no numbers was accepted')
+            except SystemExit as exc:
+                _assert('without numbers' in str(exc),
+                        'the refusal for an incomplete correction does not name the missing field: %s' % exc,
+                        fails)
+
             # Preflight: every reason a run must refuse is named, and a clean machine passes.
             clean = {'free_physical_gib': 30.0, 'commit_headroom_gib': 25.0, 'supervisors': [], 'workers': [],
                      'inference': []}
@@ -3126,7 +3229,9 @@ def selftest(root):
           'file skips what it measured and retries a refusal, the plain arm driven through one session and its '
           'file blocks applied, a first prompt built only after the copy and its seed exist, a control fixing only on '
           'its second attempt scored assisted, time and tokens per solved task on a stub file with a first-session '
-          'and a second-session solve, a tie with it ranking nothing, a one-task lead ranked, a new run report '
+          'and a second-session solve, a tie with it ranking nothing, a one-task lead ranked, a correction '
+          'appended after its report was first written rendered in it while an uncorrected file prints no such '
+          'heading and an incomplete one is refused, a new run report '
           'name paired '
           'with its results file and never with an older report)' % (len(tasks), len(rows)))
     return 0
@@ -3377,6 +3482,10 @@ def main():
                          '(harness, task, seed) cells are skipped, refused-only cells are retried')
     ap.add_argument('--report', default=None, metavar='RESULTS',
                     help='regenerate the Markdown report from a results.jsonl alone; no model, no task set')
+    ap.add_argument('--correction', default=None, metavar='JSON',
+                    help='with --results: append a correction record to a finished results file - a JSON object '
+                         'with "date", "wrong" and "numbers"; the next --report renders it in a Corrections '
+                         'section and a run without one prints no section')
     ap.add_argument('--force', action='store_true',
                     help='with --run: set the preflight aside; the report records the override')
     ap.add_argument('--run', action='store_true', help='start llama-server and drive the real harnesses')
@@ -3398,9 +3507,35 @@ def main():
     a = ap.parse_args()
     root = os.path.abspath(a.root)
 
+    if a.correction:
+        if not a.results:
+            ap.error('--correction needs --results <results.jsonl> to append to')
+        try:
+            entry = json.loads(a.correction)
+        except ValueError:
+            ap.error('--correction is not a JSON object: %s' % a.correction)
+        if not isinstance(entry, dict):
+            ap.error('--correction takes one JSON object with "date", "wrong" and "numbers"')
+        unknown = sorted(set(entry) - {'date', 'wrong', 'numbers'})
+        lacking = [key for key in ('date', 'wrong', 'numbers') if not str(entry.get(key) or '').strip()]
+        if unknown or lacking:
+            ap.error('--correction takes exactly {"date", "wrong", "numbers"}%s%s'
+                     % ('; unknown key(s): ' + ', '.join(unknown) if unknown else '',
+                        '; missing: ' + ', '.join(lacking) if lacking else ''))
+        # Refuse to append to something that is not a results file: a correction outside one cannot be rendered.
+        load_results(a.results)
+        results = Results(a.results, append=True)
+        try:
+            results.correction(entry['date'], entry['wrong'], entry['numbers'])
+        finally:
+            results.close()
+        print('harness-compare: recorded a correction dated %s in %s' % (entry['date'], a.results))
+        return 0
     if a.report:
-        _, _, _, problems, out = report_from_results(a.report, a.out)
+        meta, _, _, problems, out = report_from_results(a.report, a.out)
         print('harness-compare: wrote %s' % out)
+        if meta.get('corrections'):
+            print('  corrections: %d rendered in the report' % len(meta['corrections']))
         for p in problems:
             print('  incomplete ' + p)
         return 0 if not problems else 1

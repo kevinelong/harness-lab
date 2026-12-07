@@ -1,0 +1,17 @@
+{
+ "id": "the-06c-and-06d-reports-carry-their-correction",
+ "title": "The two published 06c/06d reports carry their correction inside the reports themselves",
+ "acceptance": "docs/HARNESS-COMPARE-2026-12-06c.md and docs/HARNESS-COMPARE-2026-12-06d.md each gain a `## Corrections` section rendered by `--report` from a `kind: correction` record appended to its results file, dated 2026-12-06, naming the plain 0/12 prompt-order artifact as what was wrong and which numbers moved; `python tools/harness-compare.py --report docs/HARNESS-COMPARE-2026-12-06c.results.jsonl --out docs/HARNESS-COMPARE-2026-12-06c.md` and the same command for -06d each exit 0 and the reports name `claude`'s valid rows",
+ "note": "Discovered 2026-12-07 while landing a-published-comparison-carries-its-corrections: the `Corrections` section exists in tools/harness-compare.py, but the two reports that motivated it (HARNESS-COMPARE-2026-12-06c/06d, whose plain 0/12 was a prompt-order artifact) still keep that correction only in docs/STATE-2026-12-06.md, because the implementing row's declared files could not include published evidence. This row applies the mechanism to the two files: append one correction record to each results file with `--correction`, then re-render with `--report`. Regenerating also brings the current table columns (min/solved task, tokens/solved task) to reports written before those landed, so the diff is larger than the section; say so in the commit message.",
+ "files": [
+  "docs/HARNESS-COMPARE-2026-12-06c.results.jsonl",
+  "docs/HARNESS-COMPARE-2026-12-06c.md",
+  "docs/HARNESS-COMPARE-2026-12-06d.results.jsonl",
+  "docs/HARNESS-COMPARE-2026-12-06d.md"
+ ],
+ "kind": "none",
+ "size": "small",
+ "budget": 20,
+ "origin": "worker",
+ "status": "pending"
+}

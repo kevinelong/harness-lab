@@ -5,8 +5,48 @@ Started: 2026-12-07 11:06
 
 ## What this turn changed
 
+- `tools/harness-compare.py`:
+  - `Results.correction(date, wrong, numbers)` appends a `kind: correction` record to a finished results file,
+    refusing a blank field.
+  - `load_results()` accepts that kind, validates the three fields by name, and puts the records in
+    `meta['corrections']` in file order. It counts as neither an attempt nor an end record, so `complete`, the
+    rankings and every number are unchanged.
+  - `render_report()` prints `## Corrections` between the ranking and "How a number is made", and prints nothing
+    when the file holds no correction record.
+  - `--correction '<json>' --results <file>` records one against an existing results file (refusing one that is
+    not a results file); `--report` announces how many corrections it rendered.
+  - Module docstring documents the record and the section.
+- `docs/evidence/a-published-comparison-carries-its-corrections.md`: the demand, the record shape, the rendering
+  rule, the selftest proof, a real-data before/after on a copy of 06c, and the CLI refusals.
+- `docs/rows/the-06c-and-06d-reports-carry-their-correction.json`: pending worker row - the two published reports
+  that motivated this one still carry their correction only in `docs/STATE-2026-12-06.md`, because this row's
+  declared files exclude published evidence.
+
 ## What was measured
+
+- `python tools/harness-compare.py --selftest` -> exit 0, 124.03 s, final line names "a correction appended after
+  its report was first written rendered in it while an uncorrected file prints no such heading and an incomplete
+  one is refused". The selftest asserts: no heading before, exactly one after, the date and both texts present,
+  report changed, report with the section removed byte-equal to the uncorrected one, completeness verdict
+  unchanged, record read back, and a correction missing `numbers` refused naming `numbers`.
+- Real published data (copy of `HARNESS-COMPARE-2026-12-06c.results.jsonl` in `%TEMP%`): `--report` before ->
+  zero `## Corrections`; `--correction` -> `recorded a correction dated 2026-12-06`; `--report` after ->
+  `corrections: 1 rendered in the report`; `diff` of the two reports is exactly `24a25,30` (the section).
+- CLI refusals: missing field and unknown key exit 2 naming the field; no `--results` exits 2; a non-results file
+  exits 1 with the JSON line error.
+- `python tools/check-docs.py --root .` -> ok, 184 markdown files.
 
 ## Not done, and why
 
+- The published 06c/06d results files and reports are untouched: not in this row's `files` declaration. Follow-up
+  row filed instead.
+- No version bump: this repository states no version and the driver bumps none on merge.
+
 ## What is now fragile
+
+- A correction record appended after an end record leaves `complete` true, as intended, but a later `--run`
+  resumed onto that file appends attempts after the end record and the file then reads as partial - existing
+  behaviour, now easier to reach. Record corrections on finished runs, not on files still being resumed.
+- `--report` regenerated with the current tool adds the `min/solved task` and `tokens/solved task` columns to
+  older files, so re-rendering 06c/06d will differ by more than the corrections section. The follow-up row's note
+  says so.
