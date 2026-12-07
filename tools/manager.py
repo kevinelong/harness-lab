@@ -524,7 +524,7 @@ def add_row(root, body, who):
     return 200, answer
 
 
-PAGE = """<!doctype html>
+PAGE = r"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -545,6 +545,7 @@ summary { cursor: pointer; font-weight: 600 }
 .bar { display: flex; align-items: center; gap: .8rem; margin-top: 1.5rem }
 .bar h2 { margin: 0 } .bar button { margin: 0 }
 .bar label { margin: 0; font-weight: 400 } input[type=checkbox] { width: auto }
+.hint { margin: .35rem 0 0 } .hint button { margin: .2rem .3rem 0 0; padding: .2rem .55rem; font-size: .85rem }
 table { width: 100%; border-collapse: collapse; margin-top: .5rem }
 td, th { text-align: left; padding: .3rem; border-bottom: 1px solid #8884; vertical-align: top }
 .msg { margin-top: .8rem; white-space: pre-wrap } small { opacity: .75 }
@@ -566,6 +567,7 @@ td, th { text-align: left; padding: .3rem; border-bottom: 1px solid #8884; verti
 <form id="add">
 <label for="repo">Repository (which queue this joins)</label>
 <select id="repo"></select>
+<p id="hint" class="hint"></p>
 <label for="text">What needs doing</label>
 <textarea id="text" rows="3" placeholder="One thought, in your words. The first line becomes the row's title."></textarea>
 <label for="acc">What proves it is done</label>
@@ -602,6 +604,29 @@ $('save').onclick = () => {
   $('auth').open = !token;
   load();
 };
+function suggest() {
+  const box = $('hint');
+  if (!box) return;
+  box.innerHTML = '';
+  const text = ($('text').value + '\n' + $('acc').value).toLowerCase();
+  const names = Array.from($('repo').options).map((o) => o.value);
+  for (const name of names) {
+    if (name === $('repo').value) continue;
+    const pattern = new RegExp('(^|[^a-z0-9])' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z0-9]|$)');
+    if (!pattern.test(text)) continue;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'use ' + name;
+    btn.onclick = () => {
+      $('repo').value = name;
+      localStorage.setItem('manager-repo', name);
+      box.innerHTML = '';
+      loadRows();
+    };
+    box.appendChild(btn);
+  }
+  if (box.children.length) box.prepend(document.createTextNode('Mentions: '));
+}
 $('new').onclick = () => {
   $('text').value = ''; $('acc').value = ''; $('files').value = '';
   say('new row for ' + ($('repo').value || 'a repository'));
@@ -619,7 +644,8 @@ async function load() {
     const data = await api('/repos');
     const repos = data.repos || [];
     $('state').textContent = repos.length + ' repository(s) readable';
-    const chosen = $('repo').value || localStorage.getItem('manager-repo') || '';
+    const fromUrl = new URLSearchParams(location.search).get('repo') || '';
+    const chosen = $('repo').value || fromUrl || localStorage.getItem('manager-repo') || '';
     $('repo').innerHTML = '';
     for (const r of repos) {
       const o = document.createElement('option');
@@ -629,8 +655,11 @@ async function load() {
       $('repo').appendChild(o);
     }
     if (chosen) $('repo').value = chosen;
-    $('repo').onchange = () => { localStorage.setItem('manager-repo', $('repo').value); loadRows(); };
+    $('repo').onchange = () => { localStorage.setItem('manager-repo', $('repo').value); loadRows(); suggest(); };
     $('done').onchange = loadRows;
+    $('text').addEventListener('input', suggest);
+    $('acc').addEventListener('input', suggest);
+    suggest();
     await loadRows();
   } catch (e) { $('state').textContent = e.message; }
 }
@@ -894,7 +923,7 @@ def selftest():
           'who=%r rows=%d' % (who, n))
 
     s, ctype, text = fetch('/')
-    check('the page is served without a token', s == 200 and 'text/html' in ctype and 'File work' in text,
+    check('the page is served without a token', s == 200 and 'text/html' in ctype and 'New work' in text,
           'code=%s type=%r' % (s, ctype))
     good = {'title': 'The preview answers the size it was asked for',
             'note': 'Filed from the web page during the selftest.',
