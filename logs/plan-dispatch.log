@@ -575,3 +575,7 @@
 2026-12-07 10:33:27 pass-over a-published-comparison-carries-its-corrections: size medium, and a small task was free
 2026-12-07 10:33:27 pass-over every-score-in-the-comparison-carries-an-interval: size medium, and a small task was free
 2026-12-07 10:34:11 claimed an-arm-runs-at-the-context-the-run-serves for w1 (size small, files tools\harness-compare.py, docs\evidence\an-arm-runs-at-the-context-the-run-serves.md)
+2026-12-07 10:52:58 claimed the-comparison-reports-time-and-tokens-per-solved-task for w1 (size small, files tools\harness-compare.py, docs\evidence\the-comparison-reports-time-and-tokens-per-solved-task.md)
+2026-12-07 10:52:58 pass-over a-published-comparison-carries-its-corrections: size medium, and a small task was free
+2026-12-07 10:52:58 pass-over a-ranking-compares-the-tasks-both-arms-scored: size medium, and a small task was free
+2026-12-07 10:52:58 pass-over every-score-in-the-comparison-carries-an-interval: size medium, and a small task was free

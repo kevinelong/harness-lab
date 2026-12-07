@@ -1322,3 +1322,4 @@ bookkeeping: committed logs/brief-an-arm-runs-at-the-context-the-run-serves-2026
 bookkeeping: committed logs/gate-an-arm-runs-at-the-context-the-run-serves-20261207-105250-079.txt, logs/plan-20261207-103411-an-arm-runs-at-the-context-the-run-serves.log, logs/plan-state.db as 'plan: bookkeeping (before merging an-arm-runs-at-the-context-the-run-serves)'
 installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
 row: an-arm-runs-at-the-context-the-run-serves is done at bc938cff2, the commit master carries - the status and its evidence in one write
+bookkeeping: committed logs/gate-an-arm-runs-at-the-context-the-run-serves-merged-20261207-105251-580.txt, logs/plan-20261207-103411-an-arm-runs-at-the-context-the-run-serves.log, logs/plan-state.db as 'plan: bookkeeping (done an-arm-runs-at-the-context-the-run-serves at bc938cff2, runner be8fa62e1)'
