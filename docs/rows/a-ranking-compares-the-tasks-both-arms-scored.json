@@ -1,0 +1,15 @@
+{
+  "id": "a-ranking-compares-the-tasks-both-arms-scored",
+  "title": "A ranking is computed on the tasks both arms scored, and says how many that is",
+  "acceptance": "`--report` ranks each pair only over the cells both arms attempted and scored, prints that count beside the pair, and drops a pair whose common tasks are fewer than half the set; the per-task table marks cells that were refused or never attempted as `not scored` rather than folding them into a denominator. `--selftest` proves it: stub arms at 7/9 and 7/12 rank on the 9 common tasks, and a pair with 5 common tasks out of 12 is reported as `too few common tasks`, not ranked.",
+  "note": "Measured 2026-12-06 (HARNESS-COMPARE-2026-12-06f): codex scored 7/9 first_run and opencode 6/12, and the report ranked them 2nd and 3rd against a plain arm of 7/12 - three different denominators, with codex's three refusals silently making its rate look like a subset of the set. g-harness-evals states the rule we lack (https://github.com/garrytan/g-harness-evals, read 2026-12-07): cost 'counted over the tasks both scored', 'on the 19 tasks both scored', so a pair is compared only where both arms ran. Ours partitions the table per task but ranks on the arm's own denominator.",
+  "files": [
+    "tools/harness-compare.py",
+    "docs/evidence/a-ranking-compares-the-tasks-both-arms-scored.md"
+  ],
+  "kind": "none",
+  "size": "medium",
+  "budget": 60,
+  "origin": "measured",
+  "status": "pending"
+}

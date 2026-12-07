@@ -1,0 +1,15 @@
+{
+  "id": "an-arm-runs-at-the-context-the-run-serves",
+  "title": "An arm refuses only at the served context, and its own smaller setting is recorded, not hidden",
+  "acceptance": "`--preflight` and `--run` compare each arm's own context configuration with the served `--ctx`; an arm configured below it either runs at the served size or its row records `ctx_mismatch: <arm> <n> < served <m>` and the report names it beside the refusals. `--selftest` proves both: a stub whose error names a smaller context produces a `ctx_mismatch` line, and one configured at the served size does not.",
+  "note": "Measured 2026-12-06 (HARNESS-COMPARE-2026-12-06f, served `--ctx 65536`): codex-cli 0.158.0 refused three tasks with `prompt 35119 > ctx 32768` - its own configured context, not the one the run served. So `codex` was scored on 9 of 12 tasks while claiming a comparison against plain's 12, and nothing in the report said the arm had a smaller window than the model. The refusal itself is honest and was recorded as a refusal, not a failure (tools/harness-compare.py, refusal_from_output); what is missing is the configuration difference it proves.",
+  "files": [
+    "tools/harness-compare.py",
+    "docs/evidence/an-arm-runs-at-the-context-the-run-serves.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 45,
+  "origin": "measured",
+  "status": "pending"
+}
