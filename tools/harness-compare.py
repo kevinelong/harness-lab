@@ -1551,6 +1551,23 @@ def canary(h, server, scratch, timeout):
     return reason
 
 
+# An arm whose measured tail is longer than the asked budget is not a fast arm, it is an arm being timed out. Measured
+# 2026-12-06: claude passed claims-gate-missing-evidence in 832.7 s in a two-cell pilot and was killed at 901 s in the
+# twelve-cell run, with 290-746 s either side - so a 900 s cap on this arm measures the cap. The floor is per arm, it is
+# announced when it lifts the budget, and the harness's row records the budget that was actually in force.
+MEASURED_ARM_FLOOR = {'claude': 1200}
+
+
+def arm_timeout_for(name, asked):
+    """The budget a session gets: the asked one, raised (and said out loud) to the arm's measured floor."""
+    floor = MEASURED_ARM_FLOOR.get(name)
+    if floor and asked and asked < floor:
+        print('harness-compare: %s measured tail - its sessions run at %d s (asked %d): a 900 s cap killed a cell that '
+              'passed at 832.7 s (2026-12-06)' % (name, floor, asked))
+        return floor
+    return asked
+
+
 def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, results=None, ctx=None,
                skip_pairs=None):
     """Drive every harness over every task; append one results record per attempt as it finishes.
@@ -1565,13 +1582,14 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
     measured = {'seconds': 0.0}
     for h in harnesses:
         h.prepare()
-        availability = canary(h, server, scratch, timeout)
+        budget = arm_timeout_for(h.name, timeout)
+        availability = canary(h, server, scratch, budget)
         version = h.version()
-        row = {'harness': h.name, 'version': version, 'first_run': 0, 'assisted': 0, 'minutes': 0.0,
+        row = {'harness': h.name, 'version': version, 'timeout_s': budget, 'first_run': 0, 'assisted': 0, 'minutes': 0.0,
                'cost_usd': 0.0, 'tokens_in': 0, 'tokens_out': 0, 'sessions': 0, 'per_task': {},
                'unavailable': availability}
         if results is not None:
-            results.write({'kind': 'harness', 'harness': h.name, 'version': version,
+            results.write({'kind': 'harness', 'harness': h.name, 'version': version, 'timeout_s': budget,
                            'unavailable': availability})
         if availability:
             rows.append(row)
@@ -1634,7 +1652,7 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                 env['STUB_RECEIPT'] = os.path.join(base, 'receipts.jsonl') if isinstance(h, StubHarness) else ''
                 argv = h.argv(prompt, copy)
                 before = server.metrics()
-                harness_rc, harness_out, elapsed = run_argv(argv, copy, timeout=timeout, env=env)
+                harness_rc, harness_out, elapsed = run_argv(argv, copy, timeout=budget, env=env)
                 after = server.metrics()
                 row['minutes'] += elapsed / 60.0
                 measured['seconds'] += elapsed
