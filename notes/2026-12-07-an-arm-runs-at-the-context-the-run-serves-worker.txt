@@ -5,8 +5,31 @@ Started: 2026-12-07 10:34
 
 ## What this turn changed
 
+- `tools/harness-compare.py`: added `Harness.own_ctx()`; omp writes the served `--ctx` into models.yml instead of a
+  fixed 16384; codex declares its own 32768. `ctx_mismatch()`/`ctx_from_refusal()`/`ctx_comparison()` produce
+  `ctx_mismatch: <arm> <n> < served <m>`. `run_matrix` records `ctx_config`/`ctx_mismatch` on the harness record
+  before the first task and updates it when a refusal names a smaller window; `rows_from_results` carries and can
+  derive the line; the report lists it under `## Refused, and why`. `--preflight` prints the same comparison.
+- `docs/evidence/an-arm-runs-at-the-context-the-run-serves.md`: change, selftest, preflight and 06f-report evidence.
+
 ## What was measured
+
+- `python tools/harness-compare.py --selftest`: exit 0, 114.27 s; stub-400 (32768 vs served 100000) records the
+  ctx_mismatch line on row and report, stub-400-served (100000) does not, stub-declared records it without a
+  refusal, preflight comparison names codex at 65536 and not at 32768, omp not named.
+- `--preflight --harnesses plain,omp,codex --ctx 65536`: exit 0, printed
+  `preflight: ctx_mismatch: codex 32768 < served 65536`; machine gates passed (32.9 GiB free, 22.9 GiB commit).
+- `--report docs/HARNESS-COMPARE-2026-12-06f.results.jsonl`: the old file now states
+  `ctx_mismatch: codex 32768 < served 65536` beside its refusals, derived from the refusal verdicts.
 
 ## Not done, and why
 
+- No model-backed run: stubs only, lab gates untouched. codex's 32768 is the measured 06f refusal value, not a
+  fresh probe; codex is recorded rather than overridden (`-c model_context_window` was not attempted).
+
 ## What is now fragile
+
+- `ctx_comparison` constructs adapters without `prepare()`; any future `own_ctx()` whose answer depends on
+  prepared state (rather than the `ctx` argument / a constant) must move that computation earlier.
+- The report's context list only appears when `ctx_mismatch` is set; an arm that is exactly at the served size is
+  deliberately silent.
