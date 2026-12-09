@@ -12,7 +12,12 @@ Companion pages: `docs/PLAN-LOOP-STATE-2026-12-01.md` (the defects and their mea
 `docs/PARALLEL-WORKERS.md` (worktree-per-task mechanics), and iimage's own `docs/CONCURRENCY.md` (the four concurrency
 failures of 2026-11-12 and the rules they produced). This page is the map; those are the case law.
 
-Everything below is in `C:\Users\kevin\iimage` unless a path says otherwise.
+**Moved 2026-12-09**: the engine is its own repository, `C:\Users\kevin\plan-loop`, extracted from iimage with
+its history, 23 gates and the docs that describe it. Paths below read `scripts\...` because that is still where
+they live, but they now resolve under plan-loop; the fleet's `devloop.json` names plan-loop's runner and no
+longer reads a product checkout. A product keeps its rows, gates and version; the loop keeps the engine.
+
+Everything below is in `C:\Users\kevin\plan-loop` unless a path says otherwise.
 
 ## The stack
 
