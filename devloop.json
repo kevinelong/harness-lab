@@ -1,6 +1,6 @@
 {
   "note": "The projects the plan loop can be pointed at, and what a nightly sweep of each means. Read by tools/devloop.ps1 (drivability, -Status), tools/nightly.ps1 (the scheduled sweep) and tools/rounds.ps1 (the sequential fleet runner). test = the one command that judges a round; version = where the number lives (cargo | version.py | none); budget = the band a row gets when it declares none; branch = the trunk a round lands on (default master); requires = what the machine must have. sweep = the deterministic command run nightly; sweepAppDriven = a sweep that starts the app, run nightly AFTER the deterministic one because it needs a private desktop.",
-  "runner": "C:\\Users\\kevin\\iimage\\scripts\\run-plan.ps1",
+  "runner": "C:\\Users\\kevin\\plan-loop\\scripts\\run-plan.ps1",
   "noRounds": [
     "C:\\Users\\kevin\\ai_bench"
   ],

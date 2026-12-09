@@ -271,13 +271,13 @@ function Invoke-CloseSelfTest {
     $registryPath = if ($Registry) { $Registry } else { Join-Path (Split-Path -Parent $PSScriptRoot) 'devloop.json' }
     $runner = ''
     try { $runner = "$((Get-Content -Raw -Encoding utf8 -LiteralPath $registryPath | ConvertFrom-Json).runner)".Trim() } catch { }
-    if (-not $runner) { $runner = 'C:\Users\kevin\iimage\scripts\run-plan.ps1' }
+    if (-not $runner) { $runner = 'C:\Users\kevin\plan-loop\scripts\run-plan.ps1' }
     if (-not (Test-Path -LiteralPath $runner)) {
         Write-Host ("selftest: FAIL - the fleet's runner is missing at {0}, so one round cannot be run against a fixture" -f $runner)
         return 1
     }
     $stateTool = Join-Path (Split-Path -Parent $runner) 'plan-state.ts'
-    if (-not (Test-Path -LiteralPath $stateTool)) { $stateTool = 'C:\Users\kevin\iimage\scripts\plan-state.ts' }
+    if (-not (Test-Path -LiteralPath $stateTool)) { $stateTool = 'C:\Users\kevin\plan-loop\scripts\plan-state.ts' }
     if (-not (Test-Path -LiteralPath $stateTool)) {
         Write-Host ("selftest: FAIL - the row state tool is missing at {0}, so the fixture's rows cannot be seeded or read" -f $stateTool)
         return 1
@@ -430,7 +430,7 @@ if ($CloseSelfTest) { exit (Invoke-CloseSelfTest) }
 # logs/plan-state.db) or the file view (docs/PLAN.json) - after the round, and prints the row still claimed, the rows
 # still pending, and the minutes spent. `running` is the store's word for a claim a round did not hand back; an older
 # file ledger calls it the same, and `active` is accepted because the report must not read a synonym as no row.
-function Get-PlanStateAfterRound([string]$Path, [string]$StateTool = 'C:\Users\kevin\iimage\scripts\plan-state.ts') {
+function Get-PlanStateAfterRound([string]$Path, [string]$StateTool = 'C:\Users\kevin\plan-loop\scripts\plan-state.ts') {
     $rowsDir = Join-Path $Path 'docs\rows'
     $ledger = Join-Path $Path 'docs\PLAN.json'
     if (Test-Path -LiteralPath $rowsDir) {
@@ -465,9 +465,9 @@ function Invoke-StopSelfTest {
     $registryPath = if ($Registry) { $Registry } else { Join-Path (Split-Path -Parent $PSScriptRoot) 'devloop.json' }
     $runner = ''
     try { $runner = "$((Get-Content -Raw -Encoding utf8 -LiteralPath $registryPath | ConvertFrom-Json).runner)".Trim() } catch { }
-    if (-not $runner) { $runner = 'C:\Users\kevin\iimage\scripts\run-plan.ps1' }
+    if (-not $runner) { $runner = 'C:\Users\kevin\plan-loop\scripts\run-plan.ps1' }
     $stateTool = Join-Path (Split-Path -Parent $runner) 'plan-state.ts'
-    if (-not (Test-Path -LiteralPath $stateTool)) { $stateTool = 'C:\Users\kevin\iimage\scripts\plan-state.ts' }
+    if (-not (Test-Path -LiteralPath $stateTool)) { $stateTool = 'C:\Users\kevin\plan-loop\scripts\plan-state.ts' }
     if (-not (Test-Path -LiteralPath $stateTool)) {
         Write-Host ("selftest: FAIL - the row state tool is missing at {0}, so the fixture's rows cannot be seeded or read" -f $stateTool)
         return 1
@@ -600,7 +600,7 @@ if (-not (Test-Path -LiteralPath $Registry)) { Write-Output ("rounds: no registr
 $spec = Get-Content -Raw -Encoding utf8 -LiteralPath $Registry | ConvertFrom-Json
 
 $runner = "$($spec.runner)"
-if (-not $runner.Trim()) { $runner = 'C:\Users\kevin\iimage\scripts\run-plan.ps1' }
+if (-not $runner.Trim()) { $runner = 'C:\Users\kevin\plan-loop\scripts\run-plan.ps1' }
 if (-not (Test-Path -LiteralPath $runner)) { Write-Output ("rounds: the runner is missing at {0}" -f $runner); exit 2 }
 
 $projects = @($spec.projects)
@@ -676,7 +676,7 @@ foreach ($p in $projects) {
         # the store. This file demanded docs/PLAN.json and therefore skipped a repository that had rows and a store -
         # measured 2026-12-03 00:05:31, model-pack-safety: "no docs/PLAN.json" five seconds after its row was seeded.
         # Ask the store instead of the file; the driver below already accepts docs/rows as the ledger.
-        $stateTool = 'C:\Users\kevin\iimage\scripts\plan-state.ts'
+        $stateTool = 'C:\Users\kevin\plan-loop\scripts\plan-state.ts'
         try {
             $dump = ((& bun $stateTool dump --repo $path 2>$null) -join '') | ConvertFrom-Json
             $pend = @($dump.rows.PSObject.Properties | Where-Object { "$($_.Value.status)" -eq 'pending' })

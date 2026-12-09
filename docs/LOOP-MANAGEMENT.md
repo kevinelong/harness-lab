@@ -315,9 +315,9 @@ an **unpushed branch of a second clone** (`projects/fc/fc`, `plan/agent-worker-p
 one worker pass and looked like this:
 
 1. **push the branch first**, from whichever clone holds it — an unpushed branch is work that does not exist;
-2. `powershell -File C:\Users\kevin\iimage\scripts\migrate-ledger-to-rows.ps1 -Repo <path> -Check` then `-Write`: one
+2. `powershell -File C:\Users\kevin\plan-loop\scripts\migrate-ledger-to-rows.ps1 -Repo <path> -Check` then `-Write`: one
    `docs/rows/<id>.json` per row, and the index regenerated;
-3. `bun C:\Users\kevin\iimage\scripts\plan-state.ts sync --repo <path>` — the store starts empty and adopts the rows;
+3. `bun C:\Users\kevin\plan-loop\scripts\plan-state.ts sync --repo <path>` — the store starts empty and adopts the rows;
 4. **ignore both** the store and the view (`/logs/plan-state.db*`, `/docs/PLAN.json`), because status must not travel
    through a merge;
 5. verify with `migrate-ledger-to-rows.ps1 -Check` (fc: *"108 row field(s) compared … byte-identical"*,
