@@ -65,3 +65,20 @@ Dated, appended rather than woven into the rows above, so a row's original readi
   automation options"*, not autonomy: Lauren Tan's **10,000 PRs/month** came from *"engineering rigor, static analysis,
   verification, and formal methods"* and she says the phrase should be retired; Dex Horthy's dark factory was thrown away
   when the codebase *"could no longer be understood"*, and he recommends **dark loops** instead. `HARNESS-NEWS-2026-12-11.md` §10.
+- **2026-12-12 — Simon Willison: read, moved, and still no instrument — but the release post moves a harness knob into
+  the API.** *"GPT-6.3 Astra (via)"* (`2026-12-11T22:30Z`, a link blog) gives provider numbers only: Terminal-Bench 4.1
+  **67.3%** for Astra against **65.8%** for Fable 5.2, at *"one-tenth of Fable's cost per task"*, with Artificial
+  Analysis noting Fable 5.2 *"spends ~230k more output tokens per task"* for its 1-point lead. The item worth keeping is
+  a request field: **persistent reasoning** — `reasoning={"experimental":{"persistent":{"deadline":"24h"}}}` — lets the
+  model *"work toward a goal across multiple tool calls"* for up to 24 hours. A long-horizon budget is now configuration,
+  not scaffolding, which is a column our `harness-compare` cannot express against a local `llama-server`. Row's question
+  answered **no instrument**; `HARNESS-NEWS-2026-12-12.md` §9.
+- **2026-12-12 — swyx / Latent Space: read, moved in window, and the finding is a config-axis number.** The outlet's
+  `[AINews] GPT-6.3 Astra` (**2026-12-12T04:30:34Z**) is a roundup rather than an essay, and its harness-relevant content
+  is one measurement and one verdict: on OpenAI's KernelGen task *"going from max effort to persistent took it from
+  60.8% to 76.5%"*, and unsolved math research problems reached **78.5%** in persistent mode with a 24-hour budget per
+  problem against **67.3%** at max effort — while *"reviews are mixed on the new Persistent Mode"* and it *"takes a bit
+  of relearning vs the old /goal"*. X/vendor-sourced, not this queue's measurement, but it is the same finding
+  Harness-Bench reached from the other direction: capability belongs to the **model-harness configuration**, and the
+  configuration that moved 15.7 points was a mode, not a skill. Row's question (*which harness patterns are being
+  productised?*) answered: a **mode**, not a plugin model.
