@@ -20,3 +20,6 @@ Working...
 
 exit=0 minutes=1
 measured: the-loop-reclaims-an-empty-plan-worktree - kept, because it already records 12.6 minute(s) measured; this round's 85.4 s is not recorded (the first measurement stands)
+bookkeeping: committed logs/brief-the-loop-reclaims-an-empty-plan-worktree-20261213-090814.md, logs/gate-the-loop-reclaims-an-empty-plan-worktree-20261213-090940-789.txt, logs/plan-20261213-090812-the-loop-reclaims-an-empty-plan-worktree.log, logs/plan-heartbeat.json, logs/plan-state.db as 'plan: bookkeeping (before merging the-loop-reclaims-an-empty-plan-worktree)'
+installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
+row: the-loop-reclaims-an-empty-plan-worktree is done at c19ce0f26, the commit master carries - the status and its evidence in one write
