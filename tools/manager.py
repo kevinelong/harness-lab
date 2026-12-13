@@ -487,6 +487,24 @@ def live_claim(root):
     return None
 
 
+def push_trunk(root):
+    """Push the commit the surface just made, and say so either way.
+
+    Measured 2026-12-13 by the 12:59 manager cycle: a comment was committed on this disk and never pushed, so the same
+    steering text written from the desk and from the phone diverged - three comments sat on one disk and nowhere else. A
+    write the surface reports as done has to reach the branch the fleet and the other doors read, or say why it did not;
+    a silent local-only commit is the fallback that does not announce itself.
+    """
+    remote = _git(root, 'remote', timeout=20).stdout.split()
+    if not remote:
+        return {'pushed': False, 'push_note': 'no remote, so the commit lives on this disk only'}
+    pushed = _git(root, 'push', remote[0], 'HEAD', timeout=120)
+    if pushed.returncode == 0:
+        return {'pushed': True}
+    detail = ((pushed.stderr or pushed.stdout) or '').strip().splitlines()
+    return {'pushed': False, 'push_note': 'push failed: %s' % (detail[-1][:200] if detail else 'no output')}
+
+
 def commit_path(root, rel, message):
     """Commit exactly one path, so nothing else in the tree rides along with a write the surface made.
 
@@ -510,7 +528,7 @@ def commit_path(root, rel, message):
             made = _git(root, 'commit', '--only', '-m', message, '--', rel, timeout=60)
             if made.returncode == 0:
                 rev = _git(root, 'rev-parse', '--short', 'HEAD', timeout=20).stdout.strip()
-                return {'committed': True, 'commit': rev}
+                return dict({'committed': True, 'commit': rev}, **push_trunk(root))
             last = (made.stderr or made.stdout).strip()
         else:
             last = (added.stderr or added.stdout).strip()
@@ -587,6 +605,11 @@ def comment(root, body, who):
     answer = {'ok': True, 'changed': True, 'path': rel, 'committed': bool(result.get('committed'))}
     if result.get('committed'):
         answer['commit'] = result['commit']
+        # The caller is told whether the commit reached the branch the fleet reads, and why not when it did not: a
+        # local-only commit reported as done is the silent fallback this surface exists to avoid.
+        answer['pushed'] = bool(result.get('pushed'))
+        if not answer['pushed']:
+            answer['push_note'] = result.get('push_note')
     else:
         answer['commit_note'] = result.get('commit_note')
     return 200, answer
@@ -678,7 +701,8 @@ def add_row(root, body, who):
             pass
         return 409, {'ok': False, 'error': result['error']}
     audit('add', root, row_id, note, who)
-    answer = {'ok': True, 'changed': True, 'row': row_id, 'path': 'docs/rows/%s.json' % row_id,
+    answer = {'ok': True, 'changed': True, 'row': row_id, 'path': 'docs/rows/%s.json' % row_id, 'pushed': result.get('pushed'),
+              'push_note': result.get('push_note'),
               'committed': bool(result.get('committed'))}
     if result.get('committed'):
         answer['commit'] = result['commit']

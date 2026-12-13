@@ -68,7 +68,8 @@ any repository, and no queue that has run dry. Measured 2026-12-13: `held=1 bloc
 the launcher spawns a session today; the version it replaced looked at iimage and fc only and would have skipped.
 
 **Steering the fleet from anywhere.** `python tools/manager.py --say <repo> --text "<judgement>" [--row <id>]` writes a
-comment under `docs/reviews/` (committed, audited, idempotent); `tools/manager-mcp.py` exposes the same verbs to a chat
+comment under `docs/reviews/` (committed **and pushed**, audited, idempotent; the answer carries `pushed` and a
+`push_note` when it did not reach the branch); `tools/manager-mcp.py` exposes the same verbs to a chat
 session as MCP tools, calling the same functions, so neither door can drift from the other.
 
 ## Running it on a schedule (installed 2026-12-13; Kevin: "15 minutes is a fine start")
@@ -91,3 +92,12 @@ Both are `InteractiveToken` tasks like `omp-nightly-loop` (a project's gate may 
 
 The residency gate asked `ollama ps`, not the process name: the `ollama` tray pair sits at 48 MB each with nothing
 loaded, and a name match - measured 2026-12-13 - refused every round while no model was resident.
+
+### The write pushes (2026-12-13, found by the 12:59 cycle)
+
+`commit_path` pushed nothing, so a comment written from the phone and a comment written from the desk could sit on
+different disks, and the fleet - which reads the branch - saw neither until someone ran `git push` by hand. The 12:59
+cycle found three such comments. `push_trunk()` now pushes the one commit the surface made and returns `pushed` plus a
+`push_note` on failure, which every write answer carries; a repository with no remote says so instead of looking done.
+Verified end to end: `comment` returned `{"committed": true, "commit": "6bd046c", "pushed": true}`, and `origin/master`
+matched the local commit within the same call.
