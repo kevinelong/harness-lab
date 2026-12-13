@@ -1,0 +1,14 @@
+{
+ "id": "the-claims-gate-runs-in-the-repo-judge",
+ "title": "The repository's own judge runs the claims gate, so an undated claim makes a round red",
+ "acceptance": "The harness-lab entry of devloop.json runs both `python tools/check-docs.py --root .` and `python tools/check-claims.py --root .` as its test and sweep; a seeded undated claim (`python tasks/claims-gate-undated-claim/seed.py .`) makes that test exit 1 naming the claim, the seeded tree is restored afterwards, and the clean tree exits 0 for both commands - the four exit codes quoted in the evidence file",
+ "note": "Discovered 2026-12-13 while re-proving a-green-claim-carries-its-date. The claims gate exists and is green: `python tools/check-claims.py --root .` judges 16 marked claims, and its own selftest seeds six red shapes. But nothing runs it. devloop.json's harness-lab entry has `test` and `sweep` set to `python tools/check-docs.py --root .` only, `tools/rounds.ps1` and `tools/nightly.ps1` read that entry, and no .ps1 or .json in the tree names check-claims - so a claim that loses its date is caught only when a person remembers to run the tool. A gate outside the judge is the same shape as a gate over zero claims, which the tool itself refuses. Budget for the wiring, the seeded red proof and the evidence file.",
+ "files": [
+  "devloop.json"
+ ],
+ "kind": "none",
+ "size": "small",
+ "budget": 20,
+ "origin": "worker",
+ "status": "pending"
+}

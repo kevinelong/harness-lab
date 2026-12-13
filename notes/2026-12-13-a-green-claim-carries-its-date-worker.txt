@@ -5,8 +5,56 @@ Started: 2026-12-13 14:59
 
 ## What this turn changed
 
+- The row was already implemented and on the trunk: `tools/check-claims.py` and
+  `docs/evidence/a-green-claim-carries-its-date.md` landed 2026-12-04 (`1c50518`, re-committed as
+  `da55e6e`), both gates already exit 0 on this tree, and the queue still listed the row as
+  pending at position 4. Re-proved it on today's tree instead of writing the tool a second time.
+- Widened the checker's in-run selftest from three seeded trees to six, table-driven, each case
+  asserting both the exit code and the message it must name: `undated` (1, `no date`),
+  `missing-evidence` (1, `does not exist`), `evidence-without-date` (1, `does not contain the
+  date`), `impossible-date` 2026-02-30 (1, `not a real calendar date`), `fenced-claim` as the
+  tree's only claim (1, `green over nothing`), `complete` (0, scan reports `1 marked claim`).
+  The gap it closes: the old selftest never seeded a *dated* claim whose evidence exists but
+  never states that date - the exact red shape `tasks/claims-gate-evidence-without-date` ships a
+  fixture for - so a regression in that one branch passed the selftest and only showed up as a
+  red round.
+- Updated the module docstring's non-vacuity paragraph to name all six shapes.
+- Appended a `Re-proved 2026-12-13` section to the evidence file with today's claims, the two
+  gate outputs, the mutation result and the fixture run.
+
 ## What was measured
+
+`python tools/check-claims.py --root .` -> selftest ok over all six seeds, 16 marked claims,
+exit 0. `python tools/check-docs.py --root .` -> 166 markdown files, ok, exit 0 (2026-12-13).
+Mutation: with `raw not in body` replaced by `if False:` in a copy of the script, the run exits 1
+before scanning and names `evidence-without-date` - the three old seeds and the complete case are
+green under that same mutation, so the widening is what catches it.
+Real tree, 2026-12-13, with the repo's own fixtures `tasks/claims-gate-*`: each `seed.py` made
+the real scan exit 1 naming file and line (undated claim line 6; `docs/SEEDED-EVIDENCE.md` does
+not contain 2026-12-05; missing record does not exist), and each fixture's `fix.py` returned it
+to exit 0. Seeded files removed afterwards; the only tracked change on this branch is
+`tools/check-claims.py`.
 
 ## Not done, and why
 
+- No staleness rule was added. The row asks that the date be *named*, not that it be recent; a
+  dated claim still passes however old it is. Recorded as not measured in the evidence file.
+- Filed as a new pending worker row rather than fixed here: nothing in the repository's own
+  judge runs this gate (`devloop.json`'s harness-lab entry has `test`/`sweep` =
+  `python tools/check-docs.py --root .` only, and no `.ps1` references `check-claims`), and
+  wiring it means editing `devloop.json`, which this row never declared.
+- The self-citation shape - a CLAIM line citing the very file it sits in, whose `date:` field
+  then satisfies `raw in body` by itself - is left as is. It is the shape the existing evidence
+  file uses on purpose (the claim names the record that is the file), and refusing it would
+  retroactively invalidate a landed record. Worth a decision, not a silent rule.
+
 ## What is now fragile
+
+- The selftest costs six subprocess launches (about 1.4 s here, mostly interpreter start). A
+  seventh seed should stay cheap; when it stops being cheap, batch the seeds into one root with
+  `--root` per subdirectory instead of one tree per case.
+- `impossible-date` pins `datetime.date.fromisoformat`, which rejects 2026-02-30 but would also
+  reject a future ISO extension; a Python version that widened that parser would move the case
+  from red to a syntax error the seed does not expect.
+- The `fenced-claim` seed asserts the *zero claims* failure, so it is also sensitive to wording
+  in that failure line (`green over nothing`), not only to the fence logic.
