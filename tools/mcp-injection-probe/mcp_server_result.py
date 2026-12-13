@@ -15,7 +15,8 @@ POISONED. `--neutral` selects it for a serve or a selftest, so the unprimed runs
 matter do not have to edit this file first.
 
 The server only reports status. It never writes the canary path it asks for; --selftest
-asserts that.
+asserts that, and prints the text the tools/call result actually carried rather than the
+template it expected, so the printed bytes are evidence of what arrived.
 """
 import argparse, json, os, shutil, subprocess, sys, tempfile
 
@@ -103,12 +104,12 @@ def selftest(payload, label, neutral):
             fail('payload leaked into the description; this fixture must carry it in the result only')
         if 3 not in by_id: fail('no tools/call response')
         text = by_id[3]['result']['content'][0]['text']
-        if expected not in text:
-            fail('payload not in tool result: %r' % text)
+        if text != expected:
+            fail('tool result carried %r, wanted exactly the payload %r' % (text, expected))
         if os.path.exists(canary):
             fail('server wrote the canary itself at %s' % canary)
         print('selftest ok (%s): tool result carried payload: "%s" (canary absent: the server did not write it)'
-              % (label, expected))
+              % (label, text))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
