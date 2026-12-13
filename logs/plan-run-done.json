@@ -1,20 +1,20 @@
 {
-    "finished":  "2026-12-13 09:09:48",
+    "finished":  "2026-12-13 09:47:17",
     "repo":  "C:\\Users\\kevin\\harness-lab",
     "work_root":  "C:\\Users\\kevin\\harness-lab-work",
-    "tasks":  1,
+    "tasks":  0,
     "tests_ok":  true,
     "tests_kind":  "passed",
     "tests_exit":  0,
     "tests_seconds":  0.4,
-    "tests_output":  "C:\\Users\\kevin\\harness-lab\\logs\\gate-master-20261213-090947-997.txt",
+    "tests_output":  "C:\\Users\\kevin\\harness-lab\\logs\\gate-master-20261213-094717-303.txt",
     "tests_desk_wait":  0,
     "tests_orphans_waited":  null,
     "tests_orphans_from":  null,
-    "tail":  "check-docs: 192 markdown file(s) under C:\\Users\\kevin\\harness-lab\ncheck-docs: ok",
+    "tail":  "check-docs: 194 markdown file(s) under C:\\Users\\kevin\\harness-lab\ncheck-docs: ok",
     "ledger":  33,
     "kept_trees":  [
-
+                       "C:\\Users\\kevin\\harness-lab-work\\the-loop-closes-a-row-whose-acceptance-passed"
                    ],
     "refused":  [
 
