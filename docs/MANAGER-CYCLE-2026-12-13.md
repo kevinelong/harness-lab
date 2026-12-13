@@ -625,6 +625,69 @@ merge of `2df2bc9` (or its `plan-stale/` copy) in the driver's order, which is a
 - `the-rename-undo-check-clicks-the-row-it-now-wears` stays `blocked`; a blocked row is never retried, so after the lint
   row lands something must re-open it.
 
+## Cycle 13:44 - the pin worked, one row queued, and the detector fix under the suite
+
+Brief `logs/manager-brief-20261213-134427.md`, budget 10 minutes, one cycle.
+
+### Measured
+
+| read | result |
+|---|---|
+| memory / GPU | free **35,926 MB**, commit free **36,917 MB** (gates 6 / 4 GiB); `nvidia-smi` RTX 5070 **1,464 of 12,227 MiB** - no wedge, nothing resident |
+| `gh pr list --state open` iimage, fc, lumen, harness-lab | **`[]`** in all four - nothing held, so step 1 had no candidate |
+| `gh pr list` first-circle | **#1** open, `labels=` empty - `plan/m2-aim-missiles`, still Q8: it bumps `0.4.0 -> 0.5.0` and edits `gate-m2.ps1`, both outside a manager's merge authority |
+| `plan-status.ps1 -Repo C:/Users/kevin/iimage` | `pending 5 \| running 1 \| done 216 \| blocked 1 of 223`; `running: the-lint-gate-is-green-at-base-again`; master `0d44809` (manager comments only since 0.236.1) |
+| iimage round log `plan-20261213-134345` | the 13:13 tree was archived (`plan-stale/the-lint-gate-is-green-at-base-again-20261213-134345`, 1 commit: `build.rs` + evidence + two review notes) and a **fresh round started 13:43:49**, `budget 25 minute(s)`, `engine=omp model=config-default thinking=high` |
+| live pids | omp **286068** started 13:43:49 and wrapper **289788** both **alive** - the round is real, not a stale heartbeat |
+| `plan-status.ps1 -Repo C:/Users/kevin/harness-lab` | `pending 33 \| running 0 \| done 3 of 36`; `next: a-green-claim-carries-its-date`; tree clean |
+| harness-lab heartbeat file | pid 288940, `alive: true`, `elapsed 451` - **the process is gone** and the store reads `running 0`, so the 13:28 round landed its row (`done 2 -> 3`) and only the heartbeat file is stale (the 12:59 finding, unchanged) |
+| `logs/fleet-round-next.txt` | **gone** - the pin the 13:29 cycle wrote is consumed, and the round it started is the iimage one above (13:43:40 wrapper, 13:43:49 session) |
+| `plan-status.ps1 -Repo C:/Users/kevin/fc` | `pending 1 \| running 0 \| done 19 \| blocked 6 of 26`; `nothing claimable - every pending task is held by its depends_on` |
+
+### Decisions
+
+1. **Nothing merged.** No `needs-human` pull request exists in the fleet; first-circle #1 is unlabelled and excluded by
+   the contract's own criterion, so Q8 stands.
+2. **No checker defect fixed.** iimage's one blocked row still reads `acceptance fails on the branch:
+   powershell -NoProfile -File scripts/isolated.ps1 -SplitOnly`, whose first stage is `cargo clippy -D warnings` - red
+   at the trunk, not at the row - and the round that owns that red is live right now. fc's six are five rows whose work
+   is on master awaiting a person's acceptance and one declaration gap (`c2-4`). None of the seven is a reproduction.
+3. **The 13:29 pin is verified from the event, not the code.** That cycle could only read its effect in
+   `fleet-round.ps1:83-96` because a round held the driver pid; this cycle saw the pin file consumed and the pinned
+   repository's round start 13:43:40, second in the file's history to do so. The stated limit is closed.
+4. **One row queued (step 3), and it is the missing half of today's blocks.** `tools/manager.py:366` `unblock()` flips
+   *any* blocked row to `pending` - from the web page or `POST /repos/<repo>/unblock` - with no test of whether the
+   block still holds and no CLI verb at all. Today's iimage row is the live case: blocked on a base red, and a phone tap
+   would spend a 30-45 minute round to reproduce the same seven clippy findings and block again. Row
+   `an-unblock-is-refused-while-its-block-holds` (fix, small, 25 min, files `tools/manager.py`, `origin: manager`):
+   run the row's acceptance at the clean trunk first, refuse with the command and its first failing line when it is red,
+   flip to `pending` only on exit 0, and refuse scope/declaration blocks untouched (`c2-4` is the live example).
+
+### Commits
+
+- harness-lab `7cb8269` - "manager: file row an-unblock-is-refused-while-its-block-holds from the web page"
+  (`docs/rows/an-unblock-is-refused-while-its-block-holds.json`, 1 file); `add_row` pushed it, and
+  `git ls-remote --heads origin master` reads `7cb826918feb` - **origin, not the tree**.
+- Store synced (`bun scripts/plan-state.ts sync` -> `{"added":1,"pruned":[]}`) and the view regenerated
+  (`plan-status.ps1 -Regenerate` wrote `docs/PLAN.json`); the ledger now reads **pending 34 | running 0 | done 3 of 37**
+  and the new row is claimable behind `a-green-claim-carries-its-date`.
+- `python tools/check-docs.py --root .` -> **ok, 216 markdown files, exit 0**; this note and the state note are in it.
+
+### Left for Kevin
+
+- **Q4** (engine ledger) and **Q7** (an acceptance block cannot say what failed) are unchanged: both fixes belong in
+  `plan-loop`, which has no `docs/rows`, and today's iimage block is Q7's second example.
+- **Q8**: first-circle #1 remains the fleet's only open pull request.
+- **The iimage blocked row** `the-rename-undo-check-clicks-the-row-it-now-wears` becomes judgeable only when the live
+  round lands the lint fix. Until the queued `unblock` row exists, re-opening it is a hand edit of the store - and the
+  verb that exists would re-open it without checking the trunk, which is the defect just filed.
+
+### What this cycle did not do
+
+No worker round started (`rounds.ps1` was not invoked), no row status written to any store, no tree touched in iimage,
+fc or first-circle, no gate lowered, nothing published, tagged, released or deleted. iimage's live round and its
+`plan-stale/…-134345` ref are work this cycle did not create and were left alone.
+
 ## Cycle 13:59 (1 of 1, budget 10 min)
 
 Brief `logs/manager-brief-20261213-135926.md`. Fleet table taken as given, then re-read through the driver's own status.
