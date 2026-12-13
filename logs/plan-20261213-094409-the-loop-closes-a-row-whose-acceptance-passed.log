@@ -1,2 +1,28 @@
 task the-loop-closes-a-row-whose-acceptance-passed: A completed row whose acceptance passes is closed by the driver, not blocked for a missing status write
 engine=omp model=config-default thinking=high budget=45m row=the-loop-closes-a-row-whose-acceptance-passed
+budget: 45 minute(s) for the-loop-closes-a-row-whose-acceptance-passed (size small; the loop's -Minutes is 60)
+wall: the-loop-closes-a-row-whose-acceptance-passed ran 184.1 s (session start to exit)
+tree settled: the-loop-closes-a-row-whose-acceptance-passed was read 2 time(s) over 590 ms and gave two identical readings 500 ms apart; 1 path(s) in it
+The row's work was already on the trunk; this round re-proved it against the live runner and left the verdict to the driver.
+
+**What I found**
+- `-CloseSelfTest` was added by `22c94d8` and merged as `3b925ed` on 2026-12-04. The store never recorded the row `done`, so the loop re-claimed it today.
+- `docs/evidence/the-loop-closes-a-row-whose-acceptance-passed.md` already existed; I appended today's measurement rather than re-adding a test that is already in `tools/rounds.ps1`.
+
+**Measured (written into the evidence file)**
+- Green: `tools/rounds.ps1 -CloseSelfTest` GåÆ EXIT=0 in 17.5 s against the runner the fleet runs (`C:\Users\kevin\plan-loop\scripts\run-plan.ps1`, `ac1f91f`). Round 1 printed `no result recorded in the ledger; the branch holds 1 commit(s), so its acceptance decides`, closed the silent row `done` at `d72860447` with its tree merged and removed; round 2 still blocked the empty worker and kept its tree.
+- Red: the same fixture/command with plan-loop's pre-fix runner (`b19a7c1^`, copied with its sibling scripts to a temp dir and named by a temp registry) GåÆ EXIT=1 in 16.4 s, six FAIL lines (row recorded blocked, commit absent from trunk, branch and tree kept). The test fails without the fix it holds.
+- `python tools/check-docs.py --root .` after the edits GåÆ `ok`, 193 files, EXIT=0.
+
+**Branch / ledger state**
+- One commit on `plan/the-loop-closes-a-row-whose-acceptance-passed`: `e286362` `evidence: the closing test re-proved on the runner the fleet runs` GÇö bookkeeping only (evidence + turn note), which the scope check exempts; it writes no status, so the driver reaches its verdict with the row still `running` GÇö the exact shape the row is about.
+- Result recorded with `plan-status.ps1 -Set GÇª -Note GÇª` (no `-Status`); the store still shows `running`, `done` is left to the driver. `logs/plan-state.db` is left as the driver's own bookkeeping commits it (it is tracked in this repo, as the 2026-12-13 state note says).
+
+**Checks run after the last edit:** `python tools/check-docs.py --root .` GåÆ ok, 193 markdown files, exit 0; the committed content is exactly the two files it checked.
+
+Summary: verified the closing move end to end (green on the live runner, red on its pre-fix parent), recorded it in evidence, and left the row `running` for the driver to close with this branch.
+
+Working...
+
+exit=0 minutes=3
+measured: the-loop-closes-a-row-whose-acceptance-passed - kept, because it already records 15.58 minute(s) measured; this round's 184.1 s is not recorded (the first measurement stands)
