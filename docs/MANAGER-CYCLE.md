@@ -50,8 +50,23 @@ when the fleet is healthy.
 ## Starting it
 
 ```powershell
-# three cycles, then stop; the sessions are detached and log to %TEMP%\omp-scratch\manager-*.log
-powershell -NoProfile -File C:\Users\kevin\AppData\Local\Temp\omp-scratch\manager-loop.ps1 -Cycles 3
+# measure and decide, spawn nothing: the fleet table, the held PRs, and what the cycle would do
+powershell -NoProfile -File C:\Users\kevin\harness-lab\tools\manager-loop.ps1 -DryRun
+
+# one bounded cycle, then stop; brief and session output go to harness-lab\logs\
+powershell -NoProfile -File C:\Users\kevin\harness-lab\tools\manager-loop.ps1 -Cycles 1 -Minutes 10
 ```
 
-It takes a lock (`manager.pid`), so a second launch is refused by name rather than racing the first.
+The launcher lives in `tools/` (moved there 2026-12-13 from `%TEMP%\omp-scratch`, which no reboot survives) and takes a
+lock at `logs/manager.pid` - not `%LOCALAPPDATA%\omp\manager.pid`, which is the HTTP service's, so a running service
+does not refuse a cycle.
+
+**What it measures before spending a session.** The fleet comes from `devloop.json` and every count is read through
+`plan-loop/scripts/plan-status.ps1`, so the manager's numbers are the driver's. Held PRs come from `gh pr list` per
+repository with a GitHub origin. A cycle is skipped - one line, no session - when there is no held PR, no blocked row in
+any repository, and no queue that has run dry. Measured 2026-12-13: `held=1 blocked_repos=2 empty_queues=7`, which is why
+the launcher spawns a session today; the version it replaced looked at iimage and fc only and would have skipped.
+
+**Steering the fleet from anywhere.** `python tools/manager.py --say <repo> --text "<judgement>" [--row <id>]` writes a
+comment under `docs/reviews/` (committed, audited, idempotent); `tools/manager-mcp.py` exposes the same verbs to a chat
+session as MCP tools, calling the same functions, so neither door can drift from the other.

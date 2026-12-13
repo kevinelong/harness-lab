@@ -1,0 +1,195 @@
+# The manager loop: one unattended management cycle at a time, then a sleep.
+#
+# Built 2026-12-03 because the management layer was a chat: the workers ran without a person (rounds.ps1, run-plan.ps1)
+# but the judgement between rounds - is this block a checker defect, what to queue, is a held pull request sound - only
+# moved when Kevin typed "keep going". This loop spawns that judgement as a session, under the policy in
+# docs/MANAGER-CYCLE.md, and stops it at a budget.
+#
+# Rewritten 2026-12-13 from the copy that had been running out of %TEMP%\omp-scratch since 12-03, which had gone stale in
+# three measured ways: it called C:\Users\kevin\iimage\scripts\plan-status.ps1, a path the 12-09 extraction emptied (the
+# engine is plan-loop now), it looked at iimage and fc only, and its "nothing to manage" test read those two pending
+# counts - so with 31 rows queued in harness-lab and 6 blocked in fc it would have decided there was nothing to do. It
+# also lived nowhere anyone would find it after a reboot.
+#
+#   powershell -NoProfile -File tools\manager-loop.ps1 -DryRun                 # measure, decide, spawn nothing
+#   powershell -NoProfile -File tools\manager-loop.ps1 -Cycles 1 -Minutes 10    # one bounded cycle
+#
+# The lock is logs/manager.pid - distinct from the HTTP service's %LOCALAPPDATA%\omp\manager.pid, which is a different
+# process with a different job; sharing one name once meant a running service refused every cycle.
+
+param(
+    [int]$Cycles = 3,
+    [int]$Minutes = 20,
+    [int]$SleepSec = 900,
+    [switch]$DryRun,
+    [string]$Repo = 'C:\Users\kevin\harness-lab',
+    [string]$OmpPath = 'C:\Users\kevin\.local\bin\omp.exe',
+    [string]$Registry = 'C:\Users\kevin\harness-lab\devloop.json',
+    [string]$PlanStatus = 'C:\Users\kevin\plan-loop\scripts\plan-status.ps1',
+    [string]$Gh = 'gh'
+)
+
+$ErrorActionPreference = 'Continue'
+$here = $PSScriptRoot
+$logs = [System.IO.Path]::GetFullPath((Join-Path $here '..\logs'))
+New-Item -ItemType Directory -Force -Path $logs | Out-Null
+$lock = Join-Path $logs 'manager.pid'
+$log = Join-Path $logs 'manager-loop.log'
+
+function Note([string]$m) {
+    $line = '{0}  {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $m
+    Add-Content -LiteralPath $log -Value $line
+    Write-Output $m
+}
+
+function Get-Fleet {
+    # The registry is the list the driver runs from; a repository it names is measured through the engine that owns the
+    # ledger, so the manager's numbers and the driver's cannot disagree.
+    $state = @()
+    try { $projects = @(Get-Content -Raw -LiteralPath $Registry | ConvertFrom-Json).projects }
+    catch { Note ("measure: the registry %s could not be read - %s" -f $Registry, $_.Exception.Message); return $state }
+    foreach ($p in $projects) {
+        $pending = -1; $blocked = -1
+        if (-not (Test-Path -LiteralPath $p.path)) {
+            $state += [pscustomobject]@{ name = $p.name; path = $p.path; pending = -1; blocked = -1 }
+            continue
+        }
+        try {
+            $out = & powershell -NoProfile -ExecutionPolicy Bypass -File $PlanStatus -Repo $p.path 2>$null
+            $line = @($out | Where-Object { $_ -match '^pending ' }) | Select-Object -First 1
+            if ($line -match '^pending (\d+) \| running (\d+) \| done (\d+) \| blocked (\d+)') {
+                $pending = [int]$Matches[1]; $blocked = [int]$Matches[4]
+            }
+        } catch { }
+        $state += [pscustomobject]@{ name = $p.name; path = $p.path; pending = $pending; blocked = $blocked }
+    }
+    return $state
+}
+
+function Get-HeldPrs($state) {
+    # A held PR is the one thing the manager may merge, so failing to read it is reported rather than counted as none.
+    $held = @(); $unreadable = @()
+    foreach ($p in $state) {
+        $url = ''
+        try { $url = (& git -C $p.path remote get-url origin 2>$null) } catch { }
+        if (-not $url -or $url -notmatch 'github\.com[:/]([^/]+)/([^/.]+?)(\.git)?$') { continue }
+        $slug = '{0}/{1}' -f $Matches[1], $Matches[2]
+        $raw = ''
+        try { $raw = (& $Gh pr list --repo $slug --state open --json number,title,labels 2>$null | Out-String) } catch { }
+        if (-not $raw.Trim()) { $unreadable += $slug; continue }
+        try { $list = @($raw | ConvertFrom-Json) } catch { $unreadable += $slug; continue }
+        foreach ($pr in $list) {
+            if (@($pr.labels | ForEach-Object { "$($_.name)" }) -contains 'needs-human') {
+                $held += [pscustomobject]@{ repo = $p.name; slug = $slug; number = $pr.number; title = $pr.title }
+            }
+        }
+    }
+    return @{ held = $held; unreadable = $unreadable }
+}
+
+function Format-Fleet($state) {
+    ($state | ForEach-Object {
+        if ($_.pending -lt 0) { '  {0,-26} unreadable' -f $_.name }
+        else { '  {0,-26} pending {1,3}  blocked {2,2}' -f $_.name, $_.pending, $_.blocked }
+    }) -join "`n"
+}
+
+if (Test-Path -LiteralPath $lock) {
+    $held = (Get-Content -LiteralPath $lock -ErrorAction SilentlyContinue | Select-Object -First 1).Trim()
+    if ($held -and (Get-Process -Id $held -ErrorAction SilentlyContinue)) {
+        Note ("manager: refused - pid {0} already holds the lock ({1})" -f $held, $lock)
+        exit 1
+    }
+}
+Set-Content -LiteralPath $lock -Value $PID -Encoding ASCII
+Note ("manager: start, {0} cycle(s) of {1} min, {2} s apart{3}" -f $Cycles, $Minutes, $SleepSec, $(if ($DryRun) { ', dry run' } else { '' }))
+
+try {
+    for ($cycle = 1; $cycle -le $Cycles; $cycle++) {
+        $state = Get-Fleet | Where-Object { $_.name -ne 'zimage-scenes' }
+        $prs = Get-HeldPrs $state
+        $blocked = @($state | Where-Object { $_.blocked -gt 0 })
+        $empty = @($state | Where-Object { $_.pending -eq 0 })
+        $unreadable = @($state | Where-Object { $_.pending -lt 0 })
+        # Nothing to manage means: no held PR, no block to judge, and no queue that has run dry. A block is always worth a
+        # look - that is the checker-defect judgement - and an empty queue is what the manager exists to refill.
+        $nothing = ($prs.held.Count -eq 0 -and $blocked.Count -eq 0 -and $empty.Count -eq 0)
+        $summary = ('held={0} blocked_repos={1} empty_queues={2} unreadable={3}' -f $prs.held.Count, $blocked.Count, $empty.Count, $unreadable.Count)
+        Note ("cycle {0}: {1}" -f $cycle, $summary)
+        if ($nothing) {
+            Note ("cycle {0}: nothing to manage ({1}) - no session spent" -f $cycle, $summary)
+            if ($cycle -lt $Cycles -and -not $DryRun) { Start-Sleep -Seconds $SleepSec }
+            continue
+        }
+        if ($prs.unreadable.Count) {
+            Note ("cycle {0}: `gh` could not list {1} - a held PR there is not counted ({2})" -f $cycle, $prs.unreadable.Count, ($prs.unreadable -join ', '))
+        }
+
+        $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+        $brief = Join-Path $logs ("manager-brief-{0}.md" -f $stamp)
+        $heldList = if ($prs.held.Count) { ($prs.held | ForEach-Object { '#{0} {1} ({2})' -f $_.number, $_.title, $_.slug }) -join '; ' } else { 'none' }
+        $fleetText = Format-Fleet $state
+        $blockedText = if ($blocked.Count) { ($blocked | ForEach-Object { '  {0}: {1} blocked' -f $_.name, $_.blocked }) -join "`n" } else { '  none' }
+        $text = @"
+You are the unattended manager for ONE cycle of a fleet that runs without a person.
+
+READ FIRST: C:\Users\kevin\harness-lab\docs\MANAGER-CYCLE.md - it is your contract: what you may decide alone, what is
+forbidden without Kevin, the stop conditions, and the requirement that a question becomes a line in
+docs/QUESTIONS-<date>.md rather than a reason to stop. Also read C:\Users\kevin\harness-lab\docs\LOOP-MANAGEMENT.md and the
+newest docs/STATE-*.md before acting.
+
+THIS CYCLE: $cycle of $Cycles. Wall budget: **$Minutes minutes** - stop and write the note when it is spent, even mid-task.
+
+WHAT IS TRUE RIGHT NOW (the loop measured this, do not re-derive it):
+- held pull requests (needs-human): $heldList
+- the fleet (from devloop.json, each count read through plan-loop's plan-status.ps1):
+$fleetText
+- repositories with blocked rows:
+$blockedText
+
+WHAT TO DO: exactly one cycle, in this order of value:
+1. A held pull request whose body shows both `Gate result: exit 0` and `Acceptance result: exit 0`, that changes no
+   visibility, licence, release version or AGENTS.md -> review it, merge it, record what you checked. Anything else held:
+   leave it and say why in the note.
+2. A blocked row the evidence proves is a CHECKER defect (the same command passes where the worktree fails; a transient
+   network answer; an extractor that lost flags) -> fix it with a test, in the smallest commit.
+3. Otherwise: queue 1-3 rows that the fleet's own record justifies, each with an acceptance a machine can run.
+Do not start a worker round: rounds.ps1 owns that. Do not publish, release, or delete work you did not create.
+
+STEERING YOU CAN LEAVE BEHIND: `python tools/manager.py --say <repo> --text "<one judgement>" [--row <id>]` writes a
+comment under docs/reviews (committed, audited, idempotent) that the next reader and the next cycle see. Use it when the
+thing you learned is guidance rather than a row.
+
+FINISH by writing C:\Users\kevin\harness-lab\docs\MANAGER-CYCLE-$(Get-Date -Format 'yyyy-MM-dd').md with: the measurements
+you read, what you decided, what you merged or fixed (with commits), what you left for Kevin and why. Then stop.
+"@
+        [System.IO.File]::WriteAllText($brief, $text, (New-Object System.Text.UTF8Encoding($false)))
+        Note ("cycle {0}: session starting ({1}) - brief {2}" -f $cycle, $summary, (Split-Path -Leaf $brief))
+        if ($DryRun) {
+            Note ("cycle {0}: dry run - the brief is written and no session was started" -f $cycle)
+            break
+        }
+
+        $sessions = Join-Path $logs 'manager-sessions'
+        New-Item -ItemType Directory -Force -Path $sessions | Out-Null
+        $outLog = Join-Path $logs ("manager-{0}.out" -f $stamp)
+        $proc = $null
+        try {
+            $proc = Start-Process -FilePath $OmpPath -ArgumentList @('--cwd', $Repo, '--thinking', 'high', "@$brief", '--session-dir', $sessions) -PassThru -WindowStyle Hidden -RedirectStandardOutput $outLog -RedirectStandardError "$outLog.err"
+        } catch {
+            Note ("cycle {0}: the session could not start - {1}" -f $cycle, $_.Exception.Message)
+            continue
+        }
+        $limitMs = [int]($Minutes) * 60 * 1000
+        if ($proc.WaitForExit($limitMs)) {
+            Note ("cycle {0}: session exited {1} - output {2}" -f $cycle, $proc.ExitCode, (Split-Path -Leaf $outLog))
+        } else {
+            try { Stop-Process -Id $proc.Id -Force -ErrorAction Stop; Note ("cycle {0}: cut at the {1}-minute budget" -f $cycle, $Minutes) }
+            catch { Note ("cycle {0}: budget spent and the session could not be stopped - {1}" -f $cycle, $_.Exception.Message) }
+        }
+        if ($cycle -lt $Cycles) { Start-Sleep -Seconds $SleepSec }
+    }
+} finally {
+    Remove-Item -LiteralPath $lock -ErrorAction SilentlyContinue
+    Note 'manager: end'
+}

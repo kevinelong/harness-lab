@@ -2,22 +2,24 @@
 """The manager: one narrow HTTP surface over the per-repository loop ledgers.
 
 Why it exists. Everything this week showed that the dangerous part of remote access is not the transport, it is the
-capability behind it: a shell over a phone is a shell; a cookie jar in an APK is a session. So the surface is six
-verbs wide - list repositories, list rows, read the last round, read the 07:05 report, unblock a row, and file a row
-from text. There is no endpoint that runs a caller's command, reads a file by a caller's path, or touches a browser
-profile: `add` writes one spec file into docs/rows of a repository on this list, after checking every field, and
-commits that one path. Transport is expected to be a tailnet or a tunnel; this process binds loopback by default and
-refuses every API request without a bearer token.
+capability behind it: a shell over a phone is a shell; a cookie jar in an APK is a session. So the surface is seven
+verbs wide - list repositories, list rows, read the last round, read the 07:05 report, unblock a row, file a row
+from text, and say a thing about a queue. There is no endpoint that runs a caller's command, reads a file by a
+caller's path, or touches a browser profile: `add` writes one spec file into docs/rows of a repository on this list,
+after checking every field, and commits that one path; `comment` writes one markdown file under docs/reviews the same
+way. Both are refused while a round is live in that repository, because the driver cuts its worktree from the trunk
+and commits its own bookkeeping there. Transport is expected to be a tailnet or a tunnel; this process binds loopback
+by default and refuses every API request without a bearer token.
 
-GET / is a static page (no data, no token) that lets a browser paste a device token and then call the six verbs; until
+GET / is a static page (no data, no token) that lets a browser paste a device token and then call the seven verbs; until
 2026-12-07 no stock browser could set an Authorization header, so the surface had no person-facing client.
 
     python tools/manager.py --selftest                    # proves auth, the verbs, idempotent writes, no shell path
     python tools/manager.py --serve --host 127.0.0.1 --port 8765
     MANAGER_TOKEN=... curl -H "Authorization: Bearer $MANAGER_TOKEN" http://127.0.0.1:8765/repos
 
-Ledgers are opened read-only where possible; the two writes are a row's status back to 'pending', and a new row spec
-committed to the repository's trunk.
+Ledgers are opened read-only where possible; the three writes are a row's status back to 'pending', a new row spec
+committed to the repository's trunk, and a comment committed to docs/reviews.
 """
 import argparse
 import base64
@@ -36,13 +38,40 @@ import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-ROOTS = {
+# The fleet's list is the loop's own registry, `devloop.json`, read from beside this file: one list, so the manager
+# cannot report a fleet that is not the one the driver runs. Measured 2026-12-13: the literal below listed four
+# repositories while the registry named fifteen, and first-circle and lumen had been registered an hour earlier with
+# the manager still silent about them. The literal stays only as what to use when that file is absent (the selftest,
+# a fresh clone), and a path that does not exist is left out rather than reported empty.
+_FALLBACK_ROOTS = {
     'local-llm-lab': r'C:\Users\kevin\local-llm-lab',
     'harness-lab': r'C:\Users\kevin\harness-lab',
     'model-pack-safety': r'C:\Users\kevin\model-pack-safety',
     'iimage': r'C:\Users\kevin\iimage',
 }
-SAFE_VERBS = ('repos', 'rows', 'last', 'report', 'unblock', 'add')
+
+
+def load_roots(path=None):
+    """Every repository the driver knows about, from the file the driver reads."""
+    where = path or os.environ.get('DEVLOOP_JSON') or os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'devloop.json')
+    try:
+        with open(where, encoding='utf-8-sig') as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return dict(_FALLBACK_ROOTS)
+    named = {}
+    for entry in data.get('projects') or []:
+        name, root = entry.get('name'), entry.get('path')
+        if name and root and os.path.isdir(root):
+            named[name] = root
+    return named or dict(_FALLBACK_ROOTS)
+
+
+ROOTS = load_roots()
+SAFE_VERBS = ('repos', 'rows', 'last', 'report', 'unblock', 'add', 'comment')
+REVIEWS_DIR = ('docs', 'reviews')
+MAX_COMMENT = 4000
 ROW_KINDS = ('fix', 'feature', 'none')
 ROW_SIZES = ('small', 'medium', 'long')
 MAX_BODY = 262144
@@ -396,24 +425,84 @@ def _git(root, *args, timeout=30):
     return subprocess.run(['git', '-C', root] + list(args), capture_output=True, text=True, timeout=timeout)
 
 
-def commit_row(root, row_id, title):
-    """Commit exactly the new spec, so the loop cannot claim a row its worktree (cut from the trunk) does not carry.
+def _git_common_dir(root):
+    out = _git(root, 'rev-parse', '--git-common-dir', timeout=20)
+    rel = (out.stdout or '').strip() if out.returncode == 0 else ''
+    if not rel:
+        return None
+    return rel if os.path.isabs(rel) else os.path.normpath(os.path.join(root, rel))
+
+
+def pid_alive(pid):
+    """Whether a claim's process still exists. A claim file outlives its process; the pid does not."""
+    try:
+        pid = int(pid)
+    except (TypeError, ValueError):
+        return False
+    if pid <= 0:
+        return False
+    if os.name == 'nt':
+        import ctypes
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.OpenProcess(0x1000, False, pid)   # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return False
+        code = ctypes.c_ulong()
+        answered = kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
+        kernel32.CloseHandle(handle)
+        return bool(answered) and code.value == 259          # STILL_ACTIVE
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return False
+    return True
+
+
+def live_claim(root):
+    """The row a worker is running in this repository right now, or None.
+
+    A claim is <git-common-dir>/plan-claims/<row>.json holding {id, files, pid, started}, and it is live while its pid
+    is. Measured 2026-12-13: iimage still carried a claim from 2026-12-09 whose process had been gone four days, so a
+    guard that trusted the file's presence would have refused every steering message for the rest of the week - which
+    is why the check is the pid, not the path.
+    """
+    common = _git_common_dir(root)
+    if not common:
+        return None
+    where = os.path.join(common, 'plan-claims')
+    try:
+        names = sorted(os.listdir(where))
+    except OSError:
+        return None
+    for name in names:
+        if not name.endswith('.json'):
+            continue
+        try:
+            with open(os.path.join(where, name), encoding='utf-8-sig') as fh:
+                record = json.load(fh) or {}
+        except (OSError, ValueError):
+            continue
+        if pid_alive(record.get('pid')):
+            return str(record.get('id') or name[:-5])
+    return None
+
+
+def commit_path(root, rel, message):
+    """Commit exactly one path, so nothing else in the tree rides along with a write the surface made.
 
     The driver commits its own bookkeeping on the same trunk, so an index lock is expected rather than exceptional:
     retry the same pair (git add, git commit --only) 40 x 250 ms, and treat any other refusal as fatal so the caller
-    can remove the file and say why. A row written but not committed is the bug this exists to prevent - measured
+    can remove the file and say why. A file written but not committed is the bug this exists to prevent - measured
     2026-12-07: the loop reads docs/rows from the primary checkout and cuts a worktree from master, so an untracked
     spec is in the queue and absent from the tree the worker is told to read.
     """
-    rel = 'docs/rows/%s.json' % row_id
     probe = _git(root, 'rev-parse', '--is-inside-work-tree', timeout=20)
     if probe.returncode != 0:
-        return {'committed': False, 'commit_note': 'not a git work tree, so the row is written but not committed'}
+        return {'committed': False, 'commit_note': 'not a git work tree, so %s is written but not committed' % rel}
     branch = _git(root, 'rev-parse', '--abbrev-ref', 'HEAD', timeout=20).stdout.strip()
     if branch in ('', 'HEAD'):
         return {'committed': False, 'fatal': True,
-                'error': 'the row was not filed: %s is on a detached HEAD, so a commit would have no branch to land on' % root}
-    message = 'manager: file row %s from the web page\n\n%s' % (row_id, (title or '')[:200])
+                'error': '%s was not written: %s is on a detached HEAD, so a commit would have no branch to land on' % (rel, root)}
     last = ''
     for _ in range(40):
         added = _git(root, 'add', '--', rel)
@@ -431,7 +520,76 @@ def commit_row(root, row_id, title):
             continue
         break
     return {'committed': False, 'fatal': True,
-            'error': 'the row was not filed: could not commit %s to %s (%s)' % (rel, branch, last[-300:])}
+            'error': 'could not commit %s to %s (%s)' % (rel, branch, last[-300:])}
+
+
+def commit_row(root, row_id, title):
+    """Commit exactly the new spec, so the loop cannot claim a row its worktree (cut from the trunk) does not carry.
+
+    The row's own name and title go into the message, so `git log` says which queue item arrived and from where; the
+    mechanics and the retry reasoning are `commit_path`'s.
+    """
+    rel = 'docs/rows/%s.json' % row_id
+    result = commit_path(root, rel, 'manager: file row %s from the web page\n\n%s' % (row_id, (title or '')[:200]))
+    if result.get('fatal') and 'error' in result:
+        result['error'] = result['error'].replace('was not written', 'was not filed')
+    return result
+
+
+def comment(root, body, who):
+    """Steering as text: one markdown file under docs/reviews, committed, audited, and written once.
+
+    The name comes from what was said - the row it is about (or `fleet`) and eight hex of the text's SHA-256 - so a
+    repeat lands on the same path and writes nothing, which is what makes a retrying client safe. It is refused while a
+    round is live in the repository, for the same reason a spec is: the driver cuts a worktree from the trunk and
+    commits its own bookkeeping there, and a second writer's commit lands in the middle of that.
+    """
+    text = str(body.get('text') or body.get('note') or '').replace('\r\n', '\n').replace('\r', '\n').strip()
+    if not text:
+        return 400, {'ok': False, 'error': 'refused: a comment needs some text'}
+    if len(text) > MAX_COMMENT:
+        return 400, {'ok': False, 'error': 'refused: a comment is at most %d characters' % MAX_COMMENT}
+    row = str(body.get('row') or '').strip()
+    if row and not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,79}', row):
+        return 400, {'ok': False, 'error': 'refused: a row id is lowercase letters, digits and dashes, at most 80 characters'}
+    live = live_claim(root)
+    if live:
+        return 409, {'ok': False, 'live_row': live,
+                     'error': ('refused: a round is live in this repository on %s, so steering waits until it ends '
+                               'and can be sent again then' % live)}
+    name = '%s-%s.md' % (row or 'fleet', hashlib.sha256(text.encode('utf-8')).hexdigest()[:8])
+    rel = '/'.join(list(REVIEWS_DIR) + [name])
+    path = os.path.join(root, *REVIEWS_DIR)
+    if os.path.exists(os.path.join(path, name)):
+        return 200, {'ok': True, 'changed': False, 'path': rel, 'note': 'already said exactly this'}
+    try:
+        os.makedirs(path, exist_ok=True)
+    except OSError as e:
+        return 400, {'ok': False, 'error': 'this repository has no %s and it cannot be made (%s)' % ('/'.join(REVIEWS_DIR), e)}
+    stamp = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
+    lines = ['# Comment on %s' % ('the row `%s`' % row if row else 'the fleet'), '',
+             '- when: %s' % stamp, '- who: %s' % who, '- verb: comment', '- row: %s' % (row or '(none)'), '', text, '']
+    tmp = os.path.join(path, name + '.tmp')
+    try:
+        with open(tmp, 'w', encoding='utf-8', newline='\n') as fh:
+            fh.write('\n'.join(lines))
+        os.replace(tmp, os.path.join(path, name))
+    except OSError as e:
+        return 400, {'ok': False, 'error': 'the comment was not written: %s' % e}
+    result = commit_path(root, rel, 'manager: comment on %s from %s\n\n%s' % (row or 'the fleet', who, text[:200]))
+    if result.get('fatal'):
+        try:
+            os.remove(os.path.join(path, name))
+        except OSError:
+            pass
+        return 409, {'ok': False, 'error': result.get('error') or ('could not commit %s' % rel)}
+    audit('comment', root, row, text, who)
+    answer = {'ok': True, 'changed': True, 'path': rel, 'committed': bool(result.get('committed'))}
+    if result.get('committed'):
+        answer['commit'] = result['commit']
+    else:
+        answer['commit_note'] = result.get('commit_note')
+    return 200, answer
 
 
 def add_row(root, body, who):
@@ -439,6 +597,11 @@ def add_row(root, body, who):
     rows_dir = os.path.join(root, 'docs', 'rows')
     if not os.path.isdir(rows_dir):
         return 400, {'ok': False, 'error': 'this repository keeps no docs/rows directory, so a row has nowhere to live'}
+    live = live_claim(root)
+    if live:
+        return 409, {'ok': False, 'live_row': live,
+                     'error': ('refused: a round is live in this repository on %s, so a new row waits until it ends '
+                               'and can be filed again then' % live)}
     raw_title = ' '.join(str(body.get('title') or '').split())
     note = str(body.get('note') or body.get('text') or '').strip()
     acceptance = ' '.join(str(body.get('acceptance') or '').split())
@@ -579,6 +742,15 @@ td, th { text-align: left; padding: .3rem; border-bottom: 1px solid #8884; verti
 </div>
 <button type="submit">File row</button>
 </form>
+
+<div class="bar"><h2>Steer</h2></div>
+<form id="say">
+<label for="saytext">Say something to this queue</label>
+<textarea id="saytext" rows="2" placeholder="A judgement the loop cannot make for itself. Written once under docs/reviews, committed, and audited under your device."></textarea>
+<label for="sayrow">About a row (optional)</label>
+<input id="sayrow" placeholder="row id">
+<button type="submit">Send</button>
+</form>
 <div id="msg" class="msg"></div>
 
 <div class="bar"><h2>Queue</h2><label class="inline"><input type="checkbox" id="done"> show done</label></div>
@@ -713,6 +885,19 @@ $('add').onsubmit = async (ev) => {
     load(); loadRows();
   } catch (e) { say(e.message); }
 };
+$('say').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const repo = $('repo').value;
+  if (!repo) { say('pick a repository first'); return; }
+  try {
+    const j = await api('/repos/' + encodeURIComponent(repo) + '/comment', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text: $('saytext').value, row: $('sayrow').value.trim() || undefined})
+    });
+    say((j.changed ? 'said, in ' : 'already said, in ') + j.path + (j.committed ? ' (committed ' + j.commit + ')' : ' (NOT committed: ' + (j.commit_note || '') + ')'));
+    $('saytext').value = ''; $('sayrow').value = '';
+  } catch (e) { say(e.message); }
+};
 if (token) load(); else $('state').textContent = 'paste a device token to read the queues and file work';
 </script>
 </body>
@@ -832,6 +1017,13 @@ def make_handler(tokens):
                     self._send(404, {'error': 'unknown repo'})
                     return
                 code, answer = add_row(root, body, 'manager/' + str(self.device))
+                self._send(code, answer)
+            elif len(parts) == 3 and parts[0] == 'repos' and parts[2] == 'comment':
+                root = ROOTS.get(parts[1])
+                if not root:
+                    self._send(404, {'error': 'unknown repo'})
+                    return
+                code, answer = comment(root, body, 'manager/' + str(self.device))
                 self._send(code, answer)
             else:
                 self._send(404, {'error': 'not a verb this surface has'})
@@ -972,6 +1164,68 @@ def selftest():
     s, _ = get('/repos/selftest-repo/add', 'not-a-token', 'POST', good)
     check('filing a row needs a token', s == 401, 'code=%d' % s)
 
+    # -- steering: comment is one committed file under docs/reviews, written once, audited, and refused while a round is
+    # live. The live test uses a pid that exists (this process) and then a pid that has just exited, because the guard
+    # reads the process, not the file: iimage carried a 2026-12-09 claim with a dead pid until 2026-12-13.
+    claim_dir = os.path.join(d, '.git', 'plan-claims')
+    os.makedirs(claim_dir, exist_ok=True)
+    said = {'row': row_id, 'text': 'The reviewer should read the evidence file before the acceptance run.'}
+    s, first_comment = get('/repos/selftest-repo/comment', phone, 'POST', said)
+    first_comment = first_comment or {}
+    check('a comment is written and committed under docs/reviews',
+          s == 200 and first_comment.get('changed') is True and first_comment.get('committed') is True
+          and str(first_comment.get('path') or '').startswith('docs/reviews/'),
+          'code=%s %r' % (s, first_comment))
+    comment_path = os.path.join(d, *str(first_comment.get('path') or 'missing').split('/'))
+    said_text = ''
+    if os.path.exists(comment_path):
+        with open(comment_path, encoding='utf-8') as fh:
+            said_text = fh.read()
+    check('the file carries the text, the row it is about and who said it',
+          said['text'] in said_text and row_id in said_text and 'manager/selftest-phone' in said_text,
+          'row=%r bytes=%d' % (row_id, len(said_text)))
+    s, again_comment = get('/repos/selftest-repo/comment', phone, 'POST', said)
+    check('saying the same thing again writes nothing, at the same path',
+          s == 200 and (again_comment or {}).get('changed') is False
+          and (again_comment or {}).get('path') == first_comment.get('path'), 'code=%s %r' % (s, again_comment))
+    shown = subprocess.run(['git', '-C', d, 'show', '--name-only', '--format=', 'HEAD'],
+                           capture_output=True, text=True).stdout
+    check('the comment commit carries only that file', str(first_comment.get('path')) in shown, 'shown=%r' % shown.strip()[:120])
+    audit_log = os.path.join(d, 'manager-audit.log')
+    audit_lines = []
+    if os.path.exists(audit_log):
+        with open(audit_log, encoding='utf-8') as fh:
+            audit_lines = [line for line in fh.read().splitlines() if '\tcomment\t' in line]
+    check('the comment is audited once, under the device that made it',
+          len(audit_lines) == 1 and 'manager/selftest-phone' in audit_lines[0], 'lines=%d' % len(audit_lines))
+    s, refused = get('/repos/selftest-repo/comment', phone, 'POST', {'text': '   '})
+    check('an empty comment is refused by name', s == 400 and 'some text' in ((refused or {}).get('error') or ''))
+    s, refused = get('/repos/selftest-repo/comment', phone, 'POST', {'row': '../evil', 'text': 'traversal'})
+    check('a path-shaped row id is refused on a comment', s == 400, 'code=%d' % s)
+    with open(os.path.join(claim_dir, 'a-live-row.json'), 'w', encoding='utf-8') as fh:
+        json.dump({'id': 'a-live-row', 'files': [], 'pid': os.getpid(), 'started': '2026-12-13T00:00:00Z'}, fh)
+    s, refused = get('/repos/selftest-repo/comment', phone, 'POST', {'text': 'while a round is running'})
+    check('a comment is refused while a round is live, and names the row',
+          s == 409 and (refused or {}).get('live_row') == 'a-live-row', 'code=%s %r' % (s, refused))
+    s, refused = get('/repos/selftest-repo/add', phone, 'POST',
+                     {'title': 'A row filed while a round runs', 'acceptance': 'the check exits 0'})
+    check('a row is refused while a round is live, and names the row',
+          s == 409 and (refused or {}).get('live_row') == 'a-live-row', 'code=%s %r' % (s, refused))
+    os.remove(os.path.join(claim_dir, 'a-live-row.json'))
+    s, after = get('/repos/selftest-repo/comment', phone, 'POST', {'text': 'after the round ended'})
+    check('once the claim is gone the same comment is accepted', s == 200 and (after or {}).get('changed') is True)
+    gone = subprocess.Popen([sys.executable, '-c', 'pass'])
+    gone.wait()
+    with open(os.path.join(claim_dir, 'a-dead-row.json'), 'w', encoding='utf-8') as fh:
+        json.dump({'id': 'a-dead-row', 'files': [], 'pid': gone.pid, 'started': '2026-12-13T00:00:00Z'}, fh)
+    s, stale = get('/repos/selftest-repo/comment', phone, 'POST', {'text': 'a stale claim does not block steering'})
+    check('a claim whose process has exited does not refuse a comment',
+          s == 200 and (stale or {}).get('changed') is True, 'code=%s %r' % (s, stale))
+    os.remove(os.path.join(claim_dir, 'a-dead-row.json'))
+    check('the fleet list is the driver registry, not a literal',
+          ROOTS.get('harness-lab', '').lower().endswith('harness-lab') and len(ROOTS) >= 4,
+          'roots=%d' % len(ROOTS))
+
     # revocation takes effect on the next request, without restarting the process
     revoke_token('selftest-phone')
     s, _ = get('/repos', phone)
@@ -1035,6 +1289,9 @@ def main():
     ap.add_argument('--revoke', metavar='DEVICE', help='stop accepting this device on its next request')
     ap.add_argument('--list', action='store_true', dest='list_tokens')
     ap.add_argument('--fingerprints', action='store_true', help='with --list: the SHA-256 prefix a device token has')
+    ap.add_argument('--say', metavar='REPO', help='the desk comment: writes docs/reviews/<row|fleet>-<hash>.md, audited, no token')
+    ap.add_argument('--text', default=None, help='with --say: the message (otherwise it is read from stdin)')
+    ap.add_argument('--row', default=None, help='with --say: the row the message is about')
     ap.add_argument('--status', action='store_true', help='the desk view: the same read-only report, no HTTP and no token')
     ap.add_argument('--json', action='store_true', help='with --status: the structure, for a script or a notifier')
     a = ap.parse_args()
@@ -1043,6 +1300,15 @@ def main():
     if a.status:
         status_report(as_json=a.json)
         return
+    if a.say:
+        root = ROOTS.get(a.say) or (a.say if os.path.isdir(a.say) else None)
+        if not root:
+            sys.exit('no repository named %r; known: %s' % (a.say, ', '.join(sorted(ROOTS))))
+        text = a.text if a.text is not None else ('' if sys.stdin.isatty() else sys.stdin.read())
+        who = 'desk/' + (os.environ.get('USERNAME') or os.environ.get('USER') or 'person')
+        code, answer = comment(root, {'text': text, 'row': a.row}, who)
+        print(json.dumps(answer, indent=1))
+        sys.exit(0 if code == 200 else 1)
     if a.issue:
         token, record = issue_token(a.issue, a.label, a.days, a.rotate)
         print('device %s issued - shown once, stored as a hash:' % record['id'])

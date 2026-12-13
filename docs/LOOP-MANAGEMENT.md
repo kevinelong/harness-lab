@@ -1,6 +1,6 @@
 # Managing the loops that manage the loops
 
-**The management layer now has a loop too**: `docs/MANAGER-CYCLE.md` is the contract for one unattended manager cycle (what it may decide, what it must not, and why a question becomes a file rather than a pause), and `%TEMP%\omp-scratch\manager-loop.ps1` spawns it with a budget and a lock.
+**The management layer now has a loop too**: `docs/MANAGER-CYCLE.md` is the contract for one unattended manager cycle (what it may decide, what it must not, and why a question becomes a file rather than a pause), and `tools/manager-loop.ps1` spawns it with a budget and a lock (2026-12-13: moved out of `%TEMP%\omp-scratch`, where it had gone stale against the 12-09 extraction and measured only two repositories).
 
 **After a reboot, read `docs/STATE-2026-12-03.md` first** - it carries the fleet's live state, the first five commands to run, and the failure catalogue (every checker defect found on 2026-12-03 with its measurement and fix).
 

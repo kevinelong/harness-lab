@@ -1,7 +1,7 @@
 # Remote access: what the phone is allowed to do
 
 The question this answers: *"what is the safest way to operate this machine from an Android phone, off my own network?"*
-The answer is a capability, not an app, and the capability is deliberately six verbs and one static page wide.
+The answer is a capability, not an app, and the capability is deliberately seven verbs and one static page wide.
 
 ## The surface
 
@@ -16,6 +16,12 @@ The answer is a capability, not an app, and the capability is deliberately six v
 `/report` | GET | the same, across repositories, for the 07:05 check |
 `/repos/<repo>/unblock` | POST | one row's status back to `pending`, idempotent, audited |
 `/repos/<repo>/add` | POST | **file a new row spec** from text: validated, written as `docs/rows/<id>.json`, and committed to the trunk as that one path |
+`/repos/<repo>/comment` | POST | **say one thing about a queue** (2026-12-13): written as `docs/reviews/<row|fleet>-<sha8>.md`, committed alone, idempotent on the text, audited |
+
+Both writes are refused while a round is live in that repository (`<git-common-dir>/plan-claims/<row>.json` with a pid
+that still exists), because the driver cuts its worktree from the trunk and commits its own bookkeeping there; the refusal
+names the row. A claim whose process has exited does not refuse anything - measured 2026-12-13, iimage carried a 12-09
+claim with a dead pid for four days.
 
 There is no verb that runs a caller's command, reads a file by a caller's path, or touches a browser profile. `add`
 accepts only six fields it understands, refuses a missing acceptance or a bad `kind` by name, derives or checks the
@@ -41,7 +47,7 @@ certificate for `<host>.<tailnet>.ts.net`, so an APK needs no self-signed pinnin
 |---|---|
 Tailscale (+ the five verbs) | **safest**: a stolen phone can queue a row, not run a command |
 Cloudflare Tunnel + Access | safe; traffic crosses a third party, and the APK must carry an Access token |
-Telegram/Matrix bot adapter | safest *interface*: no APK, same five verbs behind a chat - but it needs a bridge process holding a bot token **and** the manager token, so it is two secrets and code that does not exist yet, not a zero-secret first step |
+Telegram/Matrix bot adapter | safest *interface*: no APK, same seven verbs behind a chat - but it needs a bridge process holding a bot token **and** the manager token, so it is two secrets and code that does not exist yet, not a zero-secret first step |
 RDP over the tailnet | for a rare eyeball at a GUI; no third-party screen agent, no forwarded 3389 |
 RustDesk | last resort, self-hosted relay, 2FA + permanent password deliberate; it hands over the whole desktop |
 port-forwarded SSH/RDP, ngrok without auth | never |
@@ -154,7 +160,7 @@ plain `http://100.x:8765` is inside WireGuard, which is the point of using the t
 
 | step | state |
 |---|---|
-manager + token + six verbs + browser page, loopback | done 2026-12-07, selftest 30/30 PASS, pid alive |
+manager + token + seven verbs + browser page, loopback | done 2026-12-07, selftest 30/30 PASS; 2026-12-13 added `comment` and a 42-check selftest, pid alive |
 Tailscale on the box | installed - the live manager is bound to `100.83.169.1` (2026-12-07) |
 Tailscale on the phone, same tailnet | Kevin's step; it is the sign-in that decides disclosure |
 Bind to the tailnet address | done - `manager.py --serve --host 100.83.169.1` (2026-12-07) |
