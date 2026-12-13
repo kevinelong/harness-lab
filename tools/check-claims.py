@@ -21,9 +21,12 @@ Anything that merely mentions a gate without the CLAIM marker is prose and is le
 so is anything inside a fenced code block, where the marker is a syntax example rather than a
 claim. This checker judges claims that were written to be judged, not the whole repository.
 
-Non-vacuity: every run also seeds a temporary tree containing an undated CLAIM and requires
-the checker, run as a subprocess, to exit 1 on it - and a dated claim with its evidence to
-exit 0. A checker that has never been shown a violation is green over nothing (README rule 7).
+Non-vacuity: every run also seeds temporary trees and requires the checker, run as a
+subprocess, to exit 1 on each red shape - a claim with no date, a claim whose evidence file is
+absent, a dated claim whose evidence never states that date, an impossible calendar date, and a
+tree whose only CLAIM sits inside a fenced block (zero marked claims) - and to exit 0 on one
+complete claim whose evidence is scanned. A checker that has never been shown a violation is
+green over nothing (README rule 7).
 
 Usage: python tools/check-claims.py [--root .] [--no-selftest]
 Exit 0 when every marked claim is complete; 1 otherwise, naming each failure.
@@ -134,42 +137,47 @@ def scan(root):
 
 
 def selftest():
-    """Seed an undated claim and prove the CLI exits 1 on it; seed a good claim and prove exit 0."""
+    """Seed every red shape and prove the CLI's exit code and message on it; prove one complete claim exits 0."""
     script = os.path.abspath(__file__)
-    seeds = {
-        'good': 'CLAIM | gate: python tools/check-docs.py --root . exits 0 | date: 2026-12-04 | evidence: run.md\n',
-        'undated': 'CLAIM | gate: python tools/check-docs.py --root . exits 0 | evidence: run.md\n',
-        'no-evidence': 'CLAIM | gate: python tools/check-docs.py --root . exits 0 | date: 2026-12-04 | evidence: missing.md\n',
-    }
+    dated = 'CLAIM | gate: python tools/check-docs.py --root . exits 0 | date: 2026-12-04 | evidence: run.md\n'
+    run_ok = '# Run - 2026-12-04\n\npython tools/check-docs.py --root . exited 0.\n'
+    run_undated = '# Run\n\npython tools/check-docs.py --root . exited 0.\n'
+    # name, claim.md body, run.md body (None omits the file), wanted exit, text the output must name
+    cases = (
+        ('undated', 'CLAIM | gate: python tools/check-docs.py --root . exits 0 | evidence: run.md\n',
+         run_ok, 1, 'no date'),
+        ('missing-evidence', 'CLAIM | gate: python tools/check-docs.py --root . exits 0 | date: 2026-12-04 | '
+         'evidence: absent.md\n', run_ok, 1, 'does not exist'),
+        ('evidence-without-date', dated, run_undated, 1, 'does not contain the date'),
+        ('impossible-date', 'CLAIM | gate: python tools/check-docs.py --root . exits 0 | date: 2026-02-30 | '
+         'evidence: run.md\n', run_ok, 1, 'not a real calendar date'),
+        ('fenced-claim', '```\n' + dated + '```\n', run_ok, 1, 'green over nothing'),
+        ('complete', dated, run_ok, 0, '1 marked claim'),
+    )
     with tempfile.TemporaryDirectory(prefix='check-claims-') as tmp:
-        for name, body in seeds.items():
+        for name, body, run_body, _want, _text in cases:
             seed = os.path.join(tmp, name)
             os.mkdir(seed)
-            open(os.path.join(seed, 'run.md'), 'w', encoding='utf-8').write('# Run - 2026-12-04\n')
             open(os.path.join(seed, 'claim.md'), 'w', encoding='utf-8').write(body)
+            if run_body is not None:
+                open(os.path.join(seed, 'run.md'), 'w', encoding='utf-8').write(run_body)
 
         def run(name):
             return subprocess.run(
                 [sys.executable, script, '--root', os.path.join(tmp, name), '--no-selftest'],
                 capture_output=True, text=True, timeout=60)
 
-        bad = run('undated')
-        if bad.returncode != 1 or 'claim.md' not in bad.stdout or 'no date' not in bad.stdout:
-            print('check-claims: SELFTEST FAILED - an undated claim did not exit 1 (exit %s)' % bad.returncode)
-            print(bad.stdout.strip() or bad.stderr.strip())
-            return False
-        noev = run('no-evidence')
-        if noev.returncode != 1 or 'does not exist' not in noev.stdout:
-            print('check-claims: SELFTEST FAILED - a claim without its evidence did not exit 1 (exit %s)' % noev.returncode)
-            print(noev.stdout.strip() or noev.stderr.strip())
-            return False
-        ok = run('good')
-        if ok.returncode != 0:
-            print('check-claims: SELFTEST FAILED - a dated claim with its evidence did not exit 0 (exit %s)' % ok.returncode)
-            print(ok.stdout.strip())
-            return False
-        print('check-claims: selftest ok (undated claim exited 1, claim without evidence exited 1, dated claim with evidence exited 0)')
-        return True
+        for name, _body, _run_body, want, text in cases:
+            result = run(name)
+            got = result.stdout + result.stderr
+            if result.returncode != want or text not in got:
+                print('check-claims: SELFTEST FAILED - the %s seed exited %s, wanted %s naming %r'
+                      % (name, result.returncode, want, text))
+                print(got.strip() or '(no output)')
+                return False
+    print('check-claims: selftest ok (%s)' % ', '.join(
+        '%s -> exit %d' % (name, want) for name, _b, _r, want, _t in cases))
+    return True
 
 
 def main():
