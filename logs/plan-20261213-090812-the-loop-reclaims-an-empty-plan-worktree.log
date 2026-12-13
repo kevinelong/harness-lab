@@ -23,3 +23,4 @@ measured: the-loop-reclaims-an-empty-plan-worktree - kept, because it already re
 bookkeeping: committed logs/brief-the-loop-reclaims-an-empty-plan-worktree-20261213-090814.md, logs/gate-the-loop-reclaims-an-empty-plan-worktree-20261213-090940-789.txt, logs/plan-20261213-090812-the-loop-reclaims-an-empty-plan-worktree.log, logs/plan-heartbeat.json, logs/plan-state.db as 'plan: bookkeeping (before merging the-loop-reclaims-an-empty-plan-worktree)'
 installed-binary: not run - this tree has no scripts\gate-installed-binary.ps1
 row: the-loop-reclaims-an-empty-plan-worktree is done at c19ce0f26, the commit master carries - the status and its evidence in one write
+bookkeeping: committed logs/gate-the-loop-reclaims-an-empty-plan-worktree-merged-20261213-090942-490.txt, logs/plan-20261213-090812-the-loop-reclaims-an-empty-plan-worktree.log, logs/plan-state.db as 'plan: bookkeeping (done the-loop-reclaims-an-empty-plan-worktree at c19ce0f26, runner ac1f91ff7)'
