@@ -1,0 +1,15 @@
+{
+    "id": "the-fleet-probes-a-rounds-pid-not-its-written-alive",
+    "title": "A round is live only if its pid answers, and the fleet names the ones that do not",
+    "acceptance": "powershell -NoProfile -File tools/test-fleet-alive.ps1 must exit 0: with a fixture logs/plan-heartbeat.json naming a pid that does not exist, tools/check-fleet-alive.ps1 -Repo <fixture> prints 'stale: <task> pid <n>' and exits 1; with the same file naming the test's own process id it prints 'alive: <task> pid <n>' and exits 0; and with no heartbeat it prints 'none: no round recorded' and exits 0",
+    "note": "Measured 2026-12-13, four times, each hand-diagnosed by a different manager cycle: iimage 23320 (12:14), first-circle 20100 (12:28), iimage 286068 (13:43) and first-circle 42336 (13:59) all answered Get-Process with nothing while their logs/plan-heartbeat.json still read 'alive: true' with a frozen elapsed. The field is written by the round, not probed by anything, so a dead owner reads as a live round and the fleet defers to it: the 13:14 cycle left iimage alone for that reason and the 12:59 cycle found two dead rounds at once. plan-loop owns the writer; harness-lab reads the field in tools/fleet-round.ps1 and the manager cycle, so the reader is what this repository can fix. plan-loop has no ledger (docs/QUESTIONS-2026-12-13.md section 4), so the fix that is reachable today is a fleet-side prober the readers call, with its own test - and the writer's half stays a question for Kevin. Done means the checker names a dead owner and exits non-zero, so the next cycle can re-claim or report instead of waiting.",
+    "files": [
+        "tools/check-fleet-alive.ps1",
+        "tools/test-fleet-alive.ps1"
+    ],
+    "kind": "fix",
+    "size": "small",
+    "budget": null,
+    "origin": "manager",
+    "position": 37
+}

@@ -803,3 +803,57 @@ class of fix.
 
 - Memory and GPU gates were not re-read: nothing was spawned, and the round that was running has ended. No gate, suite or
   store write was run - the finding was readable from `git show` and the round log.
+
+## Cycle 14:29 - the third block is a real assertion edit, and both rounds' owners were dead
+
+Brief `logs/manager-brief-20261213-142929.md`, one cycle, 10-minute budget.
+
+### Measured
+
+| read | result |
+|---|---|
+| `gh pr list` per repository (iimage, fc, first-circle, lumen, harness-lab) | **held (needs-human): 0**. The only open pull request is first-circle **#1** (`plan/m2-aim-missiles`), unlabelled, so not this contract's step 1, and it bumps `0.4.0 -> 0.5.0`, which a manager may not merge (Q8) |
+| `plan-status.ps1 -Repo C:\Users\kevin\iimage` | `pending 5 \| running 1 \| done 216 \| blocked 1 of 223`; running `the-lint-gate-is-green-at-base-again`, blocked `the-rename-undo-check-clicks-the-row-it-now-wears` |
+| `plan-status.ps1 -Repo C:\Users\kevin\fc` | `pending 1 \| running 0 \| done 19 \| blocked 6 of 26`, `nothing claimable` - unchanged; fc's four untracked `logs/gate-master-*` files are a gate run's own output, not a tree change |
+| `plan-status.ps1 -Repo C:\Users\kevin\first-circle` | `pending 4 \| running 0 \| done 0 \| blocked 0 of 4`, `next: m2-aim-missiles` |
+| `Get-Process 286068` / `42336` | **both dead**, while both `logs/plan-heartbeat.json` still read `alive: true` (`elapsed` 482 and 452) - the fourth and fifth time today |
+| iimage round log `plan-20261213-134344-…log` | worker green: clippy exit 0, `isolated.ps1 -LintOnly` ok, `-SplitOnly` exit 0 (18.8 s), committed `05b6eb1`, then `exit=1` on the weakening check |
+| `git show 05b6eb1 -- src/view.rs` at the named line | `- assert!(BASE_STRENGTH_DEFAULT > STRENGTH_MIN, "near the lowest, not at it");` / `+ assert!(BASE_STRENGTH_DEFAULT > strength_at(0), "near the lowest, not at it");` |
+| first-circle round log `plan-20261213-135900-…log` | worker committed `2b18e3e`, version bump committed (`5a290bd`, `0.4.0 -> 0.5.0`), then `land: pr` reused #1 and `union refused: m2-aim-missiles - git failed the merge and no path conflicts` |
+
+### Decisions
+
+1. **Nothing merged.** No pull request is `needs-human`, and first-circle #1 changes its release version, so the contract
+   forbids a merge. Recorded, not acted on.
+2. **The iimage block is not a checker defect this time, and I did not touch the checker.** The named assertion was not
+   moved to a compile-time form (the shape `422072a` and `9d23d0b` fixed) - its comparison was **rewritten**. Flattening
+   whitespace cannot make `> strength_at(0)` equal `> STRENGTH_MIN`, so the detector reporting "a test assertion was
+   deleted" is the rule working: an assertion change is a person's read. The consequence, which is the judgement worth
+   carrying forward, is that **a re-take blocks here again**; the branch holds the green lint fix at `05b6eb1` and the
+   recovery is a one-line human review, not another 45-minute round. Left as found (work this cycle did not create).
+3. **first-circle lost its round to the merge, not to its work.** `land: pr` reused #1, then refused the union with
+   `git failed the merge and no path conflicts` - the zero-conflict shape the 2026-11-12 note says means *nothing was
+   merged* - and the row went back to `pending`, so the next fleet tick redoes a row a pull request already holds. The
+   worktree `5a290bd` is kept. This is Q8's family (an unlabelled plan PR is invisible to the fleet's held count) plus a
+   driver defect in plan-loop, which has no ledger: recorded as a question, not queued as a row nothing can take.
+4. **One row queued** (step 3): harness-lab position 37 `the-fleet-probes-a-rounds-pid-not-its-written-alive`, because
+   this is the fifth dead-owner-live-heartbeat of the day and the readers of that field live in this repository. Its
+   acceptance builds a checker with a test whose fixture names a dead pid and then the test's own pid. Store
+   `{"added":1}`, view regenerated: 38 row files, ledger `pending 35 | done 2 of 37`.
+5. **Steering landed where it was allowed**: no round was live (both pids dead), so
+   `docs/reviews/the-lint-gate-is-green-at-base-again-940c09d9.md` was written, committed and pushed (`6552c35`) into
+   iimage, naming the diff so the next reader does not pay for the diagnosis twice.
+
+### Left for Kevin
+
+- **iimage `05b6eb1`**: read the one changed assertion and either land the branch in the driver's order or say the
+  retargeted comparison weakens the test; nothing else can move that row, and `the-rename-undo-…` waits behind it.
+- **first-circle #1**: unlabelled, `MERGEABLE`, both result lines `exit 0`, bumps the version - a person's merge (Q8).
+- **The dead-owner heartbeat**: the writer is plan-loop's `run-plan.ps1` and the engine has no ledger (Q4); today's
+  prober row is the reachable half.
+
+### Limits
+
+- No gate, suite or store write beyond the row queue and view regeneration. The 10-minute budget was spent on the two
+  round logs and the diff, which is what made decision 2 possible; `test-plan-dispatch.ps1` was not run and no engine
+  change was attempted.

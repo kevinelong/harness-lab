@@ -246,3 +246,52 @@ One decision, two shapes:
 
 Conservative choice taken by the 14:14 cycle: (b) in effect - no engine change, the `const` form steered into the next
 take - and the decision is recorded here because it changes the judge on a class of rows.
+
+The 14:29 cycle reached the same reading from the diff alone and left the branch untouched; Q12 is the whole record, and
+the recovery it names is a person's one-line review of `05b6eb1`, not a fourth take.
+
+## Q13 - `land: pr` refused its own union and sent the row back to `pending` (14:29 cycle)
+
+first-circle's 13:59 round did the work and then could not land it:
+
+```
+version: 0.4.0 -> 0.5.0 (kind feature (declared on the entry)), committed on Cargo.lock, Cargo.toml, README.md, version.py
+existing pull request reused: m2-aim-missiles - https://github.com/kevinelong/first-circle/pull/1
+union refused: m2-aim-missiles - git failed the merge and no path conflicts
+```
+
+`git failed the merge and no path conflicts` is the shape the 2026-11-12 note defines as *nothing was merged*
+(`0 conflicted path(s)` means the merge did not happen), so the sentence is right and the state is wrong: the pull
+request it reused already carries the work, the worktree `5a290bd` keeps it, and the row is back to `pending` with
+`next: m2-aim-missiles`, so the next fleet tick redoes a row a pull request holds. That is Q8's cost arriving through a
+second door.
+
+The union step merges the version-bump commit into the branch before opening the pull request. Two candidates, and the
+branch is the one whose own history can say which: (a) the branch had already been merged up by an earlier take and the
+second merge of the same commit is refused by git with a non-conflict exit; (b) the bump commit itself conflicts with
+the lock file the branch regenerated. Nobody has read `git log --merges plan/m2-aim-missiles` for it.
+
+Conservative choice taken: nothing merged, nothing re-taken, the worktree left exactly as found, and the reading recorded
+here rather than acted on - the driver lives in plan-loop, which has no ledger (Q4).
+
+## Q14 - a heartbeat's `alive` is a written field, and the fleet believed it five times today (14:29 cycle)
+
+| round | heartbeat pid | `Get-Process` |
+|---|---|---|
+| iimage `the-lint-gate-is-green-at-base-again`, 12:14 | 23320 | dead |
+| first-circle `m2-aim-missiles`, 12:28 | 20100 | dead |
+| iimage `the-lint-gate-is-green-at-base-again`, 13:43 | 286068 | dead |
+| first-circle `m2-aim-missiles`, 13:59 | 42336 | dead |
+
+Every one of those files still reads `"alive": true` with a frozen `elapsed`. The field is written by the round and
+probed by nothing, and the readers - `tools/fleet-round.ps1`, the manager cycle's own reading, a person - have no way to
+tell a live round from a dead one without a second command. The cost is visible: the 13:14 cycle deferred to a dead
+owner, and the 12:59 cycle found two dead rounds at once.
+
+The writer is `plan-loop/scripts/run-plan.ps1`, so the exact fix is an engine change (Q4 again). What this repository can
+own is the prober, and it is queued as position 37 `the-fleet-probes-a-rounds-pid-not-its-written-alive`: a checker that
+prints `stale: <task> pid <n>` and exits 1, with a test whose fixture names a dead pid and then the test's own pid.
+
+**Kevin's half:** should `plan-status.ps1` stop printing `alive: true` from the stored field alone - i.e. is probing the
+pid part of the driver's contract, so it belongs in plan-loop rather than beside it? Until that is answered, the prober is
+an addition, not a replacement.
