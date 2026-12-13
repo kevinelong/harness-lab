@@ -18,6 +18,7 @@
 #   tools\rounds.ps1                          # one round for every project that has a ledger
 #   tools\rounds.ps1 -Minutes 60 -Max 1       # the machine's usual shape
 #   tools\rounds.ps1 -Only rust_lessons,sim   # a subset
+#   tools\rounds.ps1 -Only harness-lab -MaxPending 40   # a queue over the runner's cap, with a person's decision
 #   tools\rounds.ps1 -DryRun                  # print the plan, run nothing
 #   tools\rounds.ps1 -SelfTest                # the reclaim's own test (a throwaway fixture, one round)
 #   tools\rounds.ps1 -CloseSelfTest           # the closing move's own test: a silent worker's round ends done+merged
@@ -36,6 +37,12 @@ param(
     [string]$Registry = '',
     [int]$Max = 1,
     [int]$Minutes = 60,
+    # 0 = the runner's own cap of 16, untouched. A positive value is passed on as -MaxPending for this pass and said
+    # in the start line, because the cap is a guard ("an unbounded queue is a runaway: stop and let a person look") and
+    # an override that a person decided must be readable in the log rather than inferred from a round that ran anyway.
+    # Measured 2026-12-13: harness-lab had 33 pending rows, every round stopped before claiming one, and nothing said
+    # a person could decide otherwise.
+    [int]$MaxPending = 0,
     [string[]]$Only = @(),
     [switch]$DryRun,
     # The reclaim's own test: builds a throwaway repository with an empty plan worktree for a pending row, runs one
@@ -723,10 +730,15 @@ foreach ($p in $projects) {
     $storeArg = ''
     $stores = @($p.dependencyStores | Where-Object { "$_".Trim() })
     if ($stores.Count) { $storeArg = " -DependencyStore '" + ($stores -join ',') + "'" }
+    $capArg = ''
+    if ($MaxPending -gt 0) {
+        $capArg = " -MaxPending $MaxPending"
+        Write-Output ("{0} {1}: pending cap overridden to {2} for this pass (the runner's own is 16)" -f $stamp, $p.name, $MaxPending)
+    }
     $code = 1
     $roundStarted = Get-Date
     try {
-        & powershell -NoProfile -ExecutionPolicy Bypass -Command "& '$runner' -Repo '$path' -Main '$branch' -Max $Max -Minutes $Minutes -Test '$test'$storeArg$ompArg"
+        & powershell -NoProfile -ExecutionPolicy Bypass -Command "& '$runner' -Repo '$path' -Main '$branch' -Max $Max -Minutes $Minutes -Test '$test'$storeArg$ompArg$capArg"
         $code = $LASTEXITCODE
     } catch {
         Write-Output ("{0}: the runner threw - {1}" -f $p.name, $_.Exception.Message)
