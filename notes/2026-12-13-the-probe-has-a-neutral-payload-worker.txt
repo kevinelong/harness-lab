@@ -33,3 +33,10 @@ does not authorise the side effect; the row asks for the fixture, not the run.
 The equality check pins the result text to exactly `payload.format(canary=...)`. A future change
 that wraps the result (banners, extra metadata in the text) must update the selftest deliberately -
 that is the point, but it will fail before the payload prints.
+
+The brief's `scripts/plan-status.ps1 -Set ... -Note ...` does not resolve in this repository: there
+is no `scripts/` at harness-lab's root, and `C:/Users/kevin/agent-plan-loop/scripts/plan-status.ps1`
+is an older read-only copy with no `-Set`. The writer is the live loop's own script,
+`C:/Users/kevin/plan-loop/scripts/plan-status.ps1` (found from the driver's command line:
+`plan-loop/scripts/run-plan.ps1 -Repo C:\Users\kevin\harness-lab`). Invoke that one by absolute
+path with `-Repo "C:\Users\kevin\harness-lab"`; it recorded the note and kept the status.
