@@ -1,2 +1,22 @@
 task the-loop-reclaims-an-empty-plan-worktree: A plan worktree with no diff is reclaimed, not treated as in-flight
 engine=omp model=config-default thinking=high budget=30m row=the-loop-reclaims-an-empty-plan-worktree
+budget: 30 minute(s) for the-loop-reclaims-an-empty-plan-worktree (size small; the loop's -Minutes is 60)
+wall: the-loop-reclaims-an-empty-plan-worktree ran 85.4 s (session start to exit)
+tree settled: the-loop-reclaims-an-empty-plan-worktree was read 2 time(s) over 571 ms and gave two identical readings 500 ms apart; 0 path(s) in it
+Done. The row's fix and its `-SelfTest` were already on the trunk (`9bc605b`, 2026-12-04) while the row read pending, so I re-proved the reclaim rather than rebuilding it, and closed the two gaps between the row's note and its test.
+
+**Change (declared file `tools/rounds.ps1`):** `Invoke-ReclaimSelfTest` now also runs one `-DryRun` pass and asserts it printed `would remove` while deleting neither the empty tree nor its branch, and adds a third fixture row with status `done` whose empty `plan/` worktree and branch must survive the real round G«ˆ proving the reclaim is gated on `pending`.
+
+**Checks after the last edit:**
+- `tools/rounds.ps1 -SelfTest` GÂ∆ PASS, exit 0 (5.09 s), reclaim line names only the pending row, `2 pending row(s)`.
+- `tools/rounds.ps1 -DryRun` GÂ∆ exit 0, 4 ran / 9 skipped / 0 failed, no real `reclaim:` line.
+- `python tools/check-docs.py --root .` GÂ∆ ok, 191 markdown files, exit 0.
+
+Proof is appended to `docs/evidence/the-loop-reclaims-an-empty-plan-worktree.md`; the turn note is filled; committed as `f4cf306` on the branch; tree clean; the row's one-line result was recorded without changing its status.
+
+Summary: the reclaim was re-verified on the trunk, its self-test now proves `-DryRun` only prints and only pending rows are reclaimed, and all three acceptance checks pass.
+
+Working...
+
+exit=0 minutes=1
+measured: the-loop-reclaims-an-empty-plan-worktree - kept, because it already records 12.6 minute(s) measured; this round's 85.4 s is not recorded (the first measurement stands)

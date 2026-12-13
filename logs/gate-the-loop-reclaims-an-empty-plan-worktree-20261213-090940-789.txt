@@ -1,0 +1,2 @@
+﻿check-docs: 191 markdown file(s) under C:\Users\kevin\harness-lab-work\the-loop-reclaims-an-empty-plan-worktree
+check-docs: ok

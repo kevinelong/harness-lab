@@ -1,9 +1,9 @@
 {
-    "task":  "a-published-comparison-carries-its-corrections",
-    "branch":  "plan/a-published-comparison-carries-its-corrections",
-    "tree":  "C:\\Users\\kevin\\harness-lab-work\\a-published-comparison-carries-its-corrections",
-    "started":  "2026-12-07 11:06:49",
-    "elapsed":  994,
-    "pid":  32132,
+    "task":  "the-loop-reclaims-an-empty-plan-worktree",
+    "branch":  "plan/the-loop-reclaims-an-empty-plan-worktree",
+    "tree":  "C:\\Users\\kevin\\harness-lab-work\\the-loop-reclaims-an-empty-plan-worktree",
+    "started":  "2026-12-13 09:08:14",
+    "elapsed":  75,
+    "pid":  13600,
     "alive":  true
 }
