@@ -169,3 +169,18 @@ Fix: push the committed path and report a refused push as a failure (not `commit
 against a local bare remote whose pre-receive hook refuses, asserting the verb reports the failure. Meanwhile, the
 manager's own rule applies to its own writes: verify `git ls-remote --heads origin <branch>` after `--say`, not the
 local log.
+
+## Answers, 13:14 cycle
+
+- **Q9 (the detector's reflow gap): closed by the act.** plan-loop `9d23d0b` flattens the branch's copy with all
+  whitespace removed and drops the needle's trailing `;`, so a move written back across five lines matches; case 6
+  `reflowed-assert` in `test-plan-dispatch.ps1`. Measured on this row's own tree: `Get-TestWeakening` on iimage
+  `2df2bc9` against base `44fdd33` answers `blocked=False` (was `blocked`), a deleted assertion still answers
+  `blocked=True`, and one left only as a comment still blocks. What remains open is not the detector but the suite's
+  wall: `test-plan-dispatch.ps1` was not re-run in this cycle (10-minute budget).
+- **Q10 (the steering verb does not push): no longer reproduces.** The 13:14 cycle's `--say` answered
+  `{"committed": true, "commit": "0d44809", "pushed": true}` writing
+  `iimage/docs/reviews/the-lint-gate-is-green-at-base-again-127eb9b7.md`, and `push_trunk()` is documented in
+  `docs/MANAGER-CYCLE.md`. Kept here only so nobody re-diagnoses it.
+- **Q1 is answered by the act** (PR #23 merged by a person at 10:56). **Q8 stands**: first-circle #1 is open,
+  unlabelled, both result lines `exit 0`, and it bumps `0.4.0 -> 0.5.0`, which a manager may not merge.
