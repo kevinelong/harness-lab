@@ -26,7 +26,7 @@
     {
       "name": "first-circle",
       "path": "C:\\Users\\kevin\\first-circle",
-      "test": "cargo test --quiet",
+      "test": "powershell -NoProfile -File scripts/gates.ps1",
       "version": "cargo",
       "budget": 45,
       "branch": "main",
@@ -34,7 +34,7 @@
         "gpu"
       ],
       "sweep": "powershell -NoProfile -File scripts/gates.ps1",
-      "note": "Registered 2026-12-13. test is cargo test --quiet because the round's judge must be headless; scripts/gates.ps1 is the full judge (version, assets, viewport, m2/m3/m4) and gate-m4 builds the release exe and runs it with --window, so it is the sweep and belongs to a desk. The loop's bump now writes Cargo.toml, Cargo.lock, version.py and the README in one commit (plan-loop scripts/plan-merge.ps1, 2026-12-13); before that gate-version.ps1 would have gone red on the first merged feature. Rows are docs/rows/m1..m4, ids equal to their file stems."
+      "note": "Registered 2026-12-13. test is scripts/gates.ps1, measured on 2026-12-13: 13 s, exit 0, all six gates green including gate-m4's windowed grid-checks, so the full judge is usable unattended here; the same command is the sweep. The loop's bump now writes Cargo.toml, Cargo.lock, version.py and the README in one commit (plan-loop scripts/plan-merge.ps1, 2026-12-13); before that gate-version.ps1 would have gone red on the first merged feature. Rows are docs/rows/m1..m4, ids equal to their file stems."
     },
     {
       "name": "lumen",
