@@ -1,0 +1,15 @@
+{
+    "id": "the-manager-counts-a-pull-request-nobody-labelled",
+    "title": "The manager's own measurement counts an open plan pull request",
+    "acceptance": "powershell -NoProfile -File tools/test-manager-loop.ps1 must exit 0: with a stand-in gh on PATH that answers one open unlabelled plan/* pull request, tools/manager-loop.ps1 -DryRun prints review=1 and does not skip the cycle; with no pull request at all and a non-empty queue it skips exactly as it does today; and held still counts only needs-human pull requests",
+    "note": "Measured 2026-12-13 12:29 and re-measured 12:44: first-circle PR #1 (plan/m2-aim-missiles) is OPEN and unlabelled with Gate result: exit 0 and Acceptance result: exit 0, and tools/manager-loop.ps1:83 asks gh only for --label needs-human, so every cycle today printed held=0 and recorded 'nothing to merge' while that pull request waited. The cost is not the merge (its 0.4.0 -> 0.5.0 bump and its edit to gate-m2.ps1 keep that a person's call, Q8): it is that the 10:58 round was archived at 12:28:46 and a fresh round re-took the same row at 12:28:50 with a 45-minute budget, because nothing in the fleet could tell 'awaiting a merge' from 'a worker is in the tree'. Counting an unlabelled plan/* PR as review= makes a cycle run and read it; it grants no merge authority, which stays with needs-human and the contract.",
+    "files": [
+        "tools/manager-loop.ps1",
+        "tools/test-manager-loop.ps1"
+    ],
+    "kind": "fix",
+    "size": "small",
+    "budget": null,
+    "origin": "manager",
+    "position": 36
+}

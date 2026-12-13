@@ -1,0 +1,15 @@
+{
+    "id": "the-fleet-sees-a-row-its-view-hides",
+    "title": "A row the store holds but the view lacks is named before the fleet plans",
+    "acceptance": "powershell -NoProfile -File tools/test-rounds-views.ps1 must exit 0: against a fixture repository whose store holds a pending row that its docs/PLAN.json does not list, rounds.ps1 -DryRun prints a line naming that repository and the missing row (or regenerates the view from the store and then plans), and does not report that repository as having no pending row; a fixture whose view agrees with its store is unchanged and still runs",
+    "note": "Measured 2026-12-13, three times in one day, all of them hand-diagnosed by a person: model-pack-safety's view said 1 pending row its store had done, freecad-keeper's view said 3 pending its store had done (both made the fleet plan work that did not exist), and fc kept six row specs its store had never imported so rounds.ps1 called it 'no pending row' while six files sat in docs/rows. The view is generated from the store and nothing regenerates it: plan-status.ps1 -Regenerate fixes a stale view and plan-state.ts sync a missing spec, and neither runs by itself, so rounds.ps1 plans from whatever bytes docs/PLAN.json last had. The failing direction that costs work is the one measured only by hand: a view that lacks a row the store holds is invisible to the planner, and the driver's own count (plan-status.ps1, which reads the store) then disagrees with the fleet's count with nobody comparing them.",
+    "files": [
+        "tools/rounds.ps1",
+        "tools/test-rounds-views.ps1"
+    ],
+    "kind": "fix",
+    "size": "small",
+    "budget": null,
+    "origin": "manager",
+    "position": 35
+}

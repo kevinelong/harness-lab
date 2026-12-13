@@ -134,3 +134,9 @@ Two decisions are Kevin's, not a cycle's:
 2. **The launcher.** Whether an unlabelled `plan/*` PR should be counted (as `review=`, not as `held`) so a cycle runs to
    look at it, and whether `land: pr` should set its row `blocked` - the store says `running`, so nothing in the fleet can
    tell "awaiting a merge" from "a worker is in the tree".
+
+**Updated 12:44:** the counting half was **queued** as harness-lab position 36
+(`the-manager-counts-a-pull-request-nobody-labelled`): an unlabelled plan PR is measured as `review=` and makes a cycle
+run, with no merge authority. The merge half stays yours, and PR #1 is still open and unmerged. The store half
+(`land: pr` -> `blocked` with `review:`) is an engine change and still waits on §4/§5's ledger question: measured again
+this cycle, `m2-aim-missiles` was re-taken at 12:28:50 (pid 20100, 45 min) while PR #1 held the same work in green form.

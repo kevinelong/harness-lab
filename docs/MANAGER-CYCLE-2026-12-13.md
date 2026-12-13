@@ -360,3 +360,62 @@ tagged or deleted. No steering comment: a round is live in first-circle (`m2`, p
 
 The 10-minute budget went to PR #1's review (its gate re-run on `main`, its body, its files, its row's store state) and to
 naming the re-run. Nothing was read twice; the two live rounds' trees were not opened.
+
+## Cycle 12:44 - nothing held to merge, and two rows the record justifies
+
+Brief `logs/manager-brief-20261213-124426.md`, budget 10 minutes, lock held by the launcher that wrote the brief.
+
+### Measured
+
+| read | result |
+|---|---|
+| `gh pr view 1` (first-circle) | `state: OPEN`, `mergedAt: null`, **no labels**, branch `plan/m2-aim-missiles`, created 2026-12-13T19:08:16Z |
+| held PRs (`needs-human`) per repository | **none** - step 1 of the brief had no candidate |
+| `plan-status.ps1 -Repo C:/Users/kevin/iimage` | `pending 5 \| running 1 \| done 216 \| blocked 1 of 223`; running `the-lint-gate-is-green-at-base-again`; blocked `the-rename-undo-check-clicks-the-row-it-now-wears` |
+| iimage `logs/plan-heartbeat.json` | lint row pid **23320**, `alive: true`, started 12:14:01, elapsed 664 s at 12:44 - the 12:14 re-take is still running |
+| iimage `target\release\iimage.exe --version` vs README | **0.236.1** vs `Version 0.236.1` - the installed binary now follows master `516dbf2`; Q6's subject (binary at 0.235.1, two landings behind) is **no longer true** |
+| `plan-status.ps1 -Repo C:/Users/kevin/first-circle` | `pending 3 \| running 1 \| done 0 \| blocked 0 of 4`; `m2-aim-missiles`, pid **20100**, alive, started 12:28:50 - the re-take of the row PR #1 already holds |
+| `plan-status.ps1 -Repo C:/Users/kevin/fc` | `pending 1 \| done 19 \| blocked 6 of 26`, `nothing claimable` - unchanged |
+| `plan-status.ps1 -Repo C:/Users/kevin/harness-lab` | `pending 32 \| done 2 \| blocked 0 of 34` before this cycle |
+| `plan-status.ps1 -Repo /c/Users/kevin/<repo>` | prints `no ledger` for every repository: the parameter takes a **Windows path**; the POSIX form resolves to nothing and reads as an empty ledger |
+
+### Decisions
+
+1. **Nothing merged.** No `needs-human` PR exists anywhere. first-circle PR #1 is unlabelled and fails criterion (b) twice:
+   it changes the release version (`0.4.0 -> 0.5.0` across `Cargo.toml`, `Cargo.lock`, `version.py`, `README.md`) and it
+   edits `scripts/gate-m2.ps1`, the gate that judges its own row. Left open; Q8.
+2. **No blocked row is a checker defect.** iimage's one block is the real red base whose owner row is live; fc's six are
+   five person-acceptance runs (`aa-1..aa-5`) and one declaration decision (`c2-4`). Nothing was edited in either.
+3. **Two rows queued in harness-lab** (positions 35, 36, `origin: manager`), each with a machine-runnable acceptance whose
+   test does not exist at base, so both are red at base in the direction the driver needs:
+   - `the-fleet-sees-a-row-its-view-hides` - the view/store class measured three times today (model-pack-safety,
+     freecad-keeper, fc's six unimported specs): the view is generated from the store and nothing regenerates it, so the
+     planner reads bytes a hand-finished row never reached. Files `tools/rounds.ps1`, `tools/test-rounds-views.ps1`.
+   - `the-manager-counts-a-pull-request-nobody-labelled` - `tools/manager-loop.ps1:83` asks `gh` only for
+     `--label needs-human`, so `held=0` while PR #1 waited and its row was re-taken (12:28:46 archive, 12:28:50 re-take,
+     45-minute budget). Files `tools/manager-loop.ps1`, `tools/test-manager-loop.ps1`. It grants no merge authority.
+4. **The store and view were written for those two rows, nothing else.** `bun scripts/plan-state.ts sync` ->
+   `{"added":2,"pruned":[]}`; `plan-status.ps1 -Regenerate` rewrote `docs/PLAN.json`; status then read
+   `pending 34 | running 0 | done 2 | blocked 0 of 36`.
+5. **No steering comment**: rounds are live in iimage (pid 23320) and first-circle (pid 20100), the state in which
+   `manager.py --say` refused at 11:20. The judgement is in this note and in the two rows' notes.
+
+### The finding a future cycle should not rediscover
+
+`plan-loop/scripts/plan-state.ts` is a **bun** program. `node scripts/plan-state.ts sync --repo <path>` dies before it
+reads anything:
+
+```
+Error [ERR_UNSUPPORTED_ESM_URL_SCHEME]: Only URLs with a scheme in: file, data, and node are supported by the default
+ESM loader. Received protocol 'bun:'
+```
+
+The 2026-12-13 state note records the verb as `plan-state.ts sync --repo fc` without naming the runtime; run it as
+`bun .../plan-state.ts sync` (bun is at `C:\Users\kevin\.bun\bin\bun`). A sync that fails this way writes nothing and
+leaves the row set unchanged, so the failure is silent to anything but the exit code.
+
+### What was not done
+
+No merge, no gate run, no suite, no worker round started, no branch or worktree touched in iimage, first-circle or fc, no
+row status written (`aa-*` and `c2-4` stay blocked; the lint row stays running). Nothing published, released, tagged or
+deleted. No memory or GPU gate was read: nothing was spawned.
