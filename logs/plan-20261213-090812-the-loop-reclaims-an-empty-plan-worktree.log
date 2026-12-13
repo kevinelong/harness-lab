@@ -1,0 +1,2 @@
+task the-loop-reclaims-an-empty-plan-worktree: A plan worktree with no diff is reclaimed, not treated as in-flight
+engine=omp model=config-default thinking=high budget=30m row=the-loop-reclaims-an-empty-plan-worktree
