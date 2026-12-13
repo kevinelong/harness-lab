@@ -581,3 +581,4 @@
 2026-12-07 10:52:58 pass-over every-score-in-the-comparison-carries-an-interval: size medium, and a small task was free
 2026-12-07 11:06:47 claimed a-published-comparison-carries-its-corrections for w1 (size medium, files tools\harness-compare.py, docs\evidence\a-published-comparison-carries-its-corrections.md)
 2026-12-13 09:08:12 claimed the-loop-reclaims-an-empty-plan-worktree for w1 (size small, files tools\rounds.ps1)
+2026-12-13 09:44:09 claimed the-loop-closes-a-row-whose-acceptance-passed for w1 (size small, files tools\rounds.ps1)
