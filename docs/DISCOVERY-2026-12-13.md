@@ -5,11 +5,21 @@ kevin home folders"*, and then the lens that changes the rule: **a registry entr
 both by construction; task-shaped work has neither until someone writes them, so a repo-only sweep under-counts
 `ai_bench`, `D:\Codex`, `D:\backup`.**
 
-Method, so this can be re-run: `fd -H -t d -d 4 '^\.git$' ~` (392 repositories); `git log -1 --format=%cs` per repository
-in parallel (70 have a commit since 2026-09-01, 15 are registered in `devloop.json`); then a note-file lens over every
-top-level folder on `C:\Users\kevin` and `D:`, and over `ai_bench\*`, `D:\projects\*`, `D:\Codex\*` - a `.md`/`.txt`
-whose name carries `PLAN`, `QUEUE`, `NEXT`, `CONTINUE`, `RESUME`, `STATE`, `STATUS`, `HANDOFF`, `TODO` or `ROADMAP`, plus
-a count of date-named files. Junctions were not followed (`Application Data` and `Local Settings` are legacy aliases into
+Method, so this can be re-run: **`python tools/discover.py`** (added with this note; `--json` for the
+machine-readable form, `--root`/`--droot`/`--since` to change scope). It walks for `.git`, dates each repository, and
+applies the note-file lens; 12 s on this machine.
+
+Denominators, named so they are not conflated: a bare `fd -H -t d -d 4 '^\.git$' ~` finds **392** repositories, of which
+**227 were the plan-loop gate suite's fixtures in `%TEMP%` on the day of the sweep**, and most of the rest are
+`Dropbox\IdeaProjects`, `OneDrive` and vendored packs. The tool excludes the sync trees, scratch, foreign clones (origin
+without `kevinelong`) and the driver's own `*-work` worktrees, and reports **93 repositories, 78 with a commit since
+2026-09-01, 15 registered, 50 trunked candidates**. My first ad-hoc pass said 28; it was under-counting, which is the
+reason to keep a script.
+
+The note lens covers every top-level folder on `C:\Users\kevin` and `D:`, and `ai_bench\*`, `D:\projects\*`,
+`D:\Codex\*` - a `.md`/`.txt` whose name carries `PLAN`, `QUEUE`, `NEXT`, `CONTINUE`, `RESUME`, `STATE`, `STATUS`,
+HANDOFF`, `TODO` or `ROADMAP`, plus a count of date-named files. Junctions were not followed (`Application Data` and
+`Local Settings` are legacy aliases into `AppData` and produced 50,000 false files).
 `AppData` and produced 50,000 false files), and `*-work` folders were skipped: they are the driver's worktrees.
 
 ## Bucket 1 - a trunk, recent work, not registered
@@ -91,3 +101,15 @@ Two pieces, in this order:
    "names no executable acceptance" refusal becomes "names no acceptance" with the note form accepted.
 
 Until both exist, bucket 2 stays where it is and bucket 1 is registrable one project at a time, gate first.
+
+## What the second pass changed
+
+- **50 trunked candidates, not 28.** The tool dates every repository and excludes four classes my first pass counted by
+  hand: the gate suite's fixtures, `Dropbox`/`OneDrive` clones, other people's repositories, and the driver's worktrees.
+- **`D:\Codex\House Rules 2026 v3` is a git repository**, not an intent-only folder: 143 GB, `main`, four dirty files. It
+  is bucket 1 with a large body, and its gate would have to be written.
+- **Several projects exist twice on disk**: `kevin-long-resume-project` and `kevin-long-resume-archive` under both `~` and
+  `D:\Codex`, `zimage-scenes` under `ai_bench` (2026-11-28, the registered one) and `~\zimage` (2026-11-05),
+  `omp-prompt-loop` under `D:\projects`. The registered path is the current one in each case checked, so this is a
+  duplicate-checkout pattern to be aware of, not a stale registry.
+- The engine itself, `plan-loop`, is **not** registered and should not be: it holds no rows of its own.
