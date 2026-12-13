@@ -1,0 +1,15 @@
+{
+    "id": "a-cut-session-records-the-state-it-reasoned-about",
+    "title": "A manager session cut at its wall budget memorises the state it reasoned about, so the next tick is not spent on the same rows",
+    "acceptance": "python tools/manager.py --selftest must exit 0 with four new cases covering a memo policy moved into tools/manager.py as memo_skip(signature, memo, cut_recorded) that tools/manager-loop.ps1 calls instead of deciding inline: (1) a signature equal to the memo's is skipped and the answer names the memo's timestamp; (2) a signature that differs is not skipped; (3) a session cut at its wall budget whose cycle note the session updated inside its own window IS memorised, and one that wrote nothing is not; (4) a later cut overwrites an earlier exit-0 memo. python tools/check-docs.py --root . must exit 0",
+    "note": "tools/manager-loop.ps1:215-222 writes logs/manager-last.json only when the session exits 0, and its own comment says a cut session 'changed nothing, so the same state must be retried'. That premise is false and the memo has never existed: measured 2026-12-13, logs/manager-loop.log shows 15 consecutive launches ending 'cut at the 10-minute budget' (11:09 through 14:39) and `ls logs/manager-last.json` reports No such file, while the cut sessions of 13:29 and 14:14 each committed a cycle note and a steering comment. So the skip path added for the 15-minute schedule is dead code, and the same state - today iimage's one blocked row and fc's six, none of which a manager may act on (Q11, Q12, Q13) - buys a fresh 10-minute session every 15 minutes. Read the cut path at line 205: Stop-Process sets code=$null, which the memo branch then treats as 'changed nothing'. The decision the memo needs is not 'did the process exit 0' but 'did this session record what it decided', which the cycle note's window answers. Cost to be weighed in the fix: a cut session may have been cut mid-write, so the guard must be the note file's mtime inside [start, cut] and the note must parse, not merely exist.",
+    "files": [
+        "tools/manager.py",
+        "tools/manager-loop.ps1"
+    ],
+    "kind": "fix",
+    "size": "small",
+    "budget": 25,
+    "origin": "manager",
+    "position": 47
+}

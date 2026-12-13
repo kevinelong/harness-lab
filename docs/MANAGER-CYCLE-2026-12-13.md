@@ -857,3 +857,45 @@ Brief `logs/manager-brief-20261213-142929.md`, one cycle, 10-minute budget.
 - No gate, suite or store write beyond the row queue and view regeneration. The 10-minute budget was spent on the two
   round logs and the diff, which is what made decision 2 possible; `test-plan-dispatch.ps1` was not run and no engine
   change was attempted.
+
+## Manager cycle 14:44 - nothing held, every block is a person's call, and the manager's own skip path is dead code
+
+### What was measured
+
+- **held PRs: 0.** `gh pr list` for iimage and fc returned nothing. The fleet's only open PR is first-circle `#1`
+  (*Forward cannon, aim-biased lock, homing missile salvo*), `OPEN []` - unlabelled, and its body bumps `0.4.0 -> 0.5.0`,
+  so a manager may not merge it (Q8).
+- iimage `pending 5 | running 1 | done 216 | blocked 1`, and the newest round log
+  `plan-20261213-134344-the-lint-gate-is-green-at-base-again.log` ends `exit=1 minutes=10` with
+  `tests: the branch weakened its tests - a test assertion was deleted: src/view.rs: 'assert!(BASE_STRENGTH_DEFAULT > STRENGTH_MIN, ...)'`.
+  That verdict is **Q12's false sentence**, not a new failure: the branch retargeted the assertion, and the engine's
+  policy is a person's decision (Q11/Q12). Left alone; no engine change.
+- fc `pending 1 | running 0 | done 19 | blocked 6 of 26`, `nothing claimable`: its newest log is
+  `the-gate-runs-beside-a-gate` landed at `becf9697c`. No log in the repository's record is a checker defect.
+- harness-lab `pending 34 | running 0 | done 3 of 37`; no `logs/run-plan.pid`, so no worker round was live and this
+  cycle wrote only its own two files.
+- **The finding worth the cycle:** `logs/manager-loop.log` shows **15 consecutive launches ending `cut at the 10-minute
+  budget`** (11:09, 11:24, ..., 14:39) and `logs/manager-last.json` **does not exist**. `tools/manager-loop.ps1:205-222`
+  writes that memo only for a session that exits 0, and a cut session leaves `code` null, so the skip path added for the
+  15-minute schedule has never fired - while the cut sessions of 13:29 and 14:14 each committed a cycle note and a
+  steering comment, so "a cut session changed nothing" is false in the record.
+
+### Decisions
+
+1. **No merge.** Nothing is held; the one open PR is the version bump Q8 reserves for Kevin.
+2. **No checker fix.** iimage's block is Q12 (a policy question, already recorded), and fc's six are five
+   person-acceptance runs and one declaration decision. Neither has a reproduction that shows the block false.
+3. **Queued `a-cut-session-records-the-state-it-reasoned-about`** (`docs/rows/a-cut-session-records-the-state-it-reasoned-about.json`,
+   position 47): move the memo decision into `tools/manager.py` as a tested `memo_skip()`, with the guard being the cycle
+   note's mtime inside the session's window rather than the exit code, and four selftest cases.
+   `python tools/check-docs.py --root .` exit 0, 220 markdown files. The row file is new to the view, so the driver adopts
+   it as `pending` (`scripts/plan-state.ts:213-215`) instead of a view write made by this cycle.
+
+### Left for Kevin
+
+- **Q11/Q12**: one line in `src/view.rs` has now blocked four takes of `the-lint-gate-is-green-at-base-again` (11:13,
+  12:14, 13:43, and the 14:43 round whose log is above). Either the survivor test accepts a retargeted assertion or the
+  `const` form stays the rule; the steering comment is in the repository, the decision is not a manager's.
+- **Q13**: first-circle's `land: pr` refused its own union and returned a completed row to `pending`; that is an engine
+  defect and a separate cycle's work.
+- **Q8**: first-circle `#1` is still the fleet's only held PR and still unlabelled.
