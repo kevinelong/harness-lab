@@ -936,3 +936,39 @@ Brief `logs/manager-brief-20261213-142929.md`, one cycle, 10-minute budget.
   it can land (`const _: () = assert!(...)`, single line) without deciding it, but four rounds today died on one line.
 - **Q8**: first-circle `#1` open and unlabelled.
 - **Q13**: first-circle's `land: pr` returning its own union to `pending` - an engine defect, a separate cycle.
+
+## Cycle 15:14 (one cycle, 10 min) - nothing held, the block is a real red, and the queue already holds every finding
+
+Brief `logs/manager-brief-20261213-151427.md`, launcher 15:13:37 (`held=0 blocked_repos=2 empty_queues=7 unreadable=0`).
+
+### What was measured
+
+| read | result |
+|---|---|
+| `gh pr list` (launcher sweep) | **held=0**; `plan-status` prints `awaiting review: none` for iimage and fc. The fleet's only open PR is still first-circle `#1`, unlabelled and a `0.4.0 -> 0.5.0` bump (Q8) |
+| free physical / commit headroom | **37,702 MB free**; **40.97 GiB** committed of the limit (gates: >=6 GiB and >=4 GiB) |
+| `nvidia-smi` twice, 5 s apart | RTX 5070, **1,460 MiB of 12,227** both times - no wedge |
+| `plan-status.ps1 -Repo C:\Users\kevin\iimage` | `pending 5 \| running 1 \| done 216 \| blocked 1 of 223`; `running: the-lint-gate-is-green-at-base-again (owner w1)`; `blocked: the-rename-undo-check-clicks-the-row-it-now-wears` |
+| `Get-Process` for the two heartbeats | iimage pid **286068 dead** (started 13:43:49); harness-lab pid **256468 dead** (started 14:59:01) - both files still say `"alive": true` |
+| `plan-status.ps1 -Repo C:\Users\kevin\harness-lab` | `pending 36 \| running 0 \| done 4 \| blocked 0 of 40`; the 14:59 round **landed** `a-green-claim-carries-its-date` as `84cf848` (gate claim carries its date) |
+| `plan-status.ps1 -Repo C:\Users\kevin\fc` | `pending 1 \| blocked 6 of 26`, `nothing claimable` - unchanged |
+| `git log --oneline 516dbf2..master -- src/view.rs build.rs Cargo.toml` (iimage) | **empty** - no lint fix has landed since the red was measured; master is `280bba6` (manager comments only) |
+| `sed -n '43634p' src/view.rs` (iimage master) | `assert!(BASE_STRENGTH_DEFAULT > STRENGTH_MIN, "near the lowest, not at it");` - the plain line, unmodified |
+
+### Decisions
+
+1. **Nothing merged.** No PR is `needs-human` anywhere; first-circle `#1` changes its release version, which the contract forbids a manager to merge.
+2. **The iimage block is real, and it is not a checker defect.** Its acceptance (`scripts/isolated.ps1 -SplitOnly`) fails at master because clippy is red at base, and no commit since the measurement has touched the five lint sites or `build.rs`. The script reports a true red and names it, so step 2 does not apply. The 14:43 round's block is Q12 (the survivor test reads a *retargeted* assertion as deleted) - a policy the engine owns, not something this repository may change.
+3. **No row queued, on purpose.** Every defect this cycle's record supports is already a pending row in this repository: `the-manager-counts-a-pull-request-nobody-labelled` (35), `the-fleet-sees-a-row-its-view-hides` (36), `the-fleet-probes-a-rounds-pid-not-its-written-alive` (37), `an-unblock-is-refused-while-its-block-holds`, `a-cut-session-records-the-state-it-reasoned-about` (47), `the-drivability-check-reads-a-gate-it-cannot-parse-or-says-i`. Writing an identical row would make the queue 37 and move nothing; the pending count is the fleet's bottleneck, not its shortage.
+4. **Q14 gains two more instances, measured**: iimage 286068 and harness-lab 256468 are both dead with `"alive": true` written. That is the sixth and seventh of the day, and it is why the ledger's `running 1` in iimage is stale rather than work in progress.
+
+### Left for Kevin
+
+- **Q11/Q12**: one line in `src/view.rs` has now blocked five takes of the lint row. The fleet has a form it can land (`const _: () = assert!(...)`, unchanged text) and a form it cannot (a retargeted comparison). The branch `05b6eb1` holds the green lint fix; the recovery is a one-line read.
+- **Q8**: first-circle `#1`, open, unlabelled, version bump.
+- **Q4/Q7**: every remaining defect this cycle could see is an engine change, and plan-loop has no ledger.
+
+### Limits
+
+- `cargo clippy` was **not** re-run (a cold lint on iimage is minutes); the red is asserted from two facts measured here - no commit has touched the lint sites since `516dbf2`, and the flagged line is unchanged at `43634`. The row that owns the red re-measures it when it runs.
+- No store write, no view regeneration, no worker round started, nothing published or deleted. `test-plan-dispatch.ps1` was not run.
