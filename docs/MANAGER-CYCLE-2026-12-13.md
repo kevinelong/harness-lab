@@ -99,3 +99,43 @@ trunk, so fix it before re-queueing the blocked row, and PR #23 needs a hand-run
 - The `plan-status` process list for fc names five live pids (`vmcompute`, `codex-computer-use-swift`, three `omp`) -
   they are the holders section, not duplicate drivers; nothing was killed.
 - Nothing was published, released, tagged, or deleted; no gate was lowered; no row status was written.
+
+## Cycle 2 (10:59, the scheduled tick) - held: none, so this cycle measured instead of merging
+
+Brief `logs/manager-brief-20261213-105926.md`, launcher started 10:58:36, cycle 1 of 1, 10-minute budget. The
+launcher's own `-DryRun` answered `refused - pid 287484 already holds the lock`, which is correct: 287484 is the
+launcher waiting on this session, so no second cycle was started.
+
+### What changed since cycle 1 three minutes earlier
+
+| read | result |
+|---|---|
+| `gh pr view 23` (iimage) | **MERGED, `mergedAt` 2026-12-13T18:56:21Z (10:56 PST), merge commit `516dbf2`** - question 1 was answered by the act, not by this cycle; iimage master is now `516dbf2`, 0.236.1 |
+| launcher measurement | `cycle 1: held=0 blocked_repos=2 empty_queues=7 unreadable=0` - no held PR anywhere, so step 1 of the brief had nothing to review and nothing was merged |
+| `plan-status.ps1 -Repo iimage` | pending 6 \| running 0 \| done 216 \| blocked 1 of 223; `next: the-lint-gate-is-green-at-base-again`; the blocked row is still the lint-dependent one, unchanged since `d98477b` |
+| `plan-status.ps1 -Repo fc` | pending 1 \| running 0 \| done 19 \| blocked 6 of 26; `next: nothing claimable - every pending task is held by its depends_on`; both repositories' trees clean |
+| `git ls-files logs \| wc -l` (harness-lab) | **0**, and `.gitignore:40` is `logs/` - the open-defect bullet in `docs/STATE-2026-12-13.md` saying `logs/` is still tracked was stale; corrected in that file this cycle |
+| `rg -n MaxPending tools/*.ps1` | `fleet-round.ps1:14` defaults `-MaxPending 40` and passes it (`:118`), so the scheduled tick **can** claim harness-lab's 32 pending rows; the runner's own cap of 16 is not a barrier from the tick |
+
+### Decision - the fc `c2-4` block is a declaration gap, measured, and left for a person
+
+The kept branch `plan/c2-4-register-the-export-guard` changes six files; two are outside the row's declared
+`tools\checks.mjs`, and both are what the row is about:
+
+- `spec/sdk/export-test.mjs` - `sourceOf` now normalizes CRLF before hashing. The pins hash bytes, so a CRLF worktree
+  (Windows `core.autocrlf=true`) hashed different bytes for the same committed file; `render-test.mjs` already
+  normalizes for the same reason.
+- `spec/sdk/export-goldens.json` - `examples/pong.fc` `sourceSha256` moves `df8e78c0…` -> `72eb533b…`, the pin
+  re-derived from the normalized text.
+
+So the refusal read a platform-stability fix as scope creep. Widening a declaration after a refusal is how the scope
+gate stops meaning anything, so this cycle did **not** edit the row: it wrote the measurement into
+`fc/docs/reviews/c2-4-register-the-export-guard-f2100a55.md` (`d3f6d60`) so the decision is made with the diff in hand.
+
+### What this cycle did not do
+
+- No PR merged (none held), no row queued (cycle 1's row `the-lint-gate-is-green-at-base-again` is still the next
+  claimable thing in iimage and has not landed), no store or view write, no worker round started, nothing published
+  or deleted.
+- `aa-1..aa-5` in fc stay blocked: their acceptance is a browser/Playwright run per row, which is a person's
+  measurement, and the remaining budget could not have produced one honestly.
