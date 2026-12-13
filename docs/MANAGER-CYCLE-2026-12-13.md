@@ -624,3 +624,45 @@ merge of `2df2bc9` (or its `plan-stale/` copy) in the driver's order, which is a
   iimage block read as the row's fault when the trunk is red.
 - `the-rename-undo-check-clicks-the-row-it-now-wears` stays `blocked`; a blocked row is never retried, so after the lint
   row lands something must re-open it.
+
+## Cycle 13:59 (1 of 1, budget 10 min)
+
+Brief `logs/manager-brief-20261213-135926.md`. Fleet table taken as given, then re-read through the driver's own status.
+
+### Measured
+
+| read | result |
+|---|---|
+| `plan-status.ps1 -Repo C:/Users/kevin/iimage` | `pending 5 \| running 1 \| done 216 \| blocked 1 of 223`; `running: the-lint-gate-is-green-at-base-again (small, owner w1)`; blocked `the-rename-undo-check-clicks-the-row-it-now-wears` - `acceptance fails on the branch: powershell -NoProfile -File scripts/isolated.ps1 -SplitOnly`; `next: the-manual-offers-the-pair-in-the-trash` |
+| iimage round log (started 13:43:49, `budget 25`) | worker `exit=1 minutes=10`; **`tests: the branch weakened its tests - a test assertion was deleted: src/view.rs: 'assert!(BASE_STRENGTH_DEFAULT > STRENGTH_MIN, "near the lowest, not at it");'`**; driver kept the tree (`measured: ... kept, because it already records 11.62 minute(s)`) |
+| `plan-status.ps1 -Repo C:/Users/kevin/fc` | `pending 1 \| running 0 \| done 19 \| blocked 6 of 26`; the six are `aa-1..aa-5` ("committed on master 2026-12-10 but never recorded in the store … a person must run this row's own acceptance", with `node tools/checks.mjs --strict` 38/38 at `f11e05f` cited in each) and `c2-4-register-the-export-guard` ("2 file(s) outside the declaration: spec\sdk\export-goldens.json, spec\sdk\export-test.mjs") |
+| `tasklist \| grep -c omp.exe` | 11 processes - a live session exists; the iimage round is real, not a stale heartbeat |
+
+### Decisions
+
+1. **Nothing merged.** No `needs-human` pull request exists in the fleet (the brief's own count is 0; the 13:44 cycle
+   confirmed `[]` in iimage, fc, lumen and harness-lab, and first-circle #1 is unlabelled and bumps `0.4.0 -> 0.5.0`,
+   which is outside a manager's authority - Q8 stands).
+2. **No checker defect fixed, because none is proven.** fc's six blocks are literally true (five work records waiting
+   for a person's acceptance run, one declaration gap) and iimage's is a base red the 10:42 cycle measured as seven real
+   clippy errors. Fixing any of them would be editing a statement into a lie.
+3. **The new refusal is the round working, and it raises a policy question, not a bug.** The assertion clippy flagged
+   (`this assertion has a constant value`, `src/view.rs:43634`) compared two constants, so it could never fail; the
+   branch deleted it instead of making it meaningful, and the weakening detector blocked the branch. Whether the driver
+   should *force* the stronger remedy is filed as **Q11** - it changes the judge's behaviour for a class of rows, so the
+   block stands and no gate was touched this cycle.
+4. **Nothing queued.** The only row the record justifies - the iimage lint remedy re-framed so the assertion becomes a
+   check over a computed value - cannot be filed while that repository's round is live (`add_row` refuses by design,
+   and the round is the row in question, ending ~14:09). Filing it in another repository would be padding a queue.
+
+### Left for Kevin
+
+- **Q11** (tautological assertion vs the weakening detector) is the decision; the conservative outcome is already in
+  force, so nothing waits on it to keep the fleet moving.
+- **fc's five `aa-*` rows** need a person to run each acceptance once; the store refuses to invent a `done`.
+- **iimage's `the-rename-undo-check-clicks-the-row-it-now-wears`** stays unjudgeable until clippy is green at the trunk.
+
+### What this cycle did not do
+
+No worker round started, no row status written, no tree touched in iimage, fc or first-circle, no gate lowered, nothing
+published, tagged, released or deleted. The iimage round and its kept tree are work this cycle did not create.

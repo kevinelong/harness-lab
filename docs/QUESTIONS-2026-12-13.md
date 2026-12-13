@@ -184,3 +184,25 @@ local log.
   `docs/MANAGER-CYCLE.md`. Kept here only so nobody re-diagnoses it.
 - **Q1 is answered by the act** (PR #23 merged by a person at 10:56). **Q8 stands**: first-circle #1 is open,
   unlabelled, both result lines `exit 0`, and it bumps `0.4.0 -> 0.5.0`, which a manager may not merge.
+
+## Q11 - is a tautological assertion "tests weakened"? (13:59 cycle)
+
+Measured, not hypothetical: iimage's live round on `the-lint-gate-is-green-at-base-again` ended its worker at `exit=1`
+with the driver reporting
+
+```
+tests: the branch weakened its tests - a test assertion was deleted:
+  src/view.rs: 'assert!(BASE_STRENGTH_DEFAULT > STRENGTH_MIN, "near the lowest, not at it");'
+```
+
+That is the one clippy finding the base red named at `src/view.rs:43634` (`this assertion has a constant value`). Both
+sides are constants, so clippy is right that the assertion can never fail, and the driver is right that the branch no
+longer contains it. The detector did its job; the question is what the *remedy* is allowed to be.
+
+- If a constant-value assertion is dead weight, **deleting it is the correct fix** and the driver's refusal is a false
+  block, which would make every clippy-driven deletion unlandable.
+- If it recorded intent (the default must sit above the minimum), **the fix is to replace it with a check over a value
+  the code computes**, and the refusal is what forces that.
+
+Conservative choice taken this cycle: the block stands, the row stays as it is, nothing was re-queued and no gate was
+touched. A person's ruling is needed because it changes the judge's behaviour on a whole class of rows, not one row.
