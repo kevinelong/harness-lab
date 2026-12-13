@@ -140,3 +140,20 @@ Two decisions are Kevin's, not a cycle's:
 run, with no merge authority. The merge half stays yours, and PR #1 is still open and unmerged. The store half
 (`land: pr` -> `blocked` with `review:`) is an engine change and still waits on §4/§5's ledger question: measured again
 this cycle, `m2-aim-missiles` was re-taken at 12:28:50 (pid 20100, 45 min) while PR #1 held the same work in green form.
+
+## 9. The detector's survivor test is single-line; a reflowed promotion still blocks (12:59 cycle)
+
+`plan-disposition.ps1` - precisely `plan-loop/scripts/plan-dispatch.ps1:748-756` - fixed the 11:29 false block by asking
+whether the removed assertion's text survives in the branch's own file. Measured at 12:14 and again in `2df2bc9`: the
+worker reflowed the same promotion across four lines, so the whole-line `Contains` is false and the block fires anyway.
+
+One expression fixes it: normalize whitespace on both sides before comparing. The test should carry a reflowed case
+(the `2df2bc9` diff, verbatim) beside `promoted-assert`.
+
+Two ways to land it, both a person's call because the engine has no ledger (Q4):
+1. the manager lands it as an engine commit with its dispatch case when it has the suite's wall time (~350 s), or
+2. plan-loop gets `docs/rows` and the fix becomes a row like any other.
+
+Until one of them happens, iimage's lint fix cannot land by any round: it exists at `2232e80` (on
+`plan-stale/the-lint-gate-is-green-at-base-again-20261213-121357`) and at `2df2bc9` (on the live branch), and every
+re-take will write the reflow and be blocked.

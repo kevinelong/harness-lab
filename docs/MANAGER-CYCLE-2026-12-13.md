@@ -419,3 +419,77 @@ leaves the row set unchanged, so the failure is silent to anything but the exit 
 No merge, no gate run, no suite, no worker round started, no branch or worktree touched in iimage, first-circle or fc, no
 row status written (`aa-*` and `c2-4` stay blocked; the lint row stays running). Nothing published, released, tagged or
 deleted. No memory or GPU gate was read: nothing was spawned.
+
+## Cycle 12:59 - both rounds were dead, and the detector fix misses a reflowed promotion
+
+Brief `logs/manager-brief-20261213-125919.md`, budget 10 minutes, lock held by the launcher that wrote it.
+
+### Measured
+
+| read | result |
+|---|---|
+| held PRs (`gh pr list --label needs-human`, eight repositories) | **none** - step 1 had no candidate |
+| open PRs, whole fleet | one: first-circle **#1**, unlabelled; still fails criterion (b) (bumps 0.4.0 -> 0.5.0, edits `scripts/gate-m2.ps1`) - Q8 |
+| `tasklist /FI "PID eq 23320"` and `PID eq 20100` | **"No tasks are running"** - the iimage lint round and the first-circle `m2` round are both **dead**, while their `logs/plan-heartbeat.json` still say `alive: true`, `elapsed` frozen at 664 s and 347 s |
+| iimage round log `plan-20261213-121356-…log` | `exit=1 minutes=11`; recap "clippy now exits 0 and isolated.ps1 -SplitOnly prints clippy is clean first, committed as **2df2bc9** with a clean tree"; then `tests: the branch weakened its tests - a test assertion was deleted: src/view.rs: 'assert!(BASE_STRENGTH_DEFAULT > STRENGTH_MIN, "near the lowest, not at it");'` |
+| first-circle log `plan-*m2*` (12:28:50 round) | ends at `budget: 45 minute(s) for m2-aim-missiles` - the 12:28 re-take produced nothing beyond its archive line, so 45 minutes were spent re-taking a row PR #1 already holds |
+
+### The finding: 422072a fixed the single-line promotion, not the reflowed one
+
+`plan-loop/scripts/plan-dispatch.ps1:748-756` decides a removed assertion was *moved* when the branch's own file
+contains its **whole text on one line** (`$candidate.Contains($text)`). That is the case fixed at 12:00. The 12:14 worker
+wrote the promotion reflowed, measured in `2df2bc9`:
+
+```
+-        assert!(BASE_STRENGTH_DEFAULT > STRENGTH_MIN, "near the lowest, not at it");
++        const {
++            assert!(
++                BASE_STRENGTH_DEFAULT > STRENGTH_MIN,
++                "near the lowest, not at it"
++            )
+```
+
+Every fragment survives, no single line does, so `Contains` is false and the block fires. The verdict is false for the
+same reason as at 11:29 - the assertion is *stronger*, compile-time - and the detector is again the thing that stopped
+a green round from landing. Two rounds today (11:13, 12:14) died on this class; the second one was killed by the fix's
+own residual gap, which is the cheapest kind of defect to name and the most expensive kind to leave: a third re-take
+writes the same reflow.
+
+The fix is one expression in that loop: compare whitespace-normalized text on both sides
+(`$text -replace '\s+',' '` against each head line and the head file joined), so a reflow matches and a genuinely
+deleted assertion - whose tokens are absent under any normalization - still blocks, and the `//`-buried case still
+blocks because those lines are excluded before joining.
+
+**Not landed this cycle:** the engine's proof is `test-plan-dispatch.ps1` (~350 s) and the budget was spent at the
+diagnosis. Not queued either: plan-loop holds no ledger (Q4), and a row that declares `plan-loop/scripts/…` from
+harness-lab fails the scope gate. Recorded instead in `iimage/docs/reviews/the-lint-gate-is-green-at-base-again-ca9bb54e.md`
+(`7265264`, steering landed because no round is live) and in Q9.
+
+### Second finding: a dead round is still recorded as running
+
+Both rows read `running` in their stores with their driver pids gone and their heartbeats asserting `alive: true`.
+Nothing in the fleet reconciles those - the state note measured the same shape on 2026-12-09 for one iimage row, and
+the driver's answer each time has been to archive and re-take, which is how a dead round's work is thrown away and
+redone (12:28:46 archive, 12:28:50 re-take, 45 minutes). This is the row already queued at 12:44
+(`the-manager-counts-a-pull-request-nobody-labelled`) from its PR side; the heartbeat side (`alive` is a stale field,
+not a probe) is the second half and has no row.
+
+### Decisions
+
+1. **Nothing merged** - no `needs-human` PR exists; first-circle #1 remains a person's approval (Q8).
+2. **Nothing fixed** - the defect is diagnosed and specified, deliberately not half-landed (see above).
+3. **No row queued**: harness-lab already carries 34 pending rows and the defect lives in plan-loop, which has no
+   ledger. The next cycle has the exact edit and the exact place.
+4. **Nothing in iimage or first-circle was touched.** `2df2bc9` and the archived `plan-stale/*` refs are work this
+   cycle did not create.
+
+### Commits
+
+- iimage `7265264` - steering comment (`docs/reviews/the-lint-gate-is-green-at-base-again-ca9bb54e.md`).
+- harness-lab - this section, Q9, the state note.
+
+### Left for Kevin
+
+- **Q9**: land the whitespace-normalizing survivor test in `plan-loop/scripts/plan-dispatch.ps1` with a reflowed-promotion
+  case beside `promoted-assert`, or give plan-loop a ledger so it can be a row. Until then the lint fix exists three
+  times (`2232e80` on `plan-stale/…-121357`, `2df2bc9` on the live branch, and master still red) and no round can land it.
