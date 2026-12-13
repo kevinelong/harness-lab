@@ -259,5 +259,60 @@ names it. Budget was spent at the diagnosis.
 - **§5 of the questions file**: the detector fix is an engine change, and the engine has no ledger (§4). Either the
   manager lands it as an engine commit with its dispatch case when it has the suite's wall time, or plan-loop gets a
   ledger and the fix becomes a row like any other.
-- The lint branch `plan/the-lint-gate-is-green-at-base-again` at `2232e80`: merge by hand, or let the next round re-take
-  the row after the detector is fixed.
+- The lint branch `plan/the-lint-gate-is-green-at-base-again` at `2232e80`: merge by hand, or let the next round re-take the
+  row after the detector is fixed.
+
+## Cycle 12:24 - the defect it named had already landed, and the round it unblocked is live
+
+Brief `logs/manager-brief-20261213-121421.md`, budget 10 minutes. Step 1 (a held pull request) had no candidate and step 2
+(the checker defect) was already closed before this session started, so the cycle read the state and recorded what the
+previous cycle could not know.
+
+### Measured
+
+| read | result |
+|---|---|
+| `gh pr list` (the launcher's sweep) | **held=0**, and both repositories' `plan-status` print `awaiting review: none` - nothing to review, nothing to merge |
+| `plan-status.ps1 -Repo C:\Users\kevin\iimage` | `pending 5 \| running 1 \| done 216 \| blocked 1 of 223`; `running: the-lint-gate-is-green-at-base-again (owner w1)`; `blocked: the-rename-undo-check-clicks-the-row-it-now-wears` |
+| iimage `logs/plan-heartbeat.json` | `the-lint-gate-is-green-at-base-again`, pid **23320**, `alive: true`, **started 12:14:01** - a fresh round re-took the row seven minutes before this brief |
+| `plan-status.ps1 -Repo C:\Users\kevin\fc` | `pending 1 \| running 0 \| done 19 \| blocked 6 of 26`; `nothing claimable - every pending task is held by its depends_on` |
+| `git log` plan-loop | **`422072a` 12:00:17** "dispatch: an assertion moved to a compile-time form is not a deletion" |
+| `git show 422072a` | the detector now reads the branch's own copy; body carries both measurements (old `blocked=True`, new `blocked=False`) plus three throwaway-repo cases (deleted, buried, promoted); `test-plan-dispatch.ps1:4225-4250` adds **case 5 `promoted-assert`** |
+| `git reflog show plan/the-lint-gate-is-green-at-base-again` | `44fdd33 ... branch: Created from master` - the branch was **deleted and recreated** by the new round, so the green fix at `2232e80` is no longer on it |
+| `git branch -a --contains 2232e80` | **`plan-stale/the-lint-gate-is-green-at-base-again-20261213-121357`** only - the driver's own preservation ref holds it; nothing was lost |
+| `git ls-tree master docs/rows/` vs `2232e80:` | the worker's filed row `the-installed-binary-follows-the-landing.json` exists **only in `2232e80`**, not on master and not in the working tree |
+| `wc -l` / `diff -q` on the row's declared files | iimage's `scripts/run-plan.ps1` is **4,610** lines against plan-loop's **4,662** - iimage carries a stale copy of an engine that moved on 2026-12-09 |
+
+### Decisions
+
+1. **Nothing merged.** No PR is held anywhere in the fleet, so the contract's step 1 had no candidate.
+2. **Nothing fixed, deliberately.** The checker defect cycle 11:29 diagnosed (`plan-dispatch.ps1` reading a moved
+   assertion as a deleted one) was fixed at 12:00 by `422072a` with case 5 and its two measurements in the body. Re-landing
+   or re-proving it would have spent the budget on work that exists; the round it unblocked is running.
+3. **The worker's row was not re-filed, and that is the cycle's finding.** `the-installed-binary-follows-the-landing`
+   declares `scripts\run-plan.ps1` and `scripts\test-plan-dispatch.ps1`; both paths exist in iimage, so the scope gate
+   would accept it - but **iimage's copies are 52 lines behind plan-loop's**, and `devloop.json`'s `runner` is plan-loop's.
+   Filing it as written would buy a fix to a copy nothing runs. It is a question, not a queue (Q6).
+4. **No steering comment.** A round is live in iimage, and the same verb was refused for exactly that reason at 11:20;
+   the judgement lives in this note instead.
+5. **fc untouched** - cycle 1's reading of its six blocks stands (five await a person's acceptance, one is a declaration
+   decision).
+
+### What the next cycle should know
+
+The re-take started from `44fdd33` (master), not from `2232e80`, so the worker is redoing the lint fix from nothing.
+If that round fails for a reason that is not the lint, the only green version of the fix is
+`2232e80` under `plan-stale/…-121357`, and the cheap recovery is a hand merge of that commit (a person's call, product
+code). `a blocked row is never retried by the driver` still holds for `the-rename-undo-check-clicks-the-row-it-now-wears`:
+once the lint lands, a cycle or a person must re-open it to `pending`.
+
+### Commits
+
+- harness-lab - this section, `docs/QUESTIONS-2026-12-13.md` §6-§7, `docs/STATE-2026-12-13.md`.
+
+### Limits
+
+- `nvidia-smi` was not read this cycle: no inference was started and none was resident per the launcher's gates, so the
+  wedge stop condition had no bearing. Memory gates were not re-read for the same reason (nothing was spawned).
+- No gate, suite, or store write was run: a round owns iimage, and the cycle's finding was readable from git alone.
+- Nothing published, released, tagged or deleted; no gate lowered; no branch or tree touched.

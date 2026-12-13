@@ -74,3 +74,32 @@ The fix is three lines plus a case in `test-plan-dispatch.ps1` (676 checks, ~350
 Conservative choice taken this cycle: **(c)'s record, none of its actions** - nothing merged, nothing edited in the
 engine, the branch left intact as the evidence, the detector's fix named here and in
 `docs/MANAGER-CYCLE-2026-12-13.md` with its exact line.
+
+**Answered 12:00, by the act:** the fix landed as plan-loop `422072a` with case 5 in `test-plan-dispatch.ps1` and both
+measurements (old `blocked=True`, new `blocked=False`) in its body. The lint row was re-taken by a round at 12:14:01.
+
+## 6. A worker's row names files an extraction moved - where do engine rows live now?
+
+`the-installed-binary-follows-the-landing` was filed by the lint round into commit `2232e80` on
+`plan/the-lint-gate-is-green-at-base-again`. That branch was deleted and recreated from master at 12:14, so the row lives
+only in `2232e80`, which the driver preserved as `plan-stale/the-lint-gate-is-green-at-base-again-20261213-121357`.
+
+Its subject is real and measured: master at 0.236.1 had `target\release\iimage.exe` reporting `0.235.1`, two landings
+behind, so `scripts/isolated.ps1`'s installed-binary gate fails for every worktree. But its declared files are
+`scripts\run-plan.ps1` and `scripts\test-plan-dispatch.ps1` - **the engine**, which moved to `C:\Users\kevin\plan-loop` on
+2026-12-09. iimage still carries a copy: 4,610 lines against plan-loop's 4,662, and `devloop.json`'s `runner` is
+plan-loop's. Filing the row in iimage would pass the scope gate and fix a copy nothing runs.
+
+Choices: (a) the row is re-filed in plan-loop, which means giving the engine a ledger (Q4) first; (b) iimage's copies are
+deleted, so no row can be filed against a dead copy again, and engine defects stay prose until (a); (c) the row is filed
+in iimage anyway, naming the stale copy.
+
+Conservative choice taken 12:24: **none of them** - no row filed, because (a) is a repository decision and (c) is a fix to
+dead code. The measurement is here so the choice is made with it.
+
+## 7. A block still cannot say what failed (carried from 11:20, still open)
+
+`scripts/run-plan.ps1` blocks a red acceptance with `acceptance fails on the branch: <command>` - the command, not the
+failing line, and with no base comparison, so a base failure is recorded as a branch failure. The gate verdict path has
+named its output file since 0.201.8; the acceptance path never got the same treatment. The fix belongs in plan-loop with a
+case in `test-plan-dispatch.ps1`, and is blocked on Q4 (no ledger for the engine) for the same reason as Q6.
