@@ -506,3 +506,65 @@ path, so a second device would write a duplicate of a comment that already exist
 The verb should push the one path it commits, and say so when the push fails rather than reporting the commit alone;
 it needs a selftest case with a local bare remote (a push that is refused must not report success). Not landed: over
 budget, and the fix changes an audited verb. Q10.
+
+## Cycle 13:14 - step 2: the checker defect that blocked iimage's lint row twice is closed
+
+Brief `logs/manager-brief-20261213-131427.md`, budget 10 minutes. Step 1 had no candidate (see below), so the cycle took
+step 2, which the 12:59 cycle had named but not landed.
+
+### Measured
+
+| read | result |
+|---|---|
+| `gh pr list --state open`, five repositories | iimage `[]`, fc `[]`, lumen `[]`, harness-lab `[]`, **first-circle #1** - `plan/m2-aim-missiles`, `labels: []`, unlabelled, so `held` (needs-human) count is **0** |
+| `plan-status.ps1 -Repo C:/Users/kevin/iimage` | `pending 5 \| running 1 \| done 216 \| blocked 1 of 223`; `running: the-lint-gate-is-green-at-base-again`; `blocked: the-rename-undo-check-clicks-the-row-it-now-wears` |
+| `git log` iimage master | `7265264`, `44fdd33`, `02d0d51` - only the manager's own steering comments; no product commit since 0.236.1 |
+| `git show 2df2bc9 -- src/view.rs` | the removed `assert!(BASE_STRENGTH_DEFAULT > STRENGTH_MIN, "near the lowest, not at it");` came back as `const {` / `assert!(` / `BASE_STRENGTH_DEFAULT > STRENGTH_MIN,` / `"near the lowest, not at it"` / `)` / `};` - **the text survives, reflowed** |
+
+### Decision 1 - nothing merged
+
+first-circle #1 is the fleet's only open PR and it is **not held**: no `needs-human` label. Its body carries both
+`Gate result: exit 0` and `Acceptance result: exit 0`, so the contract's merge criterion would be met - except it bumps
+`0.4.0 -> 0.5.0`, which the contract forbids a manager to merge. Left open (Q8 stands). Nothing else is open anywhere.
+
+### Decision 2 - the block is a checker defect, and this time it is fixed
+
+`plan-dispatch.ps1`'s test-weakening check collected each removed `assert` line and looked for **that whole line** among
+the branch's own lines. The 12:14 round's tree `2df2bc9` is green on its own acceptance (`cargo clippy --all-targets --
+-D warnings` exit 0; `scripts/isolated.ps1 -SplitOnly` exit 0, 12 ok lines) and was blocked with
+`tests: the branch weakened its tests - a test assertion was deleted: src/view.rs: 'assert!(BASE_STRENGTH_DEFAULT > STRENGTH_MIN, "near the lowest, not at it");'`.
+That is provably not a deletion: `git show` above is the evidence, and 422072a had already fixed only the same-line
+form of the same move.
+
+The fix, committed `9d23d0b` (pushed; `origin/master` read back as `9d23d0b21b6`):
+
+- the branch's copy is flattened with **all whitespace removed** and the needle likewise, with a trailing `;` dropped
+  (the semicolon can belong to the wrapping `const { … };`), so a reflowed move matches and a buried one still does not
+  (comment lines remain excluded);
+- `test-plan-dispatch.ps1` gains **case 6 `reflowed-assert`** beside case 5, a whole fixture round whose worker writes
+  the asserted text back across five lines.
+
+Four directions measured directly against `Get-TestWeakening` (throwaway repositories, then the live diff):
+
+| shape | verdict |
+|---|---|
+| reflowed `const { assert!(…) };` move | `blocked=False` |
+| assertion deleted outright | `blocked=True` - names `src/lib.rs: 'assert!(two() + 2 == 4, "two plus two");'` |
+| **iimage `2df2bc9` vs its own base `44fdd33`** | `blocked=False` (the round log's verdict was `blocked`) |
+| assertion left only as a comment | `blocked=True` |
+
+**Limit, stated:** the full dispatch suite (~350-570 s) was not re-run in this cycle - the budget is 10 minutes and the
+diagnosis plus the fixture use it. The changed function was measured on the four shapes above; the round shapes around
+it are untouched by the edit. The next cycle with the wall time should run `scripts/test-plan-dispatch.ps1` and record
+its count, or the next round that exercises the detector does it implicitly.
+
+### What this cycle did not do
+
+- No row queued: step 2 supplied the cycle's work, and both harness-lab rows the 12:44 cycle queued (positions 35, 36)
+  are still pending.
+- iimage's lint row was **not** re-run, re-opened or touched: a worker round is `rounds.ps1`'s, and its branch's green
+  commit `2df2bc9` is work this cycle did not create. The row is still `running` with a dead pid, so the next fleet tick
+  may re-claim it; with `9d23d0b` on the engine that re-take can now pass the check that refused it twice.
+- `the-rename-undo-check-clicks-the-row-it-now-wears` stays blocked and is still **not retryable by the driver**: once the
+  lint row lands, it must be re-opened to `pending` by a person or the next cycle.
+- Nothing published, released, tagged or deleted; no gate lowered; no status written.
