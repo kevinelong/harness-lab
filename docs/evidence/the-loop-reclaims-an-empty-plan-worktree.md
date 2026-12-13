@@ -86,3 +86,38 @@ from a project's disk by this run.
 The live-owner guard is the driver's claim registry. A repository whose workers do not write `plan-claims/<id>.json`
 would only be protected by the fleet's own one-round-at-a-time discipline; the reclaim is safe there because this
 file starts every round itself and reads the tree before it does.
+
+## Re-verified 2026-12-13, and the test widened to every claimed condition
+
+The row came back as pending with its change already on the trunk (`9bc605b`, 2026-12-04). Re-checking before writing
+anything found the reclaim and its `-SelfTest` present and passing, so the fix was re-proved rather than rebuilt. Two
+behaviours the note above states were not yet under the test, and they are now:
+
+- **`-DryRun` only prints.** The self-test runs one `-DryRun` pass first and asserts the empty tree and its branch
+  still exist afterwards, and that a `would remove` line was printed.
+- **Only pending rows are reclaimed.** A third row (`done-tree-row`, status `done`) gets an empty `plan/` worktree;
+  the real round must leave both the tree and the branch alone, because a finished row's tree is the driver's to read.
+
+Measured 2026-12-13 09:09:
+
+```
+powershell -NoProfile -File tools/rounds.ps1 -SelfTest
+reclaim: fixture: removed the empty worktree for pending row empty-tree-row and its branch .../empty-tree - no commit outside the trunk and no uncommitted path, so it was not in-flight
+2026-12-13T09:09:13 fixture: 2 pending row(s), trunk master, test 'echo ok'
+ran - fixture: round finished, exit 0
+rounds: 1 ran, 0 skipped, 0 failed, 1 min per round, 1 row(s) per project
+selftest: PASS - the round reclaimed the empty plan worktree of a pending row and left the tree holding work alone
+EXIT=0   (5.09 s)
+
+powershell -NoProfile -File tools/rounds.ps1 -DryRun
+EXIT=0
+
+python tools/check-docs.py --root .
+check-docs: 191 markdown file(s) under C:\Users\kevin\harness-lab-work\the-loop-reclaims-an-empty-plan-worktree
+check-docs: ok
+EXIT=0
+```
+
+The three fixture rows are `pending`, `pending`, `done`; the round still reports `2 pending row(s)` and its reclaim
+line names only the pending row. No real project printed a `reclaim:` line, so this pass removed nothing from a
+project's disk.

@@ -5,8 +5,28 @@ Started: 2026-12-13 09:08
 
 ## What this turn changed
 
+The row's fix and its `-SelfTest` were already on the trunk (`9bc605b`, 2026-12-04) while the row read pending, so the
+change was not rebuilt. The self-test in `tools/rounds.ps1` was widened to the two conditions the row's note states
+but the test did not prove:
+
+- a `-DryRun` pass must print `would remove` and delete neither the empty tree nor its branch;
+- a third fixture row with status `done` keeps its empty `plan/` worktree and branch, because the reclaim is for
+  pending rows only.
+
 ## What was measured
+
+- `tools/rounds.ps1 -SelfTest`: PASS, exit 0, 5.09 s, 2026-12-13 09:09:13.
+- `tools/rounds.ps1 -DryRun`: exit 0 (4.79 s), 4 ran / 9 skipped / 0 failed, no real `reclaim:` line.
+- `python tools/check-docs.py --root .`: ok, 191 markdown files, exit 0.
+- Proof written to `docs/evidence/the-loop-reclaims-an-empty-plan-worktree.md`.
 
 ## Not done, and why
 
+The live-owner guard (a claim record naming a live pid) is still only reasoned, not exercised by the self-test; the
+fixture has no claim registry, and a live-pid fixture is a process the test would have to hold open. Left as the
+existing evidence states it.
+
 ## What is now fragile
+
+The self-test now launches the fleet script twice (dry run, then real round); it reads `$LASTEXITCODE` after each, so a
+future edit that captures output differently must keep the two exit codes apart.

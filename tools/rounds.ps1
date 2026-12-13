@@ -179,6 +179,7 @@ function Invoke-ReclaimSelfTest {
     $repo = Join-Path $root 'fixture-repo'
     $emptyTree = Join-Path $root 'empty-tree'
     $workingTree = Join-Path $root 'working-tree'
+    $doneTree = Join-Path $root 'done-tree'
     $marker = Join-Path $root 'runner-ran.txt'
     $stub = Join-Path $root 'stub-runner.ps1'
     $registry = Join-Path $root 'registry.json'
@@ -188,7 +189,8 @@ function Invoke-ReclaimSelfTest {
         New-Item -ItemType Directory -Force -Path (Join-Path $repo 'docs') | Out-Null
         [System.IO.File]::WriteAllText((Join-Path $repo 'docs\PLAN.json'), (@{ tasks = @(
             @{ id = 'empty-tree-row'; status = 'pending'; title = 'fixture: an empty plan worktree'; files = @('x.txt') },
-            @{ id = 'working-tree-row'; status = 'pending'; title = 'fixture: a tree holding work'; files = @('y.txt') }
+            @{ id = 'working-tree-row'; status = 'pending'; title = 'fixture: a tree holding work'; files = @('y.txt') },
+            @{ id = 'done-tree-row'; status = 'done'; title = 'fixture: a finished row keeps its tree'; files = @('z.txt') }
         ) } | ConvertTo-Json -Depth 6))
         [System.IO.File]::WriteAllText((Join-Path $repo 'README.md'), "fixture repository for the reclaim self-test`n")
         [System.IO.File]::WriteAllText($stub, @'
@@ -205,7 +207,18 @@ exit 0
         $null = & git -C $repo commit -q -m 'fixture: base' 2>&1
         $null = & git -C $repo worktree add -q -b plan/empty-tree-row $emptyTree master 2>&1
         $null = & git -C $repo worktree add -q -b plan/working-tree-row $workingTree master 2>&1
+        $null = & git -C $repo worktree add -q -b plan/done-tree-row $doneTree master 2>&1
         [System.IO.File]::WriteAllText((Join-Path $workingTree 'work-in-progress.txt'), "uncommitted work`n")
+
+        # -DryRun must print the removal and delete nothing (the row's note: "DryRun only prints it").
+        $dry = @(& powershell -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -Registry $registry -Only fixture -Max 1 -Minutes 1 -DryRun 2>&1)
+        $dryCode = $LASTEXITCODE
+        $dryText = ($dry | ForEach-Object { "$_" }) -join "`n"
+        if ($dryCode -ne 0) { $problems += ("the dry run exited {0}, not 0" -f $dryCode) }
+        if ($dryText -notmatch 'would remove') { $problems += "the dry run printed no 'would remove' line for the empty plan worktree" }
+        if (-not (Test-Path -LiteralPath $emptyTree)) { $problems += "the dry run removed the empty plan worktree - -DryRun must only print" }
+        $null = & git -C $repo rev-parse --verify --quiet refs/heads/plan/empty-tree-row 2>$null
+        if ($LASTEXITCODE -ne 0) { $problems += "the dry run deleted the empty row's branch plan/empty-tree-row" }
 
         $env:ROUNDS_SELFTEST_ROOT = $root
         try {
@@ -223,10 +236,15 @@ exit 0
         if (-not (Test-Path -LiteralPath $workingTree)) { $problems += "the tree holding uncommitted work was removed - a reclaim must not delete work" }
         $null = & git -C $repo rev-parse --verify --quiet refs/heads/plan/working-tree-row 2>$null
         if ($LASTEXITCODE -ne 0) { $problems += "the working row's branch plan/working-tree-row was deleted" }
+        # The reclaim is for PENDING rows: a finished row's tree is the driver's to read, even with no diff.
+        if (-not (Test-Path -LiteralPath $doneTree)) { $problems += "the empty plan worktree of a done row was removed - only pending rows may be reclaimed" }
+        $null = & git -C $repo rev-parse --verify --quiet refs/heads/plan/done-tree-row 2>$null
+        if ($LASTEXITCODE -ne 0) { $problems += "the done row's branch plan/done-tree-row was deleted" }
     } finally {
         if (Test-Path -LiteralPath $repo) {
             $null = & git -C $repo worktree remove --force $emptyTree 2>&1
             $null = & git -C $repo worktree remove --force $workingTree 2>&1
+            $null = & git -C $repo worktree remove --force $doneTree 2>&1
             $null = & git -C $repo worktree prune 2>&1
         }
         Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
