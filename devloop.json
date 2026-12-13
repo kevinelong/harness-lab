@@ -24,6 +24,32 @@
       "sweepAppDriven": "powershell -NoProfile -File scripts/gates.ps1 -AppDriven"
     },
     {
+      "name": "first-circle",
+      "path": "C:\\Users\\kevin\\first-circle",
+      "test": "cargo test --quiet",
+      "version": "cargo",
+      "budget": 45,
+      "branch": "main",
+      "requires": [
+        "gpu"
+      ],
+      "sweep": "powershell -NoProfile -File scripts/gates.ps1",
+      "note": "Registered 2026-12-13. test is cargo test --quiet because the round's judge must be headless; scripts/gates.ps1 is the full judge (version, assets, viewport, m2/m3/m4) and gate-m4 builds the release exe and runs it with --window, so it is the sweep and belongs to a desk. The loop's bump now writes Cargo.toml, Cargo.lock, version.py and the README in one commit (plan-loop scripts/plan-merge.ps1, 2026-12-13); before that gate-version.ps1 would have gone red on the first merged feature. Rows are docs/rows/m1..m4, ids equal to their file stems."
+    },
+    {
+      "name": "lumen",
+      "path": "C:\\Users\\kevin\\lumen",
+      "test": "powershell -NoProfile -File scripts/gates.ps1",
+      "version": "cargo",
+      "budget": 60,
+      "branch": "main",
+      "requires": [
+        "gpu"
+      ],
+      "sweep": "powershell -NoProfile -File scripts/gates.ps1",
+      "note": "Registered 2026-12-13. gates.ps1 (version, cargo workspace tests, the grid CLI check) is headless and is both the round's judge and the sweep. The 18 rows in docs/rows were renamed to the loop's convention in the same pass: each spec's id is its file stem (0002-window.json -> id 0002-window), because plan-state.ts sync keys rows by the filename and the two disagreed. version.py is a version surface here and the merge bump writes it beside Cargo.toml, Cargo.lock and the README."
+    },
+    {
       "name": "zimage-scenes",
       "path": "C:\\Users\\kevin\\ai_bench\\zimage-scenes",
       "test": "python tests.py",
