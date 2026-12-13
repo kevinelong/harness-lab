@@ -5,8 +5,33 @@ Started: 2026-12-13 09:44
 
 ## What this turn changed
 
+Nothing in `tools/rounds.ps1`: the row's work was already on `master` - `22c94d8` added `-CloseSelfTest` and the
+merge `3b925ed` (2026-12-04) carried it. This turn re-verified it on the branch and recorded the measurement in
+`docs/evidence/the-loop-closes-a-row-whose-acceptance-passed.md`. The branch's commit is that record; no status was
+written, which is the shape the row is about.
+
 ## What was measured
+
+- `powershell -NoProfile -ExecutionPolicy Bypass -File tools/rounds.ps1 -CloseSelfTest` -> EXIT=0, 17.5 s, against
+  the live runner (plan-loop `ac1f91f`): round 1 says "no result recorded in the ledger; the branch holds 1 commit(s),
+  so its acceptance decides" and closes `a-silent-worker-whose-work-passes` done at `d72860447` with the tree merged;
+  round 2 blocks `a-silent-worker-with-nothing-to-land` and keeps its tree.
+- The same command with plan-loop's pre-fix runner (`b19a7c1^`, copied to a temp scripts directory) -> EXIT=1, 16.4 s,
+  6 FAIL lines: the silent row recorded `blocked`, its commit absent from the trunk, its branch and tree kept. The
+  test fails without the fix.
+- `python tools/check-docs.py --root .` -> ok, 193 files, EXIT=0.
 
 ## Not done, and why
 
+- No code change: there was no gap left in `tools/rounds.ps1`. The acceptance is satisfied by the tree this branch is
+  based on; inventing an edit to give the branch a declaration-path commit would have been work for the driver's
+  bookkeeping, not for the row.
+- The row is not marked done here: the driver owns that write, after this branch lands.
+
 ## What is now fragile
+
+- `logs/plan-state.db` is tracked in this repository (the 2026-12-13 state note names it): every claim, dump or
+  result write dirties the tree, and only the driver's bookkeeping commits carry it. Reverting it to HEAD loses
+  nothing here because the claim was already committed, but the next reader should know the file is not ignored.
+- `-CloseSelfTest` copies the runner's sibling scripts when the red proof is taken; a runner that later calls a file
+  from outside `scripts/` would make that copy incomplete, and the red run would fail for the wrong reason.

@@ -95,6 +95,56 @@ EXIT=0
 A round against the real `devloop.json` registry is unchanged by the `omp` field: no entry declares one, so no project
 passes `-Omp` and no line grows a `session` clause.
 
+## Re-measured 2026-12-13: the work is already on the trunk, and the test still fails without the fix
+
+The row was re-claimed today although its work had already landed: `22c94d8` (2026-12-04) added `-CloseSelfTest`, and
+the merge `3b925ed` carried it to `master`. The store never recorded the row `done`, so the loop offered it again.
+This round re-verified rather than re-added; nothing in `tools/rounds.ps1` needed changing.
+
+Green against the runner the fleet runs today (`C:\Users\kevin\plan-loop\scripts\run-plan.ps1`, revision
+`ac1f91ff79b4e4421619bca62d58270dfdae4b86`), 2026-12-13 09:44, 17.5 s:
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/rounds.ps1 -CloseSelfTest
+EXIT=0
+
+round 1 (worker commits, no status written):
+no result recorded in the ledger; the branch holds 1 commit(s), so its acceptance decides
+row: a-silent-worker-whose-work-passes is done at d72860447, the commit master carries - the status and its evidence in one write
+done: a-silent-worker-whose-work-passes (1 commit(s), merged and pushed, tree removed; ...)
+round 2 (worker commits nothing, no status written):
+blocked: a-silent-worker-with-nothing-to-land - the session finished without recording a result in the ledger
+selftest: PASS - a round whose worker committed and wrote no status ended done with its tree merged, and a round whose worker committed nothing still blocked
+```
+
+Red, the same fixture and the same command, with the runner's own pre-fix revision (`b19a7c1^`, the parent of
+plan-loop's `b19a7c1`, "a missing status no longer blocks finished work", 2026-12-04 16:17) copied with its sibling
+scripts into a temporary directory and named by a temporary registry, 2026-12-13 09:46, 16.4 s:
+
+```
+EXIT=1
+
+blocked: a-silent-worker-whose-work-passes - the session finished without recording a result in the ledger
+selftest: FAIL the store records the silent row as 'blocked', not done
+selftest: FAIL the worker's commit is not in the trunk, so the row was closed without its tree being merged
+selftest: FAIL the merged row's branch plan/a-silent-worker-whose-work-passes survived, so the round did not finish landing it
+selftest: FAIL the merged row's worktree survived - a done row's tree is removed
+```
+
+(six FAIL lines in total; the four above include every one the 2026-12-04 red run produced.)
+
+The acceptance gate, on this branch:
+
+```
+python tools/check-docs.py --root .
+check-docs: 193 markdown file(s) under ...\the-loop-closes-a-row-whose-acceptance-passed
+check-docs: ok
+EXIT=0
+```
+
+This branch carries the test from `22c94d8` plus this record and writes no status, so the round reaches its verdict
+with the row still `running` - the shape the closing move exists for.
+
 ## Limitation
 
 The stand-in proves the fleet contract - one round, the real runner, done with the tree merged - and nothing about
