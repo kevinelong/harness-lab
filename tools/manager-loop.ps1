@@ -181,7 +181,10 @@ you read, what you decided, what you merged or fixed (with commits), what you le
             continue
         }
         $limitMs = [int]($Minutes) * 60 * 1000
-        if ($proc.WaitForExit($limitMs)) {
+        if ($proc.WaitForExit($limitMs) -or $proc.HasExited) {
+            # ExitCode reads empty until Refresh() after a WaitForExit(ms) that timed out rather than the child exiting:
+            # measured 2026-12-13, the first real cycle logged 'session exited  - output ...' with the code missing.
+            $proc.Refresh()
             Note ("cycle {0}: session exited {1} - output {2}" -f $cycle, $proc.ExitCode, (Split-Path -Leaf $outLog))
         } else {
             try { Stop-Process -Id $proc.Id -Force -ErrorAction Stop; Note ("cycle {0}: cut at the {1}-minute budget" -f $cycle, $Minutes) }
