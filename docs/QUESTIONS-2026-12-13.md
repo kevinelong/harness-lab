@@ -206,3 +206,43 @@ longer contains it. The detector did its job; the question is what the *remedy* 
 
 Conservative choice taken this cycle: the block stands, the row stays as it is, nothing was re-queued and no gate was
 touched. A person's ruling is needed because it changes the judge's behaviour on a whole class of rows, not one row.
+
+## Q12 - a retargeted assertion is reported as "deleted", and that word is wrong (14:14 cycle)
+
+Measured on the 13:43 round's own commit. The worker did the stronger remedy Q11 asked for instead of deleting the
+constant assertion:
+
+```
+-        assert!(BASE_STRENGTH_DEFAULT > STRENGTH_MIN, "near the lowest, not at it");
++        assert!(BASE_STRENGTH_DEFAULT > strength_at(0), "near the lowest, not at it");
+```
+
+`05b6eb1`: clippy exit 0, `isolated.ps1 -SplitOnly` exit 0 (18.8 s), `cargo test --lib` 36/36 - and the driver blocked
+the round with `tests: the branch weakened its tests - a test assertion was deleted`. The assertion is not deleted; it is
+retargeted at the floor value, which the neighbouring `assert_eq!(BASE_STRENGTH_DEFAULT, strength_at(1), ...)` keeps
+meaningful.
+
+`plan-dispatch.ps1`'s survivor test asks whether the **removed line's text** survives on the branch (same-line since
+`422072a`, whitespace-insensitive since `9d23d0b`); a changed operand makes that text absent, so the verdict is
+mechanically true and the sentence a person reads is false.
+
+Three takes of `the-lint-gate-is-green-at-base-again` have died on this one line today - 11:13, 12:14, 13:43 - and only
+the `const` form survives the test:
+
+```
+const _: () = assert!(BASE_STRENGTH_DEFAULT > STRENGTH_MIN, "near the lowest, not at it");
+```
+
+(`2232e80`, kept at `plan-stale/the-lint-gate-is-green-at-base-again-20261213-121357`; clippy exit 0 measured 11:29.)
+
+One decision, two shapes:
+
+- (a) the survivor test also accepts a removed assertion whose macro and message survive with a changed operand - the
+  diff is reviewed as an edit, not a deletion. Cost: a real weakening written as `assert!(x > 5)` -> `assert!(x > 4)`
+  with the same message would pass, so the detector would need the base line quoted in the verdict for a person to read.
+- (b) the test stays as it is and the rule for workers is the `const` form whenever clippy objects to a constant
+  assertion. Cost: every worker has to know the form, which is why the 14:14 cycle left it in a steering comment
+  rather than in a document nobody reads.
+
+Conservative choice taken by the 14:14 cycle: (b) in effect - no engine change, the `const` form steered into the next
+take - and the decision is recorded here because it changes the judge on a class of rows.

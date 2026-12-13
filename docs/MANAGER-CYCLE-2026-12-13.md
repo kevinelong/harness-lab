@@ -729,3 +729,77 @@ Brief `logs/manager-brief-20261213-135926.md`. Fleet table taken as given, then 
 
 No worker round started, no row status written, no tree touched in iimage, fc or first-circle, no gate lowered, nothing
 published, tagged, released or deleted. The iimage round and its kept tree are work this cycle did not create.
+
+## Cycle 14:14 - the round blocked by the *good* remedy, and the form that lands
+
+Brief `logs/manager-brief-20261213-141429.md`, budget 10 minutes, one cycle. Step 1 (held pull request) had no
+candidate; step 2 yielded a measurement worth more than a fix; step 3 queued nothing because nothing is missing from a
+queue.
+
+### Measured
+
+| read | result |
+|---|---|
+| held PRs | **none** - the brief's own `held=0`, and `plan-status.ps1 -Repo C:/Users/kevin/iimage` prints `awaiting review: none: no blocked row awaits a merge` |
+| `plan-status.ps1 -Repo C:/Users/kevin/iimage` | `pending 5 \| running 1 \| done 216 \| blocked 1 of 223`; `next: the-manual-offers-the-pair-in-the-trash`; `running: the-lint-gate-is-green-at-base-again`; `blocked: the-rename-undo-check-clicks-the-row-it-now-wears` (`scripts/isolated.ps1 -SplitOnly`) |
+| iimage round log `plan-20261213-134344` | worker `exit=1 minutes=10`, recap green by its own measure (`cargo clippy -D warnings` exit 0, `isolated.ps1 -SplitOnly` exit 0 in 18.8 s, `cargo test --lib` 36/36), committed `05b6eb1`; then **`tests: the branch weakened its tests - a test assertion was deleted: src/view.rs: 'assert!(BASE_STRENGTH_DEFAULT > STRENGTH_MIN, "near the lowest, not at it");'`** |
+| `git show 05b6eb1 -- src/view.rs` | the assertion was **retargeted, not deleted**: `-  assert!(BASE_STRENGTH_DEFAULT > STRENGTH_MIN, "near the lowest, not at it");` / `+  assert!(BASE_STRENGTH_DEFAULT > strength_at(0), "near the lowest, not at it");` - same macro, same message, same test, one operand made non-constant so clippy's `assertions_on_constants` stops firing |
+| `git show 2232e80 -- src/view.rs` | `+        const _: () = assert!(BASE_STRENGTH_DEFAULT > STRENGTH_MIN, "near the lowest, not at it");` - the 11:29 take's form, text identical, clippy exit 0 measured then |
+| pids 286068 (session) and 289788 (wrapper, still in `logs/run-plan.pid`) | **both dead** - the round is over and the heartbeat's `alive: true` is the stale-field finding for the fourth time today |
+| `tools/fleet-round.ps1:57-60` | the round-pid gate validates the pid (`Get-Process -Id $claimed`), so the dead `run-plan.pid` **does not** refuse the next tick - no defect here |
+| `plan-status.ps1 -Repo C:/Users/kevin/harness-lab` | `pending 34 \| running 0 \| done 3 of 37`; `next: a-green-claim-carries-its-date`; master `ba65f10`, tree clean |
+| fc | not re-read: the brief's `pending 1 \| blocked 6` is the loop's own measurement and nothing this cycle could change it |
+
+### The finding: the driver blocked the remedy Q11 asked for
+
+Q11 asked whether deleting a tautological assertion is "weakening". The 13:43 worker answered by **not deleting it**:
+it kept the assertion and pointed it at a computed value (`strength_at(0)`, the floor the neighbouring `assert_eq!`
+pins). That is exactly the stronger remedy, clippy is satisfied (the operand is no longer a constant), and the driver
+still blocked the branch - because `plan-dispatch.ps1`'s survivor test asks whether the *removed line's text* is present
+in the branch's copy, and a changed operand makes that text absent. So the report says "deleted" about a line that is
+still there, one word different.
+
+Three takes have now died on this one line in one day (11:13, 12:14, 13:43), and the rail is closed on both sides:
+
+| remedy | verdict |
+|---|---|
+| delete the assertion (Q11's case) | blocked - text absent by construction |
+| retarget it at a computed value (`05b6eb1`) | blocked - text absent because the operand changed |
+| `const _: () = assert!(…)` with the text intact (`2232e80`) | **passes** the survivor test since `422072a` (same-line) and `9d23d0b` (whitespace-insensitive), clippy exit 0 measured at 11:29 |
+
+So nothing needs to change for the row to land: the next take must use the `const` form. That is what this cycle steered
+to (below). Not a checker defect under step 2, because the verdict - "the removed assertion's text is gone" - is true,
+even though the reading a person takes from the word "deleted" is false; whether a retargeted assertion should be an
+*edit* rather than a deletion is a policy call on the judge (Q12), and a manager does not widen a gate to pass its own
+class of fix.
+
+### What this cycle did
+
+1. **Nothing merged** - no `needs-human` PR exists in the fleet; first-circle #1 is unlabelled and bumps `0.4.0 -> 0.5.0`
+   (Q8, unchanged).
+2. **Nothing fixed in a checker** - see above; the false *word*, not the false *verdict*.
+3. **Steering landed, because no round is live** (`python tools/manager.py --say iimage --row
+   the-lint-gate-is-green-at-base-again`): `{"changed": true, "path": "docs/reviews/the-lint-gate-is-green-at-base-again-2a156d66.md",
+   "committed": true, "commit": "da813c1", "pushed": true}`. It carries the `05b6eb1` diff, the `2232e80` form, and the
+   instruction to use the const form for that one line on the next take.
+4. **No row queued.** The record justifies no new row that a machine can check: iimage's five pending rows are all
+   behind the red trunk, harness-lab carries 34 pending (including today's positions 35-37), fc's six are a person's
+   acceptance runs and one declaration decision, and every defect this day keeps paying for is an engine change blocked
+   on Q4/Q7.
+5. **Nothing in any tree was touched**: `05b6eb1`, `2232e80` and the `plan-stale/*` refs are work this cycle did not
+   create.
+
+### Left for Kevin
+
+- **Q11/Q12**: the same line has now blocked three takes, and the only landable remedy is a *form* (const). If the judge
+  should accept a retargeted assertion as an edit, that is a `plan-dispatch.ps1` change with a case beside
+  `promoted-assert`; if not, the const form stays the rule and the brief should say so.
+- `the-rename-undo-check-clicks-the-row-it-now-wears` remains judgeable only once the trunk is green, and a blocked row is
+  never retried by the driver: it needs re-opening, which is what position 37 (`an-unblock-is-refused-while-its-block-holds`)
+  will make safe.
+- Q8 (first-circle #1) is unchanged and is still the fleet's only open pull request.
+
+### Limits
+
+- Memory and GPU gates were not re-read: nothing was spawned, and the round that was running has ended. No gate, suite or
+  store write was run - the finding was readable from `git show` and the round log.
