@@ -98,7 +98,14 @@ function Format-Fleet($state) {
 if (Test-Path -LiteralPath $lock) {
     $held = (Get-Content -LiteralPath $lock -ErrorAction SilentlyContinue | Select-Object -First 1).Trim()
     if ($held -and (Get-Process -Id $held -ErrorAction SilentlyContinue)) {
-        Note ("manager: refused - pid {0} already holds the lock ({1})" -f $held, $lock)
+        # The refusing process names itself and its parent: measured 2026-12-13, a second launch appeared a minute after the
+        # scheduled one and the log could not say what started it.
+        $parent = ''
+        try {
+            $me = Get-CimInstance Win32_Process -Filter ("ProcessId={0}" -f $PID) -ErrorAction Stop
+            $parent = 'parent={0} ({1})' -f $me.ParentProcessId, ((Get-CimInstance Win32_Process -Filter ("ProcessId={0}" -f $me.ParentProcessId) -ErrorAction SilentlyContinue).Name)
+        } catch { $parent = 'parent=unknown' }
+        Note ("manager: refused - pid {0} already holds the lock ({1}); this launch was pid {2}, {3}" -f $held, $lock, $PID, $parent)
         exit 1
     }
 }

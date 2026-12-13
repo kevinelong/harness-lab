@@ -80,6 +80,19 @@ $lastName = ''
 if (Test-Path -LiteralPath $stateFile) {
     try { $lastName = (Get-Content -Raw -LiteralPath $stateFile | ConvertFrom-Json).last } catch { $lastName = '' }
 }
+$pin = Join-Path $logs 'fleet-round-next.txt'
+if (-not $Only.Count -and (Test-Path -LiteralPath $pin)) {
+    # A hand-pinned next project, consumed by the launch that uses it. Measured 2026-12-13: rotation reaches a given
+    # queue every few hours, and a row queued to fix a red trunk should not wait that long; `powershell tools\fleet-round.ps1
+    # -Only iimage` cannot be used for this because it runs immediately, while the point is to let the scheduled launch
+    # own the round (one worker at a time, behind the gates).
+    $pinned = (Get-Content -LiteralPath $pin -ErrorAction SilentlyContinue | Select-Object -First 1).Trim()
+    if ($pinned) {
+        $Only = @($pinned)
+        if (-not $CheckOnly) { Remove-Item -LiteralPath $pin -ErrorAction SilentlyContinue }
+        Note ('pinned: {0} (from {1}{2})' -f $pinned, (Split-Path -Leaf $pin), $(if ($CheckOnly) { ', not consumed by a check run' } else { '' }))
+    }
+}
 if (-not $Only.Count) {
     $names = @(); $paths = @{}
     try {
@@ -107,11 +120,13 @@ if (-not $Only.Count) {
     }
     $Only = @($picked)
     Note ('rotation: {0} (after {1})' -f $picked, $(if ($lastName) { $lastName } else { 'nothing' }))
-    [System.IO.File]::WriteAllText($stateFile, ([pscustomobject]@{ last = $picked; at = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') } | ConvertTo-Json -Compress), (New-Object System.Text.UTF8Encoding($false)))
+    # The rotation is advanced only when a round is actually going to run. Measured 2026-12-13: -CheckOnly wrote it, so a
+    # check run at 10:53 consumed iimage's turn and the 10:58 tick started first-circle instead of the row Kevin approved.
 }
 
-if ($CheckOnly) { Note ('check only: the gates passed and the next launch would run {0}' -f ($Only -join ',')); exit 0 }
+if ($CheckOnly) { Note ('check only: the gates passed and the next launch would run {0} (the rotation is not advanced)' -f ($Only -join ',')); exit 0 }
 
+[System.IO.File]::WriteAllText($stateFile, ([pscustomobject]@{ last = ($Only | Select-Object -First 1); at = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') } | ConvertTo-Json -Compress), (New-Object System.Text.UTF8Encoding($false)))
 $rounds = Join-Path $Here 'tools\rounds.ps1'
 $args = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $rounds, '-Max', $Max, '-MaxPending', $MaxPending)
 if ($Only.Count) { $args += @('-Only') + $Only }
