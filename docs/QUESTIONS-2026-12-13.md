@@ -33,3 +33,23 @@ trunk needs a deliberate toolchain bump row". Conservative choice taken: no pin,
 
 The first is a person's measurement, not a manager's. The second is a question about what the row is: widening a row's
 declared files after the fact is how the scope gate stops meaning anything, so it was left blocked rather than edited.
+
+## 4. Does the engine get a ledger, so a verdict defect can be queued like any other row?
+
+Measured 2026-12-13 11:20 by the cycle that found it: `C:\Users\kevin\plan-loop\scripts\run-plan.ps1:3918` records a red
+acceptance as `acceptance fails on the branch: <command>` - the command, never the failing line, and never compared with
+the base. iimage's one blocked row is the proof: its acceptance (`scripts/isolated.ps1 -SplitOnly`, whose first stage is
+`cargo clippy -D warnings`) exits 101 at master `516dbf2` for seven findings in `src\view.rs`, so the block describes a
+base failure as a branch failure and the row's own work was never judged.
+
+Two shapes, one decision:
+
+- (a) Give the engine a ledger - `docs/rows` plus a store - so the fix is a row like any other, runnable by the same
+  loop. Cost, measured in the same read: `scripts/gates.ps1:131` tests for `docs\rows` or `docs\PLAN.json` and turns
+  `SKIP plan-state check - no ledger in ...` into a check that must pass on **every** engine gate run, and a row is only
+  claimable once plan-loop is in `devloop.json`, which puts the fleet's own tooling behind the fleet's rotation.
+- (b) Leave the engine ledger-free and land the fix by hand as an engine commit with its case in
+  `test-plan-dispatch.ps1` (676 checks today), the shape 0.2.0 took.
+
+Conservative choice taken: neither, this cycle - it queued nothing and wrote the finding here and in
+`docs/MANAGER-CYCLE-2026-12-13.md`. The defect is real and will mislabel the next red-trunk block in any repository.

@@ -139,3 +139,58 @@ gate stops meaning anything, so this cycle did **not** edit the row: it wrote th
   or deleted.
 - `aa-1..aa-5` in fc stay blocked: their acceptance is a browser/Playwright run per row, which is a person's
   measurement, and the remaining budget could not have produced one honestly.
+
+## Cycle 11:20 - the block is a red base, and the block reason cannot say so
+
+Brief `logs/manager-brief-20261213-111425.md`, budget 10 min, launcher pid 284896 (the lock this cycle ran under).
+
+### Measured this cycle
+
+| command | result |
+|---|---|
+| `gh pr list` (from the launcher's own sweep) | **held=0**; both repositories' `plan-status` print `awaiting review: none`, so there was nothing to merge |
+| `plan-status.ps1 -Repo C:\Users\kevin\iimage` | `pending 5 \| running 1 \| done 216 \| blocked 1 of 223`; blocked is `the-rename-undo-check-clicks-the-row-it-now-wears - acceptance fails on the branch: powershell -NoProfile -File scripts/isolated.ps1 -SplitOnly` |
+| `plan-status.ps1 -Repo C:\Users\kevin\fc` | `pending 1 \| running 0 \| done 19 \| blocked 6 of 26`; `nothing claimable - every pending task is held by its depends_on` |
+| `cargo clippy --all-targets --message-format=short -- -D warnings` in a clean iimage tree at `516dbf2` | **exit 101, 7 errors**, all in `src\view.rs`: 580:26 (loop variable `entry` used to index `together`), 21935:9 and 22062:9 (collapsible `if`), 43634:9 (assertion with a constant value), 60655:9 (doc list item without indentation), plus two in the generated `target\debug\build\iimage-*\out\doc_index.rs` |
+| `logs/plan-heartbeat.json` (iimage) | `the-lint-gate-is-green-at-base-again`, pid 279768, **alive**, started 11:14:01, tree `C:\Users\kevin\iimage-work\the-lint-gate-is-green-at-base-again`; `logs/run-plan.pid` holds 287396 (the wrapper) |
+
+### Decisions
+
+1. **Nothing merged** - no PR is held, in either repository or in the fleet.
+2. **iimage's one blocked row is not a checker defect.** Its acceptance is `scripts/isolated.ps1 -SplitOnly`, whose
+   first stage is `cargo clippy -D warnings`; that stage exits 101 at master `516dbf2` for seven findings in
+   `src\view.rs`, so the same command fails identically at base and on the branch. The block is the trunk's red, not
+   the row's work, and the row that owns the red - `the-lint-gate-is-green-at-base-again`, queued by cycle 1 this
+   morning - is live right now (pid 279768), so the block will become false the moment it lands.
+3. **Steering was attempted and correctly refused.** `python tools/manager.py --say iimage --row the-rename-undo-…
+   --text …` answered `refused: a round is live in this repository on the-lint-gate-is-green-at-base-again`, with
+   `live_row` named - the guard that keeps a comment from landing beside a worker's uncommitted tree. The judgement
+   lives here instead: **a blocked row is never retried by the driver**, so once the lint row lands, the next cycle or
+   a person must re-open `the-rename-undo-check-clicks-the-row-it-now-wears` to `pending`, or it waits forever on a
+   trunk that is already green. Do not re-run it before that landing: a round would spend 30-45 minutes to reproduce a
+   known base failure.
+4. **fc left exactly as cycle 1 left it.** `aa-1..aa-5` need a person's acceptance run and `c2-4`'s declaration gap is
+   a person's decision (`docs/QUESTIONS-2026-12-13.md` §3); none of the six is a checker defect.
+
+### The defect this cycle found and did not fix
+
+`scripts/run-plan.ps1:3918` blocks a red acceptance with the reason `acceptance fails on the branch: <command>` - the
+command, not the failing line, and with no base comparison. Two measured consequences:
+
+- **The word "branch" is unearned.** Today's block is a base failure quoted as a branch failure, and the store
+  therefore records a row as suspect whose work was never judged.
+- **A block cannot say why.** Since 0.201.8 a red *gate* verdict writes its output to a named file and names the first
+  failing line; the *acceptance* verdict path still records only the command, which is the same defect that gave three
+  rounds in a row a red verdict with nothing under it.
+
+The fix belongs in `C:\Users\kevin\plan-loop\scripts\run-plan.ps1` with a case in `test-plan-dispatch.ps1` (a fixture
+repository whose base is red, one round, assert the reason names the base and quotes the failing line). It was **not
+queued**, because plan-loop holds no ledger: adding `docs/rows` flips its own `gates.ps1:131` from
+`SKIP plan-state check - no ledger` to a check that must pass on every engine gate run, and registering the engine in
+`devloop.json` puts the fleet's own tooling behind the fleet's rotation. Both are a person's call - §4 of the
+questions file.
+
+### What this cycle did not do
+
+No merge, no row queued, no store or view write, no worker round started, no tree touched in iimage or fc (a worker is
+resident there), nothing published or deleted.
