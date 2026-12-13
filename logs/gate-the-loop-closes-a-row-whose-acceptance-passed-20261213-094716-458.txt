@@ -1,2 +1,0 @@
-﻿check-docs: 193 markdown file(s) under C:\Users\kevin\harness-lab-work\the-loop-closes-a-row-whose-acceptance-passed
-check-docs: ok
