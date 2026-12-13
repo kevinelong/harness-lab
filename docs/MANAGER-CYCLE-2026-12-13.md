@@ -194,3 +194,70 @@ questions file.
 
 No merge, no row queued, no store or view write, no worker round started, no tree touched in iimage or fc (a worker is
 resident there), nothing published or deleted.
+
+## Cycle 11:29 - the lint row ran, finished green, and was blocked by a false detector
+
+### What was measured
+
+- **Held PRs: 0.** `gh pr list --label needs-human` answers `[]` in iimage, fc, lumen, first-circle, harness-lab.
+- `plan-status.ps1 -Repo` takes a **path**, not a project name: the brief's `-Repo iimage` form fails with
+  `Cannot find path 'iimage'`. Read with paths, iimage is `next: the-manual-offers-the-pair-in-the-trash`, plus
+  `running: the-lint-gate-is-green-at-base-again (owner w1)` and `blocked: the-rename-undo-check-clicks-the-row-it-now-wears`.
+  fc is unchanged: `next: nothing claimable`, six blocked.
+- **The lint round is over and both its processes are gone**: driver pid 287396 dead, session pid 279768 dead, round log
+  `logs/plan-20261213-111359-the-lint-gate-is-green-at-base-again.log` ends `exit=1 minutes=12`, `696.9 s` measured.
+- Its worktree `iimage-work/the-lint-gate-is-green-at-base-again` is **clean at `2232e80`** and its own acceptance ran:
+  `cargo clippy --all-targets -- -D warnings` **exit 0** (was 101, seven errors) and
+  `powershell -NoProfile -File scripts/isolated.ps1 -SplitOnly -Exe target\debug\iimage.exe -OutDir shots\isolated`
+  **exit 0**, clippy clean, 12/12 checks, 0 skipped.
+- The round did not land because the driver's test-weakening check said:
+  `tests: the branch weakened its tests - a test assertion was deleted: src/view.rs: 'assert!(BASE_STRENGTH_DEFAULT > STRENGTH_MIN, "near the lowest, not at it");'`
+
+### The block is false, and the checker is why
+
+`git show 2232e80 -- src/view.rs` is the whole evidence:
+
+```
+-        assert!(BASE_STRENGTH_DEFAULT > STRENGTH_MIN, "near the lowest, not at it");
++        const _: () = assert!(BASE_STRENGTH_DEFAULT > STRENGTH_MIN, "near the lowest, not at it");
+```
+
+The assertion was **not deleted: it was promoted to a compile-time assertion**, which cannot be weaker than the
+runtime form. `plan-loop/scripts/plan-dispatch.ps1:749` collects every removed line matching `(?i)assert` and adds it to
+`deletedAssertions` **without asking whether the same text survives on an added line**, so a move of the assertion is
+reported as its deletion. That is a checker defect by the contract's own definition - the evidence is a reproduction,
+not an opinion, and the block is provably not about the row's work.
+
+The smallest correct fix is three lines in the same function: collect the trimmed `+` lines of the same diff, and skip a
+removed assertion whose exact text is among them (identical text in the `const` form is stronger, never weaker, and
+`assert_eq!` edited to `assert!(true)` still blocks because its old text is absent). It carries a case in
+`test-plan-dispatch.ps1` beside the existing `weak-assert` case: a fixture whose branch moves an assertion to
+`const _: () = assert!(…)` must not block, while a fixture that removes one must.
+
+**Not landed this cycle**, deliberately: the engine's proof is `test-plan-dispatch.ps1` (676 checks, ~350 s measured
+2026-12-01) plus `run-plan`'s own round shape, and half-landing an unverified engine change is worse than a cycle that
+names it. Budget was spent at the diagnosis.
+
+### Decisions
+
+1. **Nothing merged**: no PR is held anywhere, so step 1 of the brief had no candidate.
+2. **The blocked iimage row stays blocked, and the running one stays running.** Neither is
+   `the-rename-undo-check-clicks-the-row-it-now-wears`'s fault (its acceptance needs a green base) and neither should be
+   re-run before the two fixes land: the engine's detector, then a re-take of `the-lint-gate-is-green-at-base-again`,
+   whose branch is already green at `2232e80`. A person merging that branch by hand is the other valid recovery, in the
+   driver's order (bump the patch, merge `2232e80`), and it is a person's call for product code.
+3. **The tree is left exactly as found** - `2232e80` is work this cycle did not create, and it is the only record of a
+   green lint fix.
+4. **fc untouched**: `aa-1..aa-5` await a person's acceptance run, `aa-6` depends on `aa-5`, `c2-4` is a declaration
+   decision. None of the six is a checker defect (`docs/QUESTIONS-2026-12-13.md` §3).
+5. **Steering landed, because no round is live now**: `python tools/manager.py --say iimage --text …` wrote
+   `docs/reviews/fleet-caa68eea.md` at `02d0d51` - the same verb that cycle 11:20 was refused for, so the guard read the
+   dead pid correctly in both directions.
+
+### Left for Kevin
+
+- **§5 of the questions file**: the detector fix is an engine change, and the engine has no ledger (§4). Either the
+  manager lands it as an engine commit with its dispatch case when it has the suite's wall time, or plan-loop gets a
+  ledger and the fix becomes a row like any other.
+- The lint branch `plan/the-lint-gate-is-green-at-base-again` at `2232e80`: merge by hand, or let the next round re-take
+  the row after the detector is fixed.

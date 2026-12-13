@@ -53,3 +53,24 @@ Two shapes, one decision:
 
 Conservative choice taken: neither, this cycle - it queued nothing and wrote the finding here and in
 `docs/MANAGER-CYCLE-2026-12-13.md`. The defect is real and will mislabel the next red-trunk block in any repository.
+
+## 5. The test-weakening detector blocks a green branch - does the manager land the engine fix, or does plan-loop get a ledger first?
+
+Measured 2026-12-13 11:20-11:35 by this cycle: iimage round `the-lint-gate-is-green-at-base-again` finished **green on
+its own acceptance** at `2232e80` - `cargo clippy --all-targets -- -D warnings` exit 0 (was 101, seven errors) and
+`scripts/isolated.ps1 -SplitOnly` exit 0, 12/12 checks - and was recorded blocked because
+`plan-loop/scripts/plan-dispatch.ps1:749` treats an assertion that moved to a `const _: () = assert!(…)` as a deleted
+assertion: it collects removed lines matching `(?i)assert` and never asks whether the same text is on an added line.
+The diff is one line, in and out, with the assertion text identical.
+
+The fix is three lines plus a case in `test-plan-dispatch.ps1` (676 checks, ~350 s). What is not decided:
+
+- (a) the manager lands it as an engine commit with its case, in a cycle whose budget covers the suite (the shape 0.2.0
+  took), or
+- (b) plan-loop gets a ledger and the fix is a row (§4), or
+- (c) the lint branch is merged by hand at `2232e80` and the detector bug is recorded but not fixed, in which case every
+  future `const`-form assertion blocks its round the same way.
+
+Conservative choice taken this cycle: **(c)'s record, none of its actions** - nothing merged, nothing edited in the
+engine, the branch left intact as the evidence, the detector's fix named here and in
+`docs/MANAGER-CYCLE-2026-12-13.md` with its exact line.
