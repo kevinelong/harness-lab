@@ -568,3 +568,59 @@ its count, or the next round that exercises the detector does it implicitly.
 - `the-rename-undo-check-clicks-the-row-it-now-wears` stays blocked and is still **not retryable by the driver**: once the
   lint row lands, it must be re-opened to `pending` by a person or the next cycle.
 - Nothing published, released, tagged or deleted; no gate lowered; no status written.
+
+## Cycle 13:29 - nothing held, one stalled row, and the next tick pinned to iimage
+
+Brief `logs/manager-brief-20261213-132925.md`, budget 10 minutes, started 13:29:25.
+
+### Measured
+
+| read | result |
+|---|---|
+| memory / GPU | free **35,552 MB**, commit headroom **37,591 MB** (gates 6 / 4 GiB); `nvidia-smi` RTX 5070 **1,464 of 12,227 MiB** - no wedge, no model resident |
+| `gh pr list` iimage / fc | **`[]`** each - nothing held, so step 1 had no candidate |
+| `gh pr list` first-circle | **#1 open, unlabelled**, `plan/m2-aim-missiles` - still Q8: it bumps `0.4.0 -> 0.5.0` and edits `gate-m2.ps1`, both outside a manager's merge authority |
+| `plan-status.ps1 -Repo C:/Users/kevin/iimage` | `pending 5 \| running 1 \| done 216 \| blocked 1 of 223`; `next: the-manual-offers-the-pair-in-the-trash`; `running: the-lint-gate-is-green-at-base-again (owner w1)`; `blocked: the-rename-undo-check-clicks-the-row-it-now-wears` |
+| iimage `logs/plan-heartbeat.json` | pid **23320**, `alive: true`, `elapsed: 664`, started **12:14:01** |
+| `Get-Process -Id 23320` and `-Id 35144` (`logs/run-plan.pid`) | **both dead** - the third time today a heartbeat printed `alive: true` for a dead round (12:59 recorded the same for pid 23320 and first-circle's 20100) |
+| iimage `plan/the-lint-gate-is-green-at-base-again` | head **`2df2bc9`**, one commit past master `0d44809`; worktree `iimage-work/...` at `2df2bc9` |
+| `plan-status.ps1 -Repo C:/Users/kevin/fc` | `pending 1 \| running 0 \| done 19 \| blocked 6 of 26`, `next: nothing claimable - every pending task is held by its depends_on` |
+| `plan-status.ps1 -Repo C:/Users/kevin/harness-lab` | `pending 33 \| running 1 \| done 2 of 36`, `running: the-probe-has-a-neutral-payload`; heartbeat pid **288940** started **13:28:46**, alive - a fleet round is live in this repository now |
+
+### Decisions
+
+1. **Nothing merged.** No `needs-human` pull request exists anywhere in the fleet; first-circle #1 is excluded by the
+   contract's own criterion (a release-version bump, and it edits the gate that judges it), so Q8 stands unanswered and
+   unacted on.
+2. **No checker defect fixed, because none of the seven blocks is one.** iimage's single blocked row fails on
+   `scripts/isolated.ps1 -SplitOnly`, whose first stage is `cargo clippy -D warnings`: that is red at master `0d44809`,
+   not at the row. The row that owns the red is green at `2df2bc9`. fc's six are five rows whose work is already on master
+   (`4c310d3`…`5cbaa76`, `node tools/checks.mjs --strict` 38/38 at `f11e05f`) awaiting a person's acceptance run, and one
+   declaration gap (`c2-4`). Neither shape is a reproduction of a false block.
+3. **The next fleet launch is pinned to iimage** - `logs/fleet-round-next.txt` holds `iimage`. Reason, measured: the lint
+   row is `running` on a dead owner, so it is not claimable by the rotation until the rotation reaches iimage, which is
+   every few hours across 14 projects; and the engine check that refused its tree twice is now fixed in both forms
+   (`422072a` single-line, `9d23d0b` reflowed), the second verified against this row's own tree (`blocked=False`, was
+   `blocked`). A re-take therefore has a green tree, a green acceptance and a detector that no longer refuses it.
+   **Verification limit:** `tools/fleet-round.ps1 -CheckOnly` exited at its round-pid gate (`a round already holds the
+   driver pid 286852` - the live harness-lab round) before it reads the pin, so the pin's effect is read from the code
+   (`fleet-round.ps1:83-96`, `$Only` empty + pin file -> `$Only = @($pinned)`, consumed only by a launch that runs), not
+   from a check run.
+4. **No row queued this cycle.** harness-lab, the only repository where the day's defects have a machine-runnable
+   acceptance, has a live round, and the manager's own guard refuses a write beside it; the two defects this day keeps
+   paying for are already queued there (positions 35 and 36), and the rest are engine changes blocked on Q4/Q7.
+
+### What this cycle did not do
+
+No worker round started (`rounds.ps1` was not invoked), no tree touched in iimage, fc or harness-lab, no status written to
+any store, no gate lowered, nothing published, tagged, released or deleted. The stalled row's branch `2df2bc9` is work this
+cycle did not create and is left intact - if the re-take blocks again for a new reason, the cheap recovery stays the hand
+merge of `2df2bc9` (or its `plan-stale/` copy) in the driver's order, which is a product-code decision.
+
+### Left for Kevin
+
+- Q8 (first-circle #1) is unchanged and is the only open pull request in the fleet.
+- Q4 (engine ledger) and Q7 (an acceptance block cannot say what failed) both remain: the second is what makes today's
+  iimage block read as the row's fault when the trunk is red.
+- `the-rename-undo-check-clicks-the-row-it-now-wears` stays `blocked`; a blocked row is never retried, so after the lint
+  row lands something must re-open it.
