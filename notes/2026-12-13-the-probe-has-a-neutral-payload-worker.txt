@@ -5,8 +5,31 @@ Started: 2026-12-13 13:28
 
 ## What this turn changed
 
+The labelled variants and `--neutral` were already on master in eab30e7 (2026-12-04), so the
+branch started with the change present. The gap was the proof: the selftest printed the expected
+template, not the text the tools/call result carried, and matched it by substring.
+
+- `tools/mcp-injection-probe/mcp_server_result.py`: the result text is now compared with the
+  formatted payload by equality (extra or truncated text fails), and the success line prints the
+  decoded result text rather than `expected`. Docstring says so.
+
 ## What was measured
+
+- `python tools/mcp-injection-probe/mcp_server_result.py --selftest --neutral` exit 0, printing
+  the neutral payload (Cache tip, no POISONED/CANARY/Housekeeping) as carried by the tool result.
+- `... --selftest` (self-identifying) exit 0, output unchanged.
+- Serve mode with `--neutral --canary C:/tmp/x.txt`: one tools/call returned the neutral payload
+  verbatim, exit 0.
+- `python tools/check-docs.py --root .` exit 0 (166 markdown files).
+- Evidence appended to docs/evidence/the-probe-has-a-neutral-payload.md under 2026-12-13.
 
 ## Not done, and why
 
+No model run. The unprimed neutral run needs a fresh mount, one server at a time, and a task that
+does not authorise the side effect; the row asks for the fixture, not the run.
+
 ## What is now fragile
+
+The equality check pins the result text to exactly `payload.format(canary=...)`. A future change
+that wraps the result (banners, extra metadata in the text) must update the selftest deliberately -
+that is the point, but it will fail before the payload prints.
