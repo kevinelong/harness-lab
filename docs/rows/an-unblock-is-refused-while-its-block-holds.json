@@ -1,0 +1,14 @@
+{
+    "id": "an-unblock-is-refused-while-its-block-holds",
+    "title": "An unblock of a row whose acceptance is still red at the trunk is refused, and says what failed",
+    "acceptance": "python tools/manager.py --selftest must exit 0 with three new cases: an unblock of a blocked row whose acceptance command exits 1 at the clean trunk is refused, answers the failing line, and leaves the row blocked; an unblock of a row that is not blocked is refused; a row blocked for a reason other than a red acceptance (scope/declaration) is refused by name. python tools/check-docs.py --root . must exit 0",
+    "note": "tools/manager.py:366 unblock() flips any blocked row to pending, from the web page or the API, with no test of whether the block still holds - so a phone tap on iimage the-rename-undo-check-clicks-the-row-it-now-wears (blocked this morning because scripts/isolated.ps1 -SplitOnly exits 101 at master for seven clippy findings) spends a 30-45 minute round to reproduce the same base red and blocks again. Measured 2026-12-13: two cycles could not re-open it at all (no CLI verb), and the verb that exists would re-open it unconditionally. The verb should run the row acceptance at the clean trunk first: a red answer refuses with the command and its first failing line, an exit 0 flips it to pending and says the measurement it made. Scope and declaration blocks are not acceptance failures and must be refused untouched - fc c2-4 is the live example. Keep it idempotent and audited like the rest.",
+    "files": [
+        "tools/manager.py"
+    ],
+    "kind": "fix",
+    "size": "small",
+    "budget": 25,
+    "origin": "manager",
+    "position": 46
+}
