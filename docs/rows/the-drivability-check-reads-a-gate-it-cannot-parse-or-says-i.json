@@ -1,0 +1,14 @@
+{
+    "id": "the-drivability-check-reads-a-gate-it-cannot-parse-or-says-i",
+    "title": "The drivability check reads a gate it cannot parse, or says it could not",
+    "acceptance": "powershell -NoProfile -File tools/check-project-drivable.ps1 -Only lumen prints an exit code for both the main checkout and the throwaway tree, and its verdict is not vacuously yes: a project whose gate exits non-zero in the tree is named NOT drivable",
+    "note": "Measured 2026-12-13, with lumen and first-circle registered the same day: lumen was reported 'drivable yes' while both of its columns read 'exit unread ok=0 fail=0 skip=0'. lumen's scripts/gates.ps1 prints 'gates: all passed', not the ok=/fail= summary the checker parses, so the two columns were equal because neither surface was read - the verdict was vacuous. first-circle was read properly (ok=28). A check that answers yes when it read nothing is worse than no check. Two ways it could be fixed: read the gate's own exit code and fail the column when it is unread, or require the ok=/fail= summary and name a gate that does not print one.",
+    "files": [
+        "tools/check-project-drivable.ps1"
+    ],
+    "kind": "fix",
+    "size": "small",
+    "budget": null,
+    "origin": "manager",
+    "position": 28
+}
