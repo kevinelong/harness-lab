@@ -295,3 +295,19 @@ prints `stale: <task> pid <n>` and exits 1, with a test whose fixture names a de
 **Kevin's half:** should `plan-status.ps1` stop printing `alive: true` from the stored field alone - i.e. is probing the
 pid part of the driver's contract, so it belongs in plan-loop rather than beside it? Until that is answered, the prober is
 an addition, not a replacement.
+
+## Q12 instance, 15:29 cycle (fifth take blocked)
+
+The 14:43 round on `the-lint-gate-is-green-at-base-again` ended `exit=1 minutes=10` with
+`tests: the branch weakened its tests - a test assertion was deleted`, the same line and the same reason as 11:13,
+12:14 and 13:43. The branch's edit was `05b6eb1`, which retargets the comparison
+`assert!(BASE_STRENGTH_DEFAULT > STRENGTH_MIN, "near the lowest, not at it");` to
+`assert!(BASE_STRENGTH_DEFAULT > strength_at(0), "near the lowest, not at it");` - the same macro, the same left operand,
+the same message, and an equivalent right operand (`strength_at(0)` returns `STRENGTH_MIN` = 0.30, `src/view.rs:2092`).
+Nothing was deleted; the survivor test compares the whole stripped line, so a changed operand reads as absence.
+
+Two forms are therefore proven on this repository: the `const _: () = assert!(...)` promotion of the unchanged line
+passes (`2232e80`, kept at `plan-stale/the-lint-gate-is-green-at-base-again-20261213-121357`), and the retarget is
+blocked. The open decision is unchanged: does a retargeted assertion count as a move (detector keyed on macro, message
+and left operand) or as a weakening the engine must refuse? If the latter, the const-form line is the only landing
+path and the next take is already steered to it.

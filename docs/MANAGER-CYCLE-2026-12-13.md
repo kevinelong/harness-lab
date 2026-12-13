@@ -972,3 +972,54 @@ Brief `logs/manager-brief-20261213-151427.md`, launcher 15:13:37 (`held=0 blocke
 
 - `cargo clippy` was **not** re-run (a cold lint on iimage is minutes); the red is asserted from two facts measured here - no commit has touched the lint sites since `516dbf2`, and the flagged line is unchanged at `43634`. The row that owns the red re-measures it when it runs.
 - No store write, no view regeneration, no worker round started, nothing published or deleted. `test-plan-dispatch.ps1` was not run.
+
+## Cycle 15:29 (one cycle, 10 min) - nothing held, the fleet's only PR is the one a manager may not merge, and the queue already holds every finding
+
+Brief `logs/manager-brief-20261213-152930.md`, launcher 15:29:30 (`held=0 blocked_repos=2 empty_queues=7`).
+
+### What was measured
+
+| read | result |
+|---|---|
+| `gh pr list` iimage, fc, lumen, harness-lab (open) | **none** in all four |
+| `gh pr list` first-circle (open) | **#1**, `plan/m2-aim-missiles`, **no labels**, `MERGEABLE` - the fleet's only open PR |
+| `iimage` master | `280bba6` ("manager: comment on the-lint-gate-is-green-at-base-again") - a comment commit, so no lint fix has landed; working tree clean |
+| `logs/plan-heartbeat.json` (harness-lab) | `{"row": null, "pid": 256468, "alive": true, "started": "2026-12-13 14:59:01", "elapsed": 421}` |
+| `tasklist /FI "PID eq 256468"` (and 286068, 289788, 23320) | **no such process** for any of the four - the written `alive` again outlives its pid |
+| `logs/manager-last.json`, `logs/fleet-round-next.txt` | **neither exists**: the skip memo still has never been written (row 47's subject), and the 13:29 pin to iimage was consumed by the 13:43 round |
+| brief's fleet table | iimage `pending 5 | blocked 1`; fc `pending 1 | blocked 6`; first-circle `pending 4`; harness-lab `pending 36`; 7 queues have run dry |
+
+### Decisions
+
+1. **Nothing merged.** No PR carries `needs-human` anywhere. first-circle `#1` bumps `0.4.0 -> 0.5.0`, which the contract
+   forbids a manager to merge whatever its gate result says; it is Q8 and stays open.
+2. **No checker defect to fix (step 2 does not apply).** iimage's one blocked row is blocked by the red trunk - its
+   acceptance, `scripts/isolated.ps1 -SplitOnly`, fails at base because `cargo clippy -D warnings` exits 101, and master
+   since the 15:14 measurement is still a comment commit (`280bba6`), so the red is real and re-measured by no one else.
+   fc's six are five person-acceptance runs plus one declaration decision (Q3). The one engine defect this cycle could
+   reach - **Q12**, the survivor test reading a retargeted assertion as deleted, fifth instance at 14:43 - needs a
+   judgement about what "weakened" means (a retargeted operand keeps the assertion but could in principle relax it), so
+   it is left as the open question it already is rather than settled by one manager's edit.
+3. **No row queued, and no steer written.** Every defect today's record supports is already a pending row here:
+   `the-fleet-sees-a-row-its-view-hides` (35), `the-manager-counts-a-pull-request-nobody-labelled` (36),
+   `the-fleet-probes-a-rounds-pid-not-its-written-alive` (37), `an-unblock-is-refused-while-its-block-holds`,
+   `a-cut-session-records-the-state-it-reasoned-about` (47), `the-drivability-check-reads-a-gate-it-cannot-parse-or-says-i`.
+   The steering the next iimage take needs - use `const _: () = assert!(...)` with the text unchanged - landed at 15:14
+   as `280bba6`, which is master's head; a second copy would say nothing new.
+4. **Q14 gains two more instances, measured**: harness-lab 256468 is dead with `"alive": true` written, joining iimage
+   286068 from 15:14. That is why the launcher's `running` reads must be probed, and row 37 is the fix.
+
+### Left for Kevin
+
+- **Q12**: one line in `src/view.rs` has now blocked five takes of iimage's lint row. The branch `05b6eb1` holds the
+  green fix (clippy exit 0, `isolated.ps1 -SplitOnly` exit 0); the takes the detector accepted kept the same text via
+  `const _: () = assert!(...)` (`2232e80`, kept at `plan-stale/...-121357`). One decision - is a retargeted assertion a
+  move or a weakening - unblocks the red trunk and the five pending rows behind it.
+- **Q8**: first-circle `#1`, open, unlabelled, a version bump.
+- **Q4/Q7**: every other defect in reach is an engine change, and plan-loop has no ledger.
+
+### Limits
+
+- `cargo clippy` was not re-run (a cold lint on iimage is minutes); the red is taken from the 15:14 measurement plus the
+  fact measured here that master has gained only a comment commit since. `test-plan-dispatch.ps1` was not run.
+- No store write, no view regeneration, no worker round started, nothing published or deleted.
