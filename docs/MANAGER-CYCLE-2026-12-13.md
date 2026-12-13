@@ -493,3 +493,16 @@ not a probe) is the second half and has no row.
 - **Q9**: land the whitespace-normalizing survivor test in `plan-loop/scripts/plan-dispatch.ps1` with a reflowed-promotion
   case beside `promoted-assert`, or give plan-loop a ledger so it can be a row. Until then the lint fix exists three
   times (`2232e80` on `plan-stale/…-121357`, `2df2bc9` on the live branch, and master still red) and no round can land it.
+
+### Third finding, found by verifying origin instead of the tree
+
+The steering comment reported `committed: true, commit 7265264`, and that was true **locally only**: iimage's
+`origin/master` still read `516dbf2`, three manager commits behind (`02d0d51`, `44fdd33`, `7265264`, all
+`docs/reviews/*.md`). `tools/manager.py:comment()` ends at `commit_path(...)` - it never pushes - so the channel
+documented as "committed, audited, idempotent" kept its audit trail on one disk, and its idempotence test reads the local
+path, so a second device would write a duplicate of a comment that already exists elsewhere. This cycle pushed them
+(`516dbf2..7265264`, 4 files, all docs; `git rev-list --left-right --count origin/master...master` now `0 0`).
+
+The verb should push the one path it commits, and say so when the push fails rather than reporting the commit alone;
+it needs a selftest case with a local bare remote (a push that is refused must not report success). Not landed: over
+budget, and the fix changes an audited verb. Q10.

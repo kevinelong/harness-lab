@@ -157,3 +157,15 @@ Two ways to land it, both a person's call because the engine has no ledger (Q4):
 Until one of them happens, iimage's lint fix cannot land by any round: it exists at `2232e80` (on
 `plan-stale/the-lint-gate-is-green-at-base-again-20261213-121357`) and at `2df2bc9` (on the live branch), and every
 re-take will write the reflow and be blocked.
+
+## 10. The steering verb commits but does not push (found 12:59)
+
+`tools/manager.py:comment()` writes `docs/reviews/<row>-<sha8>.md` and commits that one path; it never pushes. Measured
+at 12:59: iimage `origin/master` was three manager commits behind its local master, so every steering comment since
+`02d0d51` was durable on this disk only, and the idempotence check - which reads the local path - would let a second
+device write a duplicate of a comment that already exists elsewhere.
+
+Fix: push the committed path and report a refused push as a failure (not `committed: true` alone); add a selftest case
+against a local bare remote whose pre-receive hook refuses, asserting the verb reports the failure. Meanwhile, the
+manager's own rule applies to its own writes: verify `git ls-remote --heads origin <branch>` after `--say`, not the
+local log.
