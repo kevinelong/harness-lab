@@ -899,3 +899,40 @@ Brief `logs/manager-brief-20261213-142929.md`, one cycle, 10-minute budget.
 - **Q13**: first-circle's `land: pr` refused its own union and returned a completed row to `pending`; that is an engine
   defect and a separate cycle's work.
 - **Q8**: first-circle `#1` is still the fleet's only held PR and still unlabelled.
+
+## Cycle 14:59 (one cycle, 10 min)
+
+### What was measured
+
+- **held PRs: 0.** fc `gh pr list` empty; iimage reads as held-by-nothing too. first-circle `#1` is still the fleet's
+  only open PR, unlabelled and a version bump - Q8 keeps it a person's merge.
+- **fleet round live**: `logs/run-plan.pid` 285592 is a real `powershell` started 14:58:58, and
+  `logs/plan-20261213-145900-a-green-claim-carries-its-date.log` holds the header (`budget: 30 minute(s)`, `thinking=high`)
+  with no session output yet. So this cycle wrote no code and queued no row in harness-lab.
+- iimage's blocked row is **Q12's false sentence again**, and the two kept trees say exactly why:
+  - master `src/view.rs:43634` is `assert!(BASE_STRENGTH_DEFAULT > STRENGTH_MIN, "near the lowest, not at it");`
+  - the take that passed the survivor detector (`2232e80`, `plan-stale/...-121357`) is that **same single line** with
+    `const _: () = ` prefixed - the removed text is present, so nothing is called deleted;
+  - the take reported as `a test assertion was deleted` (`2df2bc9`, `plan-stale/...-134345`) rewrote it as a
+    **multi-line `assert!(` block** at line 43639, so the exact removed line is absent and the detector names a deletion
+    that did not happen. The 14:14 steering said "use the const form"; that take used a reformat instead.
+- fc unchanged: `pending 1 | blocked 6`, `nothing claimable` - five person-acceptance runs and one declaration decision,
+  none with a reproduction showing the block false.
+
+### Decisions
+
+1. **No merge** - nothing is held; the one open PR is Q8's version bump.
+2. **No checker fix** - iimage's block is Q11/Q12 policy, fc's six have no reproduction. The engine's survivor test is
+   not touched from here.
+3. **Steering, not a duplicate row**: writing an identical row would re-encounter the same detector. The comment names the
+   exact bytes instead - `python tools/manager.py --say iimage --row the-lint-gate-is-green-at-base-again` answered
+   `committed: true, commit 280bba6, pushed: true` (`docs/reviews/the-lint-gate-is-green-at-base-again-8e45eccc.md`).
+4. **No row queued**: harness-lab has 35 pending (positions 35-47), iimage's five sit behind the red trunk by Q11/Q12, and
+   every remaining defect is an engine change reserved by Q4/Q7.
+
+### Left for Kevin
+
+- **Q11/Q12**: whether a reformatted or retargeted assertion counts as "weakened" is the policy; the loop now has a form
+  it can land (`const _: () = assert!(...)`, single line) without deciding it, but four rounds today died on one line.
+- **Q8**: first-circle `#1` open and unlabelled.
+- **Q13**: first-circle's `land: pr` returning its own union to `pending` - an engine defect, a separate cycle.
