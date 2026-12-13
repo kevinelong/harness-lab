@@ -82,3 +82,16 @@ Dated, appended rather than woven into the rows above, so a row's original readi
   Harness-Bench reached from the other direction: capability belongs to the **model-harness configuration**, and the
   configuration that moved 15.7 points was a mode, not a skill. Row's question (*which harness patterns are being
   productised?*) answered: a **mode**, not a plugin model.
+- **2026-12-13 — Simon Willison: read, moved in window, and the answer is still no instrument.** The two in-window
+  items are Datasette Advent link posts — *"datasette-auth-atproto 0.1"* (**2026-12-12T23:35:39Z**) and *"Sign in with
+  Bluesky for Datasette, plus an introduction to Datasette permissions (Advent Day 12)"* (**2026-12-12T23:54:53Z**),
+  whose body is a plugin announcement plus a permissions tutorial video (2,364 characters extracted; no test, no gold
+  case, no control). The row's question is answered **no instrument** for the second scan running. The one
+  harness-shaped detail is again a *permission* surface rather than a measurement: a plugin that adds an identity
+  provider *"does not require you to first configure an OAuth provider with a third party service"* — a trust
+  boundary decided by configuration, the same axis as `amd/gaia` #10436 (a gated catalogue with an ungated loader)
+  recorded in `HARNESS-NEWS-2026-12-13.md` §8. No change to `08`'s reading.
+- **2026-12-13 — Birgitta Böckeler's outlet: checked, nothing moved.** `martinfowler.com/feed.atom`'s `updated` is
+  still **2026-12-05T20:10+05:30** ("Fragments: December 5"), whose content was read for this row on 2026-12-05; the
+  next two items are 2026-11-20 and 2026-11-18. The *guides/sensors* answer in the row stands untouched, and no
+  practice moved in or out of the holding set this week. `HARNESS-NEWS-2026-12-13.md` §9.
