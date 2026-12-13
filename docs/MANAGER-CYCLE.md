@@ -70,3 +70,20 @@ the launcher spawns a session today; the version it replaced looked at iimage an
 **Steering the fleet from anywhere.** `python tools/manager.py --say <repo> --text "<judgement>" [--row <id>]` writes a
 comment under `docs/reviews/` (committed, audited, idempotent); `tools/manager-mcp.py` exposes the same verbs to a chat
 session as MCP tools, calling the same functions, so neither door can drift from the other.
+
+## Running it on a schedule (installed 2026-12-13; Kevin: "15 minutes is a fine start")
+
+```powershell
+powershell -NoProfile -File tools\schedule.ps1 -Install     # -Status and -Remove also exist
+```
+
+| task | cadence | runs | why that is safe every fifteen minutes |
+|---|---|---|---|
+| `omp-manager-cycle` | 15 min | `tools\manager-loop.ps1 -Cycles 1 -Minutes 10` | skips when no PR is held, no row is blocked and no queue is dry; memorises the state it last reasoned about in `logs/manager-last.json`, so the same held PR is not paid for twice (`-Force` overrides), and writes that memo only for a session that exited 0, so a crash is retried |
+| `omp-fleet-round` | 15 min | `tools\fleet-round.ps1` | gates on free physical >= 9 GiB, commit headroom >= 8 GiB, no loaded model and no live `logs/run-plan.pid`; then runs ONE row in ONE project, rotating through `devloop.json`, because `rounds.ps1 -Max` is per project and a bare launch is the nightly shape rather than a tick's |
+
+Both are `InteractiveToken` tasks like `omp-nightly-loop` (a project's gate may open a window) with
+`MultipleInstancesPolicy` `IgnoreNew`. Measured at install: `Ready`, next run 10:58:36, `Repeat: Every 0:15`.
+
+The residency gate asked `ollama ps`, not the process name: the `ollama` tray pair sits at 48 MB each with nothing
+loaded, and a name match - measured 2026-12-13 - refused every round while no model was resident.

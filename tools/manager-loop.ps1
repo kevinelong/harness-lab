@@ -22,6 +22,7 @@ param(
     [int]$Minutes = 20,
     [int]$SleepSec = 900,
     [switch]$DryRun,
+    [switch]$Force,
     [string]$Repo = 'C:\Users\kevin\harness-lab',
     [string]$OmpPath = 'C:\Users\kevin\.local\bin\omp.exe',
     [string]$Registry = 'C:\Users\kevin\harness-lab\devloop.json',
@@ -115,9 +116,26 @@ try {
         # look - that is the checker-defect judgement - and an empty queue is what the manager exists to refill.
         $nothing = ($prs.held.Count -eq 0 -and $blocked.Count -eq 0 -and $empty.Count -eq 0)
         $summary = ('held={0} blocked_repos={1} empty_queues={2} unreadable={3}' -f $prs.held.Count, $blocked.Count, $empty.Count, $unreadable.Count)
+        # A scheduler runs this every fifteen minutes, so "something" has to mean "something new": the same held PR, the
+        # same block and the same dry queue are what the last session already reasoned about, and re-spending a session on
+        # them is the way an unattended loop turns into a bill. The signature is what the last cycle saw; -Force overrides.
+        $signature = ('held=[{0}] blocked=[{1}] empty=[{2}]' -f `
+            (($prs.held | ForEach-Object { "$($_.number)" } | Sort-Object) -join ','),
+            (($blocked | ForEach-Object { "$($_.name):$($_.blocked)" } | Sort-Object) -join ','),
+            (($empty | ForEach-Object { $_.name } | Sort-Object) -join ','))
+        $memoPath = Join-Path $logs 'manager-last.json'
+        $memo = $null
+        if (Test-Path -LiteralPath $memoPath) {
+            try { $memo = Get-Content -Raw -LiteralPath $memoPath | ConvertFrom-Json } catch { $memo = $null }
+        }
         Note ("cycle {0}: {1}" -f $cycle, $summary)
         if ($nothing) {
             Note ("cycle {0}: nothing to manage ({1}) - no session spent" -f $cycle, $summary)
+            if ($cycle -lt $Cycles -and -not $DryRun) { Start-Sleep -Seconds $SleepSec }
+            continue
+        }
+        if (-not $Force -and $memo -and $memo.signature -eq $signature) {
+            Note ("cycle {0}: same state as {1} - the last session already reasoned about it, so none is spent (use -Force to override)" -f $cycle, $memo.at)
             if ($cycle -lt $Cycles -and -not $DryRun) { Start-Sleep -Seconds $SleepSec }
             continue
         }
@@ -181,14 +199,24 @@ you read, what you decided, what you merged or fixed (with commits), what you le
             continue
         }
         $limitMs = [int]($Minutes) * 60 * 1000
+        $code = $null
         if ($proc.WaitForExit($limitMs) -or $proc.HasExited) {
             # ExitCode reads empty until Refresh() after a WaitForExit(ms) that timed out rather than the child exiting:
             # measured 2026-12-13, the first real cycle logged 'session exited  - output ...' with the code missing.
             $proc.Refresh()
-            Note ("cycle {0}: session exited {1} - output {2}" -f $cycle, $proc.ExitCode, (Split-Path -Leaf $outLog))
+            $code = $proc.ExitCode
+            Note ("cycle {0}: session exited {1} - output {2}" -f $cycle, $code, (Split-Path -Leaf $outLog))
         } else {
             try { Stop-Process -Id $proc.Id -Force -ErrorAction Stop; Note ("cycle {0}: cut at the {1}-minute budget" -f $cycle, $Minutes) }
             catch { Note ("cycle {0}: budget spent and the session could not be stopped - {1}" -f $cycle, $_.Exception.Message) }
+        }
+        # The memo is written only for a session that exited 0: a crashed or cut session changed nothing, so the same
+        # state must be retried by the next scheduled launch rather than skipped until the queue moves.
+        if ($null -ne $code -and $code -eq 0) {
+            $record = [pscustomobject]@{ signature = $signature; at = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'); exit = $code; brief = (Split-Path -Leaf $brief) }
+            [System.IO.File]::WriteAllText($memoPath, ($record | ConvertTo-Json -Compress), (New-Object System.Text.UTF8Encoding($false)))
+        } else {
+            Note ("cycle {0}: exit {1} - the state is not recorded, so the next launch retries it" -f $cycle, $code)
         }
         if ($cycle -lt $Cycles) { Start-Sleep -Seconds $SleepSec }
     }
