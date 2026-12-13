@@ -103,3 +103,34 @@ dead code. The measurement is here so the choice is made with it.
 failing line, and with no base comparison, so a base failure is recorded as a branch failure. The gate verdict path has
 named its output file since 0.201.8; the acceptance path never got the same treatment. The fix belongs in plan-loop with a
 case in `test-plan-dispatch.ps1`, and is blocked on Q4 (no ledger for the engine) for the same reason as Q6.
+
+## 8. An open `land: pr` pull request with no label is invisible, so the fleet re-runs the row (12:35)
+
+`first-circle` PR #1 (`plan/m2-aim-missiles`) is **open, MERGEABLE, no label**, and its body carries both lines:
+
+```
+Gate result: exit 0 - powershell -NoProfile -File scripts/gates.ps1
+Acceptance result: exit 0 - powershell -NoProfile -File scripts/gate-m2.ps1
+```
+
+Three measurements, all taken by this cycle:
+
+- its row reads **`running`** in first-circle's store at 12:31 (`pending 3 | running 1 | done 0 | blocked 0 of 4`,
+  `next: nothing claimable - every pending task shares a file with a running task`) - not `blocked` with
+  `review: pull request <url> awaits a merge`, which is what `land: pr` is documented to write;
+- the 10:58 round that opened it was archived at 12:28:46 (`plan-stale/m2-aim-missiles-20261213-122846`), and a **fresh
+  round re-took the same row at 12:28:50** (`logs/plan-heartbeat.json`, pid 20100, budget 45 min) - so 45 minutes of
+  worker time are being spent again on work that a pull request already holds in green form;
+- `tools/manager-loop.ps1:83` counts only `needs-human` PRs, so its measurement reads `held=0` and every cycle today has
+  recorded "nothing to merge" while this PR waited.
+
+`main` is green where the PR is not applied: `scripts/gates.ps1` **exit 0, 12 s** (`gates: all passed`, 0.4.0).
+
+Two decisions are Kevin's, not a cycle's:
+
+1. **The merge.** PR #1 changes the release version (`0.4.0 -> 0.5.0`, `version.py`, `Cargo.toml`, `README.md`) and edits
+   `scripts/gate-m2.ps1` - the judge for its own row. The contract's merge criterion excludes a release-version change,
+   and a branch that rewrites the gate that judges it is the shape `needs-human` exists for. It was left open.
+2. **The launcher.** Whether an unlabelled `plan/*` PR should be counted (as `review=`, not as `held`) so a cycle runs to
+   look at it, and whether `land: pr` should set its row `blocked` - the store says `running`, so nothing in the fleet can
+   tell "awaiting a merge" from "a worker is in the tree".

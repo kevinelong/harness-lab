@@ -316,3 +316,47 @@ once the lint lands, a cycle or a person must re-open it to `pending`.
   wedge stop condition had no bearing. Memory gates were not re-read for the same reason (nothing was spawned).
 - No gate, suite, or store write was run: a round owns iimage, and the cycle's finding was readable from git alone.
 - Nothing published, released, tagged or deleted; no gate lowered; no branch or tree touched.
+
+## Cycle 12:29 - nothing held, and the one open PR was being re-run underneath
+
+Brief `logs/manager-brief-20261213-122924.md`, budget 10 minutes, lock held by launcher pid 45352.
+
+### Measured
+
+| read | result |
+|---|---|
+| `gh pr list --state open` per repository (iimage, fc, lumen, first-circle, harness-lab, kevin-long-resume-project, local-llm-lab) | **one PR in the fleet: first-circle #1**, `MERGEABLE`, **no labels**, branch `plan/m2-aim-missiles` |
+| first-circle PR #1 body | `Gate result: exit 0 - powershell -NoProfile -File scripts/gates.ps1` and `Acceptance result: exit 0 - powershell -NoProfile -File scripts/gate-m2.ps1`; files `Cargo.lock Cargo.toml README.md version.py docs/evidence/… notes/… scripts/gate-m2.ps1 src/main.rs`; `version: 0.4.0 -> 0.5.0` |
+| `first-circle/scripts/gates.ps1` on `main` | **exit 0, 12.5 s**, `gates: all passed` (0.4.0, M3/M4 grid-checks green) |
+| `plan-status.ps1 -Repo C:/Users/kevin/first-circle` | `pending 3 \| running 1 \| done 0 \| blocked 0 of 4`; **`running: m2-aim-missiles (owner w1)`**; `next: nothing claimable - every pending task shares a file with a running task` |
+| `first-circle/logs/plan-heartbeat.json` | `m2-aim-missiles`, **started 12:28:50**, pid 20100, alive; the log's own first lines: `archived: m2-aim-missiles … on plan-stale/m2-aim-missiles-20261213-122846, the tree is gone, and the row starts fresh` |
+| `plan-status.ps1 -Repo C:/Users/kevin/iimage` | `pending 5 \| running 1 \| done 216 \| blocked 1 of 223`; the lint round (`the-lint-gate-is-green-at-base-again`, pid 23320, started 12:14:01, alive) is still running at 12:31 |
+| `plan-status.ps1 -Repo C:/Users/kevin/fc` | `pending 1 \| running 0 \| done 19 \| blocked 6 of 26`; `nothing claimable` - unchanged, a person's acceptance runs |
+| `tools/manager-loop.ps1 -DryRun` | `refused - pid 45352 already holds the lock` - correct; the measuring launcher is the one running this cycle |
+
+### Decisions
+
+1. **PR #1 was read and not merged.** Its two result lines are both `exit 0`, which satisfies the first half of the
+   contract's criterion, and it fails the second half twice: it changes the release version (`0.4.0 -> 0.5.0` across
+   `Cargo.toml`, `Cargo.lock`, `version.py`, `README.md`) and it edits `scripts/gate-m2.ps1`, the gate that judges its
+   own row. It also carries no `needs-human` label, so it is a `land: pr` awaiting a person's approval - layer 1 of the
+   stack, which the manager is not. Left open; §8 of the questions file has the numbers.
+2. **Nothing fixed.** No blocked row was provably a checker defect: iimage's one block is the red-base lint (the row that
+   owns it is live), fc's six are five acceptance runs and one declaration decision, all previously measured.
+3. **The finding: the fleet is re-running a row a pull request already holds.** The 10:58 round opened PR #1, was
+   archived at 12:28:46, and a fresh round re-took `m2-aim-missiles` at 12:28:50 with a 45-minute budget - because the
+   row reads `running` rather than `blocked` with `review: pull request #1 awaits a merge`, and because
+   `tools/manager-loop.ps1` counts only labelled PRs, so every cycle today measured `held=0` and reported "nothing to
+   merge" while this one waited. Both halves are recorded: the state defect against `docs/LOOP-MANAGEMENT.md`'s own
+   description of `land: pr` in `plan-loop/docs/STATE.md`, and the launcher question in Q8.
+
+### What was not done
+
+No merge, no row queued, no store or view write, no worker round started, no gate lowered, nothing published, released,
+tagged or deleted. No steering comment: a round is live in first-circle (`m2`, pid 20100) and in iimage (pid 23320), and
+`manager.py --say` refuses while one is - the same guard that refused at 11:20 and accepted at 11:29.
+
+### Limits
+
+The 10-minute budget went to PR #1's review (its gate re-run on `main`, its body, its files, its row's store state) and to
+naming the re-run. Nothing was read twice; the two live rounds' trees were not opened.
