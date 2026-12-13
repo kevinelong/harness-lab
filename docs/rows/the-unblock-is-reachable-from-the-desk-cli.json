@@ -1,0 +1,14 @@
+{
+  "id": "the-unblock-is-reachable-from-the-desk-cli",
+  "title": "A cycle can unblock a row from the documented command line, not only by importing the module",
+  "acceptance": "python tools/manager.py --unblock C:/Users/kevin/harness-lab --row a-row --text 'why' prints one JSON object whose ok is true and whose status is pending, a second call with the same arguments prints changed false and writes nothing, an unknown row prints an object whose ok is false with an error naming the row and the process exits nonzero, and python tools/manager.py --selftest still exits 0 with a case that proves the nonzero exit",
+  "note": "Measured 2026-12-13 15:46 by the manager cycle: it unblocked iimage's the-rename-undo-check-clicks-the-row-it-now-wears after the red trunk landed as 897ee21, and had to do it with python -c 'import manager; manager.unblock(...)' because the CLI carries --say and --status but no unblock, while the HTTP API carries POST /repos/<repo>/unblock and the page draws the button. The desk door and the phone door therefore offer different verbs for the one write a cycle actually needed today; the contract in docs/MANAGER-CYCLE.md calls this act 'queue a row' and a session reading it has no command to run.",
+  "files": [
+    "tools/manager.py"
+  ],
+  "kind": "fix",
+  "size": "small",
+  "budget": null,
+  "origin": "manager",
+  "position": null
+}

@@ -1023,3 +1023,53 @@ Brief `logs/manager-brief-20261213-152930.md`, launcher 15:29:30 (`held=0 blocke
 - `cargo clippy` was not re-run (a cold lint on iimage is minutes); the red is taken from the 15:14 measurement plus the
   fact measured here that master has gained only a comment commit since. `test-plan-dispatch.ps1` was not run.
 - No store write, no view regeneration, no worker round started, nothing published or deleted.
+
+## Cycle 15:44 - iimage's red trunk landed, so the one blocked row was put back in the queue
+
+Budget 10 minutes; the cycle spent about 4 on measurement and one store write.
+
+### What was measured
+
+| read | value |
+|---|---|
+| held (`needs-human`) PRs, iimage fc lumen first-circle harness-lab plan-loop | `[]` everywhere; the fleet's only open PR is first-circle `#1` (unlabelled, `0.4.0 -> 0.5.0`), so nothing is mergeable by a manager (Q8) |
+| iimage ledger, before | `pending 5 \| running 0 \| done 217 \| blocked 1 of 223` |
+| iimage master | **`897ee21`**, `0.236.2` - "merge plan/the-lint-gate-is-green-at-base-again: cargo clippy --all-targets -- -D warnings is green on master again, including the file build.rs generates" |
+| the blocked row's own acceptance, at that master | `powershell -NoProfile -File scripts/isolated.ps1 -SplitOnly` **exit 0 in 33 s**, binary reports `iimage 0.236.2`, all folder checks green ("the menu offers 'Split into new folder'", the prefilled prompt, the split/merge/restore checks) |
+| the row's branch | `plan/the-rename-undo-check-clicks-the-row-it-now-wears` exists; no worktree holds it |
+| fc | `pending 1 \| done 19 \| blocked 6 of 26`, `nothing claimable` (five person-acceptance runs, one declaration decision) - unchanged |
+| stale pids named in `logs/plan-heartbeat.json` and `logs/run-plan.pid` | 256468, 285592, 286068, 289788 - **all four dead**; no round is live anywhere |
+| resources | free physical **38,112,788 KB (36.3 GiB)**, GPU 1,494 MiB, `nvidia-smi` answered twice 5 s apart |
+
+### What was decided
+
+1. **Merged nothing.** No `needs-human` PR exists. first-circle `#1` carries both `exit 0` lines but bumps a release
+   version and edits its own gate, which is a person's decision (Q8, unchanged).
+2. **The one blocked row in iimage was re-queued, not fixed as a checker defect.** Its block was recorded at 11:20 as
+   `acceptance fails on the branch`, and the cause was never the branch: it was the red trunk (clippy exit 101 threw at
+   `isolated.ps1:122`). The trunk is green now, so the block's premise is gone and the acceptance proves it - the same
+   command that failed at 11:20 exits 0 in 33 s at `897ee21`. Nothing in the fleet re-reads a block, so the row would
+   have waited forever. `manager.unblock(...)` was called with the measurement as its note; it answered
+   `{"ok": true, "changed": true, "status": "pending"}` and a repeat answered `changed: false`; iimage now reads
+   **`pending 6 | running 0 | done 217 | blocked 0 of 223`**.
+   *Why this is conservative*: it returns a row to the queue, deletes nothing, and the driver's own preflight will refuse
+   the row in the green-at-base direction if its work is already in the tree - which would itself be the finding.
+3. **One row queued**: `the-unblock-is-reachable-from-the-desk-cli` in harness-lab (this commit). The write above had to
+   be made with `python -c 'import manager; manager.unblock(...)'` because the CLI offers `--say` and `--status` while
+   the HTTP API and the page both offer `unblock`; the contract calls the act "queue a row" and a session reading it has
+   no command. Store `{"added": 1}`, view regenerated.
+
+### What this leaves for Kevin
+
+- **Q8**: first-circle `#1` is still the fleet's only open PR and still unlabelled; a manager may not merge it.
+- **Q12 is now moot for the trunk**: the question stands for the engine, but the red it described is gone - the lint row
+  landed through the `const _: () = assert!(...)` form and master is green at `897ee21`. No take needs the retarget.
+- **The class this cycle exercised**: a block whose cause has landed is never re-evaluated. The queued row
+  `an-unblock-is-refused-while-its-block-holds` guards the opposite direction; nothing turns a stale block back into
+  claimable work, and today the only reader that noticed was a manager reading `git log`.
+
+### Limits
+
+- The acceptance run was `-SplitOnly` (the row's own command). No full gate, no `cargo test`, no worker round.
+- `cargo clippy` was not re-run separately: it is inside the `isolated.ps1` run that exited 0.
+- The green-at-base question - whether the row's work is already in the tree - is left to the driver's preflight.
