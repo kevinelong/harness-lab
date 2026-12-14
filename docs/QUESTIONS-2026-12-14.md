@@ -104,3 +104,16 @@ Question for Kevin: the refusal's exit code is the driver's contract with the fl
 non-zero (so the round is visibly failed), or should `fleet-round.ps1` read the round's own verdict line instead of the
 process code? The second keeps the driver's exit semantics and moves the fix into harness-lab; the first is one line in
 `plan-loop` and changes what every wrapper sees.
+
+## Q37 - harness-lab's pending-row acceptances pass before the work is done
+
+`docs/PREFLIGHT-HARNESS-2026-12-14.md` (`3ee0b17`, 01:15) classified the 39 pending harness-lab rows: **15 released,
+10 refused, 14 unclassified**. The refused class is rows whose acceptance already exits 0 at base, so a round cannot
+tell fixed from unfixed; `the-drivability-check-reads-a-gate-it-cannot-parse-or-says-i` (position 28) is the clearest:
+its acceptance text starts with `powershell -NoProfile -File tools/check-project-drivable.ps1 -Only lumen` followed by
+prose, the extractor runs only the command, and the checker exits 0 while printing `exit unread ok=0 fail=0 skip=0` -
+the vacuous verdict the row exists to remove. The released class includes rows that fail on a usage error from a
+partial extracted command (`--harnesses` with no value). Which repair belongs to the manager - rewriting these rows'
+acceptances to machine-checkable commands that fail at base - or to a dedicated row that fixes the extractor/rows
+audit? Not edited this cycle (10-minute budget spent on measurement); no new row queued because row 28 already owns the
+drivability fix and a duplicate would split it.

@@ -366,3 +366,60 @@ Store synced: `{"added":2,"pruned":[]}`; `plan-status.ps1 -Regenerate` rewrote t
   not exist yet; the worker writes the test, as with the pending `test-rounds.ps1` / `test-manager-loop.ps1` rows.
 - The row positions were read from `docs/rows/*.json` (max was 50; 51 and 52 assigned), not from the store.
 - Lumen's 0009-library round is live and was not probed beyond the heartbeat pid and `run-plan` process check.
+
+---
+
+# Manager cycle, 2026-12-14 01:14 (1 of 1, budget 10 min)
+
+Brief: `logs/manager-brief-20261214-011440.md`. The 00:59 note's measurements are read first and not re-derived.
+
+## Measured this cycle
+
+| read | result |
+|---|---|
+| `gh pr view 1 --repo kevinelong/first-circle` | OPEN, `needs-human`, `mergeStateStatus: DIRTY` (conflicting), bumps `0.4.0 -> 0.5.0` in Cargo.toml/Cargo.lock/version.py/README.md, edits `scripts/gate-m2.ps1` |
+| `gh pr list --state open` (first-circle) | #1 only; **#4 (`m5-themed-enemy-patterns`) is already MERGED**, trunk 0.6.0 - #1 is superseded and conflicting |
+| `gh pr list --state open` (lumen) | #1 and #2, unlabelled, body says `Acceptance result: not run`, both bump `0.63.0 -> 0.64.0` (Q34) |
+| `gh pr list --state open` (iimage, fc, harness-lab, local-llm-lab) | none |
+| `plan-status.ps1 -Repo C:/Users/kevin/lumen` | `pending 13 \| running 1 \| done 6 \| blocked 2 of 22`; running `0010-background-scan` (started 01:10:22, live round); blocked `0006-lattice` / `0007-retro` = PR #1/#2 awaiting merge |
+| `plan-status.ps1 -Repo C:/Users/kevin/fc` | `pending 2 \| running 0 \| done 20 \| blocked 6 of 28`; next `the-pong-pin-names-what-moved` (claimable); blocked `aa-1..aa-5` = person acceptance runs, `c2-4` = main's stale pong pin |
+| `plan-status.ps1 -Repo C:/Users/kevin/harness-lab` | `pending 39 \| running 0 \| done 7 \| blocked 0 of 46`; next `the-resident-size-is-read-from-the-loader` |
+| `logs/overnight-20261214.log` | 00:30 and 00:39 harness-lab rounds exit 0 pending 37 -> 37 (the Q36 refused-merge-as-exit-0 pair), `stalled: harness-lab ... out of scope`; lumen rounds 00:54 (pending 14 -> 15) and 01:09 (15 -> 14), 0010 now running; overnight still live |
+| `git log -1` in harness-lab | `3ee0b17` (01:15, preflight): `docs/PREFLIGHT-HARNESS-2026-12-14.md` - 39 pending rows classified **15 released, 10 refused, 14 unclassified** |
+| free physical | 34.95 GiB (36,648,540 KiB) - above the 6 GiB stop; no model resident |
+
+## Decision 1 - nothing merged
+
+- **first-circle #1**: body does show `Gate result: exit 0` and `Acceptance result: exit 0`, but it **changes a release version** (`0.4.0 -> 0.5.0`) and is `DIRTY` against a trunk already at 0.6.0 (PR #4 merged) - the contract's merge clause is unmet on two counts. Left for Kevin (Q31).
+- **lumen #1/#2**: `Acceptance result: not run` and a `0.63.0 -> 0.64.0` bump - clause unmet (Q34). Left.
+- No PR exists in iimage, fc, harness-lab or local-llm-lab.
+
+## Decision 2 - blocked rows are not checker defects
+
+- lumen `0006-lattice` / `0007-retro`: real PR-awaiting-merge blocks, both with release-version bumps.
+- fc `aa-1..aa-5`: real person acceptance runs; `c2-4`: main's stale pong pin, its fix row 28 is queued and claimable (`pending 2`, next `the-pong-pin-names-what-moved`).
+- Nothing proven false; no checker touched.
+
+## Decision 3 - no new row queued; the preflight finding recorded as a question
+
+The preflight commit `3ee0b17` (01:15) is the newest fleet record. 10 pending rows pass their acceptance at base (nothing to distinguish fixed from unfixed), 14 name no runnable command or a script that is not at base, and some "released" rows fail on a usage error from a partial extracted command (`--harnesses` with no value). The clearest instance is the existing row 28 `the-drivability-check-reads-a-gate-it-cannot-parse-or-says-i`: its acceptance is prose beginning with the checker command, the extractor runs only that command, and `check-project-drivable.ps1` exits 0 while printing the vacuous verdict the row exists to remove. That needs row 28's acceptance rewritten to assert the verdict (a new row would duplicate it); left to Kevin/next cycle as **Q37** rather than half-edited inside the last minutes of this budget. No new row was queued (positions 51-52 from 00:59 remain pending).
+
+## What this cycle did not do
+
+- No worker round started (lumen's `0010-background-scan` holds the one live worker; overnight loop is running).
+- No merge, no release, no publication, nothing deleted; `AGENTS.md` untouched; WSL was not touched.
+- Row 28's acceptance was not edited (budget spent on measurement; the fix needs an acceptance that fails at base and passes after the checker fix).
+
+## Left for Kevin
+
+| item | why it is his |
+|---|---|
+| first-circle #1 | close: superseded at 0.5.0 against 0.6.0 trunk, DIRTY, red gates (Q31) |
+| lumen #1/#2 | prose acceptance, version bump (Q34) |
+| plan-loop merge message `-F` + refused-landing exit code | Q36; engine has no ledger |
+| harness-lab pending-row acceptances (preflight `3ee0b17`) | Q37: 10 refused at base, 14 unclassified, row 28's acceptance must assert the verdict |
+| fc `c2-4` reset to pending once row 28 lands; `aa-1..aa-5` acceptance runs | Q35 |
+
+## Commits
+
+- harness-lab: this cycle note, `docs/QUESTIONS-2026-12-14.md` Q37, and the state note update (this commit).
