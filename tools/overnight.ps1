@@ -1,0 +1,123 @@
+# Keep the fleet working, one row at a time, until a stated hour. Built for an overnight stretch.
+#
+#   powershell -NoProfile -File tools\overnight.ps1 -Until 07:00
+#   powershell -NoProfile -File tools\overnight.ps1 -Until 02:00 -Projects harness-lab,iimage
+#
+# Why this exists beside the scheduled tick: the tick runs ONE row every fifteen minutes on a rotation across every
+# registered project, which is right for a working day and far too slow for eight idle hours. This loop runs rounds
+# back to back, taking the queue with the most pending rows first, and it inherits every gate the tick has - the same
+# launcher does the measuring, the lock, and the refusal by name. It adds no second kind of worker.
+#
+# It does NOT merge. A round that lands as a pull request leaves the row blocked and awaiting a person, which is the
+# driver's rule; this loop keeps going on the rows that remain claimable and says at the end which PRs wait.
+
+param(
+    [string]$Until = '07:00',
+    [int]$Minutes = 45,
+    [int]$MaxPending = 60,
+    [string[]]$Only = @(),
+    [int]$GateSkipSleepSec = 180,
+    [string]$Here = 'C:\Users\kevin\harness-lab',
+    [string]$FleetRound = 'C:\Users\kevin\harness-lab\tools\fleet-round.ps1',
+    [string]$PlanStatus = 'C:\Users\kevin\plan-loop\scripts\plan-status.ps1',
+    [switch]$Once
+)
+
+$ErrorActionPreference = 'Continue'
+$logs = Join-Path $Here 'logs'
+New-Item -ItemType Directory -Force -Path $logs | Out-Null
+$log = Join-Path $logs ('overnight-{0}.log' -f (Get-Date -Format 'yyyyMMdd'))
+
+function Note([string]$m) {
+    Add-Content -LiteralPath $log -Value ('{0}  {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $m)
+    Write-Output $m
+}
+
+# The deadline is the next time the clock reads $Until; a value already past today means tomorrow.
+$now = Get-Date
+$target = [datetime]::ParseExact(('{0} {1}' -f $now.ToString('yyyy-MM-dd'), $Until), 'yyyy-MM-dd HH:mm', $null)
+if ($target -le $now) { $target = $target.AddDays(1) }
+
+# Named $Only, not $Projects: PowerShell variable names are case-insensitive, so a parameter called $Projects and a
+# variable called $projects are the same slot, and the scope filter below then compared the full list with itself and
+# selected nothing (measured 2026-12-14, first run printed '0 project(s) in scope').
+$scope = @($Only)
+$projects = @()
+try {
+    $projects = @((Get-Content -Raw -LiteralPath (Join-Path $Here 'devloop.json') | ConvertFrom-Json).projects |
+        Where-Object { $_.name -ne 'zimage-scenes' })
+} catch { Note ('stop: devloop.json could not be read - ' + $_.Exception.Message); exit 1 }
+if ($scope.Count) { $projects = @($projects | Where-Object { $scope -contains $_.name }) }
+
+function Get-Pending([string]$path) {
+    $out = & powershell -NoProfile -ExecutionPolicy Bypass -File $PlanStatus -Repo $path 2>$null
+    $line = @($out | Where-Object { $_ -match '^pending ' }) | Select-Object -First 1
+    if ($line -match '^pending (\d+)') { return [int]$Matches[1] }
+    return -1
+}
+
+Note ('begin: until {0}, {1} project(s) in scope, {2} min per round, max pending {3}' -f $target.ToString('yyyy-MM-dd HH:mm'), $projects.Count, $Minutes, $MaxPending)
+
+$done = 0; $skips = 0; $stalls = @{}; $touched = @{}
+while ($true) {
+    if ((Get-Date) -ge $target) { Note 'stop: the deadline arrived'; break }
+
+    # The queue with the most pending rows first, so an eight-hour stretch spends itself where the work is.
+    $counts = @{}
+    foreach ($p in $projects) {
+        $n = Get-Pending $p.path
+        if ($n -gt 0) { $counts[$p.name] = $n }
+    }
+    if (-not $counts.Count) {
+        Note 'stop: no project in scope has a pending row'
+        break
+    }
+    $pick = ($counts.GetEnumerator() | Sort-Object -Property Value -Descending | Select-Object -First 1).Key
+    $before = $counts[$pick]
+
+    $started = Get-Date
+    $out = & powershell -NoProfile -ExecutionPolicy Bypass -File $FleetRound -Only $pick -Max 1 -MaxPending $MaxPending -Minutes $Minutes 2>&1
+    $code = $LASTEXITCODE
+    $text = ($out -join "`n")
+    $skipped = $text -match '(?m)^skip: '
+    $after = Get-Pending ($projects | Where-Object { $_.name -eq $pick } | Select-Object -First 1).path
+    $secs = [int]((Get-Date) - $started).TotalSeconds
+    $touched[$pick] = $true
+
+    if ($skipped) {
+        $reason = (@($out | Where-Object { $_ -match '^skip: ' }) | Select-Object -First 1)
+        Note ('gated: {0} - {1}' -f $pick, $reason)
+        $skips++
+        if ($Once) { break }
+        Start-Sleep -Seconds $GateSkipSleepSec
+        continue
+    }
+
+    $done++
+    Note ('round: {0} exit {1} in {2} s, pending {3} -> {4}' -f $pick, $code, $secs, $before, $after)
+
+    # A round that leaves the count where it was either landed a PR (a person's merge) or could not finish. Two of those
+    # in a row take the project out of scope for the night rather than spending every remaining hour on it.
+    if ($after -ge $before) {
+        $stalls[$pick] = 1 + [int]($stalls[$pick])
+        if ($stalls[$pick] -ge 2) {
+            Note ('stalled: {0} twice with no row closed or claimed away - out of scope until a person looks' -f $pick)
+            $projects = @($projects | Where-Object { $_.name -ne $pick })
+        }
+    } else {
+        $stalls[$pick] = 0
+    }
+    if ($Once) { break }
+}
+
+$waiting = @()
+foreach ($p in ($projects | Where-Object { $touched.ContainsKey($_.name) })) {
+    $out = & powershell -NoProfile -ExecutionPolicy Bypass -File $PlanStatus -Repo $p.path 2>$null
+    $blocked = @($out | Where-Object { $_ -match '^blocked: .*awaits a merge' })
+    foreach ($b in $blocked) { $waiting += ('{0}: {1}' -f $p.name, $b.Trim()) }
+}
+Note ('end: {0} round(s) ran, {1} gated skip(s), {2} project(s) touched' -f $done, $skips, $touched.Count)
+if ($waiting.Count) {
+    Note ('pull requests waiting for a person:')
+    foreach ($w in $waiting) { Note ('  ' + $w) }
+}

@@ -26,6 +26,31 @@ $logs = Join-Path $Here 'logs'
 New-Item -ItemType Directory -Force -Path $logs | Out-Null
 $log = Join-Path $logs 'fleet-round.log'
 
+# One runner at a time, whatever launched it. Measured 2026-12-14 00:13: a scheduled tick started while the 23:59 round
+# still held this log, and the second launcher died with 0x80070020 (ERROR_SHARING_VIOLATION) instead of refusing by
+# name - the task then reported failure for work it never attempted. A stale lock (its pid gone) is taken over.
+$lockPath = Join-Path $logs 'fleet-round.lock'
+$lockHandle = $null
+for ($attempt = 0; $attempt -lt 2; $attempt++) {
+    try {
+        $lockHandle = [System.IO.File]::Open($lockPath, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
+        break
+    } catch {
+        $holder = 0
+        try { $holder = [int]((Get-Content -LiteralPath $lockPath -ErrorAction Stop | Select-Object -First 1)) } catch { $holder = 0 }
+        if ($holder -and (Get-Process -Id $holder -ErrorAction SilentlyContinue)) {
+            Write-Output ('fleet-round: another runner holds {0} (pid {1}) - this launch does nothing' -f (Split-Path -Leaf $lockPath), $holder)
+            exit 0
+        }
+        Remove-Item -LiteralPath $lockPath -ErrorAction SilentlyContinue
+    }
+}
+if ($lockHandle) {
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes("$PID")
+    $lockHandle.Write($bytes, 0, $bytes.Length)
+    $lockHandle.Flush()
+}
+
 function Note([string]$m) {
     Add-Content -LiteralPath $log -Value ('{0}  {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $m)
     Write-Output $m
@@ -50,11 +75,16 @@ if (@(Get-Process -Name 'ollama' -ErrorAction SilentlyContinue).Count) {
     if ($loaded.Count) { $models += ('ollama:{0}' -f (($loaded | ForEach-Object { ($_ -split '\s+')[0] }) -join ',')) }
 }
 
-$roundPid = Join-Path $logs 'run-plan.pid'
+# Every project keeps its own logs\run-plan.pid; a round in any of them is a worker, and the lab runs one by default.
 $roundLive = $null
-if (Test-Path -LiteralPath $roundPid) {
-    $claimed = (Get-Content -LiteralPath $roundPid -ErrorAction SilentlyContinue | Select-Object -First 1).Trim()
-    if ($claimed -and (Get-Process -Id $claimed -ErrorAction SilentlyContinue)) { $roundLive = $claimed }
+$pidFiles = @()
+$pidFiles += Get-ChildItem -Path (Split-Path -Parent $Here) -Filter 'run-plan.pid' -Recurse -Depth 2 -File -ErrorAction SilentlyContinue
+$pidFiles += (Get-Item -LiteralPath (Join-Path $logs 'run-plan.pid') -ErrorAction SilentlyContinue)
+foreach ($f in ($pidFiles | Sort-Object -Unique FullName)) {
+    $claimed = (Get-Content -LiteralPath $f.FullName -ErrorAction SilentlyContinue | Select-Object -First 1)
+    if (-not $claimed) { continue }
+    $claimed = $claimed.Trim()
+    if ($claimed -and (Get-Process -Id $claimed -ErrorAction SilentlyContinue)) { $roundLive = ('{0}({1})' -f (Split-Path -Leaf (Split-Path -Parent (Split-Path -Parent $f.FullName))), $claimed); break }
 }
 
 $roundNote = if ($roundLive) { $roundLive } else { 'none' }
