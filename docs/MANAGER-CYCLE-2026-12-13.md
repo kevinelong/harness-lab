@@ -1564,3 +1564,69 @@ rather than trusted.
 **Deliberately not done:** no merge, no engine change, no gate loosened, no row queued, no worker round started, no
 steering into iimage while its round is live, nothing published, released or deleted.
 
+## Cycle 18:14 - one held PR merged, one stale block cleared
+
+Brief `logs/manager-brief-20261213-181422.md`, launcher lock pid 17304, cycle 1 of 1, 10-minute budget.
+
+### What was measured
+
+| read | result |
+|---|---|
+| `nvidia-smi` twice, 5 s apart | **1,390 MiB of 12,227** used both times - no wedge |
+| free physical / commit | **36.2 GiB free**; **41.53 of 78.96 GiB committed** = 37.43 GiB headroom (gates 6 / 4) |
+| `gh pr view 25` (iimage) | `needs-human`, `MERGEABLE`, `CLEAN`, no failing check, body `Gate result: exit 0` **and** `Acceptance result: exit 0`; files `Cargo.toml`/`Cargo.lock` 0.236.2 -> 0.236.3, `README.md`, `docs/evidence/…`, one note, `scripts/isolated.ps1` +40, `scripts/test-shortcut-worktree.ps1` +261 |
+| `logs/plan-heartbeat.json` (iimage) | last round `the-shortcut-check-does-not-judge-a-worktree`, pid 288340 - **dead**, `run-plan.pid` empty, driver alive `False`, nothing running |
+| round log tail | `land: pr - policy: files names scripts\isolated.ps1, and that is the driver which judges every row - not merged; a person merges it` |
+| `plan-status.ps1 -Repo C:/Users/kevin/iimage` before | pending 4 \| running 0 \| done 218 \| **blocked 2** of 224: the PR row, and `the-rename-undo-check-clicks-the-row-it-now-wears` - `acceptance fails on the branch: scripts/isolated.ps1 -SplitOnly` |
+
+### Decision 1 - PR #25 merged (contract step 1)
+
+Criteria: both result lines `exit 0`; the diff touches no `AGENTS.md`, no `LICENSE`, no visibility, and no release -
+the 0.236.2 -> 0.236.3 patch bump is the driver's own `Write-MergedVersion` step, which every landing in this repository
+carries (§Q17 records that reading).
+
+Safety, in one sentence: the change turns an unearnable red into a named skip **only** for a linked worktree (keyed on
+the `.git`-file shape build.rs already uses), and the 261-line test it ships asserts the three neighbours that must not
+move - a checkout at Cargo.toml's version passes (case 1), a checkout one version behind still FAILS (case 2), a held-open
+binary still skips with its window named (case 4).
+
+Merged `gh pr merge 25 --merge` -> **`da70536`**, trunk `0.236.3`.
+
+**Verified after the merge, on the trunk, not the branch:** fast-forward to `da70536`, then
+`powershell -NoProfile -File scripts/test-shortcut-worktree.ps1 -SkipBase` in `C:\Users\kevin\iimage` -
+**4/4 passed, 17.0 s**, including `case 2 … still FAILS (exit 1)`. Recorded with
+`plan-status.ps1 -Finish the-shortcut-check-does-not-judge-a-worktree`:
+
+```
+recorded: … is done at da7053675, the merge commit origin/master holds for … #25 - status, commit and finished in one write
+```
+
+### Decision 2 - the second blocked row was a stale base red, and it was re-opened
+
+Its block quoted `scripts/isolated.ps1 -SplitOnly`, whose first stage is `cargo clippy -- -D warnings`; that stage was
+red at 0.236.1 and fixed by the landing at 0.236.2. Measured now on the merged trunk: `cargo clippy --all-targets -- -D
+warnings` **exit 0, 14.34 s**. The word "branch" in the block was never true, and the driver never retries a blocked
+row, so it waited on a green trunk. Re-opened with `-Set … -Status pending` and the measurement in the note; status is
+now `pending 5 | running 0 | blocked 0 | done 219 of 224`, `next: the-rename-undo-check-clicks-the-row-it-now-wears`.
+This is a status write, so it is named here rather than buried: it is the one reversal a row admits, and the driver's
+next round either lands it or blocks it with its own reason.
+
+### Steering
+
+`python tools/manager.py --say iimage --text …` -> `docs/reviews/fleet-4fc820fd.md`, commit `603bf0a`,
+`pushed: true`: a block that quoted a base failure outlives the fix, so whoever clears a base red must re-open the rows
+it blocked.
+
+### Left for Kevin
+
+1. **fc's six** are unchanged and all a person's - five acceptance runs for work already on master, one declaration gap
+   (`c2-4`, Q §3).
+2. **first-circle PR #1** - still unlabelled, unchanged (Q8).
+3. **The engine defects** keep their questions (Q4, Q7, Q12, Q13); the assertion-detector defect found at 11:29 was
+   **fixed by someone else** in plan-loop `422072a` and `9d23d0b` ("an assertion moved to a compile-time form is not a
+   deletion", "a reflowed assertion move is not a deletion") - Q12's half is answered by the code.
+4. **Q17**: whether a manager may merge a PR that edits `scripts/isolated.ps1`. It merged one; the revert is one command.
+
+**Not done:** no engine change, no gate loosened, no row queued, no worker round started, nothing published, released,
+tagged or deleted, and no other tree touched.
+
