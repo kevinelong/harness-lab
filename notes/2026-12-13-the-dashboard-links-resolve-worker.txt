@@ -5,8 +5,36 @@ Started: 2026-12-13 20:58
 
 ## What this turn changed
 
+- The row had already landed once (merge 7696a27) and was dispatched again as `running`. Re-verified the acceptance on a
+  freshly generated page, then fixed two defects the probe found in `tools/check-dashboard-links.py`:
+  - `//host/path` (scheme-relative, i.e. an http/https reference) was joined to the page directory and reported DEAD;
+    it is now skipped as a non-file claim, as the docstring already said.
+  - unquoted attribute values (`href=missing.md`) were never matched, so a dead link in that form passed silently; the
+    regex now reads `"..."`, `'...'` and bare values, and no longer matches `data-href`.
+- Dropped the unused `NON_FILE` constant.
+- Evidence appended to `docs/evidence/the-dashboard-links-resolve.md`; row note updated with the parsing scope.
+
 ## What was measured
+
+- Generation: `tools/worker-dashboard.ps1 -Out <worktree>/dashboard.html` -> 11 projects, 13777 bytes, 2.52 s.
+- `python tools/check-dashboard-links.py` -> 32 local links, ok, seeded link rejected, rc=0.
+- `python tools/check-dashboard-links.py --seed` -> 33 local links, planted target named DEAD, rc=1.
+- Throwaway page with `//example.invalid/x`, `href=missing-unquoted.md`, `href="live.md"`, `data-href=...` -> 2 local
+  links, unquoted one DEAD, rc=1.
+- Throwaway page with `'gone.md'`, `src="gone.png#f"`, `FILE:///.../na.md` -> 3 local links, all DEAD, rc=1.
+- `python tools/check-docs.py --root .` -> 168 markdown files, ok, rc=0.
+- No temporary copy left behind; `dashboard.html` is git-ignored.
 
 ## Not done, and why
 
+- No change to `tools/worker-dashboard.ps1` (outside the declared files; its links were live at generation).
+- `srcset` and `<base href>` are still not interpreted: the page carries neither, so a checker for them would be unexercised code.
+- Root-relative `/docs/x` resolves against the current drive, not the drive of the page; the dashboard is on C: and emits
+  absolute file:/// links only, so this is untested behaviour rather than a defect seen.
+
 ## What is now fragile
+
+- The gate still needs a generated page; on a fresh checkout it exits 1 with "no dashboard at ..." by design.
+- The attribute regex runs over raw HTML text, not a parsed DOM; a path written inside a script string in the form
+  `href="..."` would be counted. The generated page has no such text today.
+- `os.path.exists` trusts the name lookup, so a wrong-case match on Windows or a link through a reparse point counts live.

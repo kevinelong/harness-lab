@@ -5,9 +5,10 @@ Why the page needs a gate: tools/worker-dashboard.ps1 decides at generation time
 a snapshot. A project file renamed or deleted after the page was written leaves a link that looks exactly like a live
 one until it is clicked, and nothing else in the repository reads dashboard.html (docs/DASHBOARD.md).
 
-What is checked: every href/src attribute. A file:/// URL is resolved as a Windows or POSIX path (percent-decoded,
-fragment and query dropped); a relative link is resolved against the dashboard's own directory. http(s), mailto and
-javascript links are reported as not file claims and skipped - the gate only promises local files exist.
+What is checked: every href/src attribute, quoted or not (a browser follows both). A file:/// URL is resolved as a
+Windows or POSIX path (percent-decoded, fragment and query dropped); a relative link is resolved against the
+dashboard's own directory. http(s), mailto, javascript, data, tel and scheme-relative (//host/path) links are
+reported as not file claims and skipped - the gate only promises local files exist.
 
 The seeded self-test runs in the same process, on a temporary copy beside the real page (so relative links resolve
 identically), from which that copy's own directory holds the target: it must be reported dead. A check that cannot
@@ -18,15 +19,14 @@ Exit 0 when the page has no dead file link and the seeded copy was rejected; 1 o
 """
 import argparse, os, re, sys, tempfile, urllib.parse
 
-LINK_RE = re.compile(r'''(?:href|src)\s*=\s*["']([^"']*)["']''', re.I)
-NON_FILE = ('http', 'https', 'mailto', 'javascript', 'data', 'tel')
+LINK_RE = re.compile(r'''(?<![\w-])(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))''', re.I)
 
 
 def resolve(raw, base_dir):
     """Return (resolved_path, display) for a local link, or None when it is not a file claim."""
     raw = raw.strip()
-    if not raw or raw.startswith('#'):
-        return None
+    if not raw or raw.startswith('#') or raw.startswith('//'):
+        return None              # fragment only, or scheme-relative (//host/path: http/https, not a file)
     scheme = re.match(r'^([a-zA-Z][a-zA-Z0-9+.-]*):', raw)
     if scheme:
         if scheme.group(1).lower() != 'file':
@@ -53,7 +53,7 @@ def check(path):
     total = 0
     dead = []
     for m in LINK_RE.finditer(text):
-        href = m.group(1)
+        href = m.group(1) or m.group(2) or m.group(3) or ''
         target = resolve(href, base)
         if target is None:
             continue
