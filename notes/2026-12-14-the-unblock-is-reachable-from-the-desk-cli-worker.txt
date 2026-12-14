@@ -1,0 +1,12 @@
+# A cycle can unblock a row from the documented command line, not only by importing the module - the-unblock-is-reachable-from-the-desk-cli
+
+Task: the-unblock-is-reachable-from-the-desk-cli
+Started: 2026-12-14 15:39
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
