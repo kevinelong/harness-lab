@@ -5,8 +5,28 @@ Started: 2026-12-14 11:29
 
 ## What this turn changed
 
+tools/rounds.ps1: re-verified the stop report already on master (1fd30e8) and
+strengthened -StopSelfTest: fixture 1 now seeds a second unclaimed pending row
+and asserts the stopped line says `1 pending row(s) remaining` (was 0), and that
+the store records the claimed row running and the unreached row pending. Stopped
+line format and summary shape unchanged.
+docs/evidence/a-stopped-round-names-the-work-it-left.md: appended the 2026-12-14
+re-verification and measured output.
+
 ## What was measured
+
+-StopSelfTest PASS, exit 0, 3.48 s: fixture 1 printed
+`stopped - fixture: round exit 1, active row fixture-stopped-round-row, 1 pending row(s) remaining, 0 of 1 min spent`;
+fixture 2 exited 0 and printed no stop line; both summaries kept
+`rounds: 1 ran, 0 skipped, N failed, 1 min per round, 1 row(s) per project`.
 
 ## Not done, and why
 
+Nothing left open in this row. The pending figure remains a count, not ids, per
+the evidence file's limitation; ids stay in the store/ledger the line names.
+
 ## What is now fragile
+
+The self-test fixture must seed the companion row through plan-state.ts sync;
+an un-synced spec is adopted by pre-flight but absent from the post-round dump,
+which would read as 0 pending.
