@@ -1379,3 +1379,20 @@ carries an uncommitted `M Cargo.lock` from the 06:43 round.
   `pending 0 | blocked 1`; lumen `pending 10 | blocked 2`; fc `pending 2 | blocked 1`.
 - **No row queued** (harness-lab queue not dry: 34 pending, rows 51-55 pending); no merge, fix, publish, deletion,
   steering or round started. Overnight loop past its 07:00 bound (Q41, row 54 pending for the next night).
+
+## Manager cycle 08:14
+
+- **Held PRs: 0 merged.** first-circle #5 (`MERGEABLE`/`CLEAN`, `Gate result: exit 0` + `Acceptance result: exit 0`)
+  touches `.github/workflows/checks.yml`, `scripts/gate-ci.ps1`, `scripts/gates.ps1`, `scripts/gate-m4.ps1`, row spec,
+  evidence and notes **and** `0.6.0 -> 0.6.1` in `Cargo.toml`/`Cargo.lock`/`README.md`/`version.py` - a release-version
+  change, forbidden to merge unattended (Q45). first-circle #1 `CONFLICTING` `0.4.0 -> 0.5.0` (Q31). lumen #1/#2
+  `Acceptance result: not run`, `0.63.0 -> 0.64.0` (Q34). All left for Kevin.
+- **Blocked rows real:** iimage `the-manual-names-the-no-records-card` (own 15-min timeout); first-circle PR #5
+  awaiting merge; lumen 0006/0007 PR-awaiting-merge; fc `c2-4` (main CRLF export hash, Q43, fix row 29 pending).
+  No checker defect proven; no fix attempted.
+- **Live round on iimage only:** driver pid 88616 holds `logs/fleet-round.lock`; harness-lab tree was clean, so
+  notes written and committed immediately (Q39). No round started by the manager.
+- **No row queued** (harness-lab queue not dry: 34 pending, rows 51-55 pending).
+- **Measured:** free physical 35.04 GiB; WSL stopped; fleet iimage `pending 1 | running 1 | done 222 | blocked 1`,
+  first-circle `pending 0 | done 6 | blocked 1`, lumen `pending 10 | done 10 | blocked 2`, fc `pending 2 | done 26 |
+  blocked 1`, harness-lab `pending 34 | done 15 | blocked 0`. Overnight loop past its 07:00 bound (Q41, row 54 pending).
