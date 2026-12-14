@@ -282,3 +282,12 @@ spec\sdk\export-test.mjs` (record `5735154`). The scope check was right; the row
 `spec\sdk\export-test.mjs` to `files` and resetting the row to pending (`7eb88e7`, pushed; store synced). No question
 for Kevin - recorded because any row whose acceptance runs a test may need to declare that test, and the driver's
 message names the stray file but not whether the declaration or the work is wrong.
+
+## Q45 answer (Kevin, 2026-12-14 09:50) - yes, a driver version bump may be merged
+
+Kevin: "yes to the version-bump merge rule". Contract rule 4 (`docs/MANAGER-CYCLE.md`) and the cycle brief now allow
+the manager to merge a held PR whose only extra change is the release version bump written by the driver, when the
+bump matches the version rule (minor for a feature, patch for a fix), all surfaces agree (Cargo.toml, Cargo.lock,
+README.md, version.py) and visibility, licence and AGENTS.md are untouched; the note names the old and new version.
+first-circle PR #5 (0.6.0 -> 0.6.1, gate and acceptance exit 0, MERGEABLE) becomes mergeable on the next cycle
+(`aaf995f`). Q34 (lumen #1/#2 conflicting) and Q31 (first-circle #1 superseded) remain a person's close.
