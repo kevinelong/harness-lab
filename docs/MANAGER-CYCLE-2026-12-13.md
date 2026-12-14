@@ -1439,3 +1439,63 @@ is shared by every cycle of the day). Restored from `a4d3049` and appended here 
 
 **Deliberately not done:** no worker round started, no merge, no engine change, nothing published, released or deleted,
 no gate loosened.
+
+## Cycle 17:44 (one cycle, 10 min)
+
+**Measured first, in the order the contract sets.** `gh` open PRs: none with `needs-human` in iimage, fc, lumen,
+first-circle, harness-lab. first-circle **#1** (`plan/m2-aim-missiles`) is still the fleet's only open PR, unlabelled,
+`0.4.0 -> 0.5.0` and editing its own `gate-m2.ps1` - a manager may not merge it (Q8, eleventh cycle).
+
+Ledgers, read through `plan-loop/scripts/plan-status.ps1 -Repo <path>`:
+
+| repository | ledger | next |
+|---|---|---|
+| iimage | `pending 5 \| running 0 \| done 218 \| blocked 1 of 224` | `the-shortcut-check-does-not-judge-a-worktree` |
+| fc | `pending 1 \| running 0 \| done 19 \| blocked 6 of 26` | `nothing claimable` |
+| harness-lab | a round was live (`the-harvest-emits-what-is-new-for-the-classifier`, claimed 17:43:56) | - |
+
+**Priority 1 - nothing to merge.** No held PR exists; the one open PR is a person's.
+
+**Priority 2 - the block is proven false, and the fix is already queued, so the cycle verified instead of duplicating.**
+iimage's single blocked row is `the-rename-undo-check-clicks-the-row-it-now-wears`, refused
+`acceptance fails on the branch: powershell -NoProfile -File scripts/isolated.ps1 -SplitOnly`. Measured on the trunk at
+`6686ffc`, this cycle:
+
+```
+Cargo.toml                version = "0.236.2"
+README.md                 Version 0.236.2 - cargo clippy ...
+target/release/iimage.exe iimage 0.236.2
+```
+
+All three agree, so the shortcut check is green **at base** and the refusal is not the row's fault. The cause is the
+driver's own write: `iimage/logs/plan-20261213-171357-...log:1355` bumps the worktree to `0.236.3`, and `:1336` refuses
+four lines later because the shortcut runs the person's `0.236.2` binary. `build.rs` deliberately refuses a linked
+worktree the shortcut, so **no row that bumps a version can pass this check inside a worktree** - a checker defect by
+the contract's own test (the command passes on the trunk and fails only in the worktree).
+
+It is not fixed here because the fix is already a row and a worker's job:
+`the-shortcut-check-does-not-judge-a-worktree` (iimage `6686ffc`, `{"added":1}`, four-case acceptance in
+`scripts/test-shortcut-worktree.ps1`), and it is `next:` right now. Rewriting `scripts/isolated.ps1` by hand in the 10
+minutes left would collide with the round that owns it and put an untested skip into the guard that once caught a binary
+seven releases behind.
+
+**What this cycle wrote that a later reader needs.** Steering landed in iimage
+(`docs/reviews/fleet-f9dd8f3b.md`, `3285361`, `pushed: true`) carrying the three versions above and the sequence: land
+the shortcut row, **then** put `the-rename-undo-...` back to `pending` - nothing in the fleet re-reads a block, which is
+the same gap that left it blocked since 11:20 this morning. Unblocking it before the shortcut row lands would spend 25
+minutes reproducing the block.
+
+**`logs/fleet-round-next.txt` is pinned to `iimage`** so the next tick takes the unblocker instead of waiting out a
+16-project rotation; iimage's other four pending rows sit behind the same blocked row.
+
+**One stale-status instance added to Q14**: `logs/plan-heartbeat.json` still reads `task:
+the-rename-undo-check-clicks-the-row-it-now-wears`, `pid 265844`, `"alive": true`, `elapsed 754`, while the round ended
+blocked and `logs/run-plan.pid` does not exist. Fourth project today whose written `alive` outlived its process; row 37
+owns the probe.
+
+**Priority 3 - no row queued.** Today's findings are all still pending (35, 36, 37, 47, the unblock guard, the unblock
+CLI, position 48, position 50) and harness-lab's 40-row queue is the fleet's bottleneck; the shortcut defect is the
+eighth, already queued at 17:29 by the previous cycle.
+
+**Deliberately not done:** no worker round started, no merge, no engine change, no gate loosened, nothing published,
+released or deleted. The live harness-lab round owns that tree; this cycle wrote only notes and the pin.
