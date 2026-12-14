@@ -75,7 +75,9 @@ computed on the same set: the minimum of any multiset is at or below its median,
 rows are never above it. The property the phrase names - a record that never reaches the low band - is
 what the check implements, and the selftest's failing record is exactly that shape (`min=5`, `median=9`,
 zero rows at or below 2). The stat is also reported, so a reader sees both numbers beside the verdict.
-The row's acceptance text is left as written; this note records the reading.
+The row's acceptance text was left as written on 2026-12-05; **it was corrected on 2026-12-14** to
+name the low band rather than the median-plus-band, because no record can satisfy the latter (the
+proof is in the re-verification below).
 
 ## Acceptance
 
@@ -131,3 +133,78 @@ check-docs: 144 markdown file(s) under C:\Users\kevin\harness-lab-work\the-comme
 check-docs: ok
 exit=0
 ```
+
+## Re-verified 2026-12-14 (row re-queued pending; tool unchanged from 939044a)
+
+The gate landed on 2026-12-05 in `939044a` and this branch inherited it, but the row was pending again
+in the 2026-12-14 plan, so every acceptance item was re-run before anything was touched. No code
+changed: it is the same `tools/check-comments.py`, and it behaves as recorded - the selftest, the real
+cache, the record it must refuse and the repository gate all hold.
+
+```
+$ python tools/check-comments.py --selftest
+ok   healthy record                       exit=0
+ok   top-20 head only                     exit=1
+ok   min exactly at the band              exit=0
+ok   min one above the band               exit=1
+ok   null likes do not count as low       exit=1
+ok   no numeric likes                    exit=1
+ok   numeric strings are like counts      exit=0
+ok   one row is skipped, announced        exit=0
+ok   empty record                        exit=1
+ok   malformed line                      exit=1
+ok   a directory fails on its bad record  exit=1
+ok   missing path                        exit=2
+ok   default mode with no cache          exit=0
+check-comments: selftest ok (13 cases)
+exit=0
+```
+
+```
+$ python tools/check-comments.py
+ok   C:\Users\kevin\AppData\Local\omp\watch-later\comments\IuVytMN-69I.jsonl: rows=26 unknown_likes=0 min=0 median=0 at_or_below_2=23
+ok   C:\Users\kevin\AppData\Local\omp\watch-later\comments\ps-VCoIo_FQ.jsonl: rows=99 unknown_likes=0 min=0 median=1 at_or_below_2=67
+check-comments: 2 record(s) checked under C:\Users\kevin\AppData\Local\omp\watch-later\comments
+check-comments: ok
+exit=0
+```
+
+The record the gate must refuse, written out as its own JSONL and judged - the 20 most-liked comments
+of `ps-VCoIo_FQ` (likes `38 28 27 22 17 15 13 10 10 10 8 8 8 7 7 6 6 6 6 5`; min 5, median 9, every
+row above the band of 2):
+
+```
+$ python tools/check-comments.py $TMP/above-band.jsonl
+FAIL C:\Users\kevin\AppData\Local\Temp\tmp.z9dXMN3veJ\above-band.jsonl: rows=20 unknown_likes=0 min=5 median=9 at_or_below_2=0 - every like count is above 2, so the record holds only the popular head
+check-comments: 1 record(s) checked under C:\Users\kevin\AppData\Local\Temp\tmp.z9dXMN3veJ\above-band.jsonl
+check-comments: 1 record(s) do not hold a low-liked tail
+exit=1
+```
+
+```
+$ python tools/check-docs.py --root .
+check-docs: 176 markdown file(s) under C:\Users\kevin\harness-lab-work\the-comment-record-contains-an-outlier
+check-docs: ok
+exit=0
+```
+
+`python tools/check-claims.py --root .` was also run after the edit below and exits 0.
+
+### Why the acceptance's "median-plus-band" clause was corrected in the row
+
+A record whose likes are all above its own median plus a non-negative band cannot exist. For any
+finite multiset, `min <= median <= median + band`, so the row carrying the minimum is never above
+`median + band`; the acceptance as written named an input no file can be, and a gate that "exits 1"
+on it would be proving nothing. Measured against the only record that comes close - the 20-row head
+above - `min = 5`, `median = 9`, `median + band = 11`: not even the head is all above `median + band`,
+and the tool already refuses it because every like count is above 2.
+
+The row's acceptance now names what the tool proves and a reader can run: a record whose likes are
+all above the low band fails, a real cached record passes, and the repository gate passes. That is
+not a weaker claim - the band is the measured separator (real fetches bottom out at 0, the top-20
+head bottoms out at 5), and the row's note is unchanged.
+
+CLAIM | gate: python tools/check-comments.py --selftest exits 0 (13 cases) | date: 2026-12-14 | evidence: docs/evidence/the-comment-record-contains-an-outlier.md
+CLAIM | gate: python tools/check-comments.py exits 1 on a record whose likes all sit above the low band | date: 2026-12-14 | evidence: docs/evidence/the-comment-record-contains-an-outlier.md
+CLAIM | gate: python tools/check-comments.py exits 0 on the real cached comments/*.jsonl | date: 2026-12-14 | evidence: docs/evidence/the-comment-record-contains-an-outlier.md
+CLAIM | gate: python tools/check-docs.py --root . exits 0 (176 files) | date: 2026-12-14 | evidence: docs/evidence/the-comment-record-contains-an-outlier.md
