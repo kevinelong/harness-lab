@@ -1827,3 +1827,60 @@ never an amend** - the alternative is a force-push to a shared main, which this 
 released, tagged or deleted, no tree touched in iimage, first-circle or lumen. `test-plan-dispatch` was not run (no engine
 change). Steering was not written this cycle: the budget was spent on the re-read and the row, and the finding that
 matters went into the row's note, which the next reader of the queue sees.
+
+### Cycle 19:14 - merged #26, the first held PR whose body carried both result lines and whose own fix it was
+
+**What was read.** The brief's fleet table, `plan-status.ps1 -Repo C:/Users/kevin/iimage` (before:
+`pending 4 | running 0 | done 219 | blocked 1 of 224`, the one block being this row `review: pull request #26 awaits a
+merge`), `gh pr view 26` and `gh pr diff 26`, `origin/master` at `603bf0a`, and the branch's ancestry
+(`git merge-base --is-ancestor origin/master origin/plan/...` -> holds).
+
+**The four merge criteria, one line each.**
+
+| criterion | measurement |
+|---|---|
+| `Gate result: exit 0` | in the body: `Gate: cargo test -- --test-threads=1` / `Gate result: exit 0 - cargo test -- --test-threads=1` |
+| `Acceptance result: exit 0` | in the body: `exit 0 - powershell -NoProfile -File scripts/isolated.ps1 -SplitOnly` |
+| no visibility, licence, release version, `AGENTS.md` | six files: `Cargo.lock`, `Cargo.toml`, `README.md` (the driver's own integration set, `0.236.4` forward from master's `0.236.3`), `docs/evidence/...md`, `notes/...worker.txt`, `scripts/prompt.ps1` (the fix). No `AGENTS.md`, no licence file, no tag, no GitHub release; a merge does not publish |
+| reviewer's reason to call it safe | the change is the row's subject: `Get-CardSlots`/`Invoke-MenuItem` in `scripts/prompt.ps1` now find the undo row by its kind rather than by its text, so a row that names its folder is not read as a missing row; +52/-13 in that file, the rest is evidence and note |
+
+**Merged:** PR #26 -> merge commit **`6454b49`** on `origin/master` (`d301f42` is the bump commit). README `Version
+0.236.4` and `Cargo.toml version = "0.236.4"` agree on the trunk.
+
+**The landing brick, and it is the documented class.** Re-running the acceptance in the canonical checkout at `6454b49`
+failed, and the reason was not the row:
+
+```
+CHECK FAILED: the Start Menu shortcut runs C:\Users\kevin\iimage\target\release\iimage.exe, which reports
+'iimage 0.236.2'; Cargo.toml says 'iimage 0.236.4'.
+```
+
+That is the *person's* installed binary against a trunk the driver just bumped - the shortcut check judging a canonical
+checkout, which is what `the-shortcut-check-does-not-judge-a-worktree` (`da70536`) left in place on purpose: the skip it
+adds is for a linked worktree under `target\plan-worktrees`. So the fix is the landing's own rebuild step, not a gate:
+
+| step | measurement |
+|---|---|
+| `cargo build --release` at `6454b49` | **58.57 s**, `Finished` |
+| `./target/release/iimage.exe --version` | `iimage 0.236.4` |
+| `scripts/isolated.ps1 -SplitOnly` re-run | **exit 0**, 12 `ok:` lines, 0 `CHECK FAILED`, 18.0 s (log `logs/accept-26.txt`) |
+
+`plan-status.ps1 -Finish the-rename-undo-check-clicks-the-row-it-now-wears` then recorded it in one write:
+`done at 6454b4980, the merge commit origin/master holds for .../pull/26 - status, commit and finished`.
+
+**What that exposes, and it is Q19 rather than a fix.** The merge step of `land: pr` lands a version the shortcut check
+requires the *installed* binary to match, and no component performs the rebuild on the trunk - the 18:14 cycle recorded
+the same gap as "the rebuild the landing owes". A merge by a manager therefore leaves the trunk red on that check until
+somebody builds, and `logs/accept-26.txt` is the measurement. Left as a question, not acted on: the choice is between a
+manager running a release build on the canonical checkout and the driver owning it, and that is a policy call.
+
+**Steering left:** `iimage docs/reviews/fleet-...`, one judgement - the acceptance's red on the trunk is the installed
+binary, rebuild before judging a row there.
+
+**Left for Kevin:** Q19 above; first-circle `#1` (`0.4.0 -> 0.5.0` plus its own gate edit, Q8, eleventh cycle); fc's
+five acceptance runs and the `c2-4` declaration (Q3); engine questions Q4, Q7, Q7's retarget case, Q13, Q18 unchanged.
+
+**Not done:** no worker round started or stopped, no engine change, no gate loosened, no tag, release, licence or
+visibility change, nothing deleted (the plan branch is left in place, not removed). `test-plan-dispatch` not run (no
+engine change).
+

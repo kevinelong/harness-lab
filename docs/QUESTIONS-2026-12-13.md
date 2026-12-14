@@ -417,3 +417,27 @@ for the next idle cycle.
 
 **Kevin's half:** may a manager trim a declaration the dispatch refuses by name, or is every `files` list a person's? If
 yes, the next idle cycle queues `the-queue-holds-a-row-the-dispatch-refuses` in one call.
+
+## Q19, 19:14 cycle - who rebuilds the trunk after a merge?
+
+`land: pr` writes the new version into the branch before its acceptance runs, and the person's installed binary then no
+longer matches the trunk. iimage's shortcut check judges a canonical checkout (the skip `da70536` added covers only a
+linked worktree), so at `6454b49` the acceptance failed with
+
+```
+CHECK FAILED: the Start Menu shortcut runs ...\target\release\iimage.exe, which reports 'iimage 0.236.2';
+Cargo.toml says 'iimage 0.236.4'.
+```
+
+The manager rebuilt (`cargo build --release`, **58.57 s**), and the acceptance was then **exit 0, 12 ok, 0 failures**. The
+18:14 cycle met the same gap and left it unrecorded: a merged trunk stays red on that check until somebody builds it.
+
+Three places it could live: `plan-status.ps1 -Finish` runs the release build before it records; the fleet tick builds any
+repository whose `Cargo.toml` disagrees with its installed binary; or the manager keeps doing it by hand and says so.
+Each is defensible; the first makes the command that records the landing also pay its cost.
+
+**Conservative choice taken:** the merge and the rebuild were done this cycle, with both measurements recorded, and the
+row was recorded through `-Finish` - which is what a person would have done. Nothing was decided about future merges.
+
+**Kevin's half:** does the rebuild belong to `-Finish`, the fleet tick, or the person, and may the manager run
+`cargo build --release` on a canonical checkout when it merges a `land: pr` branch?
