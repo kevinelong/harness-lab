@@ -95,3 +95,17 @@ Dated, appended rather than woven into the rows above, so a row's original readi
   still **2026-12-05T20:10+05:30** ("Fragments: December 5"), whose content was read for this row on 2026-12-05; the
   next two items are 2026-11-20 and 2026-11-18. The *guides/sensors* answer in the row stands untouched, and no
   practice moved in or out of the holding set this week. `HARNESS-NEWS-2026-12-13.md` §9.
+- **2026-12-14 — Kent Beck: read, moved, no measurement.** *"Human Need: Beauty"*
+  (**2026-12-14T12:31:00Z**, free) applies his human-needs series to the genie: beauty as a reward and a
+  memory aid, and a loop flip — *"the only time we look at details is because things have gone bad"*, so
+  *"don't usually look → code gets worse → look → experience ugliness → look less"*. The one practice offered
+  is to ask the genie to optimize for beauty as a separate pass; no numbers, no test, no control, so the row's
+  answer stays *no measurable practice yet*, and the testable claim is that unattended generation concentrates
+  a reviewer's experience on failures. `HARNESS-NEWS-2026-12-14.md` §8.
+- **2026-12-14 — Simon Willison: read, moved, still no instrument.** *"shot-scraper video, to help agents make
+  videos of their work (Datasette Advent Day 13)"* (**2026-12-13T23:45:15Z**, a link blog) describes a YAML
+  action sequence *"designed to be easy for agents to write, after first reading the `shot-scraper video --help`
+  output"* — a documentation-for-agents pattern (help output as spec), not a test, gold case or control; the
+  second in-window item (*"GPT-6.3 Astra is a beast at video creation and 3D modeling"*, 22:16Z) is a
+  model-capability link post. Row's answer **no instrument** for the third scan running.
+  `HARNESS-NEWS-2026-12-14.md` §8.
