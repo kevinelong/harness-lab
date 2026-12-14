@@ -1,0 +1,12 @@
+# A second copy of the engine in a registered tree is named, not trusted - the-fleet-names-a-second-engine-copy-it-does-not-run
+
+Task: the-fleet-names-a-second-engine-copy-it-does-not-run
+Started: 2026-12-14 09:57
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
