@@ -2232,3 +2232,62 @@ ignoring another session's data is not a manager's call, and deleting it is forb
 No merge, no worker round started or stopped, no row status written, no store or view write, no engine change, no gate
 loosened, nothing published, released, tagged, deleted or inferred. `test-plan-dispatch.ps1` not run: nothing under
 `scripts/` changed.
+
+## Cycle 20:59 - nothing held, no block a checker's, and Q20's premise does not survive the code read
+
+Brief `logs/manager-brief-20261213-205930.md`, one cycle, 10-minute budget.
+
+### Measured
+
+| read | result |
+|---|---|
+| `gh pr list --state open`, six repositories | iimage `[]`, fc `[]`, harness-lab `[]`, local-llm-lab `[]`; **lumen #1, #2** and **first-circle #1, #2**, all four **unlabelled** - held (`needs-human`) = **0** |
+| `plan-status.ps1 -Repo C:/Users/kevin/harness-lab` | `pending 38 \| running 1 \| done 5 \| blocked 0 of 44`, next `the-ensemble-correction-is-a-rule`; **`running: the-dashboard-links-resolve` (owner w1)**, `driver alive: True (pid 46416, published in harness-lab\logs\run-plan.pid)`, tree clean at `3c07f18`, branch `plan/the-dashboard-links-resolve` |
+| `plan-status.ps1 -Repo C:/Users/kevin/first-circle` | `pending 4 \| running 0 \| done 0 \| blocked 1 of 5`, next `m2-aim-missiles`; the block is `the-queue-holds-a-row-the-dispatch-refuses` behind its own PR #2, and `awaiting review` reads `plan/the-queue-... is not on origin/main` - correct, it is unmerged |
+| `plan-status.ps1 -Repo C:/Users/kevin/lumen` | `pending 15 \| running 0 \| done 4 \| blocked 2 of 21`, next `0008-replaygain`; `0006-lattice` and `0007-retro` behind PRs #1 and #2 |
+| fc | from the brief, not re-read this cycle (`pending 1 \| blocked 6`): its only pending row `aa-6` is `depends_on` the blocked `aa-2/3/5`, so nothing is claimable, and the six are a person's (Q3) - unchanged since the 20:44 cycle, which did read it |
+
+### Step 1 - nothing merged
+
+No PR carries `needs-human`. The four open plan PRs are unlabelled and each fails a criterion: first-circle **#2** meets
+(a) outright (`Gate result: exit 0`, `Acceptance result: exit 0 - scripts/check-row-specs.ps1`) and bumps
+`0.4.0 -> 0.4.1`, which a manager may not merge (Q8); first-circle **#1** bumps `0.4.0 -> 0.5.0` and edits its own judge
+`scripts/gate-m2.ps1` (Q8, Q17); lumen **#1/#2** read `Acceptance result: not run` and bump `0.63.0 -> 0.64.0`.
+
+### Step 2 - Q20's premise does not survive the code read
+
+Q20 (three cycles' notes) says `land: pr` opens its pull request and leaves the row `pending`, so the manager has been
+hand-writing the `blocked`. The engine disagrees:
+
+```
+plan-loop/scripts/run-plan.ps1:3992
+Set-TaskStatus $Repo $task.id 'blocked' ("review: pull request {0} awaits a merge" -f "$prUrl".Trim())
+```
+
+and `git log -S"awaits a merge" -- scripts/run-plan.ps1` dates that line to **`7c3b063`, 2026-11-29** ("a change can
+land as a pull request, and the driver stops at the request"). The write is in the branch that opens the PR, before the
+loop breaks, and `Commit-Ledger` follows it.
+
+So the **observation** is real - lumen `0006`/`0007` and first-circle `the-queue-...` were read `pending` while their PRs
+existed, and the manager's hand-writes are in the store - but the **stated cause** is not: the engine was not missing the
+write. Either `Set-TaskStatus` failed on those repositories at that moment, or a later write moved the row back. The
+round's own log is where that would show, and `logs\driver-*.log` matches **nothing** in lumen (its `logs\` holds the row
+briefs and the gate transcripts), so the record of the round that opened #1/#2 is not in the repository - that gap is
+worth a row of its own.
+
+Nothing was changed on this premise: an engine edit made against a cause one command disproves would be worse than none.
+Q20 is amended in `docs/QUESTIONS-2026-12-13.md` to say what has been measured and what has not.
+
+### Step 3 - no row queued
+
+harness-lab already holds 38 pending with a round live in it (`the-dashboard-links-resolve`), the day's findings are
+each already a queued row or an extended one (the 20:44 cycle folded the refused-start shape into
+`a-round-that-landed-nothing-is-not-reported-as-a-success`), and a new row over the same files would collide with the
+round's own worktree. The engine questions (Q4, Q7, Q13, Q18, Q19, Q20) are decisions, not rows.
+
+### Not done
+
+No merge, no worker round started or stopped, no row status written, no store or view write, no engine change, no gate
+loosened, nothing published, released, tagged, deleted or inferred. Nothing in harness-lab, first-circle or lumen was
+written except this note and the questions file, and harness-lab's live round was not touched. `test-plan-dispatch.ps1`
+not run: nothing under `scripts/` changed.

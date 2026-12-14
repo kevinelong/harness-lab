@@ -489,6 +489,29 @@ result lines `exit 0`, the acceptance a real command (`scripts/check-row-specs.p
 manager's merge: it bumps `0.4.0 -> 0.4.1`. If Kevin wants the contract to allow a patch bump on a row the driver
 produced, that is a one-line amendment; until then a person merges it.
 
+## Q20, correction (20:59 cycle) - the engine does write it, so the cause lies elsewhere
+
+The three notes above say the row stayed `pending` because `land: pr` omits the `blocked` write. The engine does not omit
+it:
+
+```
+plan-loop/scripts/run-plan.ps1:3992
+Set-TaskStatus $Repo $task.id 'blocked' ("review: pull request {0} awaits a merge" -f "$prUrl".Trim())
+```
+
+`git log -S"awaits a merge" -- scripts/run-plan.ps1` dates that line to **`7c3b063`, 2026-11-29** ("a change can land as
+a pull request, and the driver stops at the request"), so it predates all three pull requests. The observation is real -
+three rows were read `pending` while their own PRs existed - but its stated cause is not: either `Set-TaskStatus` failed
+for those repositories, or a later write moved the row back.
+
+The round's own log would say which, and `logs\driver-*.log` matches **nothing** in lumen: its `logs\` holds the row
+briefs (`brief-0006-lattice-20261213-184346.md`, `brief-0007-retro-20261213-194348.md`) and the gate transcripts. The
+narrower question is therefore **where the driver's record of a round lives, and why this repository's rows did not carry
+the status the driver wrote**; whether a manager may write the state at all (the original Q20) is unchanged, and the
+three hand-writes stand because they are the state `docs/LOOP-MANAGEMENT.md` describes.
+
+No engine change was made on the old premise.
+
 ## Q21, 20:44 cycle - three untracked files make local-llm-lab's whole queue unrunnable
 
 `omp-fleet-round` rotated to local-llm-lab at 20:43:36, claimed `the-2-bit-qwen4-pack-is-scored-on-the-quality-instrument`,
