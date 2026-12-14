@@ -1,0 +1,12 @@
+# A round's minute budget reaches the driver instead of being dropped - the-fleet-forwards-its-per-round-minute-budget
+
+Task: the-fleet-forwards-its-per-round-minute-budget
+Started: 2026-12-14 10:14
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
