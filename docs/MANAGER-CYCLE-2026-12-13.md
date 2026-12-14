@@ -1256,3 +1256,40 @@ next claimable row is the one that cannot land.
 - `nvidia-smi` was read once; memory gates were read as numbers above and are far from their floors.
 - The `refused=0` line was read from the driver's summary in `logs/fleet-round.log`, not re-derived from the engine's
   source; the row's acceptance makes the fix prove the parse against fixtures either way.
+
+## 16:44 cycle (one cycle, 10 min) - nothing to merge, nothing falsely blocked, one row queued
+
+**Measured before deciding** (no new numbers invented; each is a command's output):
+
+| what | reading |
+|---|---|
+| held PRs (`needs-human`) | **0** - iimage PR #23 was merged by a person at 10:56 (state note); `gh pr list` per repository returned nothing held |
+| fleet counts | the brief's table: iimage 6 pending/0 blocked, fc 1 pending/**6 blocked**, harness-lab 38 pending, lumen 16, local-llm-lab 6, first-circle 4, kevin-long-resume-project 1, everything else 0 |
+| iimage live | `logs/plan-heartbeat.json`: row `the-manual-offers-the-pair-in-the-trash`, pid 286248, `alive: true`, started 16:43:57 - a round is running, so no queue change and no second worker |
+| iimage after the read | `plan-status.ps1 -Repo iimage` -> `pending 5 | running 1 | done 217 | blocked 0 of 223` - the lint-gate row queued at 11:00 has moved |
+| fc blocked rows | `aa-1..aa-5` (already built 2026-12-10, awaiting a person's Playwright/audio acceptance) and `c2-4` (declaration gap, measured at 10:59) |
+| the engine | `C:\Users\kevin\iimage\scripts\` still holds `run-plan.ps1`, `plan-status.ps1`, `plan-dispatch.ps1`; `devloop.json` runner is `C:\Users\kevin\plan-loop\scripts\run-plan.ps1` |
+
+**Step 1, held PRs:** none. Nothing merged.
+
+**Step 2, a blocked row that is a checker defect:** none of the six. `aa-1..aa-5` are not checker defects - their
+acceptances are prose about a browser canvas, a screenshot golden, an audio track name, a localStorage round trip and a
+seeded two-run comparison, and Q13 records that no unattended path exists for them; the block is a *person's
+acceptance*, not a false red. `c2-4` was re-read at 10:59 and is a declaration gap (a CRLF normalization plus a
+re-derived `sourceSha256`), which its own review file measured and left for a person. No checker was touched, so no
+fix carries a test this cycle.
+
+**Step 3, what was queued:** one row, `the-fleet-names-a-second-engine-copy-it-does-not-run` (harness-lab position 49,
+files `tools/check-engine-copies.ps1` + `tools/test-engine-copies.ps1`). The justification is plan-loop's own state
+note: "remove iimage's copy of the engine once the fleet runs from here" has stood since 2026-12-09 with the copy still
+in place, and that copy is exactly the path the stale manager launcher called, which is how it measured two
+repositories and called the fleet healthy. The row **measures and names**; it must not delete, because iimage's
+`README.md:2175-2190` documents those scripts as iimage's own. Acceptance is a fixture test: an extra engine file in a
+project tree is named and exits 1, a tree with only the registered runner exits 0, nothing is deleted.
+
+**Left for Kevin:** Q16 (delete iimage's three engine files and repoint its README, or keep them as a documented fork);
+Q3/Q13 unchanged (the five prose acceptances and `c2-4`'s declaration); Q4 unchanged (the engine has no `docs/rows`, so
+engine defects still cannot become rows).
+
+**Not done, deliberately:** no worker round started (`rounds.ps1` owns that), nothing published, released or deleted,
+no gate or suite run - iimage's round is live and two writers on one tree is the failure the loop already documents.

@@ -1,0 +1,15 @@
+{
+    "id": "the-fleet-names-a-second-engine-copy-it-does-not-run",
+    "title": "A second copy of the engine in a registered tree is named, not trusted",
+    "acceptance": "powershell -NoProfile -File tools/test-engine-copies.ps1 exits 0: against a fixture registry whose project tree carries an engine file (run-plan.ps1, plan-status.ps1, plan-dispatch.ps1) that the registry's runner does not name, tools/check-engine-copies.ps1 names that project and that file and exits 1; a fixture whose project carries only the registered runner's directory reports none and exits 0; the live registry is printed with the registered runner and every extra copy beside it; and the check deletes nothing (the fixtures' files are still present afterwards)",
+    "note": "Measured 2026-12-13 16:45: plan-loop's docs/STATE.md has said since 2026-12-09 'remove iimage's copy of the engine once the fleet runs from here', and iimage still carries scripts/run-plan.ps1, scripts/plan-status.ps1 and scripts/plan-dispatch.ps1 while devloop.json's runner is C:\\Users\\kevin\\plan-loop\\scripts\\run-plan.ps1. The copy is not harmless: the manager launcher measured on 2026-12-09 called C:\\Users\\kevin\\iimage\\scripts\\plan-status.ps1, which the 12-09 extraction had emptied, so it measured two repositories and called the fleet healthy. Removing iimage's copy is a person's call - its README:2175-2190 documents the scripts as part of iimage and the two copies were deliberately de-branded apart - so this row only measures and names the divergence; it must not delete. The delivered check is the one a future reader of either tree can run before trusting a path.",
+    "files": [
+        "tools/check-engine-copies.ps1",
+        "tools/test-engine-copies.ps1"
+    ],
+    "kind": "fix",
+    "size": "small",
+    "budget": null,
+    "origin": "manager",
+    "position": 49
+}

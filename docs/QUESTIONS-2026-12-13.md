@@ -326,3 +326,18 @@ well as run it, and the ledger has no field that distinguishes that from a block
 it accept the prose and mark the block `human-acceptance` so the fleet stops trying to schedule it? Either answer makes
 the two states visible; today they are one word. The follow-up - engine work for that answer - also needs the ledger
 question Q4 settled, because plan-loop has no `docs/rows/` to file against.
+
+## Q16, 16:44 cycle - iimage still carries a second engine copy, and removing it is not the manager's call
+
+`C:\Users\kevin\iimage\scripts\` still holds `run-plan.ps1`, `plan-status.ps1` and `plan-dispatch.ps1`; the fleet's
+runner is `C:\Users\kevin\plan-loop\scripts\run-plan.ps1`. plan-loop's `docs/STATE.md` has listed "remove iimage's copy
+of the engine once the fleet runs from here" under *What is next* since **2026-12-09**, four days. That copy is what the
+stale manager launcher called, so a reader with a path in hand cannot tell the maintained engine from the abandoned one.
+
+**Conservative choice taken:** no deletion - iimage's `README.md:2175-2190` documents those scripts as iimage's own
+("the `scripts/run-plan.ps1` in **this** tree is not that file"), so removing them changes a product's documented
+surface and belongs to Kevin. Row `the-fleet-names-a-second-engine-copy-it-does-not-run` (position 49) measures and
+names the divergence instead.
+
+**Kevin's half:** delete iimage's three engine files and repoint its README at plan-loop, or keep them as a documented
+fork with the divergence stated in the README - which of the two is iimage's answer?
