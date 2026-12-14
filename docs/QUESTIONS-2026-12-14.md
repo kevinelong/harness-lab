@@ -291,3 +291,15 @@ bump matches the version rule (minor for a feature, patch for a fix), all surfac
 README.md, version.py) and visibility, licence and AGENTS.md are untouched; the note names the old and new version.
 first-circle PR #5 (0.6.0 -> 0.6.1, gate and acceptance exit 0, MERGEABLE) becomes mergeable on the next cycle
 (`aaf995f`). Q34 (lumen #1/#2 conflicting) and Q31 (first-circle #1 superseded) remain a person's close.
+
+## Q49 - a repair row that rewrites a prose acceptance cannot pass preflight itself (measured 10:26)
+
+Lumen's head row 0015-queue is `unclassified` (prose acceptance), and the next eight pending rows are the same. The
+brief's repair (a small row rewriting 0015-queue's acceptance to a command that exists and fails at base) needs its
+own acceptance to exist and fail at base: lumen has no existing command that fails at base (`scripts/gates.ps1`,
+`gate-*.ps1`, `cargo test` all exit 0), and a new `scripts/test-*.ps1` is `unclassified` because preflight requires
+the named file at the base commit. Measured: `run-plan.ps1 -Repo C:/Users/kevin/lumen -Main main -Preflight -DryRun`,
+base 88231ef, 9 pending, all unclassified (8 prose, 1 names a script not yet at base). Next cycle: either accept a
+repair row whose acceptance is a new script (requires relaxing preflight for the row's own new script, a checker
+change), or write 0015's acceptance against an existing CLI command that fails at base (e.g. `cargo run -p lumen-cli
+-- <not-yet-implemented flag>`). Manager choice this cycle: block 0015-queue, queue no speculative row.
