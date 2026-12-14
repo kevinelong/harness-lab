@@ -1073,3 +1073,42 @@ Budget 10 minutes; the cycle spent about 4 on measurement and one store write.
 - The acceptance run was `-SplitOnly` (the row's own command). No full gate, no `cargo test`, no worker round.
 - `cargo clippy` was not re-run separately: it is inside the `isolated.ps1` run that exited 0.
 - The green-at-base question - whether the row's work is already in the tree - is left to the driver's preflight.
+
+## Cycle 16:00 - every finding today is queued, none is fixable inside a cycle, so this one wrote the record
+
+**Measurements read (not re-derived).** Held PRs (`needs-human`): **0** in iimage, fc, lumen, harness-lab, first-circle.
+The fleet's only open PR is still first-circle **#1** (`plan/m2-aim-missiles`, `MERGEABLE`, unlabelled). Ledgers via
+`plan-loop/scripts/plan-status.ps1 -Repo <path>` (a path, never a project name):
+
+| repository | ledger |
+|---|---|
+| iimage | `pending 6 \| running 0 \| done 217 \| blocked 0 of 223`, `next: the-manual-offers-the-pair-in-the-trash` |
+| harness-lab | `pending 37 \| running 0 \| done 4 of 41`, `next: the-harvest-emits-what-is-new-for-the-classifier` |
+| fc | `pending 1 \| blocked 6 of 26`, `next: nothing claimable - every pending task is held by its depends_on` |
+
+iimage and harness-lab both print `awaiting review: none: no blocked row awaits a merge` - the 15:44 unblock left no
+orphan. Resources at 16:00: free physical **36 GiB**, commit headroom **36.51 GiB**, `nvidia-smi` **1,490 MiB** twice,
+5 s apart. Nothing is resident and no round is live (`running 0` in all three), so the two writes below cannot race a
+worker. The monitor answers on port 8765 (pid 164872), and WSL is `Stopped` - neither needs a restart from here.
+
+**Decisions, in the brief's order.**
+
+1. **Merged nothing.** No `needs-human` PR exists; first-circle `#1` bumps `0.4.0 -> 0.5.0` and edits its own
+   `gate-m2.ps1`, which the contract forbids a manager to merge (Q8, fifth cycle it has been left).
+2. **No blocked row is a checker defect this cycle.** fc's six are unchanged from 09:xx: five (`aa-1..aa-5`) are
+   commits already on master whose own acceptance a person must run, and `c2-4` is a declaration gap whose evidence is
+   in `fc/docs/reviews/c2-4-register-the-export-guard-f2100a55.md`. Neither is a checker that lost a flag or a
+   transient red, so nothing here is a manager fix.
+3. **Queued zero rows, deliberately.** All six findings from today are still `pending` in harness-lab - positions 35
+   (`the-fleet-sees-a-row-its-view-hides`), 36 (`the-manager-counts-a-pull-request-nobody-labelled`), 37 (the heartbeat
+   probe), 47 (a cut session records its memo), the unblock guard and the unblock CLI. The fleet rotates **one row per
+   15 minutes across 14 projects**; a seventh harness-lab row competes with the six the same day already produced, and
+   the two engine defects left today (Q7, Q12's residual retarget case) live in plan-loop, which has no ledger (Q4) and
+   so cannot be queued at all. Adding a row here would make the record longer and the queue slower.
+
+**What this leaves for Kevin.** Q8 (first-circle #1: merge, or label it), Q3 (fc's five acceptance runs and `c2-4`'s
+declaration), Q4 (does the engine get a ledger - the blocker behind Q7 and Q12's fix), and Q6.
+
+**Limits.** No gate, no suite, no acceptance command was run this cycle: the question asked was "is there anything a
+manager may decide", and the answer was read from ledgers and PR state alone. `test-plan-dispatch.ps1` (350-570 s)
+cannot fit a 10-minute budget with a fix beside it, which is why no engine change was attempted.
