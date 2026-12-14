@@ -1,0 +1,12 @@
+# The manager's own measurement counts an open plan pull request - the-manager-counts-a-pull-request-nobody-labelled
+
+Task: the-manager-counts-a-pull-request-nobody-labelled
+Started: 2026-12-14 09:11
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
