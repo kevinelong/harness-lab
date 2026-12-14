@@ -967,3 +967,26 @@ Brief: `logs/manager-brief-20261214-033029.md`. Only what changed since 03:15 wa
   the scheduled `omp-fleet-round` ticks continue and are serving lumen.
 - **Nothing merged, fixed, published, deleted or started.** Stop-condition note: a round is live on lumen's tree, so this
   cycle touched harness-lab's docs only.
+
+## Manager cycle 04:29 - fc row 28 live, nothing mergeable, blocked rows real, no row queued
+
+- **Measured**: free physical 34.76 GiB; manager pid 62408 (this cycle). `logs/fleet-round.lock` is held by a live
+  scheduled round: fc `the-pong-pin-names-what-moved` (row 28), driver pid 291836, claimed 04:28:55, session started.
+  No other project has a live `run-plan.pid`.
+- **Fleet**: harness-lab `pending 36 | running 0 | done 13 | blocked 0 of 49` (next
+  `the-drivability-check-reads-a-gate-it-cannot-parse-or-says-i`); lumen `pending 11 | running 0 | done 9 | blocked 2 of 22`;
+  iimage `pending 3 | running 0 | done 221 | blocked 1 of 225`; fc `pending 1 | running 1 | done 25 | blocked 1 of 28`;
+  first-circle `pending 1 | running 0 | done 6 | blocked 0 of 7`.
+- **Held PRs: 0 merged.** first-circle #1 is OPEN, `CONFLICTING`, `needs-human`, `DIRTY`; its body shows both
+  `Gate result: exit 0` and `Acceptance result: exit 0` but bumps the release version `0.4.0 -> 0.5.0` on a 0.6.0 trunk
+  (Q31). lumen #1/#2 are OPEN, unlabelled, `mergeable UNKNOWN`, `Gate result: exit 0`,
+  `Acceptance result: not run (this row names no executable acceptance)` (Q34). No open PR in iimage, fc, harness-lab,
+  plan-loop, zimage-native or local-llm-lab.
+- **Blocked rows are real, not checker defects**: iimage `the-manual-names-the-no-records-card` (own 15-min band, one
+  commit on kept branch); fc `c2-4-register-the-export-guard` (main's stale pong pin; row 28 is running right now);
+  lumen 0006/0007 (PR awaiting merge).
+- **No row queued**: harness-lab's queue is not dry (36 pending; rows 51-55 still pending), and no new defect was measured
+  this cycle. Overnight loop remains dead (Q41, row 54 pending); not restarted from this shell (three restarts from a
+  cycle shell died with it).
+- **Nothing merged, fixed, published, deleted or started.** A round is live on fc's tree, so this cycle touched
+  harness-lab's docs only and committed them immediately (Q39).
