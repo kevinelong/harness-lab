@@ -5,8 +5,35 @@ Started: 2026-12-14 01:59
 
 ## What this turn changed
 
+- `tools/check-comments.py` is unchanged: the gate landed on 2026-12-05 in 939044a and this branch
+  inherited it, so the row was re-verified rather than rebuilt.
+- `docs/rows/the-comment-record-contains-an-outlier.json`: acceptance corrected. It asked for exit 1
+  on "a JSONL whose likes are all above the median-plus-band", which no record can satisfy (min <=
+  median <= median + band). It now names the low band (2 likes) and every clause is a command.
+- `docs/evidence/the-comment-record-contains-an-outlier.md`: a 2026-12-14 re-verification section with
+  the exact outputs, the impossibility proof, and four dated CLAIM lines; the 2026-12-05 paragraph
+  that recorded the old reading is marked superseded.
+
 ## What was measured
+
+- `check-comments.py --selftest`: 13 of 13 cases, exit 0.
+- `check-comments.py` on the real cache: 2 records (26 and 99 rows), min 0/0, median 0/1, 23 and 67
+  rows at or below 2, exit 0.
+- The 20-row top-20 head written out and judged: min=5, median=9, at_or_below_2=0, exit 1.
+- `check-docs.py --root .`: 176 files, exit 0. `check-claims.py --root .`: 21 marked claims, exit 0.
+- Proof that the old clause was unsatisfiable: for any finite multiset min <= median <= median + band;
+  measured on the head, min 5, median 9, median+band 11.
 
 ## Not done, and why
 
+- No code change: nothing in the gate was wrong. Rewriting the criterion to chase a phrase that cannot
+  describe an input would have been a symptom fix, and the band is the measured separator.
+- The gate is still not wired into `devloop.json`; that is outside this row's declared files.
+
 ## What is now fragile
+
+- The acceptance is only as good as the cache it reads: with no cached record, default mode prints
+  "nothing to check" and exits 0, so the passing run on this machine is evidence about two 2026-12-05
+  records, not about future harvests.
+- A record that keeps one low-liked row out of hundreds passes, by design: the gate shows the record
+  was not top-sorted, not that it is complete.
