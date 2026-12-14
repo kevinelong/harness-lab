@@ -1,0 +1,12 @@
+# A fleet tick does not spend a round on a row an open pull request already holds - the-tick-does-not-take-a-row-a-pull-request-holds
+
+Task: the-tick-does-not-take-a-row-a-pull-request-holds
+Started: 2026-12-14 10:05
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
