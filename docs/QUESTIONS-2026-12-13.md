@@ -469,3 +469,22 @@ writes), which is reversible and is what the driver should have written. lumen n
 (Q4)? The evidence for doing it is nine minutes of a tick saved per PR; the evidence against is that a hand status
 write is the class of thing the store's single-writer rule exists to prevent - though this one used the store's own verb
 rather than editing the db.
+
+## Q20, second application (20:14 cycle)
+
+The 20:14 cycle applied the same repair to a second and third row, each measured the same way: the row read `pending`
+while its own pull request held green work, so the next tick's `next:` named it.
+
+| repository | row | before -> after | PR |
+|---|---|---|---|
+| lumen | `0007-retro` | `next: 0007-retro` -> `blocked 2 of 21`, next `0008-replaygain` | #2 (`Gate result: exit 0`, `Acceptance result: not run`, 0.63.0 -> 0.64.0) |
+| first-circle | `the-queue-holds-a-row-the-dispatch-refuses` | `next: the-queue-…` -> `blocked 1 of 5`, next `m2-aim-missiles` | #2 (`Gate result: exit 0`, `Acceptance result: exit 0 - scripts/check-row-specs.ps1`, 0.4.0 -> 0.4.1) |
+
+Both writes used `bun scripts/plan-state.ts set --status blocked --note "review: pull request #N awaits a merge …"`, the
+state `docs/LOOP-MANAGEMENT.md` says `land: pr` writes, and both are one `set` back to `pending`. Q20's question stands
+unchanged and is now three rows, not one.
+
+**Q8 extended:** first-circle #2 is the first pull request in this fleet to meet step 1's criterion (a) outright - both
+result lines `exit 0`, the acceptance a real command (`scripts/check-row-specs.ps1`), `MERGEABLE`. It is still not a
+manager's merge: it bumps `0.4.0 -> 0.4.1`. If Kevin wants the contract to allow a patch bump on a row the driver
+produced, that is a one-line amendment; until then a person merges it.
