@@ -1,0 +1,15 @@
+{
+    "id": "the-stall-rule-counts-landed-rows",
+    "title": "A round that landed a row is not counted as a stall",
+    "acceptance": "powershell -NoProfile -File tools/test-overnight-stall.ps1 must exit 0: with a stand-in fleet-round whose output carries a driver summary of 'done=1' and whose pending count is unchanged (34 -> 34), tools/overnight.ps1 -Once keeps that project in scope and prints no 'stalled:' line; with a stand-in carrying 'done=0' and an unchanged pending count, a second pass prints 'stalled: <project> twice with no row closed or claimed away' once and drops the project; and a stand-in whose driver summary carries 'done=0 review=1' (a row landed as a pull request, so it left pending) is not a stall either",
+    "note": "Measured 2026-12-14 02:14 and 02:15. Two rounds in a row left harness-lab's pending count at 34, so the stall rule (tools/overnight.ps1:100-110, `if ($after -ge $before)`) counted both and dropped the project with 34 rows still pending. Neither was a wasted round: the 02:14 round landed the-a-pack-declares-the-engine-it-needs (`47a7509`, merged and pushed, `done=1`) and the pending count only stayed level because the worker filed a new row as it landed one; the 02:15 round refused to start on a dirty tree (`stopped before starting: the working tree is not clean`) because the manager's own cycle note was still uncommitted. So the guard that exists to stop a loop burning hours on a dead queue fired on a productive queue, and the night lost its only landing project until a person looked. A hard stop and a landing-and-filing look identical from the pending count alone. Fix: read progress from the round's own verdict - the driver's `done=`/`review=` summary line, or the store's done count before and after - and stall only when a round closed nothing: no row landed, none blocked awaiting a merge, and pending not reduced. The test drives all three stand-ins and asserts the two shapes that must not stall and the one that must.",
+    "files": [
+        "tools/overnight.ps1",
+        "tools/test-overnight-stall.ps1"
+    ],
+    "kind": "fix",
+    "size": "small",
+    "budget": null,
+    "origin": "manager",
+    "position": 53
+}
