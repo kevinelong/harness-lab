@@ -1417,3 +1417,26 @@ carries an uncommitted `M Cargo.lock` from the 06:43 round.
 - **Live round:** lumen `0014-shuffle-repeat` claimed 08:28:55 (driver pid 36936 alive, holding `logs/fleet-round.lock`),
   so harness-lab notes only, committed and pushed immediately (Q39). Memory free 35.13 GiB, commit used 45.57 GiB;
   WSL not running; overnight loop past its 07:00 bound (Q41, row 54 pending). Nothing published, deleted or started.
+
+## Manager cycle 08:44 - nothing mergeable, fc row 29 live, no row queued
+
+- **Held PRs: 0 merged.** first-circle #5 `MERGEABLE`/`CLEAN`, body `Gate result: exit 0` + `Acceptance result: exit 0`,
+  but files include `Cargo.toml`, `Cargo.lock`, `README.md`, `version.py` (`0.6.0 -> 0.6.1`) - a release-version change
+  the manager may not merge (Q45). first-circle #1 `DIRTY`/`needs-human`, `0.4.0 -> 0.5.0` (Q31). lumen #1/#2
+  `UNKNOWN`, acceptance not run, `0.63.0 -> 0.64.0` (Q34). No open PR in `plan-loop`, `harness-lab`, `local-llm-lab`,
+  `kevin-long-resume-project`, `iimage`, `fc`.
+- **Blocked rows real**: iimage `the-manual-names-the-no-records-card` (own 15-min timeout, 1 commit on branch);
+  first-circle PR #5 awaiting merge; lumen 0006/0007 PR-awaiting-merge; fc `c2-4` (Q43, fix row 29 now running).
+  No checker defect proven.
+- **Live round:** fc `the-export-normalizes-page-line-endings` (row 29) claimed 08:43:47, driver pid 3992 alive,
+  heartbeat alive 08:43:51, `logs/fleet-round.lock` absent, `run-plan.pid` 3992. Different tree from harness-lab, so
+  harness-lab notes only, committed and pushed immediately (Q39).
+- **Fleet:** harness-lab `pending 34 | running 0 | done 15 | blocked 0 of 49`, next
+  `the-manager-counts-a-pull-request-nobody-labelled` (owns Q47); iimage `pending 1 | done 223 | blocked 1 of 225`;
+  lumen `pending 9 | running 0 | done 11 | blocked 2 of 22` (0014 landed since 08:29); first-circle `pending 0 | done 6 |
+  blocked 1 of 7`; fc `pending 1 | running 1 | done 26 | blocked 1 of 29`; local-llm-lab `pending 6 | done 10 | blocked
+  0 of 16` (Q44 untracked files, Kevin's).
+- **No row queued** (harness-lab queue not dry: 34 pending; rows 51-55 pending; Q47 already owned by row 36).
+- **Measured:** free physical 34.41 GiB, commit headroom ~45.76 GiB; WSL not running; overnight loop past its 07:00
+  bound (Q41, row 54 pending); no manager lock conflict (pid 288228 is this cycle). Nothing merged, fixed, published,
+  deleted, steered or started.
