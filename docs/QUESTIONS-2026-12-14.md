@@ -249,3 +249,12 @@ reading as Q31 (first-circle #1, 0.4.0 -> 0.5.0) and Q34 (lumen #1/#2, 0.63.0 ->
 Question for Kevin: should a driver-written patch bump on a `land: pr` branch keep every such PR out of the
 manager's reach (the current reading), or does the policy intent cover only a feature/major bump or a published
 release? Until Kevin answers, the conservative choice holds: leave it unmerged.
+
+## Q46 - fc release-check failed on api.github.com's unauthenticated rate limit (fixed 2026-12-14 07:24)
+
+`the-export-normalizes-page-line-endings` was blocked because `node tools/checks.mjs --strict` gave 37/38; the single
+failure was `release-check - GitHub answered 403`. Unauthenticated `api.github.com` allows 60 requests/hour per IP and
+this machine shares its IP; `gh api` (authenticated) read `v1.0.3-4` at the same moment. Fixed in `3a24972` (token from
+env or `gh auth token`, test `tools/release-check-test.mjs`, 2/2), row reset to pending. Question for Kevin: no - fc's
+gate is authenticated now, so the 403 cannot recur on this machine; but any CI runner without a token will hit the same
+limit, which is worth knowing before it is blamed on fc.

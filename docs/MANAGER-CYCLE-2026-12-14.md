@@ -1268,3 +1268,46 @@ Brief: `logs/manager-brief-20261214-065943.md` (1 of 1, budget 10 min).
 - Overnight loop dead since 02:45:56 (Q41, row 54 pending); left for Kevin rather than restarted from this cycle
   shell (it died within minutes of two prior cycle-shell restarts). Nothing merged, fixed, published, deleted,
   started or steered.
+
+---
+
+# Manager cycle, 2026-12-14 07:14 (1 of 1, budget 10 min)
+
+Brief: `logs/manager-brief-20261214-071440.md`. Prior sections read and not re-derived. This cycle found and fixed the
+first checker defect of the morning.
+
+## Measured
+
+| read | result |
+|---|---|
+| `gh pr list` first-circle | **#1** (`CONFLICTING`/`DIRTY`, `needs-human`, 0.4.0->0.5.0, Q31) and **#5** (`MERGEABLE`/`CLEAN`, `needs-human`, 0.6.0->0.6.1, Q45) - neither mergeable under rule 4 |
+| `gh pr list` lumen / others | lumen #1/#2 still held (Q34); no open PR in iimage, fc, harness-lab, local-llm-lab, plan-loop, zimage-native |
+| `plan-status.ps1` fc | `pending 1 | running 0 | done 26 | blocked 2 of 29`; **the-export-normalizes-page-line-endings** blocked `node tools/checks.mjs --strict failed` |
+| `logs/gate-the-export-normalizes-page-line-endings-20261214-070632-305.txt` | `37 passed - 1 failed of 38`; the only failure is **release-check**: `the newest published release could be read ... GitHub answered 403` |
+| `curl api.github.com/.../releases/latest` | **403** `API rate limit exceeded` (unauthenticated 60/hr per IP); `gh api repos/kevinelong/fc-releases/releases/latest` -> `v1.0.3-4` |
+| fc row 29 log | worker committed `c689bfb` (`sdk/export.mjs` normalizes line endings), verified `export-test.mjs` 26/26 on LF and CRLF; `exit=1` in the driver only on the gate's release-check |
+| other blocked rows | iimage timeout (real), lumen 0006/0007 PR-awaiting-merge, fc `c2-4` Q43 - all real |
+| memory | free 35.79 GiB, commit headroom 34.59 GiB; no round live; WSL stopped; overnight loop dead since 02:45:56 (Q41) |
+
+## Decision - checker defect fixed in fc (`3a24972`, pushed)
+
+`tools/release-check.mjs` fetched api.github.com with **no token**, so the shared IP's 60/hr limit produced the 403 that
+failed a green branch's gate ("a transient network answer" in `MANAGER-CYCLE.md` rule 3). Fixed: send `Authorization:
+Bearer` from `GITHUB_TOKEN`/`GH_TOKEN`, else `gh auth token`, and honour `FC_RELEASE_API_BASE` for a test server.
+Added `tools/release-check-test.mjs`: local server answers 403 without the token, 200 with it; fixed path **9/9 exit 0**,
+unauthenticated path **7/8 exit 1** (`2/2 cases pass`). Real `node tools/release-check.mjs` now 9/9 (token via `gh`).
+
+The blocked row `the-export-normalizes-page-line-endings` was set back to **pending** with that evidence
+(branch `c689bfb` left in place). fc is now `pending 2 | done 26 | blocked 1 of 29`, next `the-export-normalizes-page-line-endings`.
+
+## What was not done
+
+- Nothing merged: first-circle #5 changes `0.6.0 -> 0.6.1` (release version, Q45); #1 and lumen #1/#2 unchanged.
+- No new row queued (harness-lab queue not dry; rows 51-55 pending).
+- No live round started; nothing published/deleted; WSL stopped.
+
+## Left for Kevin
+
+Same list as 06:44: first-circle #1 (close, Q31) and #5 (Q45), lumen #1/#2 (Q34), iimage timeout row,
+fc `c2-4` after the export rows land (Q43/Q35), overnight loop dead since 02:45:56 (Q41, row 54 pending), lumen main
+carries an uncommitted `M Cargo.lock` from the 06:43 round.
