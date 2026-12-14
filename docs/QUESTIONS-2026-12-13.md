@@ -311,3 +311,18 @@ passes (`2232e80`, kept at `plan-stale/the-lint-gate-is-green-at-base-again-2026
 blocked. The open decision is unchanged: does a retargeted assertion count as a move (detector keyed on macro, message
 and left operand) or as a weakening the engine must refuse? If the latter, the const-form line is the only landing
 path and the next take is already steered to it.
+
+## Q13, 16:14 cycle - a prose acceptance has no unattended path, and the engine cannot be given a row
+
+Six of the fleet's blocks are fc rows whose note says a person must run the row's own acceptance. Read as written, all
+five `aa-`* acceptances are prose (a Playwright canvas read, a screenshot golden, a track name, a localStorage round
+trip, a seeded two-run comparison), so "run its acceptance" is today a request for a person to *write* the harness as
+well as run it, and the ledger has no field that distinguishes that from a block a checker could clear.
+
+**Conservative choice taken:** no action; the five stay blocked and the shape of the work is in
+`fc/docs/reviews/fleet-a5f2d99f.md` (`cdc39ed`).
+
+**Kevin's half:** should the driver refuse to *queue* a row whose acceptance contains no runnable command, or should
+it accept the prose and mark the block `human-acceptance` so the fleet stops trying to schedule it? Either answer makes
+the two states visible; today they are one word. The follow-up - engine work for that answer - also needs the ledger
+question Q4 settled, because plan-loop has no `docs/rows/` to file against.

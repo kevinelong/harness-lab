@@ -1112,3 +1112,53 @@ declaration), Q4 (does the engine get a ledger - the blocker behind Q7 and Q12's
 **Limits.** No gate, no suite, no acceptance command was run this cycle: the question asked was "is there anything a
 manager may decide", and the answer was read from ledgers and PR state alone. `test-plan-dispatch.ps1` (350-570 s)
 cannot fit a 10-minute budget with a fix beside it, which is why no engine change was attempted.
+
+## Cycle 16:14 - nothing to merge, nothing a manager may fix, one judgement written to fc
+
+**Measurements read (not re-derived).** Held PRs (`needs-human`): 0 - `gh pr list --state open` was run against iimage,
+fc, lumen, harness-lab, first-circle, plan-loop, sim, tile-lab, local-llm-lab and kevin-long-resume-project, and exactly
+one PR exists in the fleet: first-circle **#1** (`plan/m2-aim-missiles`, `MERGEABLE`, **unlabelled**). Ledgers, read
+through `plan-loop/scripts/plan-status.ps1 -Repo <abs path>`:
+
+| repository | ledger |
+|---|---|
+| fc | `pending 1 | running 0 | done 19 | blocked 6 of 26`; `next: nothing claimable - every pending task is held by its depends_on`; `awaiting review: none` |
+| harness-lab | 37 pending (recorded by the 16:00 cycle, unchanged) |
+
+**Decisions, in the brief's order.**
+
+1. **Merged nothing.** No held PR exists. first-circle #1 is the fleet's only open PR and stays: it is unlabelled (so no
+   `needs-human` flag was ever set), it bumps `0.4.0 -> 0.5.0` (a release version, which the contract forbids a manager
+   to merge), and it edits its own `gate-m2.ps1`. **Q8, sixth cycle left to Kevin.**
+
+2. **No fc block is a manager fix, and this cycle paid for that conclusion with the rows' own text.** The six blocks are
+   of two kinds and neither is a false block:
+   - `aa-1`..`aa-5` are commits already on `main` (2026-12-10) that the store never heard of; each block note says a
+     person must run that row's own acceptance. Read now, all five acceptances are **prose**: `aa-1` wants a Playwright
+     run reading `canvas.width/height`, `aa-2` a screenshot vs a golden, `aa-3` the runtime's own track name, `aa-4` a
+     localStorage top-10 across two runs, `aa-5` two runs of a seeded program plus a synthetic press counter. No command
+     exists in any of the five, so a 10-minute cycle cannot run one and a "fix" here would be a fabricated green.
+   - `c2-4-register-the-export-guard` is the declaration gap of 19:00 today (`spec/sdk/export-test.mjs` CRLF
+     normalization and `spec/sdk/export-goldens.json`'s re-derived pin, both undeclared), and the desk comment on
+     `docs/reviews/c2-4-register-the-export-guard-f2100a55.md` explicitly leaves widening-or-splitting to a person.
+     Overriding that inside an unattended cycle is exactly the relitigation the contract forbids.
+
+3. **Queued zero rows.** Nothing measured today is a new fleet defect: the eight findings of 2026-12-13 are already
+   `pending` in harness-lab (positions 35, 36, 37, 47, the two unblock rows, the drivability parse row and
+   `the-claims-gate-runs-in-the-repo-judge`), and the one thing this cycle did discover - that a prose acceptance has no
+   unattended path at all - belongs to **plan-loop**, which has no `docs/rows/` and no ledger (Q4), so a row cannot be
+   filed against it. Filing it in harness-lab would be a row no engine change could satisfy.
+
+**What was written instead of a row.** One steering comment, `tools/manager.py --say fc` ->
+`fc/docs/reviews/fleet-a5f2d99f.md`, committed **`cdc39ed`** and pushed (`pushed: true`). It names which of the five
+acceptances one browser session can settle together (`aa-5`, `aa-1`, `aa-3` - all three are runtime facts read back from
+fc's own reported values) and which two genuinely need a person at the keyboard (`aa-2`'s golden, `aa-4`'s two runs), so
+the next reader has five ordered steps rather than five paragraphs.
+
+**Left for Kevin.** Q8 (first-circle #1: merge it, or label it so the loop can see it), Q3 (fc's five acceptance runs -
+now with the per-row shape above; `aa-6` is frozen behind `aa-5`), Q4 (does the engine get a ledger - it is the blocker
+under Q7, Q12's residual retarget and this cycle's prose-acceptance finding), Q6, and Q12.
+
+**Limits.** No gate, suite, acceptance command or worker round was run. The ledger reads are `plan-status.ps1`; the PR
+list is `gh pr list`; the resource gates were not re-measured because nothing was started. WSL and the monitor were not
+touched: no round is live (`running 0`) and no cycle needs them restarted.
