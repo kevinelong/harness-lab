@@ -917,3 +917,25 @@ Brief: `logs/manager-brief-20261214-033029.md`. Only what changed since 03:15 wa
 - **Left for Kevin**: Q31/Q34 held PRs; Q40 zimage-native kept trees; Q41 overnight loop (row 54); Q42 stale
   `docs/PLAN.json` views remain in the repositories (harmless while the store is read first, but the view can be
   regenerated or removed per repo).
+
+## Manager cycle 04:00 - lumen 0012 live, nothing mergeable, no row queued
+
+- **Measured**: free physical 34.52 GiB, commit headroom sufficient; manager lock pid 292436 (this cycle); `logs/fleet-round.lock`
+  held by a live round: lumen `0012-incremental`, driver pid 72196, session started 03:58:46. No other project has a live
+  `run-plan.pid`.
+- **Fleet**: lumen `pending 11 | running 1 | done 8 | blocked 2 of 22` (next `0015-queue`, passed over 2);
+  harness-lab `pending 36 | running 0 | done 13 | blocked 0 of 49` (next `the-drivability-...`, 5 passed over);
+  fc `pending 2 | running 0 | done 25 | blocked 1 of 28` (next `the-pong-pin-names-what-moved`, row 28);
+  iimage `pending 3 | running 0 | done 221 | blocked 1 of 225` (next `a-user-visible-change-updates-the-manual`).
+- **Held PRs: 0 merged.** first-circle #1 shows `Gate result: exit 0` and `Acceptance result: exit 0` but bumps
+  `0.4.0 -> 0.5.0` (a release version change, forbidden without Kevin) and is CONFLICTING/`needs-human` (Q31).
+  lumen #1/#2 are `CONFLICTING`, unlabelled, `Acceptance result: not run`, and bump `0.63.0 -> 0.64.0` (Q34).
+  No open PR in iimage, fc, harness-lab or plan-loop.
+- **Blocked rows are real, not checker defects**: iimage `the-manual-names-the-no-records-card` (15-min timeout, one
+  commit on its kept branch); fc `c2-4` (post-merge `node tools/checks.mjs --strict` red on main's stale pong pin, row 28
+  pending); lumen 0006/0007 (PR awaiting merge).
+- **No row queued**: harness-lab's queue is not dry (36 pending, positions 51-55 still pending) and no new defect was
+  measured this cycle. The overnight loop remains dead (Q41, row 54 pending); not restarted from this shell because three
+  restarts from a cycle shell died with it (measured), and the scheduled `omp-fleet-round` ticks are still running.
+- **Nothing merged, fixed, published, deleted or started.** Stop-condition note: a round is live on lumen's tree, so
+  this cycle touched harness-lab's docs only.
