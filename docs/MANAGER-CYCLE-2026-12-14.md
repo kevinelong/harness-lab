@@ -1206,3 +1206,36 @@ Brief: `logs/manager-brief-20261214-062948.md` (1 of 1, budget 10 min).
   was measured.
 - WSL idle and already stopped; overnight loop still dead since 02:45:56 (Q41, row 54 pending), left for Kevin
   rather than restarted from this cycle shell. Nothing published, deleted or started.
+
+## Manager cycle 06:44 - first-circle PR #5 held (version bump 0.6.0 -> 0.6.1), lumen 0013 live, nothing merged
+
+Brief: `logs/manager-brief-20261214-064443.md` (1 of 1, budget 10 min).
+
+- **Measured (06:44-06:50):** free physical **35.13 GiB**, commit headroom **45.76 GiB**; WSL not running
+  (`wsl -l --running`: none); `logs/manager.pid` 59292 is this cycle's launcher. A lumen round is live:
+  `0013-artists` claimed 06:43:46, driver pid 38440 (`logs/run-plan.pid`), so harness-lab notes only, committed
+  immediately (Q39).
+- **Held PRs: 0 merged.**
+  - **first-circle #5** (`the-ci-checks-workflow-fails-on-main-too`) is NEW: `MERGEABLE`/`CLEAN`,
+    `needs-human`, both checks-workflow CI runs `SUCCESS`, body carries `Gate result: exit 0` and
+    `Acceptance result: exit 0`. Files: `.github/workflows/checks.yml`, `scripts/gate-ci.ps1`,
+    `scripts/gate-m4.ps1`, `scripts/gates.ps1`, the row spec, the evidence file, two worker notes - and the
+    driver's own **version bump `0.6.0 -> 0.6.1`** (`Cargo.toml`, `Cargo.lock`, `README.md`, `version.py`).
+    A release-version change is forbidden to the manager (MANAGER-CYCLE.md rule 4), so it is left held for
+    Kevin (Q45). Steering left at `first-circle/docs/reviews/the-ci-checks-workflow-fails-on-main-too-717eafb5.md`
+    (`a0ba741`, pushed).
+  - **first-circle #1** still `CONFLICTING`/`needs-human`, `0.4.0 -> 0.5.0` (Q31). **lumen #1/#2** still
+    `CONFLICTING`, unlabelled, `Acceptance result: not run`, `0.63.0 -> 0.64.0` (Q34). No open PR in iimage, fc,
+    harness-lab or plan-loop.
+- **Blocked rows real, no checker defect:** iimage `the-manual-names-the-no-records-card` (own 15-min timeout,
+  1 commit on branch); first-circle `the-ci-checks-workflow-fails-on-main-too` (PR #5 awaiting merge); lumen
+  0006/0007 (PR awaiting merge); fc `c2-4` (main's CRLF pong pin, fix row 29 pending/claimable, Q43). No fix
+  attempted.
+- **Fleet:** iimage `pending 2 | done 222 | blocked 1 of 225`; first-circle `pending 0 | done 6 | blocked 1 of 7`;
+  lumen `pending 10 | running 1 | done 9 | blocked 2 of 22`; fc `pending 2 | done 26 | blocked 1 of 29`;
+  harness-lab `pending 35 | done 14 | blocked 0 of 49`; local-llm-lab `pending 6 | done 10 | blocked 0 of 16`
+  (Q44 untracked files).
+- **No row queued:** queues are not dry (harness-lab 35 pending; rows 51-55 pending), no new defect measured;
+  Q45 records the PR #5 version-bump policy question for Kevin.
+- Overnight loop still dead since 02:45:56 (Q41, row 54 pending); left for Kevin rather than restarted from this
+  cycle shell. Nothing merged, fixed, published, deleted, started or queued.

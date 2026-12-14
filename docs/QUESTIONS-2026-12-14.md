@@ -235,6 +235,17 @@ are three untracked files dated before today:
 ?? results/matched-probe2-2026-12-12.jsonl                                (1995 bytes, 2026-12-12)
 ```
 
-They are not a manager's to delete or commit (not created by the loop), so local-llm-lab's 6 pending rows stay
-unclaimable until Kevin commits them or adds them to `.gitignore`. Queueing a row there cannot help: the row file itself
-would be a fourth untracked file.
+- They are not a manager's to delete or commit (not created by the loop), so local-llm-lab's 6 pending rows stay
+  unclaimable until Kevin commits them or adds them to `.gitignore`. Queueing a row there cannot help: the row file itself
+  would be a fourth untracked file.
+
+## Q45 - first-circle PR #5 is sound but carries the driver's version bump (measured 2026-12-14 06:47)
+
+PR #5 (`the-ci-checks-workflow-fails-on-main-too`) shows `Gate result: exit 0` and `Acceptance result: exit 0`,
+`MERGEABLE`/`CLEAN`, both `checks` workflow runs `SUCCESS`, and changes only the CI workflow, gate scripts, row
+spec, evidence and notes **plus** `0.6.0 -> 0.6.1` in `Cargo.toml`/`Cargo.lock`/`README.md`/`version.py` written by
+the driver on `land: pr`. MANAGER-CYCLE.md rule 4 forbids the manager merging a release-version change, the same
+reading as Q31 (first-circle #1, 0.4.0 -> 0.5.0) and Q34 (lumen #1/#2, 0.63.0 -> 0.64.0). So it waits for Kevin.
+Question for Kevin: should a driver-written patch bump on a `land: pr` branch keep every such PR out of the
+manager's reach (the current reading), or does the policy intent cover only a feature/major bump or a published
+release? Until Kevin answers, the conservative choice holds: leave it unmerged.
