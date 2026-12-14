@@ -5,8 +5,20 @@ Started: 2026-12-14 09:21
 
 ## What this turn changed
 
+- Added tools/check-fleet-alive.ps1: probes logs/plan-heartbeat.json's pid with Get-Process instead of trusting the written alive field; prints alive:/stale:/none: lines and exits 0/1/0.
+- Added tools/test-fleet-alive.ps1: throwaway fixture with dead pid + alive:true, test's own pid + alive:false, and no heartbeat.
+- Added docs/evidence/the-fleet-probes-a-rounds-pid-not-its-written-alive.md with the run and its output.
+
 ## What was measured
+
+- powershell -NoProfile -ExecutionPolicy Bypass -File tools/test-fleet-alive.ps1: 6 checks, 0 failed, exit 0 (2.67 s).
+- python tools/check-docs.py --root .: 182 markdown files, exit 0.
 
 ## Not done, and why
 
+- Wiring the check into tools/fleet-round.ps1 and the manager cycle is outside this row's declared files (only the checker and its test are declared); noted in the evidence file's limitation.
+- The writer side (plan-loop's plan-heartbeat.json) is not in this repository.
+
 ## What is now fragile
+
+- The probe checks only that the pid answers; a reused pid would read as alive. Heartbeat parse failure or missing pid is reported as stale pid 0.
