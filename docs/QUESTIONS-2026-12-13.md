@@ -593,3 +593,30 @@ shape is a judgement worth stating:
 The manager took the count rule because it is the same size as the two fixes before it and cannot make a *growing* suite
 block. If you would rather the detector keep blocking on a net-grown suite, the row is "the detector reads a test's body,
 not its name", and it belongs in plan-loop with a case beside this one.
+
+## Q24, 22:29 cycle - a missing GitHub label is reported as a merge failure
+
+`plan-loop/scripts/run-plan.ps1:3990` runs `gh pr edit <n> --repo <slug> --add-label needs-human` inside the merge
+`try`. first-circle's label list holds the nine defaults and no `needs-human`, so on every take of `m2-aim-missiles` the
+label call fails, the enclosing `catch` fires, and the round's verdict reads:
+
+```
+union refused: m2-aim-missiles - git failed the merge and no path conflicts
+git said, in full: 'needs-human' not found
+```
+
+Measured 22:39, `plan-status.ps1 -Repo C:/Users/kevin/first-circle`. Two consequences: five 8-9 minute rounds today
+ended on a line that has nothing to do with the branch (PR #1 holds that work green), and PR #1 stayed unlabelled for
+eleven cycles because the step that decides the label never completed.
+
+**The question is where the fix belongs**, since it is two fixes in one:
+
+- **narrow**: the label step runs outside the merge `try`, and its failure is reported as a label failure
+  (`labelled: ... failed: 'needs-human' not found`), never as a merge refusal - engine, small, no policy;
+- **wider**: the PR path creates the label before using it (`gh label create needs-human --force`), so a repository
+  registered today is labelled without a person's setup step - engine, same size, one more `gh` call per labelled PR.
+
+The manager's conservative choice today was neither: it steered first-circle with the measurement and left the engine
+alone, because three engine fixes today (`7109dbd`, `d669299`, `0d8a9e44`) already owe
+`test-plan-dispatch.ps1` (352 s) and a fourth unverified edit in a 10-minute budget is the worse trade. Either fix wants
+the suite run beside it.

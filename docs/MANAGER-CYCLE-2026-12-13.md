@@ -2602,3 +2602,50 @@ never reached it. Its result reaches the log through `"union refused: {0} - {1}"
 - Resources: GPU 1,612 MiB twice 5 s apart; free physical 33,064 MB. lumen's round was live throughout, so nothing was
   written into that tree; no worker round started or stopped; nothing published, released, tagged or deleted;
   `AGENTS.md` untouched; no gate loosened.
+
+## Cycle 22:29 - the merge refusal that was a missing GitHub label
+
+One cycle, 10 minutes, 22:29:47-22:41.
+
+### What was measured
+
+| read | answer |
+|---|---|
+| resources | free physical **32.29 GiB**, commit headroom **31.22 GiB** (limit 78.96), WSL `no running distributions`, GPU as last recorded - no stop condition |
+| `needs-human` PRs | `[]` in iimage, fc, harness-lab, local-llm-lab, lumen, first-circle: **nothing held** |
+| open plan PRs | first-circle **#1** (`0.4.0 -> 0.5.0`, edits `scripts/gate-m2.ps1`), **#2** (`0.4.0 -> 0.4.1`); lumen **#1**/**#2** (`0.63.0 -> 0.64.0`, acceptance `not run`) - all four unlabelled, all refused by criterion (b) of the contract (Q8), so none was merged |
+| first-circle ledger | `union refused: m2-aim-missiles - git failed the merge and no path conflicts`, then **`git said, in full: 'needs-human' not found`** |
+| lumen ledger | `0008-replaygain` refused `tests: the branch weakened its tests - 3 test assertions were deleted` in `crates/lumen-cli/src/main.rs` (branch tip `63e4221`), `exit=1 minutes=13`, 763 s measured |
+
+### The defect this cycle priced, and why it is the important one
+
+**A failing `gh label` call is reported as a git merge failure.** `plan-loop/scripts/run-plan.ps1:3990` runs
+`gh pr edit <n> --repo <slug> --add-label needs-human` *inside* the merge `try`; `gh label list` in first-circle returns
+the nine defaults and **no `needs-human`**, so the label call fails, the enclosing `catch` fires, and the round's verdict
+reads "git failed the merge and no path conflicts". The two engine fixes of 21:29 and 22:14 (`7109dbd`, `0d8a9e44`) made
+that string carry the real reason, which is the only reason this cycle could name the cause at all - the same fix, doing
+its job, on a message that was never git's.
+
+Consequence, measured across today: `m2-aim-missiles` was claimed and refused five times (11:28, 12:28, 13:59, 15:58,
+18:28), each refusal an 8-9 minute round ending on this line, while PR #1 holds the row's work green; and PR #1 stayed
+unlabelled for eleven cycles because the labelling step that decides the label never ran.
+
+Not fixed here: the fix is an engine edit (`gh label create needs-human --force` before use, and a label failure reported
+as a label failure), and the engine carries three fixes today whose dispatch suite (352 s) is still unrun - adding a
+fourth unverified edit inside a 10-minute budget is the debt this cycle should not deepen. Steering with the exact line
+and the measured message landed instead (`docs/reviews/...` in first-circle, `pushed: true`).
+
+**Unproven, left alone:** lumen's three "deleted assertions" may be a genuine deletion or the rename/move class the
+detector now handles; the branch touched the same parsing file the row rewrites, and this cycle had no time to diff the
+three lines. Nothing was written into lumen's tree.
+
+### What was left
+
+- **Nothing merged**: no held PR existed; the four open PRs are refused by criterion (b), and lumen's two cannot be
+  judged at all until its specs name a runnable acceptance (the 19:29 row).
+- **No row queued**: every blocked row is true (lumen 0006/0007 and first-circle's refused row sit behind their own PRs;
+  fc's five `aa-*` are a person's acceptance runs behind `aa-6`), today's ten findings are all still pending, and the
+  label defect belongs to the engine, which has no ledger until Q4 is answered.
+- **Q23** records the label defect and its two candidate homes (engine, or the PR path only).
+- Resources unchanged at the end: 32 GiB free, WSL stopped; no worker round started or stopped; nothing published,
+  released, tagged or deleted; `AGENTS.md` untouched; no gate loosened.
