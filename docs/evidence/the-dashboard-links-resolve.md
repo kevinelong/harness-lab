@@ -68,3 +68,49 @@ rc=0
 The checker fails ("no dashboard at …") when the page has not been generated; it does not generate one itself, because
 a gate that manufactures the thing it checks could pass a page the generator no longer would. Generation is the one
 documented command above, and `docs/DASHBOARD.md` already names it.
+
+## Re-verified and tightened, 2026-12-13
+
+The first landing merged as `7696a27`; the row was dispatched again at 20:58, so this turn re-ran the acceptance against
+a freshly generated page and probed link forms the original regex mishandled. Two were real defects, both fixed in
+`tools/check-dashboard-links.py`:
+
+- **Scheme-relative links were reported dead.** `href="//example.invalid/x"` is an http(s) reference; the gate joined it
+  to the page directory and named it DEAD (measured: `DEAD //example.invalid/x -> \\example.invalid\x`, rc=1). `//` now
+  returns "not a file claim", as the docstring already promised for http(s).
+- **Unquoted attribute values were never read.** `<a href=missing-unquoted.md>` is followed by every browser, but the
+  quoted-only regex did not match it, so a dead link in that form passed. The regex now accepts `"…"`, `'…'` and bare
+  values, and requires the attribute name not be a suffix of another (`data-href` is not a link).
+
+Both halves of the acceptance on the same generated page (regenerated with `tools/worker-dashboard.ps1`, 11 projects,
+13777 bytes, 2.5 s):
+
+```
+$ python tools/check-dashboard-links.py
+dashboard-links: 32 local link(s) in C:\Users\kevin\harness-lab-work\the-dashboard-links-resolve\dashboard.html
+dashboard-links: ok
+dashboard-links: self-test planted file:///C:/Users/kevin/harness-lab-work/the-dashboard-links-resolve/__seeded-dead-link__.md among 33 local link(s): rejected
+rc=0
+
+$ python tools/check-dashboard-links.py --seed
+dashboard-links: 33 local link(s) in ...\.check-dashboard-links.u1ikmo2p.html
+  DEAD file:///C:/Users/kevin/harness-lab-work/the-dashboard-links-resolve/__seeded-dead-link__.md -> C:/Users/kevin/harness-lab-work/the-dashboard-links-resolve/__seeded-dead-link__.md
+dashboard-links: seeded dead link detected
+rc=1
+```
+
+The new forms, on a throwaway page (`//example.invalid/x`, `href=missing-unquoted.md`, `href="live.md"`,
+`data-href="not-a-link.md"`): 2 local links, the unquoted dead one named DEAD, the scheme-relative and `data-href`
+values skipped, rc=1. A second page with `'gone.md'`, `src="gone.png#f"` and `FILE:///…/na.md`: 3 local links, all
+three named DEAD (single quotes, fragment stripped, scheme case-insensitive), rc=1.
+
+Document gate after the edits:
+
+```
+$ python tools/check-docs.py --root .
+check-docs: 168 markdown file(s) under C:\Users\kevin\harness-lab-work\the-dashboard-links-resolve
+check-docs: ok
+rc=0
+```
+
+No temporary copy left behind. The page itself is unchanged and still carries 32 local links, all live.
