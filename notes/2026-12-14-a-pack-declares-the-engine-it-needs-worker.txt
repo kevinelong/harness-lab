@@ -5,8 +5,39 @@ Started: 2026-12-14 02:07
 
 ## What this turn changed
 
+- `tools/check-min-build.py`: an explicitly named file that does not end in `.gguf` is now a usage
+  error (exit 2) instead of a pack with no requirement. Docstring and selftest updated; the selftest
+  gains a case that passes a fixture sidecar path as the pack and requires exit 2 with no `PASS` on
+  stdout.
+- `docs/evidence/a-pack-declares-the-engine-it-needs.md`: a 2026-12-14 section re-running the whole
+  acceptance on today's tree and correcting the earlier claim "a typo cannot read as a PASS".
+
+The row's work is already on the trunk (merge `6e664eb` of this branch), so this turn re-verifies it
+rather than re-implementing it; the state store had the row claimed again at 02:07 today.
+
 ## What was measured
+
+- `python tools/check-min-build.py --selftest` -> exit 0, one pack REFUSED by name (`new-engine.gguf`,
+  needs b20000) and one PASS (`old-engine.gguf`) on b12000.
+- Real pack, `D:/models/bonsai/Ternary-Bonsai-2.5-27B-Q2_0.gguf` (7,673,194,848 bytes): REFUSED on
+  b10883 (exit 1, quoting the published b11556 and its source), PASS on b12994 (exit 0). The directory
+  form refuses both files (the `-mtp` variant included) on b10883 and accepts both on b12994.
+- False accept, before the fix: the sidecar path
+  `Ternary-Bonsai-2.5-27B-Q2_0.gguf.min-build.json` passed explicitly read
+  `PASS ... requires=none installed=b12994`, exit 0. After the fix: `not a .gguf file`, exit 2.
+- Usage errors still exit 2: no `--build`, an ambiguous `--build "b12000 and b12001"`, no pack named.
+- `python tools/check-docs.py --root .` -> exit 0, 176 markdown files.
 
 ## Not done, and why
 
+- Nothing in the load path calls this tool yet; the caller is `check-packs.ps1` in
+  `model-pack-safety`, outside this row's declared files.
+- No downloader in this repository writes the `<pack>.min-build.json` sidecar; the schema is fixed
+  here so one can, without a second convention.
+- No task filed: the missing call site is already named as a limit in the evidence, not a new defect.
+
 ## What is now fragile
+
+- The declared table is the only thing that catches the two staged Bonsai files; a pack outside the
+  pattern with no sidecar is accepted by design (`requires=none`), because GGUF metadata cannot carry
+  a minimum build.

@@ -32,7 +32,10 @@ Usage:
   python tools/check-min-build.py --build b12994 D:/models/bonsai/Ternary-Bonsai-2.5-27B-Q2_0.gguf
   python tools/check-min-build.py --selftest
 
-A positional argument may be a pack file or a directory (its top-level *.gguf files).
+A positional argument may be a pack file ending in `.gguf` or a directory (its top-level
+*.gguf files). Anything else is a usage error, because the sidecar sits beside the weights
+under a name that ends `.min-build.json`: passing it by mistake must not read as
+`PASS requires=none`.
 Exit 0 when every pack is accepted, 1 when any pack is refused, 2 on a usage error.
 """
 import argparse
@@ -167,6 +170,9 @@ def collect(paths):
                 raise Usage('directory %s holds no .gguf pack' % raw)
             packs.extend(os.path.join(path, n) for n in names)
         elif os.path.isfile(path):
+            if not path.lower().endswith('.gguf'):
+                raise Usage('pack %s is not a .gguf file (a directory scans its top-level '
+                            '*.gguf packs)' % raw)
             packs.append(path)
         else:
             raise Usage('pack %s does not exist' % raw)
@@ -196,7 +202,8 @@ def selftest():
 
     Cases: one run with a refused pack and an accepted pack (the acceptance case); the
     equality boundary (min == installed is accepted); the declared Ternary Bonsai Q2_0
-    entry below and above b11556; a sidecar naming another pack; a malformed sidecar.
+    entry below and above b11556; a sidecar naming another pack; a malformed sidecar; a
+    sidecar path passed as the pack (a usage error, measured 2026-12-14).
     """
     script = os.path.abspath(__file__)
 
@@ -271,9 +278,22 @@ def selftest():
         if proc.returncode != 1 or 'not readable JSON' not in (proc.stdout or ''):
             return fail('a malformed sidecar was not refused', proc)
 
+        # Measured 2026-12-14: the sidecar sits beside the weights, so it is the file most
+        # easily passed by mistake, and it used to read as `PASS requires=none`.
+        nonpack = os.path.join(tmp, 'nonpack')
+        make(nonpack, 'Ternary-Bonsai-2.5-27B-Q2_0.gguf',
+             {'pack': 'Ternary-Bonsai-2.5-27B-Q2_0.gguf', 'min_build': 'b20000', 'source': 'selftest'})
+        proc = run_case(['--build', 'b12994',
+                         os.path.join(nonpack, 'Ternary-Bonsai-2.5-27B-Q2_0.gguf' + SIDECAR_SUFFIX)])
+        if proc.returncode != 2 or 'not a .gguf file' not in (proc.stderr or ''):
+            return fail('a sidecar path passed as a pack was not a usage error', proc)
+        if 'PASS' in (proc.stdout or ''):
+            return fail('a sidecar path passed as a pack was accepted', proc)
+
     print('check-min-build: selftest ok (one pack refused by name and one accepted on '
           'b12000; b11556 boundary accepted; declared Ternary Bonsai Q2_0 refused on '
-          'b10883 and accepted on b12994; misplaced and malformed sidecars refused)')
+          'b10883 and accepted on b12994; misplaced and malformed sidecars refused; '
+          'a sidecar path passed as a pack is a usage error)')
     return True
 
 

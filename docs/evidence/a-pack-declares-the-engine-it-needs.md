@@ -115,3 +115,85 @@ exit=0
   enough?); tensor arithmetic, architecture and chat templates belong to `check-packs.ps1` in
   `model-pack-safety`.
 - **No version was invented.** The repository states none; this change adds no version line.
+
+## Re-verified 2026-12-14, and one false accept fixed
+
+The row was claimed again today although its work is on the trunk (`6e664eb`, the merge of this
+branch), so this section re-runs the whole acceptance on today's tree and records what changed.
+
+### The acceptance, re-run
+
+```
+$ python tools/check-min-build.py --selftest
+check-min-build: selftest case, installed b12000:
+REFUSED new-engine.gguf: requires llama.cpp b20000 or newer (selftest), installed b12000; refusing rather than loading it and answering from it
+PASS old-engine.gguf requires=b11556 installed=b12000 source=selftest
+SUMMARY packs=2 passed=1 refused=1 installed=b12000
+check-min-build: selftest ok (one pack refused by name and one accepted on b12000; b11556 boundary accepted; declared Ternary Bonsai Q2_0 refused on b10883 and accepted on b12994; misplaced and malformed sidecars refused; a sidecar path passed as a pack is a usage error)
+exit=0
+
+$ python tools/check-min-build.py --build b10883 D:/models/bonsai/Ternary-Bonsai-2.5-27B-Q2_0.gguf
+REFUSED Ternary-Bonsai-2.5-27B-Q2_0.gguf: requires llama.cpp b11556 or newer (declared: huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF publisher README, read 2026-12-04; recorded local-llm-lab/BONSAI-2026-12-04.md), installed b10883; refusing rather than loading it and answering from it
+SUMMARY packs=1 passed=0 refused=1 installed=b10883
+exit=1
+
+$ python tools/check-min-build.py --build b12994 D:/models/bonsai/Ternary-Bonsai-2.5-27B-Q2_0.gguf
+PASS Ternary-Bonsai-2.5-27B-Q2_0.gguf requires=b11556 installed=b12994 source=declared: huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF publisher README, read 2026-12-04; recorded local-llm-lab/BONSAI-2026-12-04.md
+SUMMARY packs=1 passed=1 refused=0 installed=b12994
+exit=0
+```
+
+Both Bonsai files are still on disk under `D:/models/bonsai` (7,673,194,848 and 7,912,178,944 bytes),
+and the directory form refuses both on `b10883` (exit 1) and accepts both on `b12994` (exit 0), so the
+`-mtp` variant is covered too.
+
+### A correction to the limit stated above
+
+The earlier section said "a typo cannot read as a PASS". That was false for one path, measured today:
+a file named explicitly was never checked for the `.gguf` extension, so the file most easily passed by
+mistake - the sidecar sitting beside the weights - read as an acceptance:
+
+```
+$ python tools/check-min-build.py --build b12994 \
+    "%TEMP%/mb/Ternary-Bonsai-2.5-27B-Q2_0.gguf.min-build.json"
+PASS Ternary-Bonsai-2.5-27B-Q2_0.gguf.min-build.json requires=none installed=b12994
+SUMMARY packs=1 passed=1 refused=0 installed=b12994
+exit=0
+```
+
+`collect()` now refuses an explicitly named file that does not end in `.gguf`, as a usage error beside
+the two that already existed (no `--build`, no pack named):
+
+```
+$ python tools/check-min-build.py --build b12994 \
+    "%TEMP%/mb/Ternary-Bonsai-2.5-27B-Q2_0.gguf.min-build.json"
+check-min-build: pack .../Ternary-Bonsai-2.5-27B-Q2_0.gguf.min-build.json is not a .gguf file (a directory scans its top-level *.gguf packs)
+exit=2
+
+$ python tools/check-min-build.py D:/models/bonsai
+check-min-build: --build is required (the installed engine build, e.g. b12994)
+exit=2
+
+$ python tools/check-min-build.py --build "b12000 and b12001" D:/models/bonsai
+check-min-build: --build 'b12000 and b12001' names more than one build number (12000, 12001)
+exit=2
+
+$ python tools/check-min-build.py --build b12994
+check-min-build: name at least one pack file or directory
+exit=2
+```
+
+The selftest carries the case (fixture sidecar passed as the pack: exit 2, no `PASS` on stdout), so a
+later edit that drops the extension check turns the selftest red.
+
+### The gate, re-run
+
+```
+$ python tools/check-docs.py --root .
+check-docs: 176 markdown file(s) under C:\Users\kevin\harness-lab-work\a-pack-declares-the-engine-it-needs
+check-docs: ok
+exit=0
+```
+
+The count is 176, not the 135 quoted above: the repository gained documents between the two runs. The
+earlier number is left as the record of that run.
