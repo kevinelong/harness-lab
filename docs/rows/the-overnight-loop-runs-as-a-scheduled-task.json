@@ -1,0 +1,15 @@
+{
+    "id": "the-overnight-loop-runs-as-a-scheduled-task",
+    "title": "The overnight loop runs as a scheduled task, not a child of a cycle shell",
+    "acceptance": "powershell -NoProfile -File tools/test-overnight-task.ps1 must exit 0: tools/schedule.ps1 can emit the XML of its tasks without registering them (e.g. -PrintXml omp-overnight-loop) and the XML for a task named omp-overnight-loop runs tools\\overnight.ps1 with -Until 07:00, uses the same InteractiveToken principal and IgnoreNew policy as the other two, and carries an ExecutionTimeLimit that covers a night (at least 8 hours); -Status expects omp-overnight-loop among its tasks and reports it missing when absent; and the test registers no real scheduled task, exits 0 only when each assertion passes, and names the failing assertion otherwise",
+    "note": "Measured 2026-12-14 02:29, 02:45 and 02:59 (Q41): every restart of tools/overnight.ps1 from a manager cycle's shell died with that session - three times, each leaving a harness-lab driver gone and its row recorded running with a dead pid. The scheduled omp-fleet-round tick outlives cycles (observed 02:59 and 03:14); the overnight loop has no such task, so a night's long stretch depends on a session that is not there. tools/schedule.ps1 (2026-12-13) already installs omp-manager-cycle and omp-fleet-round idempotently, so the fix is a third task bounded for one night rather than a demotion to the 15-minute rotation.",
+    "files": [
+        "tools/schedule.ps1",
+        "tools/test-overnight-task.ps1"
+    ],
+    "kind": "fix",
+    "size": "small",
+    "budget": null,
+    "origin": "manager",
+    "position": 54
+}

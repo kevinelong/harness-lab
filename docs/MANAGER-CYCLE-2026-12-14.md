@@ -823,3 +823,37 @@ only at what changed since 02:44.
 | harness-lab `the-drivability-...` recorded `running` with dead driver, plus `plan-stale/...-024702` branch | stale status is the driver's to write; branch is not the manager's to delete (Q33/Q41) |
 | overnight loop dying from a cycle shell (three restarts) | engine/launcher decision: make the overnight loop a scheduled task like `omp-fleet-round`, or detach it from the spawning session (Q41) |
 | Q37 refused-row acceptances | whether the manager rewrites them or a row owns the audit |
+
+---
+
+# Manager cycle, 2026-12-14 03:15 (1 of 1, budget 10 min)
+
+Brief: `logs/manager-brief-20261214-031521.md`. Only what changed since 02:59 was read.
+
+## Measured
+
+| read | result |
+|---|---|
+| `gh pr list` (first-circle) | **#1** only: `needs-human`, `CONFLICTING`, body `version: 0.4.0 -> 0.5.0`, Gate result exit 0, Acceptance result exit 0 - but it changes the release version and is superseded against the 0.6.0 trunk (Q31) |
+| lumen #1/#2 | unlabelled, `CONFLICTING`, `Acceptance result: not run`, bumps `0.63.0 -> 0.64.0` (Q34) |
+| `plan-status.ps1` harness-lab | `pending 33 \| running 1 \| done 13 \| blocked 0 of 47`; running `the-drivability-check-reads-a-gate-it-cannot-parse-or-says-i` with dead driver pid 284620 (Q33/Q41, stale) |
+| `plan-status.ps1` lumen | `pending 12 \| running 0 \| done 8 \| blocked 2 of 22`; blocked 0006/0007 = PR awaiting a person |
+| `plan-status.ps1` fc | `pending 2 \| running 0 \| done 25 \| blocked 1 of 28`; blocked `c2-4` = main's stale pong pin, fix row 28 pending/claimable |
+| `plan-status.ps1` iimage | `pending 3 \| running 1 \| done 221 \| blocked 0 of 225`; `the-manual-names-the-no-records-card` claimed 03:14:14 (scheduled tick) |
+| `plan-status.ps1` first-circle | `pending 1 \| running 0 \| done 6 \| blocked 0 of 7` |
+| memory | free physical **33.13 GiB** |
+| overnight loop | no live `overnight.ps1`; last line `02:45:56 begin` (third death, Q41) |
+
+## Decisions
+
+1. **Nothing merged.** first-circle #1 meets the two exit-0 lines but changes the release version (`0.4.0 -> 0.5.0`) and is `CONFLICTING`/superseded (Q31); lumen #1/#2 have `Acceptance result: not run` (Q34). All three are Kevin's.
+2. **No blocked row is a checker defect** - lumen 2 are PR-awaiting-merge, fc 1 is main's stale pong pin with row 28 pending, harness-lab 0.
+3. **Queued row 54** `the-overnight-loop-runs-as-a-scheduled-task` (store sync `{"added":1,"pruned":[]}`, `pending 34 | done 13 | blocked 0 of 48`): Q41's durable fix measured three times tonight - every `overnight.ps1` started from a cycle shell died with it, while the scheduled `omp-fleet-round` tick outlives cycles; `tools/schedule.ps1` gets a third task `omp-overnight-loop` bounded to one night. Acceptance names `tools/test-overnight-task.ps1`, absent at base, so the row is claimable and must go red first.
+4. **No round started, nothing published/deleted.** Overnight loop not restarted from this shell (Q41).
+
+## Left for Kevin
+
+- first-circle #1 and lumen #1/#2 (Q31, Q34) - close or rebase.
+- zimage-native kept trees with staged `docs/PLAN.json` (Q40).
+- harness-lab `the-drivability-...` stale `running` row with dead driver, and `plan-stale/...-024702` branch (Q33/Q41).
+- Q41: overnight loop as a scheduled task - now row 54.
