@@ -221,3 +221,20 @@ again; its block stands until the fix row it filed, `the-export-normalizes-page-
 claimable), lands and `node spec/sdk/export-test.mjs` prints 26/26 on main. Then reset c2-4 to `pending`
 (`plan-status.ps1 -Set c2-4-register-the-export-guard -Status pending -Note '<measurement>'`; Q35). No manager action
 beyond the steering comment `fc/docs/reviews/c2-4-register-the-export-guard-61bd3ddd.md` (`9460e8e`, pushed).
+
+## Q44 - local-llm-lab cannot run a round: three untracked files block the tree (measured 2026-12-14 04:59:05)
+
+The scheduled `omp-fleet-round` tick rotated to local-llm-lab at 04:59:03, claimed
+`the-2-bit-qwen4-pack-is-scored-on-the-quality-instrument`, and refused in 8 s with
+`stopped before starting: the working tree is not clean: commit or stash before running the plan`. The dirty entries
+are three untracked files dated before today:
+
+```
+?? instruments/knowledge-deep-mirror/knowledge-deep-corpus-20261010.json  (399643 bytes, 2026-12-11)
+?? results/matched-probe-2026-12-12.jsonl                                 (1850 bytes, 2026-12-12)
+?? results/matched-probe2-2026-12-12.jsonl                                (1995 bytes, 2026-12-12)
+```
+
+They are not a manager's to delete or commit (not created by the loop), so local-llm-lab's 6 pending rows stay
+unclaimable until Kevin commits them or adds them to `.gitignore`. Queueing a row there cannot help: the row file itself
+would be a fourth untracked file.

@@ -1019,3 +1019,26 @@ Brief: `logs/manager-brief-20261214-033029.md`. Only what changed since 03:15 wa
 - **Left for Kevin**: first-circle #1 and lumen #1/#2 (Q31, Q34); iimage timeout row; zimage-native kept trees (Q40);
   overnight loop dead (Q41, row 54); Q42 stale tracked `docs/PLAN.json` views.
 - **Nothing merged, fixed, published, deleted or started.** Committed immediately so no round sees a dirty tree (Q39).
+
+## Manager cycle 05:00 - nothing mergeable, local-llm-lab rounds blocked by untracked files (Q44)
+
+- **Held PRs: 0 mergeable.** first-circle #1 (`DIRTY`, `needs-human`, both exit 0 lines but `0.4.0 -> 0.5.0` release
+  version bump, Q31); lumen #1/#2 (`DIRTY`, unlabelled, `Acceptance result: not run`, `0.63.0 -> 0.64.0`, Q34). No open
+  PR in iimage, fc, harness-lab, plan-loop. Nothing merged.
+- **Blocked rows are real**: iimage `the-manual-names-the-no-records-card` (own 15-min budget timeout); lumen 0006/0007
+  (PR awaiting merge); fc `c2-4` (main's CRLF checkout, Q43; fix row 29 pending/claimable). harness-lab 0 blocked. No
+  checker defect proven.
+- **New finding (Q44): local-llm-lab's 04:59:05 scheduled round refused in 8 s** with `stopped before starting: the
+  working tree is not clean` because of three untracked files dated 2026-12-11/12:
+  `instruments/knowledge-deep-mirror/knowledge-deep-corpus-20261010.json` (391K),
+  `results/matched-probe-2026-12-12.jsonl` (1.9K), `results/matched-probe2-2026-12-12.jsonl` (2.0K). Not a manager's
+  to delete or commit (not created here); left for Kevin to commit or gitignore. local-llm-lab `pending 6 | running 0 |
+  done 10 | blocked 0 of 16`.
+- **Fleet measured**: free physical 35.58 GiB / commit headroom 45.20 GiB; iimage `pending 3 | done 221 | blocked 1`;
+  first-circle `pending 1 | done 6 | blocked 0`; lumen `pending 11 | done 9 | blocked 2`; fc `pending 2 | done 26 |
+  blocked 1`; harness-lab `pending 36 | done 13 | blocked 0`; `logs/fleet-round.lock` holds dead pid 288912 (stale,
+  takeover works); no live round; overnight loop dead (Q41, row 54 pending).
+- **No row queued** (harness-lab queue not dry: 36 pending, rows 51-55 still pending), no fix, no steering, nothing
+  published/deleted/started. Left for Kevin: Q31/Q34 PRs, iimage timeout row, Q40 zimage-native kept trees, Q41/Q54
+  overnight task, Q42 stale views, Q43 fc c2-4, Q44 local-llm-lab untracked files.
+- Committed immediately so no round sees a dirty tree (Q39).
