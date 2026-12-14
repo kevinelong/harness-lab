@@ -558,3 +558,21 @@ the dispatch gains a word and a rule; if the latter, a spec that says `research`
 (a check over `docs/rows/*.json` in the drivability check) rather than at claim time, where it costs that project's turn
 in every rotation pass. The manager chose the reversible option - one string in one spec - and left the vocabulary to
 you.
+
+## Answers, 21:44 cycle
+
+- **Q3's second half (does `c2-4` get its declaration widened): no widening is needed, and the premise is out of
+  date.** The two paths it was stopped for - `spec\sdk\export-goldens.json`, `spec\sdk\export-test.mjs` - are now
+  **main's own content**, landed 20:35 today by `the-repository-carries-no-line-ending-churn` (`70d7dd2`): main
+  `spec/sdk/export-test.mjs:89` reads `fs.readFileSync(...).replace(/\r\n/g, '\n')`, and main's golden pins
+  `sourceSha256 = 72eb533b…` (the LF hash of `examples/pong.fc`) where the branch pins `df8e78c0…` (the CRLF hash).
+  The branch is nine days and **120 files** behind main, so its two stray edits were a workaround for a defect that
+  has since been fixed at its cause. Re-queued as `pending` with the declaration untouched (`tools\checks.mjs`); main
+  still registers no `sdk-export` entry (`grep sdk-export tools/checks.mjs` prints nothing), so the work is still owed.
+  A fresh branch from main should touch only the declared file. **Q18 stays open anyway** - it asks the general
+  question, and this cycle deliberately did not trim a declaration to answer it.
+- **Q3's first half (`aa-1..aa-5` acceptance runs): still a person's, and this cycle did not record them.** Each block
+  says main carries its commits (`4c310d3`, `edd548b`, `1197d81`, `9de740b`, `56e4ccc`, `8a93a4d`, `e2bf5f9`,
+  `de1499f`, `10b7e78`, `5cbaa76` … at `f11e05f`) and that `node tools/checks.mjs --strict` is 38/38. The strict gate
+  is the repository's gate, **not the row's acceptance**, so naming `done` from it would be the gate-skipping the
+  contract forbids. They hold `aa-6-export-with-assets-and-parity` through `depends_on`.

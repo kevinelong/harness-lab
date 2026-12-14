@@ -2402,3 +2402,70 @@ refusal now names the file, so the next round that hits it produces the evidence
   queuing.
 - Resources: no resident model checked (none started), no gate loosened, nothing published, released or deleted, no
   worker round started or stopped, `AGENTS.md` untouched.
+
+## Cycle 21:44 - the fc block was stale, and main had already fixed its cause
+
+Brief `logs/manager-brief-20261213-214426.md`. Fleet table taken as given and re-read through the driver's own status.
+
+### What was measured
+
+| read | result |
+|---|---|
+| `plan-status.ps1 -Repo fc` | **pending 1 \| running 0 \| done 20 \| blocked 6 of 27**; `next: nothing claimable - every pending task is held by its depends_on` |
+| fc's six blocked rows | `aa-1..aa-5` "Committed on master 2026-12-10 but never recorded in the store … a person must run this row's own acceptance"; `c2-4-register-the-export-guard` "2 file(s) outside the declaration: spec\sdk\export-goldens.json, spec\sdk\export-test.mjs" |
+| `plan-status.ps1 -Repo lumen` | pending 15 \| blocked 2 - `0006-lattice` (#1) and `0007-retro` (#2), both "awaits a merge", both bumping `0.63.0 -> 0.64.0` |
+| `plan-status.ps1 -Repo first-circle` | pending 4 \| blocked 1 - `the-queue-holds-a-row-the-dispatch-refuses` (#2), bumping `0.4.0 -> 0.4.1` |
+| `git diff --stat main plan/c2-4-register-the-export-guard` | **120 files, 8,794 deletions on the branch side** - the branch is nine days stale (cut 2026-12-04) |
+| `git show main:spec/sdk/export-test.mjs \| grep replace` | line 89 normalises `/\r\n/g -> \n` (landed 20:35 today, `70d7dd2`) |
+| `sha256` of `git show main:examples/pong.fc`, both forms | LF `72eb533b…`, CRLF `df8e78c0…`; main's golden pins the LF hash, the branch's the CRLF one |
+| `grep sdk-export tools/checks.mjs` on main | **nothing** - the row's work is still owed |
+
+### Decision 1 - nothing merged
+
+Step 1 had nothing a manager may merge. The brief's held (`needs-human`) set is empty, and the three open plan PRs are
+each refused by the contract's own criterion: lumen #1/#2 and first-circle #2 all **bump the release version**
+(`0.63.0 -> 0.64.0`, `0.4.0 -> 0.4.1`), which `docs/MANAGER-CYCLE.md` forbids without Kevin. Left untouched.
+
+### Decision 2 - `c2-4`'s block is stale; re-queued, declaration untouched
+
+The block was true when it was written and is false now. Its two stray paths are main's own content, landed by the
+line-ending row at 20:35 (`70d7dd2`): main normalises CRLF before hashing and pins the LF `sourceSha256`, while the
+branch pins the CRLF hash. The branch's two edits were a workaround for a defect that is now fixed at its cause, so a
+fresh branch from main needs only the one file the row declares. Re-queued:
+
+```
+powershell -NoProfile -File C:\Users\kevin\plan-loop\scripts\plan-status.ps1 -Repo C:\Users\kevin\fc `
+  -Set c2-4-register-the-export-guard -Status pending -Note '...the block is stale...'
+recorded: c2-4-register-the-export-guard is pending in C:\Users\kevin\fc\logs\plan-state.db
+
+after: pending 2 | running 0 | done 20 | blocked 5 of 27
+       next: c2-4-register-the-export-guard (size small, files tools\checks.mjs; 1 passed over)
+```
+
+The store is git-ignored, so this is a runtime write and not a commit. This is *not* a declaration change: no `files`
+list was widened or trimmed, so Q18 stays open, and no gate moved.
+
+### Decision 3 - the five `aa-*` blocks stay a person's
+
+Each says main already carries the work and the gate is 38/38 green. The gate is the repository's, not the row's
+acceptance, and naming `done` off it would be exactly the gate-skipping the contract forbids. Left blocked; written up
+as Q3's first half.
+
+### Steering left behind
+
+`python tools/manager.py --say fc --text "…"` -> `docs/reviews/fleet-cd5b8741.md`, `{"committed": true,
+"commit": "8b78182", "pushed": true}` - naming the drift, that the strict gate is not a row acceptance, and that
+`aa-6` is held behind those five.
+
+### Left for Kevin
+
+1. `aa-1..aa-5`: run each row's own acceptance on fc main (`f11e05f`) and `-Finish` it, or repoint `aa-6`'s
+   `depends_on`. Until then fc's only claimable row is `c2-4`.
+2. lumen #1/#2 and first-circle #2: all three are green and all three bump a release version.
+3. Q3's second half is answered above by measurement; Q18 (may a manager trim a declaration?) is untouched.
+
+### Limits
+
+- The 10-minute budget was spent on reads and the one write; `test-plan-dispatch.ps1` (352 s) was **not** run - this
+  cycle changed no engine code, only a store status and a comment.
+- No worker round started or stopped, no gate loosened, nothing published, released or deleted, `AGENTS.md` untouched.
