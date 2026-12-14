@@ -1,0 +1,12 @@
+# The drivability check reads a gate it cannot parse, or says it could not - the-drivability-check-reads-a-gate-it-cannot-parse-or-says-i
+
+Task: the-drivability-check-reads-a-gate-it-cannot-parse-or-says-i
+Started: 2026-12-14 02:30
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
