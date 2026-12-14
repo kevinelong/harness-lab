@@ -2079,3 +2079,69 @@ PowerShell started 20:13:36, so the lock is this cycle's own).
 No merge, no worker round started or stopped, no engine change, no gate loosened, no row queued (harness-lab already
 carries 39 pending and the engine questions Q4/Q7/Q13/Q18 are open), nothing published, released, tagged or deleted.
 `test-plan-dispatch.ps1` not run: nothing under `scripts/` changed.
+
+## Cycle 20:29 - step 1 had nothing, and step 2 found the status read answering about the wrong repository
+
+Brief `logs/manager-brief-20261213-202929.md`, one cycle, 10-minute budget.
+
+### Measured
+
+| read | result |
+|---|---|
+| `gh pr list --state open`, seven repositories | iimage `[]`, fc `[]`, harness-lab `[]`, local-llm-lab `[]`; **lumen #1, #2** and **first-circle #1, #2**, all four **unlabelled** - `needs-human` held count is **0** |
+| `plan-status.ps1 -Repo C:\Users\kevin\first-circle` | `pending 4 \| running 0 \| done 0 \| blocked 1 of 5`, next `m2-aim-missiles`; the block is that row's own PR #2 ("bumps 0.4.0 -> 0.4.1", set by the 20:14 cycle) |
+| `plan-status.ps1 -Repo C:\Users\kevin\lumen` | `pending 15 \| running 0 \| done 4 \| blocked 2 of 21`, next `0008-replaygain`; `0006-lattice` and `0007-retro` blocked behind their own PRs |
+| `plan-status.ps1 -Repo C:\Users\kevin\iimage` | `pending 4 \| running 0 \| done 220 \| blocked 0 of 224` |
+| `plan-status.ps1 -Repo C:\Users\kevin\fc` | `pending 1 \| running 1 \| done 19 \| blocked 6 of 27`; **driver alive pid 287524**, `running: the-repository-carries-no-line-ending-churn` - the 20:14 fleet tick's round |
+| `plan-status.ps1 -Repo first-circle` (**bare name**, from harness-lab) | **wrong answer**: `no ledger`, a `Push-Location` error, then **harness-lab's** last five commits and process list, reported under first-circle's name |
+
+### Step 1 - nothing to merge, and the reason is still criterion (b)
+
+No PR carries `needs-human`. first-circle #2 is the only open PR whose body shows both `Gate result: exit 0` and
+`Acceptance result: exit 0 - scripts/check-row-specs.ps1`, and it bumps `0.4.0 -> 0.4.1`, which a manager may not merge
+(Q8). lumen #1/#2 read `Acceptance result: not run` and bump `0.63.0 -> 0.64.0`. All four stay open for a person.
+
+### Step 2 - a checker defect, fixed: the status read could report another repository
+
+This cycle nearly believed the bare-name read. `plan-status.ps1` validated nothing: with `-Repo first-circle` from
+harness-lab, `Push-Location` failed, `$ErrorActionPreference = 'Continue'` let the script run on, and `git log` plus the
+`run-plan` process scan executed in the **caller's** directory. The output was a plausible report about harness-lab
+(commits `498564d`, `ccd7d36`; 14 omp processes) filed under first-circle's name - the one shape a status read must
+never produce, because the manager sizes a cycle from it.
+
+Fixed in `plan-loop` (`17f3729`, master, pushed; `git ls-remote` = `17f37296f1fc`): a path that is not a directory, or
+has no `docs/`, is refused by name with exit 2 before anything is read. Every registered project has `docs/` (checked:
+15 paths, none missing), and the message says the fleet's paths come from `harness-lab/devloop.json`.
+
+The test is `scripts/test-plan-status.ps1` case 6 (bare name -> exit 2, no `== ledger ==`/`== repository ==`/`driver
+alive:` line; a directory without `docs/` -> exit 2 naming that path). Its fixtures needed `docs/` for cases 1-5 to keep
+measuring drivers (`New-Repo` now creates it) - found because the first run failed 20 of 32 checks, not because it was
+assumed. **All 32 checks passed**, 26 s; the live read is unchanged (`iimage pending 4 | blocked 0 of 224`).
+
+### Step 3 - no row queued
+
+The defect above was a checker, so it was fixed with its test rather than queued. Nothing else the day's record
+justifies is missing from a queue: harness-lab 39 pending, lumen 15, iimage 4, and the engine questions (Q4, Q7, Q13,
+Q18, Q19, Q20) are decisions, not rows.
+
+### fc was left alone
+
+A round is live there (pid 287524, started 20:14) with three dirty paths, all `logs/` - the round's own. Its six blocks
+are unchanged: `aa-1..aa-5` name commits master carries and need a person's acceptance run each, `c2-4` is the
+declaration gap whose fix (`the-repository-carries-no-line-ending-churn`) is the row running now.
+
+### Left for Kevin
+
+1. **Q8** - four unlabelled PRs: first-circle #2 (both result lines `exit 0`, `0.4.0 -> 0.4.1`), lumen #1 and #2
+   (`not run`, `0.63.0 -> 0.64.0`), first-circle #1. A one-line amendment allowing a manager to land a patch bump whose
+   acceptance passed would clear #2 today; until then a person merges it.
+2. **Q20** - the manager wrote the `blocked` that `land: pr` omits, now for three rows (lumen 0006, 0007; first-circle
+   `the-queue-...`), each reversible with one `set`.
+3. **Q19** - who rebuilds the trunk after a `land: pr` merge.
+4. **fc** - five acceptance runs and `c2-4`'s declaration (Q3).
+
+### Not done
+
+No merge, no worker round started or stopped, no row status written, no gate loosened, nothing published, released,
+tagged, deleted, or inferred. `test-plan-dispatch.ps1` and plan-loop's full gate suite not run: a documented test and
+one live read cover this change, and `scripts/` changed only under `plan-status.ps1`.
