@@ -638,3 +638,19 @@ keeper merged #13 unchallenged).
 
 Today's ruling: **left held**. The question is whether the clause should name `scripts/` explicitly, so a future cycle
 does not have to re-derive it. Either answer is cheap; the current state costs one PR waiting for Kevin.
+
+## Q26, 22:59 cycle - should the weakening check count assertions instead of comparing their text?
+
+Measured on lumen `plan/0008-replaygain` at `63e4221`: the detector refused it for "3 test assertions were deleted" while
+the file's assertion lines went **297 -> 300**, and each named line was retargeted with its message intact
+(`count()==14` -> `fields.len()==14`, `&old` -> `&fields.join("\t")`, `15` -> `16`). The rewritten test holds 6
+assertions where the base held 4.
+
+`d669299` gave test *names* this invariant (a vanished name is a rename unless the count fell). The same rule over
+assertion lines would clear this class everywhere at once and is a smaller predicate than parsing expressions: a file
+whose assertion count did not fall cannot have lost one. The objection is that a deleted assertion can be masked by an
+added one, so a count is a weak proof of *which* line survived - which is why the text comparison exists.
+
+The conservative answer, used today, is steering: keep the base lines and add the new ones. The cost is a worker's
+attention on every row that changes a format constant - and four rounds today died on this comparison in three
+repositories.

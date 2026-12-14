@@ -2708,3 +2708,50 @@ the manager doing the fleet's work badly.
   further person-action beyond merging it.
 - Resources: no worker round started or stopped, no model loaded, nothing published, released, tagged or deleted,
   `AGENTS.md` untouched, no gate lowered.
+
+## Cycle 22:59 (one cycle, 10 min)
+
+**Held PRs: 1, left held; no blocked row is a checker defect; the day's best unmeasured claim was measured and is
+false in the row's favour.**
+
+- **The one held PR is first-circle #1** (`plan/m2-aim-missiles`, now labelled `needs-human` by the 22:44 cycle's
+  `a6e374f`). Its body carries `Gate result: exit 0` and `Acceptance result: exit 0`, so criterion (a) is met; criterion
+  (b) refuses it: `version: 0.4.0 -> 0.5.0 (feature)` and `scripts/gate-m2.ps1` among the eight files - a release bump
+  plus an edit to the gate that judges it. Left held; nothing merged.
+- **Every block in the fleet is true.** lumen's two are `0006-lattice`/`0007-retro` behind their own open PRs (lumen
+  #1/#2, `0.63.0 -> 0.64.0`, acceptance prose) - person's merges. fc's six: `c2-4-register-the-export-guard` was
+  re-queued at 21:44 and re-blocked in the 22:38 round with a genuine red post-merge gate
+  (`node tools/checks.mjs --strict failed after the merge`, `logs/gate-c2-4-...-223855-135.txt`), and `aa-1..aa-5` are
+  a person's acceptance runs. None is a checker defect.
+- **`0008-replaygain`'s "3 test assertions were deleted" is a false verdict, measured.** Ledger `lumen` read
+  `pending 14 | running 1 | done 4 | blocked 2 of 21`, `running: 0008-replaygain` with owner pid 28252 dead (the
+  written-`alive` class, instance five today). The round ended `exit=1 minutes=13` with that refusal. Measurement, on the
+  branch it left clean at `63e4221`:
+  - assertion lines `crates/`: **main 297, branch 300** - the count rose, it did not fall;
+  - `assert_eq!(old.split('\t').count(), 14);` -> `assert_eq!(fields.len(), 14);` (same invariant, on the Vec before
+    the join);
+  - `parse_cached_line(&old)` -> `parse_cached_line(&fields.join("\t"))` with the message `14 columns must be rejected`
+    unchanged;
+  - `count(), 15` -> `count(), 16` with `an escaped tab must not add a column` unchanged;
+  - the rewritten test holds **6** assertions against the base's 4 and now rejects the 15-column format *and* the
+    14-column one.
+  This is Q12's retarget class in a third repository: the weakening check compares the removed line's text, and a
+  changed expression makes it absent. The right invariant is the one `d669299` gave test names - a vanished assertion
+  line is a deletion only when the file's assertion count fell. **No engine edit landed**: the change is in
+  `plan-loop/scripts/plan-dispatch.ps1`, it owes the 352 s dispatch suite, and this cycle's budget was spent on the
+  measurement. Steering landed instead (`lumen` `docs/reviews/fleet-5cc46dfa.md`, `be8300b`, `pushed: true`): keep the
+  three base lines verbatim and add the new-count assertions beneath them, the form the detector accepted for iimage's
+  lint row at `2232e80`.
+- **No row queued.** plan-loop has no ledger (Q4), so a row naming its files would be unclaimable, and harness-lab's 38
+  pending rows are the fleet's bottleneck. Q12 gains the measured instance; Q26 asks whether the assertion-count
+  invariant should replace the text comparison outright.
+- **Q25 is answered by events, not by this cycle**: first-circle #2 is no longer open (only #1 is), so the checker-edit
+  merge it asked about did not need ruling.
+- Fleet ledgers read at 22:59 through `plan-status.ps1 -Repo <path>`: iimage `pending 4 | running 0 | done 220 |
+  blocked 0 of 224`, `next: the-grid-lists-photo-folders-it-has-not-recorded`; first-circle `pending 6 | running 0 |
+  done 1 of 7`, `next: m1-viewport`; lumen as above; fc `pending 1 | running 0 | done 20 | blocked 6 of 27`,
+  `nothing claimable`; harness-lab `pending 38 | done 6 of 44`; local-llm-lab `pending 6 | done 10 of 16`. Every
+  `driver alive: False` matched a dead pid, and `plan-status.ps1`'s refusal path (17f3729) held.
+- Resources: free physical 32.3 GiB, commit headroom 32.4 GiB, GPU 1,673 MiB at the start (one answer; the cycle's own
+  load was none). No worker round started or stopped, no merge, no engine change, no gate loosened, nothing published,
+  released, tagged or deleted, `AGENTS.md` untouched.
