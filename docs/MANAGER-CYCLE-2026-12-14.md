@@ -274,3 +274,95 @@ Both are recorded; neither is repaired by a manager cycle.
 - The exact argv PowerShell produced was **not** captured with a probe; it is inferred from git's own refusal (`-m` took one
   word, the rest became revisions) plus the one call site that builds that message. A probe is the first step of the fix.
 - `nvidia-smi` not read: no inference resident, none started, no round launched.
+
+---
+
+# Manager cycle, 2026-12-14 00:59 (1 of 1, budget 10 min)
+
+Brief: `logs/manager-brief-20261214-005940.md`. The three sections above are read first and not re-derived: PR #1's
+four disqualifiers (Q31), lumen #1/#2's prose acceptance (Q34), lumen 0008's edited-assertion block (Q32) and the
+plan-loop merge-message defect (Q36) stand as measured. This cycle spent its budget on what changed after 00:44.
+
+## Measured this cycle
+
+| read | result |
+|---|---|
+| `gh pr list --state open` (iimage, fc, harness-lab, local-llm-lab, plan-loop) | **none** |
+| `gh pr list --state open` (first-circle) | **#1 only**, `needs-human`, `CONFLICTING` - unchanged |
+| `gh pr list --state open` (lumen) | **#1 and #2**, unlabelled, unchanged - the contract's merge clause is still unmet (`Acceptance result: not run`) |
+| lumen `plan-20261214-004026-0008-replaygain.log` | landed: `version: 0.63.0 -> 0.64.0`, `row: 0008-replaygain is done at 556285409`; worker filed `0022-scan-cache-peak` pending; the 00:40 round ended `exit=1 minutes=13` (the earlier 23:44 block, rewritten assertions this time) |
+| lumen `plan-status.ps1 -Repo C:/Users/kevin/lumen` | `pending 14 \| running 1 \| done 5 \| blocked 2 of 22`; `running: 0009-library (owner w1)` |
+| lumen heartbeat + processes | `0009-library` started **00:55:35**, heartbeat pid 230012, driver pid 287040 alive - a **live round** |
+| `logs/overnight-20261214.log` | `00:54:29 round: lumen exit 0 in 861 s, pending 14 -> 15`; overnight loop pid 19816 alive (started 00:17:35) |
+| `plan-status.ps1 -Repo C:/Users/kevin/fc` | `pending 2 \| done 20 \| blocked 6 of 28`; next: `the-pong-pin-names-what-moved` (claimable) |
+| `plan-status.ps1 -Repo C:/Users/kevin/harness-lab` | `pending 37 \| done 7 \| blocked 0 of 44`; next: `the-resident-size-is-read-from-the-loader` |
+| `tools/fleet-round.ps1` params + `:150` | **no `-Minutes` parameter**, and the rounds.ps1 command omits it |
+| lumen `plan-20261214-005533-0009-library.log` | `budget: 120 minute(s) for 0009-library (size medium; the loop's -Minutes is 60)` |
+| `wsl.exe -l --running` | none - WSL idle, nothing to shut down |
+
+## Decision 1 - nothing merged (step 1)
+
+- **first-circle #1**: still `CONFLICTING`, `needs-human`, version `0.5.0` against trunk `0.6.0` - the 00:14 and
+  00:31 disqualifiers hold. Kevin's to close (Q31). Untouched.
+- **lumen #1/#2**: still `Acceptance result: not run`, both bumping `0.63.0 -> 0.64.0` - the contract's merge clause
+  is unmet. Untouched (Q34).
+- No PR exists in iimage, fc, harness-lab, local-llm-lab or plan-loop.
+
+## Decision 2 - the blocked rows are not checker defects (step 2)
+
+- lumen `0006-lattice`, `0007-retro`: PR-awaiting-merge, real (version bump + prose acceptance).
+- fc `aa-1..aa-5`: a person's acceptance runs; fc `c2-4`: main's stale pong pin, its fix row 28 is queued and now
+  claimable (`pending 2`).
+- harness-lab has no blocked rows (0 of 46 after this cycle's additions).
+
+## Decision 3 - two harness-lab rows queued from the fleet's own record (step 3)
+
+1. **`the-fleet-forwards-its-per-round-minute-budget`** (position 51, files `tools/fleet-round.ps1`,
+   `tools/test-fleet-round.ps1`). `overnight.ps1:79` passes `-Minutes 45` to `fleet-round.ps1`, which declares no
+   `-Minutes` parameter and builds the rounds.ps1 command without one (`fleet-round.ps1:150`); the driver's own log
+   for lumen 0009 reads `the loop's -Minutes is 60` (rounds.ps1's default) and a medium row gets its 120-minute size
+   band. Acceptance: a stand-in rounds script sees `-Minutes 45` when given and `-Minutes 60` when not, and
+   overnight's `-Minutes 45` still reaches fleet-round.
+2. **`the-overnight-loop-uses-the-hand-pinned-project`** (position 52, files `tools/overnight.ps1`,
+   `tools/test-overnight.ps1`). `overnight.ps1` picks the queue with the most pending rows and ignores
+   `logs/fleet-round-next.txt` (it passes `-Only`, so fleet-round's own pin handling is skipped too). fc's
+   `the-pong-pin-names-what-moved` (position 28, unblocks `c2-4`'s red main) has 1 claimable row behind lumen's 15.
+   Acceptance: with a pin naming the smaller queue, `-Once` runs it and deletes the pin after the round starts; no
+   pin picks the larger queue; a gated skip leaves the pin in place.
+
+Store synced: `{"added":2,"pruned":[]}`; `plan-status.ps1 -Regenerate` rewrote the view; ledger now
+`pending 39 | running 0 | done 7 | blocked 0 of 46`.
+
+## What this cycle did not do
+
+- **No worker round started** (lumen's 0009-library holds the one worker right now; the overnight loop owns rounds).
+- **No engine change**: Q36 (merge message `-m` -> `-F`, plus the refusal exit code) remains plan-loop work with no
+  ledger; it was not half-landed.
+- **No steering to lumen** - its driver pid 287040 is live, so `manager.py --say` would refuse (measured on 12-13).
+- **Nothing deleted, published, released or tagged**; `AGENTS.md` untouched. WSL was already stopped.
+
+## Left for Kevin
+
+| item | why it is his |
+|---|---|
+| plan-loop merge message (`-F` tempfile) + refusal exit code | Q36; engine has no ledger |
+| first-circle #1 | close it: superseded, conflicting, 0.5.0 vs 0.6.0 trunk, red `gates` check (Q31) |
+| lumen #1/#2 + missing `needs-human` label | prose acceptance, version bump; Q34 (label row already pending, position 36) |
+| plan-loop edited-assertion detector wording | Q29/Q32; now also waits on lumen `0022-scan-cache-peak` |
+| fc `c2-4` retry, `aa-1..aa-5` acceptance runs | Q35: set `c2-4` back to `pending` once position 28 lands |
+
+## Commits
+
+- harness-lab `docs/rows/the-fleet-forwards-its-per-round-minute-budget.json`,
+  `docs/rows/the-overnight-loop-uses-the-hand-pinned-project.json` (this commit)
+- `docs/reviews/fleet-81678a01.md` at `391e136` (pushed by `manager.py --say`),
+  `docs/MANAGER-CYCLE-2026-12-14.md` and `docs/STATE-2026-12-14.md` (this commit)
+
+## Limits
+
+- `nvidia-smi` was not read: no inference resident or started, no round launched by this cycle. Memory free was
+  31.6 GiB at session start (from `Win32_OperatingSystem`), above the 6 GiB stop.
+- The two new rows' acceptances name test files (`tools/test-fleet-round.ps1`, `tools/test-overnight.ps1`) that do
+  not exist yet; the worker writes the test, as with the pending `test-rounds.ps1` / `test-manager-loop.ps1` rows.
+- The row positions were read from `docs/rows/*.json` (max was 50; 51 and 52 assigned), not from the store.
+- Lumen's 0009-library round is live and was not probed beyond the heartbeat pid and `run-plan` process check.

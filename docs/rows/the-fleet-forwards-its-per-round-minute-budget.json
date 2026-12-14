@@ -1,0 +1,15 @@
+{
+    "id": "the-fleet-forwards-its-per-round-minute-budget",
+    "title": "A round's minute budget reaches the driver instead of being dropped",
+    "acceptance": "powershell -NoProfile -File tools/test-fleet-round.ps1 must exit 0: with a stand-in rounds script and a stand-in plan-status, tools/fleet-round.ps1 run with -Only harness-lab -Minutes 45 passes -Minutes 45 to the rounds script; run without -Minutes it passes -Minutes 60 (rounds.ps1's own default); and tools/overnight.ps1 -Minutes 45 still passes -Minutes 45 to fleet-round",
+    "note": "Measured 2026-12-14 00:55. overnight.ps1 began '45 min per round' and calls fleet-round.ps1 with -Minutes 45 (overnight.ps1:79), but fleet-round.ps1 declares no -Minutes parameter and builds the rounds.ps1 command without it (fleet-round.ps1:150). The silence is visible in the driver's own log: lumen row 0009-library reads 'budget: 120 minute(s) for 0009-library (size medium; the loop's -Minutes is 60)' - rounds.ps1's default 60, not the overnight loop's 45. So the budget knob the overnight loop documents is dropped; a medium row can hold the machine for 120 minutes when the launch asked for 45. fleet-round.ps1 takes a [int]$Minutes = 60 and forwards -Minutes to rounds.ps1; the test proves the argument crosses the boundary in both directions.",
+    "files": [
+        "tools/fleet-round.ps1",
+        "tools/test-fleet-round.ps1"
+    ],
+    "kind": "fix",
+    "size": "small",
+    "budget": null,
+    "origin": "manager",
+    "position": 51
+}
