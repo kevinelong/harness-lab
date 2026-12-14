@@ -1,0 +1,12 @@
+# A round is live only if its pid answers, and the fleet names the ones that do not - the-fleet-probes-a-rounds-pid-not-its-written-alive
+
+Task: the-fleet-probes-a-rounds-pid-not-its-written-alive
+Started: 2026-12-14 09:21
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
