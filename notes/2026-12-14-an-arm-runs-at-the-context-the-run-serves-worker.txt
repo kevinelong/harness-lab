@@ -5,8 +5,35 @@ Started: 2026-12-14 11:14
 
 ## What this turn changed
 
+- The implementation was already on base (`6d4d791`, merged `bc938cf`); this turn re-verified it at base `532a97b`
+  without changing `tools/harness-compare.py`.
+- `docs/rows/an-arm-runs-at-the-context-the-run-serves.json`: acceptance rewritten from prose to the runnable
+  `powershell -NoProfile -File tools/gate-note.ps1 -Doc docs/evidence/an-arm-runs-at-the-context-the-run-serves.md
+  -AllChecked` gate (the row was re-claimed as `unclassified - no runnable command`).
+- `docs/evidence/an-arm-runs-at-the-context-the-run-serves.md`: added the 2026-12-14 re-verification (focused ctx
+  check output, preflight, 06f report) and a 5-item checked acceptance checklist; the gate fails on the un-checked
+  base evidence and passes here (5/5).
+
 ## What was measured
+
+- Focused ctx check: exit 0 - `ctx_comparison(['codex'], 65536) == ['ctx_mismatch: codex 32768 < served 65536']`,
+  not named at 32768 or for `omp`; stub refused at 32768 vs served 100000 writes
+  `ctx_mismatch: stub-400 32768 < served 100000` on row and report; stub at 100000 writes none; stub configured
+  below the served size without a refusal (`stub-declared` 32768) still records its line.
+- `--preflight --harnesses plain,omp,codex --ctx 65536`: prints `preflight: ctx_mismatch: codex 32768 < served 65536`.
+- `--report docs/HARNESS-COMPARE-2026-12-06f.results.jsonl`: exit 0, renders the context section line for codex.
+- `gate-note ... -AllChecked`: exit 0, 5 checked items.
 
 ## Not done, and why
 
+- Pre-existing red at base, outside this row's declaration: `python tools/check-task-set.py --root .` exits 1 on 13
+  tracked `docs/rows/*.json` files (missing `status`; `budget`/`position` None), which makes preflight's seeded-work
+  check fail and the full `--selftest` exit 1 (rows-gate/tasks-gate stub tasks 6/12). The ctx assertions in the
+  selftest still pass; untouched here.
+- No model loaded; codex remains recorded (not overridden) at its own 32768.
+
 ## What is now fragile
+
+- The row's acceptance now gates a document checklist, not the behavior directly; the behavioral proof is the
+  focused ctx check recorded in the evidence, since the full `--selftest` is red at base for the unrelated rows
+  gate until that row-schema check is repaired.
