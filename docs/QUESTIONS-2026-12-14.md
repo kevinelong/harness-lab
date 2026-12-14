@@ -1,50 +1,67 @@
 # Questions for Kevin, raised by manager cycles 2026-12-14
 
-Each line is a decision the loop may not make. The cycle continued with the conservative choice in every case.
+Numbering continues from `docs/QUESTIONS-2026-12-13.md` (last used: Q30). Each line is a decision the loop may not make.
+The cycle continued with the conservative choice in every case.
 
-## Q1 - first-circle PR #1 (`plan/m2-aim-missiles`): merge, or split the version out first?
+## Q31 - first-circle PR #1 is superseded: close it, and the version clause is why (extends Q30)
 
-Body says `Gate result: exit 0` and `Acceptance result: exit 0`, which is normally a reviewer's merge. It was left held
-because it carries three disqualifiers at once:
+Q30 asked whether a held PR whose row is `done` elsewhere should be marked superseded. This cycle's read adds the one
+fact that settles the merge question for #1 and leaves only the close:
 
-- **release version**: the branch bumps `0.4.0 -> 0.5.0` on four surfaces (`Cargo.toml`, `Cargo.lock`, `version.py`,
-  `README.md` `Version 0.5.0 — …`); the driver's rule is that the version is written on the trunk at integration;
-- **red CI**: `gh api …/commits/4d78793/check-runs` answers `gates` = `failure` (twice) on the head commit, contradicting
-  the body's `exit 0`;
-- **`mergeable: CONFLICTING`** against `main`.
+- **trunk `4685ad4` is `0.6.0`** (`Cargo.toml version = "0.6.0"`), and `main` already carries the feature;
+- the PR states `version: 0.4.0 -> 0.5.0` on four surfaces (`Cargo.toml`, `Cargo.lock`, `version.py`,
+  `README.md` `Version 0.5.0 — …`), so merging it **walks the trunk backwards** two minors;
+- `mergeable: CONFLICTING` (2 ahead / 6 behind per the 23:59 cycle);
+- `gh api …/commits/4d78793/check-runs` answers **`gates` = `failure` (twice)** on the head commit, contradicting the body's
+  `Gate result: exit 0`.
 
-Three ways to answer: merge by hand with the version dropped from the branch; re-take the row so the driver lands it
-without a version commit; or accept the four-surface bump as the release itself. Only the first is a reviewer's action;
-the other two are Kevin's.
+Four independent disqualifiers; no merge was attempted. **Closing the PR is the act that ends it** and it is a person's,
+because a manager may not delete work it did not create. Until it is closed, every cycle pays to re-read it - which is
+exactly Q30's cost.
 
-## Q2 - `plan-dispatch.ps1` reports an EDITED assertion as a DELETED one - engine, or a repo that has a ledger?
+## Q32 - the assertion detector: an EDITED assertion is reported as a DELETED one (extends Q29; one new constraint)
 
-Measured on lumen `plan/0008-replaygain` (63e4221): verdict `3 test assertions were deleted` while the diff edits them for
-the 14 -> 15 column cache format and adds four. `plan-dispatch.ps1` matches a removed line's trimmed text against added
-lines exactly, so `old.split('\t').count()` -> `fields.len()` and `14 -> 16` read as removal. It is the same detector as
-`422072a` (promoted-assert), one variant out.
+Q29 already carries the engine defect and the ledger problem, and the 23:59 cycle measured the same block
+(`203` assertions on `main` vs `206` on `plan/0008-replaygain`, "the three being rewrites for a 16th cache column").
+This cycle's read adds the diff pair and one constraint on the fix:
 
-The fix that is *not* acceptable is a fuzzy matcher: an edited assertion can hide a weakened one. The fix that is:
-quote both forms and word the reason `edited`, with a case beside `weak-assert` in `test-plan-dispatch.ps1`
-(~350 s suite). It needs either a dispatch from Kevin or a ledger in plan-loop so the row shape applies - plan-loop
-carries none by design (`gates.ps1:131` `SKIP plan-state check - no ledger`, and registering the engine in
-`devloop.json` puts the fleet's own tooling behind the fleet's rotation).
+```
+-        assert_eq!(old.split('\t').count(), 14);
+-        assert!(parse_cached_line(&old).is_none(), "14 columns must be rejected");
+-        assert_eq!(line.split('\t').count(), 15, "an escaped tab must not add a column");
++        assert_eq!(fields.len(), 14);
++        assert!(parse_cached_line(&fields.join("\t")).is_none(), "14 columns must be rejected");
++        assert_eq!(line.split('\t').count(), 16, "an escaped tab must not add a column");
++        assert!(parse_cached_line(&fields.join("\t")).is_none(), "15 columns must be rejected");
++        assert_eq!(fields.len(), 16);
++        assert_eq!(back.rg.peak, Some(0.9), "the peak guard must survive the cache");
+```
 
-Meanwhile the branch at 63e4221 is green by the round's own recap (`gates.ps1` exit 0, 11.6 s) and is left in place. A
-hand merge is the other valid recovery.
+`plan-dispatch.ps1` compares a removed line's trimmed text against added lines **exactly**, so a one-token edit
+(`old.split('\t')` -> `fields.len()`, `14` -> `16`) reads as removal. **The new constraint: the fix must not be a fuzzy
+matcher.** An edited assertion can hide a weakened one - `14 -> 15` here would be a test bent to fit a bug - so a
+similarity threshold trades a false block for a false pass. What is defensible is wording only: quote the removed and the
+added form, and say `edited` when the exact text is absent but a same-property assertion is added. The verdict stays a
+block. No code was written this cycle: it is an engine change with no ledger (Q29), and its proof is the 352 s dispatch
+suite.
 
-## Q3 - lumen `0008-replaygain` is recorded `running` with a dead driver
+## Q33 - lumen `0008-replaygain` is recorded `running` with a dead driver
 
-`logs/run-plan.pid` names pid 28252, which is not a live driver for lumen; the row is still `running` in
-`logs/plan-state.db`. The brief's step 1 and 2 allow no manager write to a row's status, so it was left. Either a person
-returns it to `pending` (after Q2, so the same block is not reproduced), or the next round's claim logic reclaims it -
-worth knowing which you intend, because a stale `running` is invisible to `next:` and blocks nothing visibly.
+`logs/run-plan.pid` names pid 28252, which is not a live driver for lumen; `logs/plan-state.db` still says `running`. A
+stale `running` is invisible to `next:` and blocks nothing visibly, so it will sit there. The brief's steps 1-2 give a
+manager no way to write a row's status, so it was left. Either a person returns it to `pending` (**after** Q29/Q32, or the
+same block is reproduced in 763 s), or the claim logic is meant to reclaim it - worth knowing which, because those are
+different kinds of safety.
 
-## Q4 - lumen PRs #1 and #2 are awaiting a person but carry no `needs-human` label
+## Q34 - two lumen pull requests await a person but carry no `needs-human` label
 
-Both are `blocked` in the ledger with `review: pull request awaits a merge`, both bump `0.63.0 -> 0.64.0`, and neither body
-runs an acceptance (`not run (this row names no executable acceptance)`). The launcher's held sweep answered `held=1`
-from labels, so two of the three awaiting pull requests in the fleet were invisible to this brief. Either the sweep reads
-the ledger's `review:` lines as well as the label, or `run-plan.ps1` adds the label when it blocks on a PR. The first
-costs a session per PR it finds; the second costs nothing. Not changed by a manager cycle: it decides how much the loop
-pays to read.
+`gh pr list --repo kevinelong/lumen --state open` answers **#1 and #2**, both `Gate result: exit 0`, both
+`Acceptance result: not run (this row names no executable acceptance)`, both bumping `0.63.0 -> 0.64.0`, and **neither is
+labelled**. The ledger does block both rows (`review: pull request awaits a merge`, set by manager cycles 19:29 and 20:14,
+marked reversible), but `tools/manager-loop.ps1` sweeps held PRs by **label**, so its `held=1` was wrong for the fleet:
+two of the three awaiting pull requests were invisible to this brief.
+
+Two ways to close it, and they differ in cost: the sweep also reads the ledger's `review:` lines (pays a session per PR it
+finds), or `run-plan.ps1` adds the label when it blocks on a pull request (costs nothing, and keeps label and store
+agreeing). Not changed by a manager cycle - it decides how much the loop pays to read, and Q30 already shows that cost is
+real.
