@@ -533,3 +533,41 @@ started. The cycle note and the state-note update are the only writes, to docs f
 ## Commits
 
 - harness-lab: this section and `docs/STATE-2026-12-14.md` (this commit, pushed).
+
+## Cycle 01:59 - live round on harness-lab, nothing mergeable, no row added
+
+Budget 10 min (brief `logs/manager-brief-20261214-015935.md`). Measurements read, not re-derived:
+
+| what | value | source |
+|---|---|---|
+| free physical | 34.50 GiB | `Get-CimInstance Win32_OperatingSystem` |
+| harness-lab | `pending 34 \| running 1 \| done 10 \| blocked 1 of 46` | `plan-loop/scripts/plan-status.ps1 -Repo` |
+| fc | `pending 2 \| done 20 \| blocked 6 of 28`, next `the-pong-pin-names-what-moved` | same |
+| live round | `the-comment-record-contains-an-outlier` (size small, owner w1), driver pid **196636**, started 01:59:30 | `logs/run-plan.pid`, `logs/plan-20261214-015932-the-comment-record-contains-an-outlier.log` |
+| first-circle #1 | `CONFLICTING`, `needs-human` | `gh pr list --json mergeable,labels` |
+| lumen #1, #2 | `CONFLICTING`, **no labels** | same |
+| iimage, fc, plan-loop open PRs | none | same |
+
+**Held PRs: none merged.** Each fails a rule in `MANAGER-CYCLE.md`:
+
+- **first-circle #1** - `CONFLICTING`, and it bumps `0.4.0 -> 0.5.0` (a release version change) against a trunk that
+  moved to 0.6.0. Both disqualifiers stand; unchanged from the 01:14 cycle (Q31).
+- **lumen #1/#2** - both are now **`CONFLICTING`**, where at 01:14 they were `DIRTY`: the loop landed 0.65.0, 0.66.0 and
+  0.67.0 as direct merges while the two PRs sat on 0.63.0/0.64.0. They carry no `needs-human` label at all, #2's body
+  still says `Acceptance result: not run`, and both bump the version. Not the manager's to merge (Q34, now with the drift
+  measured).
+
+**No checker fix.** The three blocked sets are real: harness-lab's one row is a driver verification failure (the session
+commits, the driver reports a 5-quiet-minute release - Q36's root cause in `plan-loop`), fc's six are person acceptance
+runs plus main's stale pong pin, lumen's two are PR-awaiting-merge.
+
+**No row queued, deliberately.** `plan-loop` is not a registered fleet project (`devloop.json` names 21, none of them
+`plan-loop`), so Q36's merge-message fix has no queue it could land through - it is engine work for Kevin. harness-lab's
+queue is not dry (34 pending, plus positions 51-52 queued at 00:59 and still unreviewed); adding a third row file while
+a round writes that tree buys nothing and costs a writer conflict.
+
+**Stop condition taken as binding:** a worker round is writing the harness-lab tree for the whole cycle, so this cycle
+edited only the two records it owns and merged nothing.
+
+Left for Kevin: Q31 (close first-circle #1), Q34 (the two lumen PRs are now conflicting and unlabelled), Q36 (the
+`run-plan.ps1` merge-message quoting and the fleet reading a refusal as exit 0).

@@ -117,3 +117,9 @@ partial extracted command (`--harnesses` with no value). Which repair belongs to
 acceptances to machine-checkable commands that fail at base - or to a dedicated row that fixes the extractor/rows
 audit? Not edited this cycle (10-minute budget spent on measurement); no new row queued because row 28 already owns the
 drivability fix and a duplicate would split it.
+
+## Q34 update (01:59 cycle, measured)
+
+lumen #1 and #2 are `CONFLICTING` now, not merely `DIRTY`: the loop landed 0.65.0, 0.66.0, 0.67.0 as direct merges while
+both PRs sat unlabelled on 0.63.0/0.64.0, and #2's body still reads `Acceptance result: not run`. Closing them as
+superseded, or re-basing them, is a decision for Kevin - the manager may not close work it did not create.
