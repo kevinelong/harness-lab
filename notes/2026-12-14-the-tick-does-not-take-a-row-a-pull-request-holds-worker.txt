@@ -5,8 +5,29 @@ Started: 2026-12-14 10:05
 
 ## What this turn changed
 
+- `tools/fleet-round.ps1`: added the open-pull-request guard. The picked project's `next: <row>` line from
+  `plan-status.ps1` is compared with `gh pr list --repo <slug> --state open --json number,headRefName`; when a PR's
+  `headRefName` is `plan/<row>`, the tick answers `skip=true` with `review: <row> awaits pull request #<n>`, logs it,
+  and in rotation moves on to the next candidate project without launching a round. An unread list (gh missing,
+  non-zero, unparseable, no GitHub origin) answers `skip=false` and logs that it was unread. Added `-Gh` (default `gh`)
+  and `-DecisionOnly` (decision lines only, no gates/state/lock/log/round).
+- `tools/test-fleet-round.ps1`: new fixture test covering the held row, another next row, an empty PR list, gh missing
+  and gh non-zero; a `rounds.ps1` stand-in leaves a marker if a round is launched.
+
 ## What was measured
+
+- `powershell -NoProfile -ExecutionPolicy Bypass -File tools/test-fleet-round.ps1`: 10 checks, 0 failed, exit 0
+  (6.21 s, 2026-12-14).
+- Normal `-CheckOnly` path against the same fixture shape: `skip=true: review: m2-aim-missiles awaits pull request #1
+  - no round is launched`, exit 0. Evidence: `docs/evidence/the-tick-does-not-take-a-row-a-pull-request-holds.md`.
 
 ## Not done, and why
 
+- The engine still keeps offering a row whose PR is open (land: pr), as the row states; this repository only guards
+  the tick.
+
 ## What is now fragile
+
+- `-DecisionOnly` skips the memory/model/round-pid gates and writes no log; `-CheckOnly` still measures gates.
+- Rotation re-checks a previously skipped project on every tick (the rotation advances only for a launched round),
+  which is intended so a merged PR is noticed without manual state edits.
