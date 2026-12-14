@@ -149,12 +149,12 @@
     {
       "name": "harness-lab",
       "path": "C:\\Users\\kevin\\harness-lab",
-      "test": "python tools/check-docs.py --root .",
+      "test": "cmd /c \"python tools/check-docs.py --root . && python tools/check-claims.py --root .\"",
       "version": "none",
       "budget": 30,
       "branch": "master",
       "requires": [],
-      "sweep": "python tools/check-docs.py --root ."
+      "sweep": "cmd /c \"python tools/check-docs.py --root . && python tools/check-claims.py --root .\""
     },
     {
       "name": "kevin-long-resume-project",
