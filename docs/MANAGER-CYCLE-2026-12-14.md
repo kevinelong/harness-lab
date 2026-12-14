@@ -772,3 +772,54 @@ Measured 02:44-02:45 (free physical 35.21 GiB; commit headroom fine; lock pid 29
   scheduled `fleet-round` tick ran zimage-native and refused both rows on the same staged `docs/PLAN.json` (11 s, exit 0).
 - **Action:** restarted the overnight loop supervised (`tools/overnight.ps1 -Until 07:00`), after committing this note
   (Q39). Nothing merged, fixed, published, deleted or started by hand.
+
+---
+
+# Manager cycle, 2026-12-14 02:59 (1 of 1, budget 10 min)
+
+Brief: `logs/manager-brief-20261214-025938.md`. The earlier sections are read first and not re-derived; this cycle looked
+only at what changed since 02:44.
+
+## Measured
+
+| read | result |
+|---|---|
+| `gh pr list --state open` (first-circle, lumen, iimage, fc) | first-circle **#1** only (`needs-human`, `CONFLICTING`, `DIRTY`, body `version: 0.4.0 -> 0.5.0`, Q31); lumen **#1 and #2** (unlabelled, `CONFLICTING`, prose acceptance, Q34); iimage/fc **none** |
+| `plan-status.ps1 -Repo C:/Users/kevin/lumen` | `pending 12 \| running 0 \| done 8 \| blocked 2 of 22`; blocked `0006-lattice`, `0007-retro` (PR awaiting merge - a person's) |
+| `plan-status.ps1 -Repo C:/Users/kevin/fc` | `pending 2 \| running 0 \| done 25 \| blocked 1 of 28`; blocked `c2-4-register-the-export-guard` (main's stale pong pin; row 28 `the-pong-pin-names-what-moved` is pending and claimable); `aa-1..aa-5` now recorded done (`ac75b32`) |
+| `plan-status.ps1 -Repo C:/Users/kevin/harness-lab` | `pending 33 \| running 1 \| done 13 \| blocked 0 of 47`; `running: the-drivability-check-reads-a-gate-it-cannot-parse-or-says-i (owner w1)`; driver alive **False** (`run-plan.pid` names pid 284620, dead); tree clean at `59566c5` |
+| newest harness-lab run `plan-20261214-024701-...log` | `archived: ... the kept tree held 1 commit(s) changing docs/MANAGER-CYCLE-2026-12-14.md, docs/QUESTIONS-..., docs/STATE-..., docs/evidence/..., notes/...` -> commits on `plan-stale/the-drivability-...-20261214-024702`; ends at `brief: ... 02:47:05`, then the driver and loop are gone |
+| `logs/overnight-20261214.log` | last line `02:45:56 begin: until 07:00, 20 project(s)`; **no round finished after it**; no `overnight.ps1` process alive (live pids: `nightly.ps1` 292344 + `gates.ps1` 274136 since 02:30, manager-loop 289612, my session) |
+| `logs/fleet-round.log` | 02:59:06 scheduled tick ran zimage-native: both rows refused on kept-tree staged `docs/PLAN.json` (Q40), `rounds=1 ran, exit 0` |
+| memory | free physical **34.17 GiB**, commit headroom 47.15 GiB - above both stop thresholds |
+| scheduled tasks | `omp-fleet-round` Ready, `omp-manager-cycle` Running, `omp-nightly-loop` Ready |
+
+## Decisions
+
+1. **Nothing merged.** first-circle #1 still fails all four clauses (superseded `0.5.0` vs `0.6.0` trunk, `CONFLICTING`,
+   red `gates` check, Q31); lumen #1/#2 still `Acceptance result: not run`, now `CONFLICTING` (Q34). Both are Kevin's.
+2. **No blocked row is a checker defect.** lumen's two are PR-awaiting-a-person; fc's one names its reproduction
+   (`spec/sdk/export-test.mjs` 25/26, `pong.fc` html hash moved) and has queued fix row 28 pending. No reproduction of a
+   false block.
+3. **The overnight loop is dead again, third time tonight (Q41 recurrence).** Started at 02:45:56 from the 02:44 cycle's
+   session, it got as far as starting the harness-lab round at 02:47:01 (which archived a kept tree holding manager note
+   edits on `plan-stale/...-024702`), wrote the brief at 02:47:05, and vanished with its driver - leaving
+   `the-drivability-check-reads-a-gate-it-cannot-parse-or-says-i` recorded **running** with a dead driver (Q33/Q41 shape).
+   The durable path is the scheduled `omp-fleet-round` tick (observed live at 02:59), which rotates projects; nothing was
+   restarted from this session because a restart from a cycle shell has now died three times.
+4. **No new row queued.** The one candidate from the record is the Q37 refused-row class (10 harness-lab rows whose
+   acceptance already exits 0 at base), which needs a measured preflight acceptance before it is worth a round; with ~2
+   minutes left it was not written. Row 48, row 53 and `the-drivability-...` (running, stale) already own the reporting,
+   stall and drivability properties.
+5. **Nothing deleted, nothing published, no gate lowered, no status written.** The `plan-stale/...-024702` branch and the
+   stale `running` row are left in place for Kevin (a manager may not write status or delete a branch).
+
+## Left for Kevin
+
+| item | why it is his |
+|---|---|
+| first-circle #1, lumen #1/#2 | close/rebase (Q31, Q34) |
+| zimage-native `decide-fate`/`port-gaps` kept trees | staged `docs/PLAN.json` refuses every round (Q40); manager may not clear kept trees |
+| harness-lab `the-drivability-...` recorded `running` with dead driver, plus `plan-stale/...-024702` branch | stale status is the driver's to write; branch is not the manager's to delete (Q33/Q41) |
+| overnight loop dying from a cycle shell (three restarts) | engine/launcher decision: make the overnight loop a scheduled task like `omp-fleet-round`, or detach it from the spawning session (Q41) |
+| Q37 refused-row acceptances | whether the manager rewrites them or a row owns the audit |

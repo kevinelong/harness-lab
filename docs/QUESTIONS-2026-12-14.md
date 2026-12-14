@@ -190,3 +190,11 @@ heartbeat at 02:30:55 with `alive: true`). No error line followed the 02:30:01 `
 the row is still `running` in the store (Q33 shape). Restarted supervised at 02:46. Why a loop outlives one 45-minute round
 in a PowerShell launched detached but not a 15-minute idle window is not established; the heartbeat's `alive: true` was
 written by a driver that then vanished with its parent.
+
+## Q41 update (02:59 cycle, measured)
+
+Third death in a row: the 02:45:56 restart from the 02:44 cycle's shell logged `begin`, started the harness-lab round at
+02:47:01, and was gone by 02:59 with its driver (row `the-drivability-...` left `running`, `run-plan.pid` 284620 dead).
+Each restart from a manager cycle's shell has now died inside about two minutes; the scheduled `omp-fleet-round` tick
+outlives cycles (02:59:06 observed). The practical fix is to run the overnight loop as a scheduled task or fully detached
+from the session that starts it, not from a cycle shell.
