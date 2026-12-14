@@ -5,7 +5,16 @@ Started: 2026-12-14 09:11
 
 ## What this turn changed
 
+- tools/manager-loop.ps1: Get-HeldPrs asks gh for headRefName; open plan/* PRs without needs-human are counted as
+  review=, included in the brief and memo signature, and clear the nothing-to-manage skip without merge authority.
+- tools/test-manager-loop.ps1: new stand-in-gh test covering review=1, no-PR skip, and held counting only needs-human.
+- docs/evidence/the-manager-counts-a-pull-request-nobody-labelled.md: test output recorded.
+
 ## What was measured
+
+2026-12-14: powershell -NoProfile -File tools/test-manager-loop.ps1 exited 0, 9 assertions passed (review=1 and no
+skip with one unlabelled plan PR; skip with no PR and a non-empty queue; held=1 review=0 with a needs-human plan PR
+plus an unlabelled feature branch).
 
 ## Not done, and why
 
