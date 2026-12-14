@@ -40,27 +40,91 @@ if (-not $DecisionOnly) {
     # One runner at a time, whatever launched it. Measured 2026-12-14 00:13: a scheduled tick started while the 23:59 round
     # still held this log, and the second launcher died with 0x80070020 (ERROR_SHARING_VIOLATION) instead of refusing by
     # name - the task then reported failure for work it never attempted. A stale lock (its pid gone) is taken over.
+    #
+    # The holder opens the lock with FileShare.Read so its pid can be read while it lives. A holder that opened with
+    # FileShare.None (the pre-fix protocol) cannot be read through the filesystem at all, so Restart Manager is asked
+    # which process has the file open. Either way a live holder is named and this launch exits 0 without touching the log.
+    function Get-LockHolderPid([string]$LockPath) {
+        if (-not (Test-Path -LiteralPath $LockPath)) { return 0 }
+        $text = $null
+        try {
+            $fs = [System.IO.File]::Open($LockPath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+            try {
+                $reader = New-Object System.IO.StreamReader($fs, [System.Text.Encoding]::UTF8)
+                try { $text = $reader.ReadToEnd() } finally { $reader.Dispose() }
+            } finally { $fs.Dispose() }
+        } catch [System.IO.IOException] {
+            $text = $null
+        } catch { return 0 }
+        if ($null -ne $text) {
+            $first = @($text -split "`r?`n")[0].Trim()
+            $value = 0
+            if ([int]::TryParse($first, [ref]$value) -and $value -gt 0 -and (Get-Process -Id $value -ErrorAction SilentlyContinue)) { return $value }
+            return 0
+        }
+        try {
+            if (-not ('FleetRoundLockHolder' -as [type])) {
+                Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class FleetRoundLockHolder {
+    [DllImport("rstrtmgr.dll", CharSet=CharSet.Unicode)] static extern int RmStartSession(out uint session, int flags, System.Text.StringBuilder key);
+    [DllImport("rstrtmgr.dll")] static extern int RmEndSession(uint session);
+    [DllImport("rstrtmgr.dll", CharSet=CharSet.Unicode)] static extern int RmRegisterResources(uint session, uint nFiles, string[] files, uint nApplications, IntPtr applications, uint nServices, string[] services);
+    [DllImport("rstrtmgr.dll")] static extern int RmGetList(uint session, out uint needed, ref uint count, IntPtr infos, out uint reasons);
+    public static uint[] Pids(string path) {
+        uint session; var key = new System.Text.StringBuilder(64);
+        if (RmStartSession(out session, 0, key) != 0) return new uint[0];
+        try {
+            if (RmRegisterResources(session, 1, new[] { path }, 0, IntPtr.Zero, 0, null) != 0) return new uint[0];
+            uint needed = 0, count = 0, reasons;
+            if (RmGetList(session, out needed, ref count, IntPtr.Zero, out reasons) != 234) return new uint[0];
+            int size = 668;
+            IntPtr buffer = Marshal.AllocHGlobal(size * (int)needed);
+            try {
+                count = needed;
+                if (RmGetList(session, out needed, ref count, buffer, out reasons) != 0) return new uint[0];
+                uint[] pids = new uint[count];
+                for (int i = 0; i < (int)count; i++) pids[i] = (uint)Marshal.ReadInt32(buffer, i * size);
+                return pids;
+            } finally { Marshal.FreeHGlobal(buffer); }
+        } finally { RmEndSession(session); }
+    }
+}
+'@
+            }
+            foreach ($candidate in @([FleetRoundLockHolder]::Pids($LockPath))) {
+                if ($candidate -gt 0 -and (Get-Process -Id $candidate -ErrorAction SilentlyContinue)) { return [int]$candidate }
+            }
+        } catch { }
+        return 0
+    }
+
     $lockPath = Join-Path $logs 'fleet-round.lock'
     $lockHandle = $null
     for ($attempt = 0; $attempt -lt 2; $attempt++) {
         try {
-            $lockHandle = [System.IO.File]::Open($lockPath, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
+            $lockHandle = [System.IO.File]::Open($lockPath, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write, [System.IO.FileShare]::Read)
             break
-        } catch {
-            $holder = 0
-            try { $holder = [int]((Get-Content -LiteralPath $lockPath -ErrorAction Stop | Select-Object -First 1)) } catch { $holder = 0 }
-            if ($holder -and (Get-Process -Id $holder -ErrorAction SilentlyContinue)) {
+        } catch [System.IO.IOException] {
+            $holder = Get-LockHolderPid $lockPath
+            if ($holder -gt 0) {
                 Write-Output ('fleet-round: another runner holds {0} (pid {1}) - this launch does nothing' -f (Split-Path -Leaf $lockPath), $holder)
                 exit 0
             }
             Remove-Item -LiteralPath $lockPath -ErrorAction SilentlyContinue
+        } catch {
+            Write-Output ('fleet-round: could not acquire {0}: {1} - this launch does nothing' -f (Split-Path -Leaf $lockPath), $_.Exception.Message)
+            exit 0
         }
     }
-    if ($lockHandle) {
-        $bytes = [System.Text.Encoding]::UTF8.GetBytes("$PID")
-        $lockHandle.Write($bytes, 0, $bytes.Length)
-        $lockHandle.Flush()
+    if (-not $lockHandle) {
+        Write-Output ('fleet-round: another runner holds {0} - this launch does nothing' -f (Split-Path -Leaf $lockPath))
+        exit 0
     }
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes("$PID")
+    $lockHandle.Write($bytes, 0, $bytes.Length)
+    $lockHandle.Flush()
 }
 
 function Note([string]$m) {
