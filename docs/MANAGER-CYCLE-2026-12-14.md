@@ -1239,3 +1239,32 @@ Brief: `logs/manager-brief-20261214-064443.md` (1 of 1, budget 10 min).
   Q45 records the PR #5 version-bump policy question for Kevin.
 - Overnight loop still dead since 02:45:56 (Q41, row 54 pending); left for Kevin rather than restarted from this
   cycle shell. Nothing merged, fixed, published, deleted, started or queued.
+
+## Manager cycle 07:00 - nothing mergeable, fc row 29 live, no new defect
+
+Brief: `logs/manager-brief-20261214-065943.md` (1 of 1, budget 10 min).
+
+- **Measured (07:00-07:05):** free physical **35.19 GiB** (36,901,264 KiB free of 66,538,236), WSL stopped
+  (`wsl -l --running`: none), `logs/run-plan.pid` absent, `logs/fleet-round.lock` held by a live fleet process
+  (lock busy), and a **fc round is live**: `the-export-normalizes-page-line-endings` (row 29, small, budget 25 min,
+  brief 06:58:57, fc `pending 1 | running 1 | done 26 | blocked 1 of 29`). Harness-lab notes only; committed
+  immediately (Q39).
+- **Held PRs: 0 merged.**
+  - **first-circle #5** (`the-ci-checks-workflow-fails-on-main-too`) still `MERGEABLE`, `needs-human`, body shows
+    `Gate result: exit 0` and `Acceptance result: exit 0` - left because it carries the driver's `0.6.0 -> 0.6.1`
+    version bump (`Cargo.toml`, `Cargo.lock`, `README.md`, `version.py`), forbidden to merge without Kevin per
+    MANAGER-CYCLE.md rule 4 (Q45, same reading as Q31/Q34).
+  - **first-circle #1** (Q31) and **lumen #1/#2** (Q34, `Acceptance result: not run`, both `CONFLICTING`) still
+    held. No open PR in iimage (PR #27 merged 06:29 at `28c874c7e`), fc, harness-lab or plan-loop.
+- **Blocked rows real, no checker defect:** iimage `the-manual-names-the-no-records-card` (own 15-min timeout,
+  1 commit); first-circle `the-ci-checks-workflow-fails-on-main-too` (PR #5 awaiting merge); lumen 0006/0007
+  (PR awaiting merge); fc `c2-4` (main's CRLF pong pin, fix row 29 now running, Q43). Harness-lab `pending 35 |
+  done 15 | blocked 0 of 50`, next `the-landing-scope-reads-the-branch-row-spec`; iimage `pending 2 | done 222 |
+  blocked 1 of 225`; local-llm-lab 6 pending still blocked by untracked files (Q44); zimage-native 2 pending still
+  refused on kept-tree `M docs/PLAN.json` (Q40).
+- **Step 2:** no blocked row is a proven checker defect. No fix attempted.
+- **Step 3:** no row queued - harness-lab queue is not dry (35 pending; rows 51-55 unreviewed) and no new defect
+  was measured; Q40/Q41/Q44/Q45 are engine or person-owned and recorded.
+- Overnight loop dead since 02:45:56 (Q41, row 54 pending); left for Kevin rather than restarted from this cycle
+  shell (it died within minutes of two prior cycle-shell restarts). Nothing merged, fixed, published, deleted,
+  started or steered.
