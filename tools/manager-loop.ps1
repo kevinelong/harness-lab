@@ -27,7 +27,8 @@ param(
     [string]$OmpPath = 'C:\Users\kevin\.local\bin\omp.exe',
     [string]$Registry = 'C:\Users\kevin\harness-lab\devloop.json',
     [string]$PlanStatus = 'C:\Users\kevin\plan-loop\scripts\plan-status.ps1',
-    [string]$Gh = 'gh'
+    [string]$Gh = 'gh',
+    [string]$Python = 'python'
 )
 
 $ErrorActionPreference = 'Continue'
@@ -41,6 +42,28 @@ function Note([string]$m) {
     $line = '{0}  {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $m
     Add-Content -LiteralPath $log -Value $line
     Write-Output $m
+}
+
+function Invoke-Memo([hashtable]$Request) {
+    # The memo policy lives in tools/manager.py (memo_skip/memo_write) so its selftest proves it and this script does
+    # not re-decide it inline. One JSON request file in, one JSON answer out; a helper that cannot answer is logged
+    # rather than silently treated as a skip.
+    $managerPy = Join-Path $here 'manager.py'
+    $reqPath = Join-Path $logs ('manager-memo-{0}-{1}.json' -f $PID, (Get-Random))
+    try {
+        [System.IO.File]::WriteAllText($reqPath, ($Request | ConvertTo-Json -Compress -Depth 6), (New-Object System.Text.UTF8Encoding($false)))
+        $raw = (@(& $Python $managerPy --memo $reqPath 2>$null) | Out-String).Trim()
+        if (-not $raw) {
+            Note ("memo: the helper at {0} gave no answer (exit {1})" -f $managerPy, $LASTEXITCODE)
+            return $null
+        }
+        return ($raw | ConvertFrom-Json)
+    } catch {
+        Note ("memo: the helper could not be read - {0}" -f $_.Exception.Message)
+        return $null
+    } finally {
+        Remove-Item -LiteralPath $reqPath -Force -ErrorAction SilentlyContinue
+    }
 }
 
 function Get-Fleet {
@@ -149,10 +172,16 @@ try {
             if ($cycle -lt $Cycles -and -not $DryRun) { Start-Sleep -Seconds $SleepSec }
             continue
         }
-        if (-not $Force -and $memo -and $memo.signature -eq $signature) {
-            Note ("cycle {0}: same state as {1} - the last session already reasoned about it, so none is spent (use -Force to override)" -f $cycle, $memo.at)
-            if ($cycle -lt $Cycles -and -not $DryRun) { Start-Sleep -Seconds $SleepSec }
-            continue
+        if (-not $Force) {
+            $skipAnswer = Invoke-Memo @{
+                op = 'skip'; signature = $signature; memo = $memo
+                cut_recorded = $(if ($memo) { [bool]$memo.cut_recorded } else { $false })
+            }
+            if ($skipAnswer -and $skipAnswer.skip) {
+                Note ("cycle {0}: {1}" -f $cycle, $skipAnswer.answer)
+                if ($cycle -lt $Cycles -and -not $DryRun) { Start-Sleep -Seconds $SleepSec }
+                continue
+            }
         }
         if ($prs.unreadable.Count) {
             Note ("cycle {0}: `gh` could not list {1} - a held PR there is not counted ({2})" -f $cycle, $prs.unreadable.Count, ($prs.unreadable -join ', '))
@@ -229,6 +258,7 @@ file's own section if it exists.
         $sessions = Join-Path $logs 'manager-sessions'
         New-Item -ItemType Directory -Force -Path $sessions | Out-Null
         $outLog = Join-Path $logs ("manager-{0}.out" -f $stamp)
+        $startedAt = Get-Date
         $proc = $null
         try {
             $proc = Start-Process -FilePath $OmpPath -ArgumentList @('--cwd', $Repo, '--thinking', 'high', "@$brief", '--session-dir', $sessions) -PassThru -WindowStyle Hidden -RedirectStandardOutput $outLog -RedirectStandardError "$outLog.err"
@@ -248,13 +278,37 @@ file's own section if it exists.
             try { Stop-Process -Id $proc.Id -Force -ErrorAction Stop; Note ("cycle {0}: cut at the {1}-minute budget" -f $cycle, $Minutes) }
             catch { Note ("cycle {0}: budget spent and the session could not be stopped - {1}" -f $cycle, $_.Exception.Message) }
         }
-        # The memo is written only for a session that exited 0: a crashed or cut session changed nothing, so the same
-        # state must be retried by the next scheduled launch rather than skipped until the queue moves.
-        if ($null -ne $code -and $code -eq 0) {
-            $record = [pscustomobject]@{ signature = $signature; at = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'); exit = $code; brief = (Split-Path -Leaf $brief) }
-            [System.IO.File]::WriteAllText($memoPath, ($record | ConvertTo-Json -Compress), (New-Object System.Text.UTF8Encoding($false)))
+        # The memo policy lives in manager.py: exit 0 is memorised, and a session cut at its wall budget is memorised
+        # only when it updated its cycle note inside its own window - a cut session that wrote nothing is retried.
+        $endedAt = Get-Date
+        $outcome = if ($null -ne $code) { [int]$code } else { 'cut' }
+        $cutRecorded = $false
+        $noteName = ''
+        if ($outcome -eq 'cut') {
+            foreach ($day in @($startedAt.ToString('yyyy-MM-dd'), $endedAt.ToString('yyyy-MM-dd')) | Sort-Object -Unique) {
+                $candidate = Join-Path $Repo ('docs\MANAGER-CYCLE-{0}.md' -f $day)
+                if (Test-Path -LiteralPath $candidate) {
+                    $writtenAt = (Get-Item -LiteralPath $candidate).LastWriteTime
+                    if ($writtenAt -ge $startedAt.AddSeconds(-2) -and $writtenAt -le $endedAt.AddSeconds(2)) {
+                        $cutRecorded = $true
+                        $noteName = Split-Path -Leaf $candidate
+                    }
+                }
+            }
+        }
+        $recordAnswer = Invoke-Memo @{
+            op = 'record'; memo_path = $memoPath; signature = $signature; exit = $outcome
+            cut_recorded = $cutRecorded; brief = (Split-Path -Leaf $brief)
+            at = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
+        }
+        if ($recordAnswer -and $recordAnswer.recorded) {
+            if ($outcome -eq 'cut') {
+                Note ("cycle {0}: cut session updated {1} in its window - state memorised ({2})" -f $cycle, $noteName, $recordAnswer.memo.at)
+            } else {
+                Note ("cycle {0}: state memorised ({1})" -f $cycle, $recordAnswer.memo.at)
+            }
         } else {
-            Note ("cycle {0}: exit {1} - the state is not recorded, so the next launch retries it" -f $cycle, $code)
+            Note ("cycle {0}: outcome {1} - the state is not recorded, so the next launch retries it" -f $cycle, $outcome)
         }
         if ($cycle -lt $Cycles) { Start-Sleep -Seconds $SleepSec }
     }

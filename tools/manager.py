@@ -365,6 +365,84 @@ def last_round(root):
     return lines[-1] if lines else None
 
 
+# --- the manager loop's memo: the state the last session reasoned about ---------------------------------------------
+#
+# tools/manager-loop.ps1 wrote logs/manager-last.json only for an exit-0 session, with a comment claiming a cut
+# session "changed nothing, so the same state must be retried". Measured 2026-12-13: 15 consecutive launches ended
+# "cut at the 10-minute budget" and the memo never existed, while the cut sessions of 13:29 and 14:14 each wrote their
+# cycle note and a steering comment. A cut session whose cycle note was updated inside its own window did reason about
+# the state, so its state is memorised; one that wrote nothing is not, and the next tick retries it. The policy lives
+# here so the selftest proves it and the loop calls it instead of deciding inline.
+
+def memo_skip(signature, memo, cut_recorded):
+    """The skip decision for one cycle: the line to log when the memo covers this state, else None.
+
+    `memo` is the parsed logs/manager-last.json record (or None); `cut_recorded` says whether a cut-at-budget memo's
+    session updated its cycle note inside its own window (an exit-0 memo is always covered).
+    """
+    if not isinstance(memo, dict) or not signature or memo.get('signature') != signature:
+        return None
+    if memo.get('exit') == 0:
+        covered = True
+    elif memo.get('exit') == 'cut':
+        covered = bool(cut_recorded)
+    else:
+        covered = False
+    if not covered:
+        return None
+    return ('same state as %s - the last session already reasoned about it, '
+            'so none is spent (use -Force to override)' % (memo.get('at') or 'unknown'))
+
+
+def memo_record(exit_code, cut_recorded):
+    """Whether a finished session's state is memorised: exit 0, or cut at the wall budget with its cycle note written."""
+    if exit_code == 0:
+        return True
+    return exit_code == 'cut' and bool(cut_recorded)
+
+
+def memo_write(memo_path, signature, exit_code, cut_recorded, brief='', at=None):
+    """Write the memo for a finished session when the policy says so, overwriting any earlier memo.
+
+    Returns the record written, or None when the session is not memorised.
+    """
+    if not memo_record(exit_code, cut_recorded):
+        return None
+    record = {
+        'signature': signature,
+        'at': at or datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+        'exit': exit_code,
+        'cut_recorded': bool(cut_recorded) if exit_code == 'cut' else False,
+        'brief': brief,
+    }
+    folder = os.path.dirname(os.path.abspath(memo_path))
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    tmp = memo_path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8', newline='\n') as fh:
+        json.dump(record, fh, separators=(',', ':'))
+    os.replace(tmp, memo_path)
+    return record
+
+
+def memo_cli(request_path):
+    """The bridge manager-loop.ps1 calls: one JSON request in, one JSON answer out, so the policy is not re-decided."""
+    with open(request_path, encoding='utf-8') as fh:
+        req = json.load(fh)
+    op = req.get('op')
+    if op == 'skip':
+        answer = memo_skip(req.get('signature'), req.get('memo'), req.get('cut_recorded', False))
+        print(json.dumps({'skip': answer is not None, 'answer': answer}))
+        return 0
+    if op == 'record':
+        record = memo_write(req.get('memo_path'), req.get('signature'), req.get('exit'),
+                            req.get('cut_recorded', False), brief=req.get('brief') or '', at=req.get('at'))
+        print(json.dumps({'recorded': record is not None, 'memo': record}))
+        return 0
+    sys.stderr.write('memo: unknown op %r\n' % (op,))
+    return 2
+
+
 def unblock(root, row_id, note, who):
     """One of the two writes. Refused unless the row is blocked by a red acceptance that is green at the clean trunk.
 
@@ -1561,6 +1639,43 @@ def selftest():
     check('the desk view reads the ledger without HTTP or a token',
           desk[0]['repo'] == 'selftest-repo' and sum(desk[0]['rows'].values()) == 4 and desk[0]['ledger'] is True)
 
+    # -- the manager loop's memo policy: the state the last session reasoned about is skipped, a different state is
+    # run, a cut session's state is memorised only when it updated its cycle note inside its own window, and a later
+    # cut overwrites an earlier exit-0 memo.
+    memo_path = os.path.join(d, 'logs', 'manager-last.json')
+    sig_a = 'held=[1] review=[] blocked=[iimage:1] empty=[fc]'
+    sig_b = 'held=[2] review=[] blocked=[iimage:1] empty=[fc]'
+    stamp_a = '2026-12-14 09:00:00'
+    stamp_b = '2026-12-14 09:15:00'
+    memo_exit0 = {'signature': sig_a, 'at': stamp_a, 'exit': 0, 'cut_recorded': False, 'brief': 'first'}
+    answer = memo_skip(sig_a, memo_exit0, False)
+    check("a signature equal to the memo's is skipped and the answer names the memo's timestamp",
+          bool(answer) and stamp_a in answer, 'answer=%r' % (answer,))
+    check('a signature that differs is not skipped', memo_skip(sig_b, memo_exit0, False) is None)
+    cut_saved = memo_write(memo_path, sig_a, 'cut', True, brief='cut-recorded', at=stamp_a)
+    nothing_path = os.path.join(d, 'logs', 'manager-last-nothing.json')
+    cut_empty = memo_write(nothing_path, sig_a, 'cut', False, brief='cut-empty', at=stamp_a)
+    cut_memo = {'signature': sig_a, 'at': stamp_a, 'exit': 'cut', 'cut_recorded': True, 'brief': 'cut-recorded'}
+    check('a session cut at its wall budget whose cycle note the session updated inside its own window is memorised, '
+          'and one that wrote nothing is not',
+          cut_saved is not None and os.path.exists(memo_path) and cut_empty is None
+          and not os.path.exists(nothing_path)
+          and memo_skip(sig_a, cut_memo, True) is not None and stamp_a in memo_skip(sig_a, cut_memo, True)
+          and memo_skip(sig_a, cut_memo, False) is None,
+          'cut=%r empty=%r' % (cut_saved, cut_empty))
+    earlier = memo_write(memo_path, sig_a, 0, False, brief='exit-0', at=stamp_a)
+    later = memo_write(memo_path, sig_b, 'cut', True, brief='later-cut', at=stamp_b)
+    with open(memo_path, encoding='utf-8') as fh:
+        rewritten = json.load(fh)
+    later_skip = memo_skip(sig_b, rewritten, True)
+    check('a later cut overwrites an earlier exit-0 memo',
+          earlier is not None and later is not None and rewritten.get('signature') == sig_b
+          and rewritten.get('exit') == 'cut' and rewritten.get('at') == stamp_b
+          and rewritten.get('cut_recorded') is True
+          and later_skip is not None and stamp_b in later_skip
+          and memo_skip(sig_a, rewritten, False) is None,
+          'rewritten=%r skip=%r' % (rewritten, later_skip))
+
     srv.shutdown()
     print('capability: %s' % ', '.join(SAFE_VERBS))
     print('auth: %s' % tokens.describe())
@@ -1585,9 +1700,12 @@ def main():
     ap.add_argument('--row', default=None, help='with --say: the row the message is about')
     ap.add_argument('--status', action='store_true', help='the desk view: the same read-only report, no HTTP and no token')
     ap.add_argument('--json', action='store_true', help='with --status: the structure, for a script or a notifier')
+    ap.add_argument('--memo', metavar='REQUEST.json', help='with manager-loop.ps1: run one memo skip/record request')
     a = ap.parse_args()
     if a.selftest:
         sys.exit(selftest())
+    if a.memo:
+        sys.exit(memo_cli(a.memo))
     if a.status:
         status_report(as_json=a.json)
         return
