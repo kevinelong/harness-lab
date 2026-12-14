@@ -1,0 +1,12 @@
+# The repository's own judge runs the claims gate, so an undated claim makes a round red - the-claims-gate-runs-in-the-repo-judge
+
+Task: the-claims-gate-runs-in-the-repo-judge
+Started: 2026-12-14 13:14
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
