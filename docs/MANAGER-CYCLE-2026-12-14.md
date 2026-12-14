@@ -117,3 +117,81 @@ lumen driver is dead - the same verb reading the pid correctly in both direction
   to be armed. The cycle's stop conditions for memory were therefore not exercised.
 - PR #1's `gates` failures were read from check-run conclusions, not from their logs; the conclusion is what forbids the
   merge, so the logs were not opened.
+
+---
+
+# Manager cycle, 2026-12-14 00:31 (1 of 1, budget 10 min)
+
+Brief: `harness-lab/logs/manager-brief-20261214-001439.md` (the same brief the 00:14 cycle spent; this one took a later
+slot). The 00:14 section above is read first and its findings are **not re-derived** - PR #1's three disqualifiers, lumen's
+two label-less PRs and lumen `0008`'s edited-assertion block stand as measured. What follows is what that cycle left
+unread: **fc**, whose six blocks it dismissed in one line.
+
+## Measured this cycle
+
+| read | result |
+|---|---|
+| `gh pr view 1` (first-circle) | `mergeable: CONFLICTING`, `mergeStateStatus: DIRTY`, head `ae55e82`/`4d78793`, base `main`; `origin/main` = **`4685ad4` "0.6.0: themed air and ground enemy patterns in waves"** |
+| `gh pr view 1,2` (lumen) | both `Gate result: exit 0`, both `Acceptance result: not run (this row names no executable acceptance)` - unchanged, so the 00:14 decision to leave them holds |
+| `plan-status.ps1 -Repo C:/Users/kevin/fc` | `pending 1 \| running 0 \| done 20 \| blocked 6 of 27`; the pending row is held by `depends_on` |
+| fc blocked rows | `aa-1..aa-5` = "committed on master 2026-12-10 but never recorded in the store" (a person's acceptance run, by design); `c2-4-register-the-export-guard` = "the merge broke the build" |
+| `git log --oneline -6 main` (fc) | no `c2-4` merge commit; `0deb69e` is bookkeeping, `c653806` is a manager comment - **the trunk is not carrying a broken merge** |
+| `git merge-base main plan/c2-4-register-the-export-guard` | `0b22637`, one branch commit `60f8637`, `git diff base..branch -- spec/sdk` **empty**: the branch adds only the `tools/checks.mjs` entry |
+| `sed -n '30,53p' logs/gate-c2-4-...-merged-20261213-223855-135.txt` | `sdk-export FAIL exit 1`; the other 38 checks ok; `38 passed / 1 failed of 39` |
+| `node spec/sdk/export-test.mjs` (main c653806) | **4.3 s**, `FAIL pin/both pinned examples still export to their pinned bytes: examples/pong.fc: html hash moved (10391 bytes, pinned 10292)`, `export: 25/26 checks pass` |
+| `git log --oneline -3 -- examples/pong.fc` | `95d36a6 Demos: half speed + make Pong gamepad-playable` is the change that moved the file after the pin |
+
+## Decision 1 - nothing merged
+
+- **first-circle #1**: now `CONFLICTING` as well as version-stale, red-CI and superseded. The 00:14 finding is confirmed a
+  third way; closing it stays Kevin's act (Q31). Not touched.
+- **lumen #1/#2**: still `Acceptance result: not run`, so the contract's merge clause is still unmet. Left, as the two
+  earlier cycles decided and marked reversible.
+
+## Decision 2 - fc `c2-4` is not a checker defect, and the 00:14 reading of it was wrong
+
+The 00:14 note called it "a declaration decision. Nothing a manager may do". The tree says otherwise: the branch is an
+entry-only change on a base three commits behind head, so the red its post-merge gate found is **main's own defect** -
+`sdk-export` never ran before this row registered it, and the first time it ran it found a stale golden pin
+(`pong.fc` 10292 bytes pinned, 10391 emitted, moved by the demo commit). That is a product defect with a reproduction, not
+a policy question.
+
+**Queued** `fc/docs/rows/the-pong-pin-names-what-moved.json`, position 28, size small, origin `manager`, acceptance three
+commands a machine runs (`spec/sdk/export-test.mjs` → `export: 26/26 checks pass`; `tools/checks.mjs --only sdk-export`
+ok; the goldens carry the new `htmlSha256` **and** the evidence file names `95d36a6` as what moved it). Re-pinning without
+naming what moved it is the failure the row exists to prevent, so that is in the acceptance, not the note.
+
+**One ordering fact that was wrong in my first draft**: I first set `depends_on: [c2-4-register-the-export-guard]`. That
+deadlocks the queue - `c2-4`'s gate runs `tools/checks.mjs --strict`, which includes the guard it registers, so `c2-4`
+cannot pass until the pin is refreshed. Reversed to `depends_on: []`, and the reason is in the row's note. Recorded as
+Q35 because the engine cannot express it: after 28 lands, `c2-4` must be set back to `pending` by hand.
+
+## What was fixed, merged, published
+
+- **fc `a5e147f`** (pushed; `git ls-remote origin main` read back `a5e147f748…`): the row above. `docs/PLAN.json`
+  regenerated in place with `plan-status.ps1 -Regenerate` (`index: regenerated … 27 → 28 tasks`); it is git-ignored, so
+  nothing stale is committed.
+- **fc `docs/reviews/c2-4-register-the-export-guard-015bd2c9.md`** via `python tools/manager.py --say fc --row
+  c2-4-register-the-export-guard` → `{"committed": true, "commit": "65e651e", "pushed": true}`, carrying the 25/26
+  measurement, the entry-only diff, and "leave the branch and tree in place - its verdict was right about the tree it
+  read".
+- Nothing merged, published, released, tagged or deleted; no gate lowered; no worker round started; `AGENTS.md` untouched.
+
+## Left for Kevin
+
+| item | why it is his |
+|---|---|
+| first-circle #1 | superseded, conflicting, red CI, version `0.5.0` against a `0.6.0` trunk - **close it** (Q31) |
+| lumen #1, #2 | prose acceptance, cannot be judged by a machine; both bump `0.63.0 -> 0.64.0` (Q34 for the missing label) |
+| lumen `0008-replaygain` | recorded `running` with a dead driver; the edited-assertion reason is an engine fix with no ledger (Q32/Q33) |
+| fc `aa-1..aa-5` | commits landed by hand on 2026-12-10 and never recorded; a person runs each row's own acceptance |
+| fc `c2-4` | after position 28 lands, set it back to `pending` by hand (Q35) |
+
+## Limits
+
+- Budget: spent on the fc reading and the row; `nvidia-smi` not read (no inference resident and none started), memory
+  gates unexercised, no stop condition hit.
+- fc's five `aa-*` rows were read as status text, not re-verified: their block names a person's step, and the store's
+  claim that the commits are on the trunk was not re-checked beyond `main`'s log carrying the listed subjects.
+- The 38 remaining fc checks were not re-run: the failing one was named by the driver's own log and reproduced alone in
+  4.3 s, which is the narrower measurement.

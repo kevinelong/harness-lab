@@ -65,3 +65,16 @@ Two ways to close it, and they differ in cost: the sweep also reads the ledger's
 finds), or `run-plan.ps1` adds the label when it blocks on a pull request (costs nothing, and keeps label and store
 agreeing). Not changed by a manager cycle - it decides how much the loop pays to read, and Q30 already shows that cost is
 real.
+
+## Q35 - a blocked "the merge broke the build" row is not claimable after the row that fixes the build lands
+
+Measured this cycle on fc `c2-4-register-the-export-guard`. Its block is true but its *cause* is a defect the row itself
+surfaced: the branch adds only the `sdk-export` registry entry (`spec/sdk/export-test.mjs` alone: `25/26`,
+`examples/pong.fc: html hash moved (10391 bytes, pinned 10292)`, 4.3 s), so its post-merge `checks.mjs --strict` is red on
+**main's** content, not on the branch's. The fix is queued as fc position 28 (`the-pong-pin-names-what-moved`, accepted
+`a5e147f`), and once that lands `c2-4`'s gate goes green — but a `blocked` row is not claimable, so a person must set it
+back to `pending` by hand, and `plan-status.ps1` prints `none: no blocked row awaits a merge` in the meantime.
+
+The engine question is whether a block whose reason names a *different* row's defect should carry a `retry_after` (the row
+id whose landing makes this one claimable) instead of a bare `blocked`. Cost of not having it: one hand edit per such
+block, and the fleet's own queue cannot tell "blocked forever" from "blocked until 28 lands".
