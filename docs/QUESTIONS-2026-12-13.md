@@ -684,3 +684,17 @@ readings, a retry on the gates that are known to flake, or a named-flaky list th
 Conservative choice taken by the cycle: the red was treated as unproven, so `c2-4` was not re-queued and no merge was
 reverted. Cost of being wrong in the other direction is a row blocked by noise; the cost of being wrong this way is a
 red trunk that one lucky run calls green.
+
+## Q29, 23:52 cycle - where does an engine defect live when the engine has no queue?
+
+`plan-loop` has no ledger, so a defect in the verdict layer can only be written into its `docs/STATE.md`
+(`16eb180`, `42f4f80`) - found when lumen's `0008-replaygain` was blocked by `Get-TestWeakening` for three assertions
+that were rewritten, not deleted (203 assertions on `main`, 206 on the branch). Filing it in a driven project instead
+would put the fix in a tree whose scope check forbids touching `plan-loop/scripts/`, so it would be blocked by name.
+
+The choice taken (conservative): the state note, not a row, and plan-loop **not** registered in `devloop.json`. Driving
+the engine unattended with the same engine is the one thing that cannot be undone if its verdict layer is wrong.
+
+For Kevin: either the engine defect is applied by a person (it is a five-line change in `plan-dispatch.ps1` plus two
+cases in `test-plan-dispatch.ps1`, ~6 minutes of suite), or plan-loop gets a queue whose acceptance runs the dispatch
+suite - which means a worker that changes the thing judging workers.

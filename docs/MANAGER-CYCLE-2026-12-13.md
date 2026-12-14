@@ -2836,3 +2836,51 @@ Every other finding of today is filed (Q8, Q23, Q26, Q25 answered by events).
 - Nothing merged, published, released, tagged or deleted; no gate lowered; `AGENTS.md` untouched; no worker round
   started or stopped; no tree left dirty in first-circle, lumen, fc or iimage (the fc gate log this cycle wrote was
   removed - fc's `logs/` is untracked, and a stray file there is one more thing a merge can trip on).
+
+## Cycle 23:44-23:56 - one held PR left held for two reasons, one block proven false
+
+Budget 10 minutes. Gates measured on entry: free physical **29.16 GiB**, commit **49.70 of 63.46 GiB used** (headroom
+13.77 GiB) - both above the stop thresholds; no inference resident.
+
+**Held pull request: first-circle #1 `m2-aim-missiles` - left held, and it could not have been merged.**
+
+| check | measurement |
+|---|---|
+| body carries both verdict lines | `Gate result: exit 0` and `Acceptance result: exit 0` - yes |
+| merge state | `mergeable: CONFLICTING`, `mergeStateStatus: DIRTY` |
+| files touched | `Cargo.toml`, `Cargo.lock`, `README.md`, `version.py` (`0.4.0 -> 0.5.0`), its own `scripts/gate-m2.ps1` (+30/-1), `src/main.rs` (+247/-20), evidence + note |
+| labels | `needs-human`, no reviews |
+
+Two independent reasons to leave it: it conflicts, so merging is not a decision available today; and it carries a release
+version bump, which the contract forbids an unattended manager from landing. The row was also re-taken by later rounds -
+its branch is one of three attempts - so the cheap recovery is a merge-up plus a re-bump through plan-loop's bump code,
+which is a person's step (Q27).
+
+**The block that mattered: lumen `0008-replaygain` is a detector false positive, not a weakened branch.**
+
+The row ran 763 s and ended `exit=1` with `the branch weakened its tests - 3 test assertions were deleted` from
+`crates/lumen-cli/src/main.rs`. Measured on `plan/0008-replaygain` (`63e4221`) against `main`: **203 assertions on `main`,
+206 on the branch**. The three lines the detector calls deleted were rewritten because the row adds a 16th cache column -
+the message `14 columns must be rejected` becomes 15, `old.split('\t').count() == 14` becomes `fields.len() == 14` - and
+two assertions were added (`"15 columns must be rejected"`, `back.rg.peak == 0.9`). `Get-TestWeakening` matches a removed
+assert by whole-line text, so an assertion whose *expected value* changes with the format the row changes cannot pass:
+the same shape as the two blocks 0.201.8-era fixes removed (`promoted-assert`, renamed tests), both of which were found
+the same way - by reading the diff rather than re-running the row.
+
+- **Not fixed here**: the fix is in the engine, and the dispatch suite is ~350 s against a 10-minute budget already spent
+  on the diagnosis. Named with its reproduction and a narrow fix (a removed assert is accepted when its message literal
+  survives the head copy, or when it carries none and the same test's assert count did not fall; a removal that also drops
+  its message still blocks) in **plan-loop `16eb180`, corrected `42f4f80`, pushed**. Q29 records why it is not a row.
+- **Steering left in lumen**: `docs/reviews/0008-replaygain-40a58cdd.md` at **`569dfcd`** (`pushed: true`) - do not weaken
+  anything to clear the block, do not re-run the row until the detector changes.
+
+**fc is not a checker defect this time.** `c2-4-register-the-export-guard`'s master smoke failed with the name captured:
+`sdk-export FAIL exit 1` - `examples/pong.fc: html hash moved (10391 bytes, pinned 10292)`, `38 passed · 1 failed of 39`.
+The trunk is unaffected (`main` at `7d0f18f`; the branch did not land), so this is the golden-versus-exporter disagreement
+already recorded as a declaration decision, now with a byte count beside it. A person decides which side is right.
+
+**Also measured:** first-circle is running a round now (`m1-viewport`, started 23:43:33) - so #1's branch will drift
+further and merging it later costs another merge-up.
+
+Nothing merged, published, released or tagged; no gate lowered; `AGENTS.md` untouched; no worker round started or stopped;
+no tree left dirty (the only writes are the three commits named above and this one).
