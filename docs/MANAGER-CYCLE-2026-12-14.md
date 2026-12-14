@@ -456,3 +456,80 @@ Q36's second half (fleet reads driver refusal as exit 0) overlaps pending positi
 
 **Left for Kevin**: first-circle #1 (Q31), lumen #1/#2 (Q34), plan-loop merge message `-F` and refused-landing exit code
 (Q36), preflight row acceptances (Q37), fc `c2-4` reset and `aa-1..aa-5` acceptance runs (Q35).
+
+---
+
+# Manager cycle, 2026-12-14 01:44 (1 of 1, budget 10 min)
+
+Brief: `logs/manager-brief-20261214-014441.md`. The six sections above are read first; their findings stand. This cycle
+found the fleet mid-round on harness-lab and stopped at the contract's stop condition.
+
+## Measured this cycle
+
+| read | result |
+|---|---|
+| `gh pr list --state open` (first-circle, lumen, iimage, fc, harness-lab, plan-loop, local-llm-lab) | first-circle #1 only (`needs-human`, **`CONFLICTING`**, head `4d78793`); lumen #1 and #2 (`mergeable: UNKNOWN` at read, both **`DIRTY`** on `gh pr view`, both `Version 0.63.0 -> 0.64.0`, both `Acceptance result: not run`); **none** elsewhere |
+| `plan-status.ps1 -Repo C:/Users/kevin/harness-lab` | `pending 36 \| running 1 \| done 8 \| blocked 1 of 46`; `next: the-harvest-readme-names-the-comments-page` (3 passed over); `running: the-determinism-gate-runs-first (owner w1)`; `blocked: the-resident-size-is-read-from-the-loader` - "its acceptance is a sentence ... preflight classifies it unclassified" |
+| `logs/plan-heartbeat.json` | `the-determinism-gate-runs-first`, started **01:43:55**, pid 31852, `alive: true`, tree `C:\Users\kevin\harness-lab-work\the-determinism-gate-runs-first`; `run-plan.pid` 205736, driver alive |
+| `logs/overnight-20261214.log` | 01:42:55 `round: harness-lab exit 0 in 453 s, pending 38 -> 37` (after the 01:34:30 restart that put harness-lab back in scope); lumen rounds 01:21 and 01:34 (`pending 14 -> 13 -> 12`); loop still live to 07:00 |
+| `docs/rows/the-determinism-gate-runs-first.json` | declared file `tools/check-determinism.py` only - the live round does not touch this note's files |
+| lumen PR #1/#2 bodies | `Gate result: exit 0`; `Acceptance result: not run`; version `0.63.0 -> 0.64.0` - unchanged since 00:14 |
+
+## Decision 1 - nothing merged (step 1)
+
+- **first-circle #1** stays held: `CONFLICTING`, release version `0.4.0 -> 0.5.0` against a `0.6.0` trunk, superseded by
+  PR #4 - two independent disqualifiers from the contract's merge clause (Q31). Kevin to close.
+- **lumen #1, #2** stay held: `Acceptance result: not run` (prose acceptance) and a `0.63.0 -> 0.64.0` release-version
+  bump (Q34). Kevin's call.
+- No open PR in iimage, fc, harness-lab, plan-loop or local-llm-lab.
+
+## Decision 2 - no checker defect; the new blocked row is real (step 2)
+
+Across the fleet's only blocked repositories (lumen 2, fc 6, harness-lab 1):
+
+- **harness-lab `the-resident-size-is-read-from-the-loader`** was set `blocked` before this cycle (the 01:36-01:43
+  record: it sat at the head of the claim order with a prose acceptance, was released unclaimed twice, and idling the
+  queue). Its block reason is true (preflight `unclassified`; acceptance names `llama-server` loading, which a manager
+  must not start). Not a checker defect; its unblocking already produced `the-comments-feed-the-sweep` (landed,
+  `c95a317`) and the live `the-determinism-gate-runs-first` round.
+- **lumen `0006-lattice` / `0007-retro`**: `review: pull request awaits a merge` - PRs #1/#2 (Q34).
+- **fc `aa-1..aa-5`**: person acceptance runs; **`c2-4`**: main's stale pong pin, fix row 28 queued and claimable,
+  `depends_on: []` (Q35).
+- Nothing proven false; no checker touched.
+
+## Decision 3 - no new row queued (step 3)
+
+Positions 51 and 52 (queued at 00:59 for the fleet's `-Minutes` forwarding and the hand-pinned project) are still
+pending, and row 28 on fc is claimable. No gap in the fleet's record warrants a third row this cycle.
+
+## Stop condition hit: a worker round is writing the same tree
+
+`docs/MANAGER-CYCLE.md` lists among the stop conditions "another manager holds the lock, or a worker round is writing
+the same tree". At this cycle's inspection **the-determinism-gate-runs-first was live on harness-lab** (driver pid
+205736, session 31852, started 01:43:55). The manager holds `logs/manager.pid` (248444, this session) and no other
+manager holds the lock. Per the contract the cycle did not proceed with any mutation beyond this record: no row
+queued, no row blocked or unblocked, no status written, no steering (the ledger is a round's live tree), no round
+started. The cycle note and the state-note update are the only writes, to docs files the live row does not declare.
+
+## What this cycle did not do
+
+- Nothing merged, published, released, tagged or deleted; `AGENTS.md` untouched.
+- No row queued, no acceptance edited, no checker fixed, no worker round started.
+- No steering: `the-determinism-gate-runs-first` is a live round on harness-lab and the ledger is being written by its
+  driver.
+- Did not re-run the fleet counts through `plan-status.ps1` for every repository; the brief's table was taken as given
+  and only lumen, fc and harness-lab were re-read.
+
+## Left for Kevin
+
+| item | why it is his |
+|---|---|
+| first-circle #1 | close: superseded, conflicting, 0.5.0 vs 0.6.0 trunk (Q31) |
+| lumen #1/#2 (+ missing `needs-human` label) | prose acceptance, version bump (Q34) |
+| plan-loop merge message `-F` + refused-landing exit code | Q36; engine, no ledger |
+| harness-lab pending-row acceptances | Q37; row 10's acceptance needs restating as a command |
+| fc `c2-4` reset and `aa-1..aa-5` acceptance runs | Q35 (after row 28 lands) |
+
+## Commits
+
+- harness-lab: this section and `docs/STATE-2026-12-14.md` (this commit, pushed).
