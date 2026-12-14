@@ -78,3 +78,29 @@ back to `pending` by hand, and `plan-status.ps1` prints `none: no blocked row aw
 The engine question is whether a block whose reason names a *different* row's defect should carry a `retry_after` (the row
 id whose landing makes this one claimable) instead of a bare `blocked`. Cost of not having it: one hand edit per such
 block, and the fleet's own queue cannot tell "blocked forever" from "blocked until 28 lands".
+
+## Q36 - a row's title with a double quote breaks the landing merge, and the fleet reads the refusal as success
+
+Measured 2026-12-14 00:22 and 00:31, twice, on harness-lab `the-resident-size-is-read-from-the-loader` (title: `A model's
+"runs in N GB" claim is replaced by the loader's own buffer size for our quant`). Both rounds finished their work -
+commits `789ccbc`, then `84012b7`, `check-docs` exit 0 - and both were refused at the union:
+
+```
+git merge --no-ff plan/the-resident-size-is-read-from-the-loader -m merge plan/the-resident-size-is-read-from-the-loader: A model's "runs in N GB" claim … failed in C:\Users\kevin\harness-lab: merge: in - not something we can merge
+```
+
+`-m` consumed only the word `merge`; the words after it became revisions and git stopped at `in`. The message is built as
+one array element (`run-plan.ps1:4026`) and splatted (`:563`), so nothing in the driver builds a shell string - the split
+is Windows PowerShell 5.1's native-argument re-quoting of an element containing `"`. Portable fix: `-F <tempfile>`. Test:
+a fixture round whose row title contains a double quote, beside the others in `test-plan-dispatch.ps1` (~350 s).
+
+The second half is the expensive one. The driver wrote `exit=1 minutes=8` in its own log while `fleet-round.ps1` read the
+process exit code as **0** (`plan-run-done.json`: `tasks: 0, refused: []`), so the overnight loop reported two successful
+rounds with `pending 37 -> 37`, then took the project out of scope as `stalled`. A refused landing that looks like a
+success is retried forever at ~8 unrecorded minutes a time, and tonight it also removed the only project with claimable
+rows from the night's rotation.
+
+Question for Kevin: the refusal's exit code is the driver's contract with the fleet - should a refused landing exit
+non-zero (so the round is visibly failed), or should `fleet-round.ps1` read the round's own verdict line instead of the
+process code? The second keeps the driver's exit semantics and moves the fix into harness-lab; the first is one line in
+`plan-loop` and changes what every wrapper sees.

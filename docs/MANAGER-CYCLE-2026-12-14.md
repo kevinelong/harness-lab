@@ -195,3 +195,82 @@ Q35 because the engine cannot express it: after 28 lands, `c2-4` must be set bac
   claim that the commits are on the trunk was not re-checked beyond `main`'s log carrying the listed subjects.
 - The 38 remaining fc checks were not re-run: the failing one was named by the driver's own log and reproduced alone in
   4.3 s, which is the narrower measurement.
+
+---
+
+# Manager cycle, 2026-12-14 00:44 (1 of 1, budget 10 min)
+
+Brief: `logs/manager-brief-20261214-004440.md`. The two sections above are read first and not re-derived: PR #1's three
+disqualifiers, lumen's two prose-acceptance PRs, lumen `0008`'s edited-assertion block and fc's `aa-1..aa-6`/`c2-4` stand
+as measured. This cycle spent its budget on what appeared **after** 00:31: the overnight loop's own log.
+
+## Measured
+
+| read | result |
+|---|---|
+| `logs/overnight-20261214.log` | `00:30:16 round: harness-lab exit 0 in 476 s, pending 37 -> 37`; `00:39:10 round: harness-lab exit 0 in 481 s, pending 37 -> 37`; then `stalled: harness-lab twice with no row closed or claimed away - out of scope until a person looks` |
+| the two rounds' plan logs | both are `the-resident-size-is-read-from-the-loader`; `exit=1 minutes=8` in each, while the fleet read **exit 0** |
+| their tails | identical: `union refused: … git failed the merge and no path conflicts: git merge --no-ff plan/the-resident-size-is-read-from-the-loader -m merge plan/the-resident-size-is-read-from-the-loader: A model's "runs in N GB" claim is replaced by the loader's own buffer size for our quant failed in C:\Users\kevin\harness-lab: merge: in - not something we can merge` |
+| the row | `docs/rows/the-resident-size-is-read-from-the-loader.json` title is, literally, `A model's "runs in N GB" claim is replaced by the loader's own buffer size for our quant` |
+| the branch | `plan/the-resident-size-is-read-from-the-loader` = **`84012b7`**, parent `857ab43` (the trunk); the 00:22 round's `789ccbc` was replaced, not appended. The trunk carries none of it |
+| the call site | `scripts/run-plan.ps1:4026` builds the message as **one array element** `("merge {0}: {1}" -f $branch, $task.title)` and `Invoke-GitIn` runs `& git -C $Where @Arguments` (`:563`) - no shell string is built, so the split is PowerShell's native-argument re-quoting, not the driver's |
+| `$PSVersionTable.PSVersion` | **5.1.26100.10248** |
+| both rounds' measurement line | `kept, because it already records 10.31 minute(s) measured; this round's 453.7 s is not recorded` - so the row keeps its old clock and stays claimable |
+
+## Decision 1 - the block is the engine's, and it is proven, and it was not fixed in this cycle
+
+`git merge -m` received the title as **several arguments**: `-m` consumed only the word `merge`, and the remaining words
+became revisions - git stopped at `in`, from `"runs in N GB"`, and refused with `not something we can merge`. The branch
+is sound (one commit, parent = trunk, three files inside the declaration, `check-docs` exit 0 per the worker's own note);
+the command that would have landed it is what failed. Every element needed for the fix is now named:
+
+- the trigger is a **double quote in a row's title**, passed as a native argv element under Windows PowerShell 5.1, which
+  re-quotes an element containing `"` without escaping it;
+- the portable fix is `-F <file>` (write the message to a temp file) rather than repairing escaping;
+- the test belongs beside the other fixture rounds in `test-plan-dispatch.ps1`, whose suite measured ~350 s on
+  2026-12-01 - more wall than this cycle had, and an engine change in `plan-loop`, which has no rows (Q29, Q32).
+
+So it is **not fixed here**. Half-landing a command-construction change in a 4,699-line driver at the end of a ten-minute
+budget is the failure this contract exists to prevent. Q36.
+
+## Decision 2 - two defects, not one, and the second is why the night is now idle
+
+1. **The merge message is not safely passed** (above).
+2. **The driver logs `exit=1` and the fleet reads `exit 0`.** The overnight loop's `pending … -> pending` comparison is
+   what caught it; `plan-run-done.json` from the 00:38 round says `tasks: 0, refused: [], tests_ok: true`, and
+   `fleet-round.ps1` takes the process code. A refused landing therefore looks like a successful round, so the same row is
+   claimed again 8 minutes later, and again. Two rounds and ~16 minutes tonight, and the loop then took harness-lab out of
+   scope - which leaves **the whole night with nothing to do**: harness-lab excluded, and lumen/iimage/first-circle/etc.
+   carry 0 pending rows a machine may claim.
+
+Both are recorded; neither is repaired by a manager cycle.
+
+## Decision 3 - nothing merged, nothing deleted, one steering comment
+
+- **first-circle #1**: `CONFLICTING` this cycle too. Still Kevin's to close (Q31). Untouched.
+- **lumen #1/#2**: still `Acceptance result: not run` - the contract's merge clause is unmet. Untouched.
+- **The harness-lab branch and its record are left in place**: `84012b7` is the round's work and the engine fix needs a
+  branch to land it against. Deleting or resetting it would be the manager destroying work it did not create.
+- **Steering**: `python tools/manager.py --say harness-lab --row the-resident-size-is-read-from-the-loader` records that
+  the branch is sound, that the block is the merge command's, and that a re-run costs another 8 minutes per attempt until
+  the engine fix lands.
+
+## What is left for Kevin
+
+| item | why it is his |
+|---|---|
+| `plan-loop` merge message (`-F`, plus a quoted-title case in the dispatch suite) | engine change, no ledger; ~350 s of suite to verify (Q36) |
+| the fleet reading `exit 0` for a refused landing | same engine, and it decides whether a night is spent or wasted (Q36) |
+| harness-lab `the-resident-size-is-read-from-the-loader` | branch `84012b7` is finished work; it needs the fix above, or a hand landing (the 00:14 rule: land through the driver's own merge code, not by widening anything) |
+| first-circle #1 / lumen #1,#2 / lumen `0008` / fc `aa-1..aa-5` / fc `c2-4` | as the two sections above recorded (Q31-Q35) |
+
+## Commits
+
+- harness-lab: this section, `docs/QUESTIONS-2026-12-14.md` Q36, and the steering comment under `docs/reviews/`.
+
+## Limits
+
+- Budget spent on the two round logs and the call site; `test-plan-dispatch.ps1` was not run, and the fix was not drafted.
+- The exact argv PowerShell produced was **not** captured with a probe; it is inferred from git's own refusal (`-m` took one
+  word, the rest became revisions) plus the one call site that builds that message. A probe is the first step of the fix.
+- `nvidia-smi` not read: no inference resident, none started, no round launched.
