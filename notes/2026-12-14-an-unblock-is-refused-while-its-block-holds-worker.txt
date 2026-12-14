@@ -1,0 +1,12 @@
+# An unblock of a row whose acceptance is still red at the trunk is refused, and says what failed - an-unblock-is-refused-while-its-block-holds
+
+Task: an-unblock-is-refused-while-its-block-holds
+Started: 2026-12-14 09:29
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
