@@ -1462,3 +1462,38 @@ carries an uncommitted `M Cargo.lock` from the 06:43 round.
 - **Measured:** free physical 35.19 GiB, commit headroom 34.8 GiB; manager lock pid 37236 is this cycle; fleet lock
   `logs/fleet-round.lock` holder 38144 dead (no live round); WSL not running; overnight loop past its 07:00 bound
   (Q41, row 54 pending). Nothing published, deleted, or started; no round started.
+
+---
+
+# Manager cycle, 2026-12-14 09:29 (1 of 1, budget 10 min)
+
+Brief: `logs/manager-brief-20261214-092935.md`. Prior sections read first; nothing earlier re-derived.
+
+## Measured
+
+| read | result |
+|---|---|
+| `gh pr list` (first-circle) | **#5** `MERGEABLE`, `needs-human`, head `plan/the-ci-checks-workflow-fails-on-main-too`; **#1** `CONFLICTING`, `needs-human` (`plan/m2-aim-missiles`) |
+| `gh pr list` (lumen) | **#1** and **#2**, unlabelled, both `CONFLICTING` |
+| `gh pr list` (iimage, fc, harness-lab, local-llm-lab, plan-loop, zimage-native) | **none** |
+| `plan-status.ps1` iimage | `pending 1 \| running 0 \| done 223 \| blocked 1 of 225`; block = `the-manual-names-the-no-records-card`, 15-min timeout - real |
+| `plan-status.ps1` first-circle | `pending 0 \| running 0 \| done 6 \| blocked 1 of 7`; block = PR #5 awaits merge |
+| `plan-status.ps1` lumen | `pending 9 \| running 0 \| done 11 \| blocked 2 of 22`; blocks = PR #1/#2 awaiting merge (person's, version bump 0.63.0 -> 0.64.0) |
+| `plan-status.ps1` fc | `pending 2 \| running 0 \| done 26 \| blocked 1 of 29`; block = `c2-4` (Q43, row 29 pending/claimable) |
+| `logs/overnight-20261214.log` | loop pid 39236 live (begun 09:12:25, until 2026-12-15 07:00); landed harness-lab rows at 09:20 (`pending 34 -> 33`, 422 s) and 09:28 (`33 -> 32`, 432 s); 09:11 15 s refusal not counted |
+| free physical | 33.93 GiB |
+| `logs/fleet-round.lock` | absent at read (last round finished 09:28:34); no round live in harness-lab at read |
+| last commits | `b0ebabd`, `93d9cba` (harness-lab trunk clean) |
+
+## Decisions
+
+- **Nothing merged.** first-circle #5 shows both `exit 0` lines but bumps `0.6.0 -> 0.6.1` on four version surfaces
+  (Q45 - release version, a person's call); first-circle #1 is conflicting and superseded at `0.5.0` (Q31); lumen #1/#2
+  are conflicting with `Acceptance result: not run` and bump `0.63.0 -> 0.64.0` (Q34).
+- **No blocked row is a checker defect.** Every block names a real cause (iimage timeout; three PR-awaiting-merge; fc
+  `c2-4` with its fix row 29 pending and claimable).
+- **No row queued.** Queues are not dry (harness-lab 32 pending, lumen 9, local-llm-lab 6); Q47 is owned by harness-lab
+  row 36, and the fleet is actively landing harness-lab rows via the supervised overnight loop.
+- **No round started, no loop relaunched, nothing published/deleted/steered.** Overnight pid 39236 is live (single-instance
+  guard confirmed at 09:12).
+- Notes committed immediately after writing (Q39) so the tree is not dirty for the next round.
