@@ -654,3 +654,18 @@ added one, so a count is a weak proof of *which* line survived - which is why th
 The conservative answer, used today, is steering: keep the base lines and add the new ones. The cost is a worker's
 attention on every row that changes a format constant - and four rounds today died on this comparison in three
 repositories.
+
+## Q27, 23:14 cycle - a plan pull request that conflicts with a moved trunk, and a row left pending beside it
+
+first-circle **PR #1** (`plan/m2-aim-missiles`) is labelled `needs-human`, both result lines read `exit 0`, and it is now
+**`CONFLICTING`**: 2 commits ahead, **6 behind** a trunk that has since landed `0.4.1` (`6cc7a6a`) and `0.4.2`
+(`06505f6`). Its bump is `0.4.0 -> 0.5.0`, so merging it as it stands would walk the version over two releases; a merge
+needs a merge-up and a re-bump through plan-loop's bump code first, as PR #23 did this morning.
+
+The row itself is `pending` in the ledger (`m2-aim-missiles`, `minutes 9.15 measured`, no `verified_commit`), so the next
+round to claim it rebuilds work the pull request already holds - and now rebuilds it against a trunk two releases newer.
+
+Two decisions a person owns, recorded rather than taken: (a) whether such a PR is merged up by the manager (a merge-up is
+mechanical, but a re-bump plus a gate re-run is the release step the contract forbids unattended); (b) whether `land: pr`
+should leave the row blocked-with-review (as `docs/LOOP-MANAGEMENT.md` says) so a re-take is impossible while a PR is open
+- measured twice today as not happening (`m2-aim-missiles` here, and iimage's lint row at 12:29).

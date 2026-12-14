@@ -2755,3 +2755,55 @@ false in the row's favour.**
 - Resources: free physical 32.3 GiB, commit headroom 32.4 GiB, GPU 1,673 MiB at the start (one answer; the cycle's own
   load was none). No worker round started or stopped, no merge, no engine change, no gate loosened, nothing published,
   released, tagged or deleted, `AGENTS.md` untouched.
+
+## Cycle 23:14 (one cycle, 10 min) - the held PR now cannot be merged even by a person without a merge-up
+
+Brief `logs/manager-brief-20261213-231436.md`, budget 10 minutes, `1 of 1`.
+
+### Measured (not re-derived)
+
+| read | answer |
+|---|---|
+| `gh pr view 1` (first-circle) | labels `["needs-human"]`; **`mergeable: CONFLICTING`**; body carries `Gate result: exit 0 - powershell -NoProfile -File scripts/gates.ps1` and `Acceptance result: exit 0 - powershell -NoProfile -File scripts/gate-m2.ps1`; files `Cargo.lock, Cargo.toml, README.md, version.py, src/main.rs, scripts/gate-m2.ps1, docs/evidence/m2-aim-missiles.md, notes/...` |
+| `git rev-list --count` in first-circle | `origin/main` is at **`06505f6` 0.4.2**; `plan/m2-aim-missiles` is **2 ahead, 6 behind** |
+| `plan-status.ps1 -Repo C:\Users\kevin\first-circle` | `pending 6 | running 0 | done 1 of 7`, `next: m1-viewport`, **`awaiting review: none`** - the row `m2-aim-missiles` is `pending` while PR #1 still holds its work |
+| `plan-status.ps1 -Repo C:\Users\kevin\lumen` | `pending 14 | running 1 | done 4 | blocked 2 of 21`, `next: 0015-queue`, `blocked: 0006-lattice` (PR #1) and `0007-retro` (PR #2) - both a person's merges; `driver alive: False` (pid 28252 is not a live driver), so `running: 0008-replaygain` is the written-`alive` class again, instance six today; its branch is clean at `63e4221` |
+| `plan-state.ts dump` (first-circle) | `m2-aim-missiles` = `pending`, `minutes 9.15 measured`, no `verified_commit` |
+| resources | memory gate not re-read this cycle (the PowerShell quoting in the one-liner failed and the budget was spent on the reads above); nothing was started, loaded or built, so the gates that matter for a stop condition (`free < 6 GiB`, `commit < 4 GiB`) were not approached by this cycle's work |
+
+### Decision 1 - PR #1 stays held, and the contract's own criteria say so twice
+
+Criterion (a) is met: both result lines read `exit 0`. Criterion (b) refuses it on two independent grounds -
+`0.4.0 -> 0.5.0` (a release version) and `scripts/gate-m2.ps1` (the gate that judges the row). The 22:59 cycle reached
+the same reading.
+
+What is **new** this cycle is that the pull request can no longer be merged as it stands: it is `CONFLICTING`, 6 commits
+behind a trunk that has since gone `0.4.1` then `0.4.2` (`6cc7a6a`, `06505f6`), so its `0.5.0` bump is stale by two
+releases and any merge needs a merge-up first. A person's merge now includes re-bumping through plan-loop's own bump code,
+exactly as PR #23 needed this morning. Recorded in `docs/QUESTIONS-2026-12-13.md`.
+
+### Decision 2 - no blocked row is a checker defect; nothing fixed
+
+lumen's two blocks are `review: pull request awaits a merge` on #1/#2 (a person's, both bumping `0.63.0 -> 0.64.0`), and
+fc's six are the five `aa-*` acceptance runs plus `c2-4`'s genuine post-merge red measured at 22:38. The one proven
+checker defect in reach - the assertion-weakening check comparing line text, so lumen's `0008-replaygain` retarget was
+read as three deletions (22:59's measurement: main 297 assertion lines, branch 300) - lives in
+`plan-loop/scripts/plan-dispatch.ps1` and owes the 352 s dispatch suite. Six minutes of remaining budget is not a place to
+land an unverified engine edit; Q26 still asks whether the count invariant should replace the text comparison.
+
+### Decision 3 - nothing queued
+
+harness-lab holds 37 pending rows and the two queued at 12:44 (positions 35-36: the view that hides a row, the manager
+that counts only labelled PRs) are still unlanded; a row invented here would be the manager duplicating the fleet's work.
+Every other finding of today is filed (Q8, Q23, Q26, Q25 answered by events).
+
+### What was left for Kevin
+
+- **PR #1**: needs a merge-up onto `06505f6` and a re-bump (it is `0.5.0` against a trunk at `0.4.2`), then a merge. It
+  also edits `scripts/gate-m2.ps1`, so it is a judge change whatever its version line says.
+- **first-circle consistency**: the row `m2-aim-missiles` is `pending` while the PR holds its work green; the next round to
+  claim it rebuilds work that already exists (Q8, unchanged).
+- **lumen `0008-replaygain`**: `running` with a dead owner; do not re-take until the count invariant lands (Q26), or the
+  same false "3 assertions deleted" verdict returns.
+- Nothing was merged, queued, published, released, tagged or deleted; no gate lowered; `AGENTS.md` untouched; no worker
+  round started or stopped; no tree written in first-circle, lumen, fc or iimage.
