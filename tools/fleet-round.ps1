@@ -12,6 +12,10 @@
 param(
     [int]$Max = 1,
     [int]$MaxPending = 40,
+    # Per-round minute budget handed to rounds.ps1, which defaults to 60 when this is not named. overnight.ps1 launches
+    # this script with -Minutes 45; before this parameter existed that budget was dropped here and a medium row could hold
+    # the machine for 120 minutes (measured 2026-12-14: lumen 0009-library logged "the loop's -Minutes is 60").
+    [int]$Minutes = 60,
     [int]$MinFreeGiB = 9,
     [int]$MinCommitGiB = 8,
     [int]$Candidates = 6,
@@ -299,7 +303,7 @@ if ($CheckOnly) { Note ('check only: the gates passed and the next launch would 
 
 [System.IO.File]::WriteAllText($stateFile, ([pscustomobject]@{ last = ($Only | Select-Object -First 1); at = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') } | ConvertTo-Json -Compress), (New-Object System.Text.UTF8Encoding($false)))
 $rounds = Join-Path $Here 'tools\rounds.ps1'
-$args = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $rounds, '-Max', $Max, '-MaxPending', $MaxPending)
+$args = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $rounds, '-Max', $Max, '-MaxPending', $MaxPending, '-Minutes', $Minutes)
 if ($Only.Count) { $args += @('-Only') + $Only }
 $started = Get-Date
 & powershell @args 2>&1 | ForEach-Object { Add-Content -LiteralPath $log -Value ('  {0}' -f $_) }

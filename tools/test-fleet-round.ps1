@@ -14,6 +14,10 @@
 #        -> skip=false, output says the list was unread, never skip=true
 #   5. gh exits non-zero
 #        -> skip=false, output says the list was unread, never skip=true
+#   6. a real launch against a stand-in rounds script (-MinFreeGiB 0 -MinCommitGiB 0)
+#        -> fleet-round -Only harness-lab -Minutes 45 passes -Minutes 45; without -Minutes it passes 60
+#   7. the same for tools/overnight.ps1 -Minutes 45 against a stand-in fleet-round
+#        -> fleet-round is called with -Minutes 45
 #
 # Usage:
 #   powershell -NoProfile -File tools/test-fleet-round.ps1
@@ -87,11 +91,14 @@ Write-Output 'pending 1 | running 0 | done 0 | blocked 0 of 1'
 Write-Output ("next: {0} (size small, files tools/x.ps1; 0 passed over)" -f $next)
 '@
 
-    # A rounds.ps1 stand-in that would leave a marker if the tick launched a round.
+    # A rounds.ps1 stand-in that records the arguments it was called with, so the minute budget crossing the
+    # fleet-round boundary can be read back.
     $roundsMarker = Join-Path $here 'tools\rounds-called.txt'
     Write-Utf8 (Join-Path $here 'tools\rounds.ps1') @'
-param()
-Set-Content -LiteralPath (Join-Path $PSScriptRoot 'rounds-called.txt') -Value 'called'
+param([int]$Max = 0, [int]$MaxPending = 0, [string[]]$Only = @(), [int]$Minutes = -1)
+[System.IO.File]::WriteAllText((Join-Path $PSScriptRoot 'rounds-called.txt'), 'called')
+$record = [pscustomobject]@{ Max = $Max; MaxPending = $MaxPending; Only = @($Only); Minutes = $Minutes }
+[System.IO.File]::WriteAllText((Join-Path $PSScriptRoot 'rounds-args.json'), ($record | ConvertTo-Json -Compress))
 '@
 
     $responsePath = Join-Path $bin 'gh-response.json'
@@ -132,6 +139,78 @@ exit /b 3
     Assert-Check 'non-zero gh says the list was unread' ($r.text -match '(?i)unread') $r.text
 
     Assert-Check 'no round was launched in any case' (-not (Test-Path -LiteralPath $roundsMarker)) 'rounds stand-in was called'
+
+    # 6. The minute budget reaches the rounds script: fleet-round -Minutes 45 forwards -Minutes 45; without -Minutes
+    # it forwards rounds.ps1's own default 60. Gates are zeroed and the fixture Here keeps the lock and pid scan in
+    # temp; the stand-in gh reports no open pull requests so the row is run.
+    $launchHere = Join-Path $root 'launch'
+    $launchRepo = Join-Path $root 'launch-repo'
+    New-Item -ItemType Directory -Force -Path $launchHere, $launchRepo | Out-Null
+    & git -C $launchRepo init -q 2>$null | Out-Null
+    & git -C $launchRepo remote add origin 'https://github.com/kevinelong/fleet-round-launch-fixture.git' 2>$null | Out-Null
+    Write-Utf8 (Join-Path $launchHere 'devloop.json') (@{ projects = @(@{ name = 'harness-lab'; path = $launchRepo }) } | ConvertTo-Json -Depth 5)
+    Write-Utf8 $nextRowPath 'm2-aim-missiles'
+    Write-Utf8 $responsePath '[]'
+    Write-Utf8 (Join-Path $launchHere 'tools\rounds.ps1') @'
+param([int]$Max = 0, [int]$MaxPending = 0, [string[]]$Only = @(), [int]$Minutes = -1)
+$record = [pscustomobject]@{ Max = $Max; MaxPending = $MaxPending; Only = @($Only); Minutes = $Minutes }
+[System.IO.File]::WriteAllText((Join-Path $PSScriptRoot 'rounds-args.json'), ($record | ConvertTo-Json -Compress))
+'@
+
+    $launchArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $fleetRound, '-Only', 'harness-lab', '-Here', $launchHere, '-PlanStatus', $planStatus, '-Gh', (Join-Path $bin 'gh.cmd'), '-MinFreeGiB', '0', '-MinCommitGiB', '0')
+    $withMinutes = $launchArgs + @('-Minutes', '45')
+    $null = & powershell @withMinutes 2>&1
+    $launchCode = $LASTEXITCODE
+    $argsPath = Join-Path $launchHere 'tools\rounds-args.json'
+    Assert-Check 'fleet-round -Minutes 45 launches rounds' ($launchCode -eq 0 -and (Test-Path -LiteralPath $argsPath)) ("exit {0}; args file present: {1}" -f $launchCode, (Test-Path -LiteralPath $argsPath))
+    if (Test-Path -LiteralPath $argsPath) {
+        $got = Get-Content -Raw -LiteralPath $argsPath | ConvertFrom-Json
+        Assert-Check 'fleet-round forwards -Minutes 45 to rounds' ($got.Minutes -eq 45 -and (@($got.Only) -contains 'harness-lab')) ("args: {0}" -f (Get-Content -Raw -LiteralPath $argsPath))
+    }
+
+    Remove-Item -LiteralPath $argsPath -ErrorAction SilentlyContinue
+    $null = & powershell @launchArgs 2>&1
+    $launchCode = $LASTEXITCODE
+    Assert-Check 'fleet-round without -Minutes launches rounds' ($launchCode -eq 0 -and (Test-Path -LiteralPath $argsPath)) ("exit {0}; args file present: {1}" -f $launchCode, (Test-Path -LiteralPath $argsPath))
+    if (Test-Path -LiteralPath $argsPath) {
+        $got = Get-Content -Raw -LiteralPath $argsPath | ConvertFrom-Json
+        Assert-Check 'fleet-round defaults -Minutes to 60 for rounds' ($got.Minutes -eq 60) ("args: {0}" -f (Get-Content -Raw -LiteralPath $argsPath))
+    }
+
+    # 7. overnight.ps1 -Minutes 45 still hands the budget to fleet-round.
+    $ovHere = Join-Path $root 'overnight'
+    New-Item -ItemType Directory -Force -Path $ovHere | Out-Null
+    Write-Utf8 (Join-Path $ovHere 'devloop.json') (@{ projects = @(@{ name = 'harness-lab'; path = $launchRepo }) } | ConvertTo-Json -Depth 5)
+    $ovFleetArgs = Join-Path $root 'overnight-fleet-args.json'
+    $ovFleet = Join-Path $root 'standin-fleet-round.ps1'
+    Write-Utf8 $ovFleet @'
+param([string[]]$Only = @(), [int]$Max = 0, [int]$MaxPending = 0, [int]$Minutes = -1)
+$record = [pscustomobject]@{ Only = @($Only); Max = $Max; MaxPending = $MaxPending; Minutes = $Minutes }
+[System.IO.File]::WriteAllText((Join-Path $PSScriptRoot 'overnight-fleet-args.json'), ($record | ConvertTo-Json -Compress))
+Write-Output 'skip: stand-in'
+exit 0
+'@
+    $ovPlanStatus = Join-Path $root 'overnight-plan-status.ps1'
+    Write-Utf8 $ovPlanStatus @'
+param([string]$Repo)
+Write-Output 'pending 2 | running 0 | done 0 | blocked 0 of 2'
+Write-Output 'next: m2-aim-missiles (size small, files tools/x.ps1; 0 passed over)'
+'@
+    # A live overnight loop on the machine makes tools/overnight.ps1's singleton guard refuse a second launch, so the
+    # script is run in-process with the host-process probe stubbed to report no live loop: this checks the -Minutes
+    # forwarding, not the guard.
+    $overnight = Join-Path $PSScriptRoot 'overnight.ps1'
+    function Get-CimInstance { throw 'stubbed by test-fleet-round' }
+    try {
+        $ovOut = & $overnight -Once -Until '23:59' -Minutes 45 -Here $ovHere -FleetRound $ovFleet -PlanStatus $ovPlanStatus -Only harness-lab 2>&1
+    } finally {
+        Remove-Item -LiteralPath Function:\Get-CimInstance -ErrorAction SilentlyContinue
+    }
+    Assert-Check 'overnight -Minutes 45 reaches fleet-round' (Test-Path -LiteralPath $ovFleetArgs) ("{0}" -f (($ovOut | ForEach-Object { "$_" }) -join ' | '))
+    if (Test-Path -LiteralPath $ovFleetArgs) {
+        $got = Get-Content -Raw -LiteralPath $ovFleetArgs | ConvertFrom-Json
+        Assert-Check 'overnight forwards -Minutes 45' ($got.Minutes -eq 45) ("args: {0}" -f (Get-Content -Raw -LiteralPath $ovFleetArgs))
+    }
 } catch {
     $failed++
     Write-Host ("fleet-round-test: FAIL - threw: {0}" -f $_.Exception.Message)
@@ -141,5 +220,5 @@ exit /b 3
 
 Write-Host ('checks: {0}; failed: {1}' -f $checks, $failed)
 if ($failed -gt 0) { exit 1 }
-Write-Host 'test-fleet-round: PASS - an open PR holds its row with the review line and no round; another row or an empty list runs; unread lists run and say unread'
+Write-Host 'test-fleet-round: PASS - an open PR holds its row with the review line and no round; another row or an empty list runs; unread lists run and say unread; the minute budget crosses fleet-round (default 60, or 45 from overnight)'
 exit 0
