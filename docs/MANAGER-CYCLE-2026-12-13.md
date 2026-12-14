@@ -2546,3 +2546,59 @@ and the old one is kept under `plan-stale` - the 12:24 lesson, unchanged.
   Q23.
 - Nothing published, released, tagged or deleted; no gate loosened; `AGENTS.md` untouched; no worker round started or
   stopped; no tree outside plan-loop's one file and iimage's git-ignored store was written.
+
+## Cycle 22:14 (one cycle, 10 min) - the refusal's second silent path
+
+### What was measured
+
+- **held (`needs-human`) pull requests: 0** in iimage, fc, lumen, first-circle, harness-lab, local-llm-lab and
+  kevin-long-resume-project. Four open plan PRs, all unlabelled:
+  | PR | body | why not merged |
+  |---|---|---|
+  | lumen #1 `plan/0006-lattice` | Gate `exit 0`, Acceptance `not run` | criterion (a) fails - no acceptance verdict - and it bumps `0.63.0 -> 0.64.0` |
+  | lumen #2 `plan/0007-retro` | Gate `exit 0`, Acceptance `not run` | same; both lumen rows name prose acceptances (row `the-row-specs-say-what-a-machine-runs` is queued) |
+  | first-circle #1 `plan/m2-aim-missiles` | both lines `exit 0` | bumps `0.4.0 -> 0.5.0` and edits `scripts/gate-m2.ps1` (Q8) |
+  | first-circle #2 `plan/the-queue-holds-a-row-the-dispatch-refuses` | both lines `exit 0` | bumps `0.4.0 -> 0.4.1` (Q8) |
+- Ledgers (`plan-status.ps1 -Repo <path>`): iimage `pending 4 | running 0 | done 220 | blocked 0 of 224`;
+  fc `pending 2 | running 0 | done 20 | blocked 5 of 27` (`aa-1..aa-5`, a person's acceptance runs);
+  first-circle `pending 4 | running 0 | done 0 | blocked 1 of 5`; lumen `pending 14 | running 1 | done 4 |
+  blocked 2 of 21` with `0008-replaygain` live (driver pid 28252, `driver alive: True`).
+- **Every blocked row is true**: lumen 0006/0007 and first-circle's refused-row block sit behind their own open PRs;
+  fc's five are work on master since 2026-12-10 awaiting a person's acceptance (Q3). No block is a checker defect.
+
+### What was fixed
+
+The first-circle round that ended 22:10:30 logged
+
+```
+exit=1 minutes=11
+union refused: m2-aim-missiles - git failed the merge and no path conflicts
+```
+
+with no reason - the sixth claim of that row today. `7109dbd` (21:29) made the *DriverOnMain* branch of the merge
+catch block carry git's message; the line the log prints comes from a different function, `Resolve-MergeConflicts`
+(`scripts/run-plan.ps1:1479`), and its zero-conflicted-paths branch had no access to the exception at all - the fix
+never reached it. Its result reaches the log through `"union refused: {0} - {1}" -f $task.id, $merged.why` (:4026).
+
+- **`0d8a9e4419`** (master, pushed, `0.2.2 -> 0.2.3`): the caller captures `$_.Exception.Message` before resolving and
+  passes it as `GitSaid`; the zero-conflict refusal appends it collapsed to one line, capped at 400 characters. An
+  empty message keeps the old text.
+- Verified: `scripts/run-plan.ps1` parses clean (30,239 tokens); the refusal rebuilt from git's real abort message
+  (`error: Your local changes to the following files would be overwritten by merge: logs/plan-....log ... Aborting`)
+  is **one line**. No test asserts the changed string; `test-plan-dispatch.ps1`'s two union cases assert the
+  2-conflicted-path message (`:1433`) and the resolved case (`:1362`), both unchanged.
+- **Not run:** `test-plan-dispatch.ps1` (352 s) against the 10-minute budget. The suite owes one case - a
+  zero-conflict abort names git's sentence - recorded here rather than claimed as done.
+
+### What was left
+
+- first-circle #1/#2, lumen #1/#2: unmerged, reasons in the table above (Q8). The two lumen PRs cannot be judged at all
+  until the specs name a runnable acceptance.
+- fc's five `aa-*` blocks and `aa-6` behind them: a person's acceptance runs, unchanged.
+- No row queued: the fleet's queue with room (harness-lab 38-39 pending, lumen 14) is the bottleneck and every finding
+  today already has a row.
+- Steering landed in first-circle (`docs/reviews/fleet-f10994be.md`, `d11cd73`, `pushed: true`): do not re-take
+  `m2-aim-missiles` under PR #1; the tick's own check is position 50.
+- Resources: GPU 1,612 MiB twice 5 s apart; free physical 33,064 MB. lumen's round was live throughout, so nothing was
+  written into that tree; no worker round started or stopped; nothing published, released, tagged or deleted;
+  `AGENTS.md` untouched; no gate loosened.
