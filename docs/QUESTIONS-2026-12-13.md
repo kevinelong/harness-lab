@@ -543,3 +543,18 @@ reporting half of this - a tick that starts nothing being logged as `ran ... exi
 harness-lab row `a-round-that-landed-nothing-is-not-reported-as-a-success` (see the cycle note).
 
 Steering was left at `local-llm-lab/docs/reviews/fleet-685e5c24.md` (`17b815c`, pushed).
+
+## Q22, 21:14 cycle - should the ledger accept `research` as a kind, or is `none` the only word for a row that earns nothing?
+
+The 21:13:55 tick refused kevin-long-resume-project's only pending row with
+`kind 'research' is not one of fix|feature|none, the three values a ledger entry may declare, so the number it earns
+cannot be read` (`docs/CONCURRENCY.md` rule 3). The row is real work with a machine acceptance (`python
+tools/check-targets.py --root .`); only its label was unreadable. The manager set it to `none` and the row is claimable
+again (`b7e969b`). A scan of all 29 specs in the fleet found no other offender.
+
+Question, and it is a semantics one rather than a code one: is `research` a fourth kind whose bump rule should be stated
+(the way `feature` is minor and `fix` is patch), or is `none` the whole vocabulary for "earns nothing"? If the former,
+the dispatch gains a word and a rule; if the latter, a spec that says `research` should be refused at *authoring* time
+(a check over `docs/rows/*.json` in the drivability check) rather than at claim time, where it costs that project's turn
+in every rotation pass. The manager chose the reversible option - one string in one spec - and left the vocabulary to
+you.

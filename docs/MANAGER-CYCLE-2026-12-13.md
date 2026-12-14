@@ -2291,3 +2291,48 @@ No merge, no worker round started or stopped, no row status written, no store or
 loosened, nothing published, released, tagged, deleted or inferred. Nothing in harness-lab, first-circle or lumen was
 written except this note and the questions file, and harness-lab's live round was not touched. `test-plan-dispatch.ps1`
 not run: nothing under `scripts/` changed.
+
+## Cycle 21:14 - one pending row in the fleet was refused by name, and is claimable now
+
+**Measured (all through `plan-loop/scripts/plan-status.ps1 -Repo <path>`):** iimage `pending 4 | running 0 | done 220 |
+blocked 0 of 224`; fc `pending 1 | running 0 | done 20 | blocked 6 of 27`, `nothing claimable`; lumen `pending 15 |
+running 0 | done 4 | blocked 2 of 21`; first-circle `pending 4 | running 0 | done 0 | blocked 1 of 5`; harness-lab
+`pending 38 | running 0 | done 6 of 44`; kevin-long-resume-project `pending 1 | running 0 | done 2 of 3`. No driver is
+alive anywhere and no round was live during the cycle.
+
+**Step 1 - nothing to merge.** The `needs-human` label is on no PR. The fleet's four open PRs are unlabelled plan
+branches: lumen #1/#2 (`0.63.0 -> 0.64.0`, acceptance `not run`) and first-circle #1 (`0.4.0 -> 0.5.0`, edits its own
+gate) and #2 (both result lines `exit 0`, but `0.4.0 -> 0.4.1`). #2 meets criterion (a) and fails (b) - a release
+version change - so it stays a person's (Q8).
+
+**Step 2 - no blocked row is a checker defect.** lumen 0006/0007 and first-circle `the-queue-holds-a-row-the-dispatch-
+refuses` are blocks behind their own open PRs (true: the work is in the branch, awaiting a merge). fc's six are five
+person acceptance runs on work already on master (`aa-1..aa-5`) and one declaration decision (`c2-4`, Q3).
+
+**Found and fixed instead: a row the dispatch refuses by name, in the one project that has no other row.**
+The 21:13:55 fleet tick ran kevin-long-resume-project, claimed nothing, and logged `ran - kevin-long-resume-project:
+round finished, exit 0` with `refused=0`. Its log line:
+`dispatch: ten-targets-are-structured-enough-to-compare refuses: kind 'research' is not one of fix|feature|none, the
+three values a ledger entry may declare, so the number it earns cannot be read`. A scan of all 29 row specs across the
+14 registered projects found **this one file was the only spec declaring such a kind**, so one string starved the
+project permanently - the same shape as Q18 (first-circle's `m1-viewport` declaring `Cargo.toml`).
+
+- Fix: `"kind": "research"` -> `"none"` in `docs/rows/ten-targets-are-structured-enough-to-compare.json` (a research row
+  earns no version bump, which is what `none` means). One-line diff, no reformatting.
+- Proof: `plan-status.ps1 -Repo C:/Users/kevin/kevin-long-resume-project` now prints `next:
+  ten-targets-are-structured-enough-to-compare (size medium, files docs\targets, tools\check-targets.py; 0 passed over)`
+  where it printed `nothing claimable`; `bun plan-state.ts check --repo .` -> `3 row(s) (2 done, 1 pending); 0 of 3
+  spec(s) have no record yet`.
+- Commit `b7e969b`, pushed (`git ls-remote --heads origin main` = `b7e969b`); its `docs/STATE.md` carries the
+  measurement. Steering landed there as `docs/reviews/ten-targets-are-structured-enough-to-compare-457becd6.md`,
+  `8be2fce`, `pushed: true`.
+
+**Left for Kevin:** Q22 (should the ledger accept `research` as a synonym for `none`?); Q8 first-circle #2 (both lines
+green, refused only by the version bump); Q3 fc's five acceptance runs; Q19/Q20/Q21 unchanged. The reporting half of
+this cycle's defect - a tick that starts nothing logged as a success - is the pending row
+`a-round-that-landed-nothing-is-not-reported-as-a-success`, not re-queued.
+
+**Not done:** no merge, no engine change, no gate touched, no row status written, no store or view write, no worker round
+started or stopped, nothing published, released, tagged or deleted. Resources: free physical 35.87 GiB, commit headroom
+37.41 GiB, no resident model (`models=[]`) per the tick's own gate at 21:13:52. `test-plan-dispatch.ps1` not run: nothing
+under plan-loop's `scripts/` changed.
