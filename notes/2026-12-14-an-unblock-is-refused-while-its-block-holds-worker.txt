@@ -5,8 +5,34 @@ Started: 2026-12-14 09:29
 
 ## What this turn changed
 
+- `tools/manager.py`: `unblock()` now refuses a row that is not blocked, refuses scope/declaration blocks and other
+  recorded non-acceptance reasons by name before running anything, extracts the row acceptance command from its spec
+  (`docs/rows/<id>.json`, falling back to `docs/PLAN.json`) with the same shapes as plan-loop's `Get-AcceptanceCommand`,
+  runs it in a throwaway worktree detached at trunk `HEAD`, and:
+  - exits 1 -> refuses with the command and its first failing line, leaving the row blocked and unaudited;
+  - exits 0 -> flips the row to pending and records the measurement in the answer and audit note.
+- HTTP unblock answer: 409 refusal, 404 unknown row, 200 success.
+- Selftest fixture now commits gate scripts and four row specs, with new checks for the red-at-trunk refusal (failing
+  line included), a non-blocked row refused, and a scope/declaration block refused by name untouched.
+- Evidence: `docs/evidence/an-unblock-is-refused-while-its-block-holds.md`.
+
 ## What was measured
+
+- `python tools/manager.py --selftest` -> exit 0, 45 PASS lines, no FAIL; new green flip, repeated/not-blocked refusal,
+  red-trunk refusal with `FAIL: the red gate is still red`, scope/declaration refusal, audit once.
+- Command extraction on real rows:
+  - iimage rename-undo -> `powershell -NoProfile -File scripts/isolated.ps1 -SplitOnly`
+  - fc c2-4 -> `node spec/sdk/export-test.mjs`
+  - this row -> `python tools/manager.py --selftest`
+- `python tools/check-docs.py --root .` -> exit 0, 184 markdown files, ok.
 
 ## Not done, and why
 
+- No live ledger row was unblocked (fc c2-4 stays blocked, as the task requires).
+- No docs/REMOTE-ACCESS.md update: not a declared file for this row.
+
 ## What is now fragile
+
+- The throwaway clean-trunk worktree has tracked files only; an acceptance needing an ignored dependency store will
+  report missing files and be refused until linked (manager has no dependency-store step).
+- `ACCEPTANCE_TIMEOUT` is 300 s per command; a slower acceptance refuses by naming the timeout.
