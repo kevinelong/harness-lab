@@ -551,6 +551,10 @@ exit 0
         $null = & git -C $repo add -A 2>&1
         $null = & git -C $repo commit -q -m 'fixture: one pending row' 2>&1
         $null = & $Bun $State sync --repo $repo 2>&1
+        # A STALE GENERATED VIEW (measured 2026-12-14 03:43:51): after seeding, docs/PLAN.json says this row is done
+        # while the store is pending. A pre-flight that reads the view before the store skips the fixture "no
+        # pending row" and fails these assertions, which is exactly how first-circle was idled.
+        [System.IO.File]::WriteAllText((Join-Path $repo 'docs\PLAN.json'), (@{ tasks = @(@{ id = $Row; status = 'done'; title = 'stale view' }) } | ConvertTo-Json -Depth 4))
         return [pscustomobject]@{ repo = $repo; registry = $registry }
     }
 
@@ -688,19 +692,11 @@ foreach ($p in $projects) {
     $rowsDir = Join-Path $path 'docs\rows'
     $pending = 0
     $pendingIds = @()
-    if (Test-Path -LiteralPath $ledger) {
-        try {
-            $d = Get-Content -Raw -Encoding utf8 -LiteralPath $ledger | ConvertFrom-Json
-            $pend = @($d.tasks | Where-Object { "$($_.status)" -eq 'pending' })
-            $pending = $pend.Count
-            $pendingIds = @($pend | ForEach-Object { "$($_.id)".Trim() } | Where-Object { $_ })
-        } catch { $skipped += ("{0}: the ledger does not parse - {1}" -f $p.name, $_.Exception.Message); continue }
-    } elseif (Test-Path -LiteralPath $rowsDir) {
-        # A ROWS-ONLY repository, which is the shape the loop itself moved to on 2026-12-01: row specs are content in
-        # git, the index (docs/PLAN.json) is a generated view that is never committed, and status is runtime state in
-        # the store. This file demanded docs/PLAN.json and therefore skipped a repository that had rows and a store -
-        # measured 2026-12-03 00:05:31, model-pack-safety: "no docs/PLAN.json" five seconds after its row was seeded.
-        # Ask the store instead of the file; the driver below already accepts docs/rows as the ledger.
+    # THE STORE IS THE RECORD, THE VIEW IS NOT (measured 2026-12-14 03:43:51). first-circle carried a tracked
+    # docs/PLAN.json whose tasks showed 0 pending while its store held the-ci-checks-workflow-fails-on-main-too, and
+    # this pre-flight read the view first and skipped the project "no pending row". The split shape moved row status
+    # to the store on 2026-12-01; a generated view that is stale must never decide whether a queue has work.
+    if (Test-Path -LiteralPath $rowsDir) {
         $stateTool = 'C:\Users\kevin\plan-loop\scripts\plan-state.ts'
         try {
             $dump = ((& bun $stateTool dump --repo $path 2>$null) -join '') | ConvertFrom-Json
@@ -708,6 +704,13 @@ foreach ($p in $projects) {
             $pending = $pend.Count
             $pendingIds = @($pend | ForEach-Object { "$($_.Name)".Trim() } | Where-Object { $_ })
         } catch { $skipped += ("{0}: docs/rows exists but the store could not be read - {1}" -f $p.name, $_.Exception.Message); continue }
+    } elseif (Test-Path -LiteralPath $ledger) {
+        try {
+            $d = Get-Content -Raw -Encoding utf8 -LiteralPath $ledger | ConvertFrom-Json
+            $pend = @($d.tasks | Where-Object { "$($_.status)" -eq 'pending' })
+            $pending = $pend.Count
+            $pendingIds = @($pend | ForEach-Object { "$($_.id)".Trim() } | Where-Object { $_ })
+        } catch { $skipped += ("{0}: the ledger does not parse - {1}" -f $p.name, $_.Exception.Message); continue }
     } else {
         $skipped += ("{0}: neither docs/PLAN.json nor docs/rows - nothing to claim" -f $p.name); continue
     }

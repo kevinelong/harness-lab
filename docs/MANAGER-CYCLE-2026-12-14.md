@@ -890,3 +890,30 @@ Brief: `logs/manager-brief-20261214-033029.md`. Only what changed since 03:15 wa
 - iimage `the-manual-names-the-no-records-card` blocked on timeout, kept tree with `6d5a90a`, and master 1 commit ahead of origin/master.
 - zimage-native kept trees with staged `docs/PLAN.json` (Q40).
 - Q41: overnight loop as a scheduled task - now row 54; row 55 fixes the fleet-round lock refusal.
+
+## Manager cycle 03:46 - fixed a checker defect: rounds.ps1 skipped first-circle on a stale view (Q42)
+
+- **Measured**: free physical 35.21 GiB, commit headroom ~34 GiB; no round live (no `run-plan.pid`, lock pid 279584 gone);
+  overnight loop dead since 02:45:56 (Q41, row 54 pending); scheduled `omp-fleet-round` at 03:43:48 rotated to
+  first-circle and printed `skipped - first-circle: no pending row` while `plan-status.ps1 -Repo first-circle` reported
+  `pending 1 | done 6 of 7`, next `the-ci-checks-workflow-fails-on-main-too`.
+- **Cause (proven reproduction)**: `tools/rounds.ps1` pre-flight read `docs/PLAN.json` first when it exists. first-circle
+  carries a tracked generated view from 23:54:49 whose tasks show `pending []`; the store `logs/plan-state.db` holds the
+  pending CI row. `Get-PlanStateAfterRound` already preferred the store; the pre-flight did the opposite.
+- **Fixed** in `harness-lab` `tools/rounds.ps1`: the store (`docs/rows` + `plan-state.ts dump`) is read first, the
+  generated view only when no `docs/rows` exists. The existing `-StopSelfTest` fixtures now carry a stale
+  `docs/PLAN.json` (task `done`) written after seeding, so the pre-flight bug fails the self-test.
+- **Verified after the last edit**: `powershell -NoProfile -File tools/rounds.ps1 -StopSelfTest` -> PASS (both fixtures
+  ran, stopped line named exit 1 and the claimed row; clean fixture finished exit 0); `rounds.ps1 -Only first-circle
+  -DryRun` -> `first-circle: 1 pending row(s), trunk main` / `would run`.
+- **Held PRs: 0 mergeable.** first-circle #1 meets both exit-0 lines but changes the release version (`0.4.0 -> 0.5.0`)
+  and is CONFLICTING/superseded (Q31); lumen #1/#2 are CONFLICTING with `Acceptance result: not run` and bump
+  `0.63.0 -> 0.64.0` (Q34). Left for Kevin.
+- **Blocked rows are real, not checker defects**: iimage `the-manual-names-the-no-records-card` (15-min timeout, one
+  commit `6d5a90a` on its kept branch; master smoke later failed `a_wheel_storm_on_999_slots_keeps_the_loop_and_keeps_what_it_decoded`
+  in the 03:29 smoke, recorded, not re-run); lumen 0006/0007 PR-awaiting-merge; fc `c2-4` stale pong pin with row 28
+  pending/claimable. No row queued (queue not dry; no round started).
+- **Steering**: `first-circle/docs/reviews/fleet-b98ddd1f.md` (`57da358`, pushed).
+- **Left for Kevin**: Q31/Q34 held PRs; Q40 zimage-native kept trees; Q41 overnight loop (row 54); Q42 stale
+  `docs/PLAN.json` views remain in the repositories (harmless while the store is read first, but the view can be
+  regenerated or removed per repo).

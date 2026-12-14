@@ -198,3 +198,12 @@ Third death in a row: the 02:45:56 restart from the 02:44 cycle's shell logged `
 Each restart from a manager cycle's shell has now died inside about two minutes; the scheduled `omp-fleet-round` tick
 outlives cycles (02:59:06 observed). The practical fix is to run the overnight loop as a scheduled task or fully detached
 from the session that starts it, not from a cycle shell.
+
+## Q42 - the fleet tick skipped a pending project because it read the generated view before the store (measured 03:43:51)
+
+`logs/fleet-round.log` at 03:43:51: `skipped - first-circle: no pending row`. `plan-status.ps1 -Repo first-circle` the
+same minute: `pending 1 | done 6 of 7`, next `the-ci-checks-workflow-fails-on-main-too`. first-circle carries a tracked
+`docs/PLAN.json` (mtime 23:54:49) whose tasks show `pending []`, and `tools/rounds.ps1` read that view before the store;
+the post-round reader `Get-PlanStateAfterRound` already read the store first. Fixed in `tools/rounds.ps1` (store first;
+`-StopSelfTest` fixtures now carry a stale view, PASS). Question for Kevin: the other repositories also keep tracked
+`docs/PLAN.json` views (iimage, lumen, fc, harness-lab); regenerate or remove them so no reader can be misled again.
