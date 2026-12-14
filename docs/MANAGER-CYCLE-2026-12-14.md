@@ -1396,3 +1396,24 @@ carries an uncommitted `M Cargo.lock` from the 06:43 round.
 - **Measured:** free physical 35.04 GiB; WSL stopped; fleet iimage `pending 1 | running 1 | done 222 | blocked 1`,
   first-circle `pending 0 | done 6 | blocked 1`, lumen `pending 10 | done 10 | blocked 2`, fc `pending 2 | done 26 |
   blocked 1`, harness-lab `pending 34 | done 15 | blocked 0`. Overnight loop past its 07:00 bound (Q41, row 54 pending).
+
+## Manager cycle 08:29 - iimage PR #28 merged and row recorded done
+
+- **Merged iimage PR #28** (`the-landing-scope-reads-the-branch-row-spec`) at merge commit `087e8eab5a71141978a728125a9d4858f1739646`.
+  Checked before merging: body carries both `Gate result: exit 0` and `Acceptance result: exit 0`; `version: nothing to
+  bump` (no release-version change); files touched are `docs/evidence/the-landing-scope-reads-the-branch-row-spec.md`,
+  `notes/2026-12-14-the-landing-scope-reads-the-branch-row-spec-worker.txt`, `scripts/run-plan.ps1` and
+  `scripts/test-plan-dispatch.ps1` (no visibility, licence or `AGENTS.md` change); `MERGEABLE`/`CLEAN`. Safe because the
+  branch changes only the driver's scope check to judge a worker's declared-file correction by the branch's own row spec
+  with evidence-named additions and refusals for removals/strays, and adds four fixture cases; PR #27 precedent merged a
+  judge change with both green lines and no version bump. Recorded done through `plan-status.ps1 -Finish`: iimage
+  `pending 1 | running 0 | done 223 | blocked 1 of 225`, next `the-weakening-check-writes-its-verdict`.
+- **Held PRs left:** first-circle #5 (`MERGEABLE`/`CLEAN`, both `exit 0` lines) changes `0.6.0 -> 0.6.1` in four version
+  files - release-version change (Q45); first-circle #1 (`CONFLICTING`, `0.4.0 -> 0.5.0`, Q31); lumen #1/#2
+  (`CONFLICTING`, acceptance not run, `0.63.0 -> 0.64.0`, Q34). No open PR in iimage, fc, harness-lab.
+- **Blocked rows real:** iimage `the-manual-names-the-no-records-card` (own 15-min timeout, 1 commit on branch);
+  first-circle PR #5 awaiting merge; lumen 0006/0007 PR-awaiting-merge; fc `c2-4` (Q43, fix row 29 pending/claimable).
+  No checker defect proven; no row queued (queues not dry, rows 51-55 pending).
+- **Live round:** lumen `0014-shuffle-repeat` claimed 08:28:55 (driver pid 36936 alive, holding `logs/fleet-round.lock`),
+  so harness-lab notes only, committed and pushed immediately (Q39). Memory free 35.13 GiB, commit used 45.57 GiB;
+  WSL not running; overnight loop past its 07:00 bound (Q41, row 54 pending). Nothing published, deleted or started.
