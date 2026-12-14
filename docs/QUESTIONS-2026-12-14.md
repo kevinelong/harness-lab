@@ -142,3 +142,25 @@ verdict line rather than the process code", the fixture must be rewritten to dri
 path (a $TEMP fixture repo whose row opens a PR, so the driver refuses without a merge); if the fix is "a refused landing
 exits non-zero through every wrapper", the fixture stays and `plan-loop` changes. Either way the test that proves it has
 to fail at base, and neither shape exists yet.
+
+## Q39 - a manager cycle's own note edits block the next round, and the fleet has no shape for saying so
+
+Measured 2026-12-14 02:15:48. A harness-lab round claimed `the-resident-size-is-read-from-the-loader`, refused with
+`stopped before starting: the working tree is not clean: commit or stash before running the plan`, released the claim, and
+finished in 18 s - because this cycle's three note edits were still uncommitted in the tree. `fleet-round.ps1` reported it as
+`ran - harness-lab: round finished, exit 0`, the overnight stall rule counted it as stall 2 of 2, and the loop dropped
+harness-lab with 34 rows pending. The notes were committed at 02:16 and the loop restarted at 02:16:41 (both verified), but
+the window between a cycle's writes and its commit is a window in which every round on that repository refuses.
+
+Three repairs, and only one of them is the manager's to choose:
+
+- **the notes leave the tree during the cycle** (written to a scratch file, moved in and committed at the end) - no window,
+  but a crash mid-cycle loses the note. The manager's choice, reversible, and what this cycle did by hand.
+- **rounds ignore `docs/` dirt** - forbidden by the rule that a dirty tree must not run; a `docs/` edit can carry a row file,
+  which is exactly what a round reads.
+- **a refusal is reported as a refusal** (row 48) and **the stall rule counts closings, not counts** (row 53) - both queued;
+  together they turn a silent lost night into a line that says which shape it was.
+
+Question for Kevin: keep the scratch-then-commit shape for cycle notes (and, if so, whether `tools/manager.py --say` should
+write the cycle note too, since it already commits and pushes), or accept the window and rely on rows 48 and 53 to make it
+visible.

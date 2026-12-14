@@ -101,3 +101,12 @@ cycle found three such comments. `push_trunk()` now pushes the one commit the su
 `push_note` on failure, which every write answer carries; a repository with no remote says so instead of looking done.
 Verified end to end: `comment` returned `{"committed": true, "commit": "6bd046c", "pushed": true}`, and `origin/master`
 matched the local commit within the same call.
+
+## A cycle's notes are a dirty tree for the next round (measured 2026-12-14 02:15)
+
+A cycle that edits `docs/MANAGER-CYCLE-<date>.md`, `docs/STATE-<date>.md` or `docs/QUESTIONS-<date>.md` and has not yet
+committed them holds the repository dirty, and a round started in that window refuses with `stopped before starting: the
+working tree is not clean`. Measured at 02:15:48: the round claimed a row, refused, released the claim, finished in 18 s,
+was reported `round finished, exit 0`, was counted as the second stall, and the overnight loop dropped harness-lab with 34
+rows pending. Commit the notes before the cycle's last measured action - not merely before it ends - or write them outside
+the tree and move them in at the end (Q39).

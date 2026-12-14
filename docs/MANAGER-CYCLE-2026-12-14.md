@@ -625,3 +625,47 @@ Recorded as **Q38**.
 
 Nothing was merged, fixed, published, deleted or started. The fleet is landing (four harness-lab rounds in the last hour,
 `the-a-pack-declares-the-engine-it-needs` -> `47a7509` at 02:14).
+
+### Cycle 02:14 continued - the night had stalled, the loop was restarted, row 53 queued
+
+**A correction to the section above, measured 40 s after it was written.** The fleet was *not* landing unhindered.
+`logs/overnight-20261214.log` ends:
+
+```
+2026-12-14 02:14:50  round: harness-lab exit 0 in 428 s, pending 34 -> 34
+2026-12-14 02:15:59  round: harness-lab exit 0 in 18 s, pending 34 -> 34
+2026-12-14 02:15:59  stalled: harness-lab twice with no row closed or claimed away - out of scope until a person looks
+```
+
+The 18-second round's own record (`logs/fleet-round.log`) says why, and the answer is this cycle:
+
+```
+claimed the-resident-size-is-read-from-the-loader for worker w1 (size small, ...)
+stopped before starting: the working tree is not clean: commit or stash before running the plan
+released the-resident-size-is-read-from-the-loader unclaimed by w1 ...
+summary: rounds=0 done=0 review=0 blocked=0 refused=0 minutes=0.1 ... nothing runnable (done=12, pending=34)
+ran - harness-lab: round finished, exit 0
+```
+
+At 02:15:48 the tree held **this cycle's three uncommitted note edits**; the round refused to start on it, the refusal was
+reported as `round finished, exit 0`, and it was counted as the second stall - so the overnight loop dropped the one project
+that had landed four rows in the previous hour. Nothing about that is a checker defect in the sense §2 admits (the tree
+really was dirty), and the reporting half is already owned by row 48.
+
+**Three actions, each verified:**
+
+1. **Restarted the overnight loop** once no round was live (`run-plan.pid` absent in all eight landing projects,
+   `fleet-round.log`'s last line an `end:`). pid 292824 stopped; the new pass wrote
+   `02:16:41 begin: until 2026-12-14 07:00, 20 project(s) in scope, 45 min per round, max pending 60` - harness-lab back in
+   scope. This is the same lever the 01:34:30 restart used and the reason the stall memory is lost with it.
+2. **Queued `the-stall-rule-counts-landed-rows` (position 53)**, commit `385c62a`, store `{"added":1,"pruned":[]}`, check
+   `47 row(s) (12 done, 35 pending); 0 of 47 spec(s) have no record yet`. The rule at `tools/overnight.ps1:100-110` reads the
+   **pending count**, and the count cannot tell a landing from a halt: the 02:14 round landed `the-a-pack-declares-the-engine-
+   it-needs` (`47a7509`, `done=1`) and stayed level only because the worker filed a row as it landed one. Its acceptance
+   (`tools/test-overnight-stall.ps1`, absent at base, so the row is claimable and the test must go red first) drives a
+   `done=1`/unchanged stand-in, a `done=0`/unchanged stand-in twice, and a `done=0 review=1` pull-request stand-in.
+3. **Recorded the lesson as Q39** - a cycle's own note edits are a dirty tree for the next round, so the note must be
+   committed before the cycle's last measured action, not merely before it ends.
+
+Nothing merged; the queue now reads 35 pending. The self-test claim in the section above was verified in the same cycle:
+`tools/rounds.ps1 -StopSelfTest` PASS in 3.3 s, exit 0.
