@@ -1,0 +1,12 @@
+# A row the store holds but the view lacks is named before the fleet plans - the-fleet-sees-a-row-its-view-hides
+
+Task: the-fleet-sees-a-row-its-view-hides
+Started: 2026-12-14 07:28
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
