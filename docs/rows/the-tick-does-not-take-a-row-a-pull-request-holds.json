@@ -1,0 +1,15 @@
+{
+    "id": "the-tick-does-not-take-a-row-a-pull-request-holds",
+    "title": "A fleet tick does not spend a round on a row an open pull request already holds",
+    "acceptance": "powershell -NoProfile -File tools/test-fleet-round.ps1 must exit 0: given an open-PR fixture reading headRefName plan/m2-aim-missiles and a project whose plan-status names next: m2-aim-missiles, the tick's decision answers skip=true with the line 'review: m2-aim-missiles awaits pull request #1' and no round is launched; the same fixture with next: m3-aim-missiles answers skip=false; an empty open-PR list answers skip=false; and a list that could not be read (gh missing or non-zero) answers skip=false and says it was unread, never skip=true",
+    "note": "Measured 2026-12-13, four times in one day: first-circle's m2-aim-missiles was claimed and refused at 11:28, 12:28, 13:59 and 15:58 (logs/fleet-round.log lines 38, 112, 427, 662), each round spending 8-9 of its 45 minutes to end at 'union refused: m2-aim-missiles - git failed the merge and no path conflicts' while first-circle PR #1 holds the same work green. Four plan-stale archives exist for it. The reason the store keeps offering the row is the engine's (land: pr leaves it running/pending, Q8/Q13), so the engine cannot be fixed from here; what this repository owns is the tick that keeps paying for it. tools/fleet-round.ps1 already reads plan-status.ps1 for the project it picks, and that output names the claimable row on its 'next: <id>' line, so the check is one comparison against gh's open headRefNames - skip the project, print 'review: <row> awaits pull request #<n>', and let the rotation move on. Skipping is the conservative direction: an unread pull-request list runs the round exactly as today, so a network failure cannot silently freeze a queue.",
+    "files": [
+        "tools/fleet-round.ps1",
+        "tools/test-fleet-round.ps1"
+    ],
+    "kind": "fix",
+    "size": "small",
+    "budget": null,
+    "origin": "manager",
+    "position": 50
+}

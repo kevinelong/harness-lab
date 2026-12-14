@@ -1346,3 +1346,44 @@ path); Q8 unchanged (first-circle #1 is a person's merge); Q4 unchanged (the eng
 
 **Deliberately not done:** no worker round started, no row queued (harness-lab is `pending 38 | done 4 of 43`; the six
 findings from today are still pending), nothing published, released or deleted, no gate or suite run.
+
+## Cycle 17:14 - the tick spent four rounds today on a row a pull request holds; queued the check
+
+Wall clock 17:14-17:29 (the 10-minute budget was overrun by the queue write, not by a diagnosis; nothing else started).
+
+**Step 1, held pull requests: none anywhere.** `gh pr list --state open` in iimage, fc, first-circle, lumen and
+harness-lab: `[]` everywhere except first-circle **#1** (`plan/m2-aim-missiles`, `MERGEABLE`, **no labels**, no
+`needs-human`). It bumps `0.4.0 -> 0.5.0` and edits `scripts/gate-m2.ps1`, its own row's judge, so a manager may not
+merge it (Q8, ninth cycle). Nothing was merged.
+
+**Step 2, blocked rows: fc's six, unchanged, none a checker defect.** `plan-status.ps1 -Repo C:/Users/kevin/fc` reads
+`pending 1 | running 0 | done 19 | blocked 6 of 26`, `next: nothing claimable - every pending task is held by its
+depends_on`. `aa-1..aa-5` are blocked on a person's prose acceptance (Q3/Q13) and `c2-4` on a declaration gap measured
+at 10:59; no measurement taken today contradicts either, so no checker was touched and no fix carries a test.
+
+**Step 3, what was queued: one row, harness-lab position 50** -
+`the-tick-does-not-take-a-row-a-pull-request-holds` (`tools/fleet-round.ps1` + `tools/test-fleet-round.ps1`). The
+justification is the fleet's own log, not a theory: first-circle's `m2-aim-missiles` was claimed and refused **four
+times today** (11:28, 12:28, 13:59, 15:58 - `logs/fleet-round.log` lines 38, 112, 427, 662), each round spending 8-9 of
+its 45 minutes to end at `union refused: m2-aim-missiles - git failed the merge and no path conflicts`, with four
+`plan-stale/` archives, while PR #1 holds the same work in green form. Positions 36 and 48 cover the *counting* (a cycle
+runs to look at an unlabelled PR) and the *reporting* (a refused merge is not printed as success); neither stops the
+round from being spent, which is the cost.
+
+The check is one comparison: `fleet-round.ps1` already reads `plan-status.ps1` for the project it picked and that
+output names the claimable row on its `next: <id>` line, so the tick compares it with `gh pr list --state open --json
+headRefName,number,url` and skips the project with `review: <row> awaits pull request #<n>`. The conservative
+direction is built into the acceptance: an open-PR list that **could not be read** runs the round exactly as today, so a
+network or `gh` failure cannot silently freeze a queue, and the fixture test needs no network at all.
+
+**State written:** store `{"added":1,"pruned":[]}`, view regenerated; harness-lab `pending 40 | running 0 | done 4 of
+44`. The row is `pending` and the tick may claim it on a later rotation; nothing was started by this cycle.
+
+**Left for Kevin:** Q8 unchanged (PR #1's merge, which the contract excludes a manager from); Q12 (does a retargeted
+assertion count as a move, or is the `const` form the only landing path); Q4 (engine ledger, so Q7's discarded `$failed`
+and the `land: pr` state bug can become rows); Q3/Q13 (fc's five prose acceptances and `c2-4`'s declaration); Q16
+(iimage's second engine copy).
+
+**Deliberately not done:** no worker round started, no merge, no engine change, nothing published, released or deleted,
+no gate or suite run - `rounds.ps1` and the scheduled tick own worker starts, and a suite run would have spent the
+budget on a row that is not mine to land.
