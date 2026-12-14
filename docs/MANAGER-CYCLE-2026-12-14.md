@@ -990,3 +990,32 @@ Brief: `logs/manager-brief-20261214-033029.md`. Only what changed since 03:15 wa
   cycle shell died with it).
 - **Nothing merged, fixed, published, deleted or started.** A round is live on fc's tree, so this cycle touched
   harness-lab's docs only and committed them immediately (Q39).
+
+## Manager cycle 04:44 - fc row 28 landed, c2-4 still blocked on main's CRLF checkout, steering left
+
+- **Measured**: free physical 35.13 GiB, commit headroom 45.92 GiB; manager pid 292388 (this cycle). A scheduled
+  `omp-fleet-round` tick was running fc row 28 `the-pong-pin-names-what-moved` (driver pid 291836, 04:28:55-04:46:18,
+  1045 s), so the cycle waited for the round to finish before touching anything.
+- **Fleet after the round** (`plan-status.ps1`): fc `pending 2 | running 0 | done 26 | blocked 1 of 29`, next
+  `the-export-normalizes-page-line-endings`; lumen `pending 11 | done 9 | blocked 2 of 22`; harness-lab `pending 36 |
+  done 13 | blocked 0 of 49`; iimage `pending 3 | done 221 | blocked 1 of 225`; first-circle `pending 1 | done 6 of 7`.
+- **Held PRs: 0 mergeable.** first-circle #1 `CONFLICTING`/`needs-human`/0.4.0->0.5.0 (Q31); lumen #1/#2
+  `CONFLICTING`, unlabelled, `Acceptance result: not run`/0.63.0->0.64.0 (Q34). No open PR in iimage, fc, harness-lab.
+- **fc row 28 landed** at 04:41 (merge `f533527`, main `25d7b48`), master smoke green: `node tools/checks.mjs --strict`
+  **38 passed / 0 failed of 38** in ~2.5 min (gate-master 04:43:39). The worker's evidence proved the red was main's
+  stale CRLF `index.html` (i/lf w/crlf, `core.autocrlf=true`), not the pin, and filed the fix row
+  `the-export-normalizes-page-line-endings` (position 29, pending/claimable).
+- **c2-4 is NOT unblocked yet (Q43)**: `node spec/sdk/export-test.mjs` on main still prints **25/26**
+  (`examples/pong.fc: html hash moved (10391 bytes, pinned 10292)`, 4.2 s). c2-4 registers `sdk-export` into the
+  aggregate gate, so resetting it to pending now would repeat the post-merge red. Block stands until the fix row lands
+  and export-test is 26/26 on main; then `plan-status.ps1 -Set c2-4-register-the-export-guard -Status pending`
+  (Q35/Q43).
+- **No other blocked row is a checker defect**: iimage `the-manual-names-the-no-records-card` (own 15-min band);
+  lumen 0006/0007 (PR awaiting merge).
+- **No row queued**: harness-lab has 36 pending (rows 51-55 still pending) and the fix row the fc round needed was
+  already filed by its worker.
+- **Steering**: `python tools/manager.py --say fc --row c2-4-register-the-export-guard` ->
+  `fc/docs/reviews/c2-4-register-the-export-guard-61bd3ddd.md`, `{"committed": true, "commit": "9460e8e", "pushed": true}`.
+- **Left for Kevin**: first-circle #1 and lumen #1/#2 (Q31, Q34); iimage timeout row; zimage-native kept trees (Q40);
+  overnight loop dead (Q41, row 54); Q42 stale tracked `docs/PLAN.json` views.
+- **Nothing merged, fixed, published, deleted or started.** Committed immediately so no round sees a dirty tree (Q39).

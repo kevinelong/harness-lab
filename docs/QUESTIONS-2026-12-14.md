@@ -207,3 +207,17 @@ same minute: `pending 1 | done 6 of 7`, next `the-ci-checks-workflow-fails-on-ma
 the post-round reader `Get-PlanStateAfterRound` already read the store first. Fixed in `tools/rounds.ps1` (store first;
 `-StopSelfTest` fixtures now carry a stale view, PASS). Question for Kevin: the other repositories also keep tracked
 `docs/PLAN.json` views (iimage, lumen, fc, harness-lab); regenerate or remove them so no reader can be misled again.
+
+## Q43 - fc c2-4 is still blocked after row 28 landed: main's CRLF checkout, not the pin (measured 2026-12-14 04:46)
+
+Row 28 `the-pong-pin-names-what-moved` landed at 04:41 (merge `f533527`), and main's aggregate gate is green
+(`node tools/checks.mjs --strict` 38/38, gate-master 04:43:39-04:46:0x, exit 0). But its block's cause on the main
+checkout is unchanged: `node spec/sdk/export-test.mjs` in `C:/Users/kevin/fc` still prints 25/26,
+`examples/pong.fc: html hash moved (10391 bytes, pinned 10292)` in 4.2 s. The worker's own evidence file proves the
+pins already name `95d36a6`'s LF output and that main's `index.html` is `i/lf w/crlf` (stale checkout before
+`.gitattributes`, `core.autocrlf=true`), so `sdk/export.mjs` inlines 10391 bytes on main and 10292 in a fresh LF
+worktree. c2-4 registers `sdk-export` into `tools/checks.mjs`, so re-running c2-4 now would make the master smoke red
+again; its block stands until the fix row it filed, `the-export-normalizes-page-line-endings` (position 29, pending,
+claimable), lands and `node spec/sdk/export-test.mjs` prints 26/26 on main. Then reset c2-4 to `pending`
+(`plan-status.ps1 -Set c2-4-register-the-export-guard -Status pending -Note '<measurement>'`; Q35). No manager action
+beyond the steering comment `fc/docs/reviews/c2-4-register-the-export-guard-61bd3ddd.md` (`9460e8e`, pushed).
