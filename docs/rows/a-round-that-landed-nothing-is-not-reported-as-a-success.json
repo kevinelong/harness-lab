@@ -1,0 +1,15 @@
+{
+    "id": "a-round-that-landed-nothing-is-not-reported-as-a-success",
+    "title": "A round whose merge was refused is not reported as a round that ran",
+    "acceptance": "powershell -NoProfile -File tools/test-rounds.ps1 must exit 0: fed a round output carrying 'merge refused (not a conflict): <row> - git failed the merge and no path conflicts' with a summary of done=0, the report names that row as refused and does not print 'ran - <repo>: round finished'; fed a round whose summary reads done=1, it still prints 'ran - <repo>: round finished, exit 0'; and a pass holding only a refused round exits non-zero",
+    "note": "Measured 2026-12-13, four times in one day: logs/fleet-round.log lines 38, 112, 427 and 662 each carry 'union refused: m2-aim-missiles - git failed the merge and no path conflicts' and then 'merge refused (not a conflict)', and each is reported to the fleet as 'ran - first-circle: round finished, exit 0' with a summary of 'rounds=1 done=0 review=0 blocked=0 refused=0 minutes=8.8'. So the one counter that exists for this ('refused') stays 0, the fleet's own log says the round succeeded, and nothing in the record distinguishes a round that landed a row from a round that spent its budget on a merge that never happened. It cost four rounds and four plan-stale archives today (11:28:46, 12:28:46, 13:59:01, 15:58:59) while first-circle PR #1 held the same work. The refusal is not a content conflict: in C:\\Users\\kevin\\first-circle, 'git merge-tree --write-tree main plan/m2-aim-missiles' answers a clean tree (aebdba6), so the merge step failed for a reason the driver never wrote down, and the row is claimable again the moment it returns to pending (ledger at 16:36: next: m2-aim-missiles). Fixing the refusal itself is the engine's business (plan-loop, no ledger, Q4); this row is the fleet's own report being unable to see it, which is measurable in harness-lab alone. Row 36 covers the manager's half of the same confusion (it cannot count a pull request nobody labelled); this one covers the log a person reads.",
+    "files": [
+        "tools/rounds.ps1",
+        "tools/test-rounds.ps1"
+    ],
+    "kind": "fix",
+    "size": "small",
+    "budget": null,
+    "origin": "manager",
+    "position": 48
+}

@@ -1162,3 +1162,97 @@ under Q7, Q12's residual retarget and this cycle's prose-acceptance finding), Q6
 **Limits.** No gate, suite, acceptance command or worker round was run. The ledger reads are `plan-status.ps1`; the PR
 list is `gh pr list`; the resource gates were not re-measured because nothing was started. WSL and the monitor were not
 touched: no round is live (`running 0`) and no cycle needs them restarted.
+# Manager cycle 16:29 - the fleet's own log cannot see a refused merge
+
+Brief `logs/manager-brief-20261213-162923.md`, launcher pid from `logs/manager-loop.log` 16:28:37, cycle 1 of 1, 10-minute
+budget, `held=0 blocked_repos=1 empty_queues=7 unreadable=0`. Contract: `docs/MANAGER-CYCLE.md`.
+
+## What was measured
+
+| read | result |
+|---|---|
+| `gh pr list --state open` (iimage, fc, first-circle, lumen, harness-lab) | `[]` in four; **first-circle #1** only (`plan/m2-aim-missiles`, `MERGEABLE`, `labels: []`) |
+| resources | free physical **37,712 MB**, commit headroom **38.20 GiB**, GPU **1,378 MiB** (gates: >=6 GiB, >=4 GiB) |
+| `plan-status.ps1 -Repo <path>` iimage | `pending 6 \| running 0 \| done 217 \| blocked 0 of 223`, `next: the-manual-offers-the-pair-in-the-trash` |
+| ... fc | `pending 1 \| running 0 \| done 19 \| blocked 6 of 26`, `nothing claimable - every pending task is held by its depends_on` |
+| ... first-circle | `pending 4 \| running 0 \| done 0 \| blocked 0 of 4`, `next: m2-aim-missiles` |
+| ... harness-lab | `pending 37 \| running 0 \| done 4 of 41`, `next: the-harvest-emits-what-is-new-for-the-classifier` |
+| `logs/fleet-round.log` 16:13:43-16:29:26 | the scheduled round ran **lumen** `0005-tags-search`, `done=1`, merged and pushed, master smoke exit 0, `exit 0 after 943 s` - 15.6 min, so the tick that follows it lands while it is still finishing |
+| `logs/plan-heartbeat.json` | `a-green-claim-carries-its-date`, pid 256468, `"alive": true`, elapsed 421, from 14:59 - the process is dead (the written-`alive` defect, fifth pid today, owned by row 37) |
+
+Nothing is resident and no round is live (`running 0` in all four ledgers), so nothing below races a worker.
+
+## Decision 1 - nothing merged
+
+No `needs-human` pull request exists anywhere, so the contract's step 1 had no candidate. The fleet's only open PR stays
+first-circle **#1**: unlabelled (so it was never `needs-human`), it bumps `0.4.0 -> 0.5.0` and edits its own
+`scripts/gate-m2.ps1`, both of which the contract forbids a manager to merge. **Q8, seventh cycle left to Kevin.**
+
+## Decision 2 - no blocked row is a checker defect, and one of them has a cost measured today
+
+- **fc `aa-1`..`aa-5`**: the ledger text now carries each row's commits and `node tools/checks.mjs --strict` 38/38 at
+  `f11e05f`; their own acceptances are prose (browser/runtime facts), so a 10-minute cycle cannot run one and calling one
+  green would be a fabricated verdict. Unchanged, and the five-step ordering from the 16:14 steering comment stands.
+- **fc `c2-4-register-the-export-guard`**: still `2 file(s) outside the declaration`, the CRLF-normalizing pin change of
+  19:00. A declaration is what the row *is*; widening it after a refusal is the relitigation the contract forbids.
+- **first-circle `m2-aim-missiles` is the one row whose cost is measurable and repeating**, and it is not blocked at all: it
+  is `pending` and claimable right now, and the fleet has already spent four rounds on it today.
+
+  `logs/fleet-round.log` lines 38, 112, 427 and 662 each read:
+
+  ```
+  union refused: m2-aim-missiles - git failed the merge and no path conflicts
+  merge refused (not a conflict): m2-aim-missiles - git failed the merge and no path conflicts
+  summary: rounds=1 done=0 review=0 blocked=0 refused=0 minutes=8.8
+  ran - first-circle: round finished, exit 0
+  ```
+
+  Four archives (`plan-stale/m2-aim-missiles-20261213-112846`, `-122846`, `-135901`, `-155859`) and four fleet ticks
+  spent on the same refusal, while first-circle PR #1 holds the same work. And the refusal is **not a content conflict**:
+  in `C:\Users\kevin\first-circle`, `git merge-tree --write-tree main plan/m2-aim-missiles` answers a clean tree
+  (`aebdba6f`), so the merge step failed for a reason the driver never wrote down.
+
+  The livelock itself is the engine's (plan-loop, no ledger, Q4), so it was not fixed here. What **is** harness-lab's own
+  defect is the sentence printed next to it: the round is reported as `ran - first-circle: round finished, exit 0` with
+  `refused=0`, so the fleet's record says a round succeeded when nothing landed. That is the row queued below.
+
+## Decision 3 - one row queued (position 48)
+
+`a-round-that-landed-nothing-is-not-reported-as-a-success`, `fix`, `small`, files `tools/rounds.ps1` and a new
+`tools/test-rounds.ps1`. Acceptance is machine-runnable and fixture-based: fed a refused-merge round it names the row as
+refused and prints no `ran - <repo>: round finished`; fed `done=1` it prints the success line as today; a pass holding
+only a refused round exits non-zero. Store `{"added":1,"pruned":[]}`, view regenerated, ledger now
+**`pending 38 | done 4 of 42`**.
+
+Distinct from row 36 (`the-manager-counts-a-pull-request-nobody-labelled`): 36 is the manager's measurement of an
+unlabelled PR, this is the log a person reads deciding whether a round did anything. Both were caused by the same
+livelock, and neither is a duplicate of the other's file.
+
+## Steering left behind
+
+`tools/manager.py --say first-circle` (no round is live there) names the four refusals, the clean merge-tree, and the rule
+that follows: do not re-take `m2-aim-missiles` while PR #1 holds its work - the take cannot land, and the round's report
+will not say so.
+
+**Next fleet tick pinned to iimage** (`logs/fleet-round-next.txt` = `iimage`, consumed by the next launch): iimage's trunk
+went green at 15:44 (`897ee21`) and its six pending rows have been waiting behind that red all day, while first-circle's
+next claimable row is the one that cannot land.
+
+## Left for Kevin
+
+1. **Q8**: first-circle #1 - merge it, or label it so the loop can see it. Seventh cycle.
+2. **Q4** (does the engine get a ledger): it is the blocker under the refused-merge livelock, Q7 and Q12's residual case.
+   Until it is answered, an engine defect can only become a comment and a question, never a row.
+3. **Q3**: fc's five acceptance runs (per-row shape in `fc/docs/reviews/fleet-a5f2d99f.md`) and `c2-4`'s declaration.
+4. **New, Q15**: the 15-minute tick is shorter than a round - lumen's round took **943 s (15.6 min)**, so the following
+   tick arrives while it is still finishing. Nothing collided today (the round-pid gate held), but the cadence no longer
+   has slack; whether the round task should be hourly or the tick 20 minutes is a person's call.
+
+## Limits
+
+- No gate, suite, acceptance command or worker round was run; nothing was started, merged, published or deleted. The
+  ledgers are `plan-status.ps1` output, the PR state is `gh pr list`, the one new measurement is
+  `git merge-tree --write-tree` in first-circle (read-only).
+- `nvidia-smi` was read once; memory gates were read as numbers above and are far from their floors.
+- The `refused=0` line was read from the driver's summary in `logs/fleet-round.log`, not re-derived from the engine's
+  source; the row's acceptance makes the fix prove the parse against fixtures either way.
