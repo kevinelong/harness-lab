@@ -5,8 +5,34 @@ Started: 2026-12-14 02:30
 
 ## What this turn changed
 
+- tools/check-project-drivable.ps1: Run-Gate's wrapper now writes the gate's own exit code ($LASTEXITCODE,
+  falling back to $?) to a marker file and exits with it; Start-Process -PassThru's empty ExitCode under
+  PowerShell 5.1 is no longer trusted. Missing code is 'unread', never 0.
+- Verdict now returns 'NO' and names timeout / unread exit code in main or tree / non-zero tree exit code,
+  including when output prints no pass/fail counts. When no counts were printed, why says the verdict rests
+  on the exit codes read in both trees.
+
 ## What was measured
+
+- Before: `powershell -Command "& { powershell -Command 'exit 3' }"` exited 0; `Start-Process -PassThru
+  -RedirectStandardOutput` gave `exited=True code=` after WaitForExit().
+- After, lumen acceptance: main `exit 0 ok=0 fail=0 skip=0`, tree `exit 0 ok=0 fail=0 skip=0`, drivable yes,
+  checker exit 0 (1m49.9s).
+- After, throwaway fixture (gate exits 0 in main, 2 in tree): drivable NO, `exit 0` main, `exit 2` tree,
+  checker exit 1.
+- After, throwaway fixture (gate exits 0 in main, 3 in tree, output has no counts): drivable NO, `exit 0` vs
+  `exit 3`, checker exit 1.
+- Evidence: docs/evidence/the-drivability-check-reads-a-gate-it-cannot-parse-or-says-i.md.
 
 ## Not done, and why
 
+- Nothing outstanding. Non-zero gate in main is reported as `NO` via unread/read comparison only if main code
+  is unread; a non-zero main exit with zero tree exit is still a comparison case left as before (verdict checks
+  the tree).
+
 ## What is now fragile
+
+- A gate that itself spawns a background process returning immediately would be judged by the wrapper's exit
+  code, which is the gate's own exit code by design.
+- Gates must be invoked as native commands (all registry entries are); a pure PowerShell cmdlet that fails
+  without setting $LASTEXITCODE relies on the $? fallback in the wrapper.
