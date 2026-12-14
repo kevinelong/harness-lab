@@ -1932,3 +1932,56 @@ fc's five acceptance runs and the `c2-4` declaration (Q3); engine questions Q4, 
 **Not done:** no merge, no worker round started or stopped, no engine change, no gate loosened, no tag, release, licence
 or visibility change, nothing deleted. `test-plan-dispatch` not run (no engine change).
 
+
+## Cycle 19:44 - the fleet's "is this repository busy" line said False for every live round
+
+**Held PRs: 0.** The brief carried `held pull requests (needs-human): none`, and the 19:29 cycle had already re-read
+iimage `#23` as `MERGED`. Step 1 had nothing.
+
+**Measured through `plan-status.ps1 -Repo <path>` at 19:45:**
+
+| repository | ledger | next |
+|---|---|---|
+| iimage | `pending 4 \| running 0 \| done 220 \| blocked 0 of 224` | `the-grid-lists-photo-folders-it-has-not-recorded` |
+| fc | `pending 2 \| running 0 \| done 19 \| blocked 6 of 27` | `the-repository-carries-no-line-ending-churn` (the 19:00 row) |
+| lumen | `pending 15 \| running 1 \| done 4 \| blocked 1 of 21` | `0015-queue`; `0007-retro` claimed by a live round |
+
+The 19:43:44 fleet tick took lumen (rotation after first-circle), claimed `0007-retro`, and started a worker
+(`logs/fleet-round.log`; driver pid 287556, published in `lumen\logs\run-plan.pid`).
+
+**Step 2: the block check found no false block, but the liveness read was false.** fc's six are unchanged and are a
+person's (`aa-1..aa-5` acceptance runs, `c2-4`'s declaration - Q3); lumen's one is `0006-lattice`, blocked on its own
+PR #1 (Q20). Neither is a checker defect.
+
+The defect was one line away: with the round demonstrably live, `plan-status.ps1` printed
+
+```
+driver alive: False (C:\Users\kevin\lumen\logs\run-plan.pid names pid 287556, which is not a live driver ...)
+```
+
+while the pid held the command line `"…run-plan.ps1' -Repo 'C:\Users\kevin\lumen' -Main 'main' …"`. The reproduction
+(`procs=20`, `runplanProcs=1`, `pathDrivers=0`) named the cause: the repo match ends at
+`(?=$|[\\/"\s])`, and the fleet wraps the path in single quotes inside `-Command`, so the path is followed by `'`.
+Every launch the fleet makes quotes its path, so **every live round read as "not a live driver"** - the line the
+manager uses to decide whether a repository is busy, and the one that would have let a second reader judge a tree a
+round was writing.
+
+- **Fixed**: plan-loop `a99176e` - the boundary class also accepts `'` and `)`.
+- **Test**: case 5 in `test-plan-status.ps1` launches a driver the fleet's way, with `run-plan.ps1` outside the
+  repository under test (inside, the script's own path names the repository a second time and the defect matched
+  through it - caught while writing the case).
+- **Measured**: old pattern `2 of 27 checks FAILED` (case 5's True and pid checks); new pattern `all 27 checks passed`
+  (25.6 s); the live read then said `driver alive: True (pid 287556, published in …\lumen\logs\run-plan.pid)`.
+- No fleet tool builds its own pattern (`grep "driver alive" tools/*.ps1 tools/*.py` is empty), so they all inherit
+  the one fix.
+
+**Step 3: no row queued.** The 19:29 cycle queued lumen's `the-row-specs-say-what-a-machine-runs`, and its spec already
+carries both measurements this cycle's logs add (15 of 18 prose acceptances; `size: 'm'` answered "treated as medium").
+A second row touching the same 20 specs would conflict with it.
+
+**Left for Kevin:** Q19 (who rebuilds the trunk after a merge) still open; Q3's five fc acceptance runs and `c2-4`;
+Q20 (a manager writing `blocked` for a row whose PR is held); Q8's two plan PRs; engine questions Q4, Q7, Q13, Q18.
+lumen PR #1 is left held on both of step 1's tests (it bumps `0.63.0 -> 0.64.0`, and its acceptance is prose).
+
+**Not done:** no merge, no worker round started or stopped, no gate loosened, no tag, release, licence or visibility
+change, nothing deleted. `test-plan-dispatch.ps1` not run (the change is in `plan-status.ps1` only).
