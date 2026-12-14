@@ -17,89 +17,174 @@ param(
     [int]$Candidates = 6,
     [string[]]$Only = @(),
     [switch]$CheckOnly,
+    # Print the tick's decision (skip=true/false, the review line and any unread note) without measuring the gates,
+    # writing state or launching a round. Used by tools/test-fleet-round.ps1 and by a person asking what the next
+    # launch would do.
+    [switch]$DecisionOnly,
     [string]$Here = 'C:\Users\kevin\harness-lab',
-    [string]$PlanStatus = 'C:\Users\kevin\plan-loop\scripts\plan-status.ps1'
+    [string]$PlanStatus = 'C:\Users\kevin\plan-loop\scripts\plan-status.ps1',
+    [string]$Gh = 'gh'
 )
 
 $ErrorActionPreference = 'Continue'
 $logs = Join-Path $Here 'logs'
-New-Item -ItemType Directory -Force -Path $logs | Out-Null
 $log = Join-Path $logs 'fleet-round.log'
 
-# One runner at a time, whatever launched it. Measured 2026-12-14 00:13: a scheduled tick started while the 23:59 round
-# still held this log, and the second launcher died with 0x80070020 (ERROR_SHARING_VIOLATION) instead of refusing by
-# name - the task then reported failure for work it never attempted. A stale lock (its pid gone) is taken over.
-$lockPath = Join-Path $logs 'fleet-round.lock'
-$lockHandle = $null
-for ($attempt = 0; $attempt -lt 2; $attempt++) {
-    try {
-        $lockHandle = [System.IO.File]::Open($lockPath, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
-        break
-    } catch {
-        $holder = 0
-        try { $holder = [int]((Get-Content -LiteralPath $lockPath -ErrorAction Stop | Select-Object -First 1)) } catch { $holder = 0 }
-        if ($holder -and (Get-Process -Id $holder -ErrorAction SilentlyContinue)) {
-            Write-Output ('fleet-round: another runner holds {0} (pid {1}) - this launch does nothing' -f (Split-Path -Leaf $lockPath), $holder)
-            exit 0
+if (-not $DecisionOnly) {
+    New-Item -ItemType Directory -Force -Path $logs | Out-Null
+
+    # One runner at a time, whatever launched it. Measured 2026-12-14 00:13: a scheduled tick started while the 23:59 round
+    # still held this log, and the second launcher died with 0x80070020 (ERROR_SHARING_VIOLATION) instead of refusing by
+    # name - the task then reported failure for work it never attempted. A stale lock (its pid gone) is taken over.
+    $lockPath = Join-Path $logs 'fleet-round.lock'
+    $lockHandle = $null
+    for ($attempt = 0; $attempt -lt 2; $attempt++) {
+        try {
+            $lockHandle = [System.IO.File]::Open($lockPath, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
+            break
+        } catch {
+            $holder = 0
+            try { $holder = [int]((Get-Content -LiteralPath $lockPath -ErrorAction Stop | Select-Object -First 1)) } catch { $holder = 0 }
+            if ($holder -and (Get-Process -Id $holder -ErrorAction SilentlyContinue)) {
+                Write-Output ('fleet-round: another runner holds {0} (pid {1}) - this launch does nothing' -f (Split-Path -Leaf $lockPath), $holder)
+                exit 0
+            }
+            Remove-Item -LiteralPath $lockPath -ErrorAction SilentlyContinue
         }
-        Remove-Item -LiteralPath $lockPath -ErrorAction SilentlyContinue
     }
-}
-if ($lockHandle) {
-    $bytes = [System.Text.Encoding]::UTF8.GetBytes("$PID")
-    $lockHandle.Write($bytes, 0, $bytes.Length)
-    $lockHandle.Flush()
+    if ($lockHandle) {
+        $bytes = [System.Text.Encoding]::UTF8.GetBytes("$PID")
+        $lockHandle.Write($bytes, 0, $bytes.Length)
+        $lockHandle.Flush()
+    }
 }
 
 function Note([string]$m) {
+    if ($DecisionOnly) {
+        Write-Output $m
+        return
+    }
     Add-Content -LiteralPath $log -Value ('{0}  {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $m)
     Write-Output $m
 }
 
 function GiB([double]$bytes) { [math]::Round($bytes / 1GB, 2) }
 
-$os = Get-CimInstance Win32_OperatingSystem
-$freeGiB = GiB ($os.FreePhysicalMemory * 1KB)
-$perf = Get-CimInstance Win32_PerfRawData_PerfOS_Memory
-$commitHeadroomGiB = GiB ([double]$perf.CommitLimit - [double]$perf.CommittedBytes)
-
-# A model server is a process that HOLDS weights, not a service that is merely installed. Measured 2026-12-13: an
-# `ollama app.exe` and `ollama.exe` tray pair sat at 48 MB each with `ollama ps` empty, and a gate that matched the name
-# `ollama` refused every round while nothing was loaded. So the name list is the loaders, and ollama is asked what it has.
-$loaders = '^(llama-server|llama-cli|llama-bench|lms|koboldcpp|vllm|ollama_llama_server)$'
-$models = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match $loaders } |
-    ForEach-Object { '{0}({1})' -f $_.ProcessName, $_.Id })
-if (@(Get-Process -Name 'ollama' -ErrorAction SilentlyContinue).Count) {
-    $ps = & ollama ps 2>$null
-    $loaded = @($ps | Select-Object -Skip 1 | Where-Object { $_.Trim() })
-    if ($loaded.Count) { $models += ('ollama:{0}' -f (($loaded | ForEach-Object { ($_ -split '\s+')[0] }) -join ',')) }
+# A row an open pull request already holds is not claimed again. Measured 2026-12-13, four times: first-circle's
+# m2-aim-missiles was taken at 11:28, 12:28, 13:59 and 15:58, each round spending 8-9 of its 45 minutes to end at
+# 'union refused: m2-aim-missiles - git failed the merge and no path conflicts' while PR #1 held the same work.
+# plan-status names the row the driver would claim on its 'next: <id>' line; gh's open headRefNames say which branches
+# already wait. The comparison is conservative: an unread list (gh missing, exit non-zero, an unparseable answer or a
+# repository not on GitHub) runs the round exactly as before, so a network failure cannot freeze a queue.
+function Get-PlanStatusInfo([string]$Script, [string]$RepoPath) {
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $out = @(& powershell -NoProfile -ExecutionPolicy Bypass -File $Script -Repo $RepoPath 2>$null)
+    } finally { $ErrorActionPreference = $previous }
+    $pending = -1
+    $line = @($out | Where-Object { $_ -match '^pending (\d+)' }) | Select-Object -First 1
+    if ($line -match '^pending (\d+)') { $pending = [int]$Matches[1] }
+    $nextLine = @($out | Where-Object { $_ -match '^next:\s+' }) | Select-Object -First 1
+    $next = ''
+    if ($nextLine -match '^next:\s+([^\s(]+)' -and $Matches[1] -ne 'nothing') { $next = $Matches[1] }
+    return [pscustomobject]@{ pending = $pending; next = $next; text = (($out | ForEach-Object { "$_" }) -join "`n") }
 }
 
-# Every project keeps its own logs\run-plan.pid; a round in any of them is a worker, and the lab runs one by default.
-$roundLive = $null
-$pidFiles = @()
-$pidFiles += Get-ChildItem -Path (Split-Path -Parent $Here) -Filter 'run-plan.pid' -Recurse -Depth 2 -File -ErrorAction SilentlyContinue
-$pidFiles += (Get-Item -LiteralPath (Join-Path $logs 'run-plan.pid') -ErrorAction SilentlyContinue)
-foreach ($f in ($pidFiles | Sort-Object -Unique FullName)) {
-    $claimed = (Get-Content -LiteralPath $f.FullName -ErrorAction SilentlyContinue | Select-Object -First 1)
-    if (-not $claimed) { continue }
-    $claimed = $claimed.Trim()
-    if ($claimed -and (Get-Process -Id $claimed -ErrorAction SilentlyContinue)) { $roundLive = ('{0}({1})' -f (Split-Path -Leaf (Split-Path -Parent (Split-Path -Parent $f.FullName))), $claimed); break }
+function Get-OpenPrs([string]$RepoPath, [string]$GhCommand) {
+    $result = [pscustomobject]@{ ok = $false; reason = ''; slug = ''; list = @() }
+    $url = ''
+    try { $url = ((& git -C $RepoPath remote get-url origin 2>$null) | Select-Object -First 1) } catch { $url = '' }
+    if (-not $url) { $result.reason = 'no origin remote'; return $result }
+    if ($url -notmatch 'github\.com[:/]([^/]+)/([^/.]+?)(\.git)?$') { $result.reason = ('origin is not a GitHub repository: {0}' -f $url); return $result }
+    $result.slug = '{0}/{1}' -f $Matches[1], $Matches[2]
+    if (-not (Get-Command -Name $GhCommand -CommandType Application -ErrorAction SilentlyContinue)) {
+        $result.reason = ('gh missing ({0})' -f $GhCommand)
+        return $result
+    }
+    $raw = ''
+    $code = 1
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $raw = (@(& $GhCommand pr list --repo $result.slug --state open --json number,headRefName 2>$null) | Out-String)
+        $code = $LASTEXITCODE
+    } catch {
+        $result.reason = ('gh failed: {0}' -f $_.Exception.Message)
+        return $result
+    } finally { $ErrorActionPreference = $previous }
+    if ($code -ne 0) { $result.reason = ('gh exit {0}' -f $code); return $result }
+    if (-not $raw.Trim()) { $result.reason = 'gh gave an empty answer'; return $result }
+    try { $result.list = @($raw | ConvertFrom-Json) } catch { $result.reason = ('gh answer could not be parsed: {0}' -f $_.Exception.Message); return $result }
+    $result.ok = $true
+    return $result
 }
 
-$roundNote = if ($roundLive) { $roundLive } else { 'none' }
-$measure = 'free={0} GiB commit_headroom={1} GiB models=[{2}] round_pid=[{3}]' -f $freeGiB, $commitHeadroomGiB, ($models -join ','), $roundNote
-$reasons = @()
-if ($freeGiB -lt $MinFreeGiB) { $reasons += ('free physical {0} GiB is under the {1} GiB gate' -f $freeGiB, $MinFreeGiB) }
-if ($commitHeadroomGiB -lt $MinCommitGiB) { $reasons += ('commit headroom {0} GiB is under the {1} GiB gate' -f $commitHeadroomGiB, $MinCommitGiB) }
-if ($models.Count) { $reasons += ('a model server is resident: {0}' -f ($models -join ', ')) }
-if ($roundLive) { $reasons += ('a round already holds the driver pid {0}' -f $roundLive) }
-
-if ($reasons.Count) {
-    Note ('skip: {0} - {1}' -f $measure, ($reasons -join '; '))
-    exit 0
+function Get-PrDecision([string]$Name, [string]$RepoPath, [string]$NextRow, [string]$GhCommand) {
+    $d = [pscustomobject]@{ skip = $false; line = ''; unread = $false; unreadLine = ''; row = $NextRow }
+    if (-not $NextRow) { return $d }
+    $prs = Get-OpenPrs $RepoPath $GhCommand
+    if (-not $prs.ok) {
+        $d.unread = $true
+        $d.unreadLine = ('prs: unread - {0} open pull requests could not be read ({1}); running the round as before' -f $Name, $prs.reason)
+        return $d
+    }
+    $hit = @($prs.list | Where-Object { "$($_.headRefName)" -eq ('plan/' + $NextRow) } | Select-Object -First 1)
+    if ($hit.Count) {
+        $d.skip = $true
+        $d.line = ('review: {0} awaits pull request #{1}' -f $NextRow, $hit[0].number)
+    }
+    return $d
 }
-Note ('start: {0}' -f $measure)
+
+if (-not $DecisionOnly) {
+    $os = Get-CimInstance Win32_OperatingSystem
+    $freeGiB = GiB ($os.FreePhysicalMemory * 1KB)
+    $perf = Get-CimInstance Win32_PerfRawData_PerfOS_Memory
+    $commitHeadroomGiB = GiB ([double]$perf.CommitLimit - [double]$perf.CommittedBytes)
+} else {
+    $freeGiB = 0; $commitHeadroomGiB = 0
+}
+
+if (-not $DecisionOnly) {
+    # A model server is a process that HOLDS weights, not a service that is merely installed. Measured 2026-12-13: an
+    # `ollama app.exe` and `ollama.exe` tray pair sat at 48 MB each with `ollama ps` empty, and a gate that matched the name
+    # `ollama` refused every round while nothing was loaded. So the name list is the loaders, and ollama is asked what it has.
+    $loaders = '^(llama-server|llama-cli|llama-bench|lms|koboldcpp|vllm|ollama_llama_server)$'
+    $models = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match $loaders } |
+        ForEach-Object { '{0}({1})' -f $_.ProcessName, $_.Id })
+    if (@(Get-Process -Name 'ollama' -ErrorAction SilentlyContinue).Count) {
+        $ps = & ollama ps 2>$null
+        $loaded = @($ps | Select-Object -Skip 1 | Where-Object { $_.Trim() })
+        if ($loaded.Count) { $models += ('ollama:{0}' -f (($loaded | ForEach-Object { ($_ -split '\s+')[0] }) -join ',')) }
+    }
+
+    # Every project keeps its own logs\run-plan.pid; a round in any of them is a worker, and the lab runs one by default.
+    $roundLive = $null
+    $pidFiles = @()
+    $pidFiles += Get-ChildItem -Path (Split-Path -Parent $Here) -Filter 'run-plan.pid' -Recurse -Depth 2 -File -ErrorAction SilentlyContinue
+    $pidFiles += (Get-Item -LiteralPath (Join-Path $logs 'run-plan.pid') -ErrorAction SilentlyContinue)
+    foreach ($f in ($pidFiles | Sort-Object -Unique FullName)) {
+        $claimed = (Get-Content -LiteralPath $f.FullName -ErrorAction SilentlyContinue | Select-Object -First 1)
+        if (-not $claimed) { continue }
+        $claimed = $claimed.Trim()
+        if ($claimed -and (Get-Process -Id $claimed -ErrorAction SilentlyContinue)) { $roundLive = ('{0}({1})' -f (Split-Path -Leaf (Split-Path -Parent (Split-Path -Parent $f.FullName))), $claimed); break }
+    }
+
+    $roundNote = if ($roundLive) { $roundLive } else { 'none' }
+    $measure = 'free={0} GiB commit_headroom={1} GiB models=[{2}] round_pid=[{3}]' -f $freeGiB, $commitHeadroomGiB, ($models -join ','), $roundNote
+    $reasons = @()
+    if ($freeGiB -lt $MinFreeGiB) { $reasons += ('free physical {0} GiB is under the {1} GiB gate' -f $freeGiB, $MinFreeGiB) }
+    if ($commitHeadroomGiB -lt $MinCommitGiB) { $reasons += ('commit headroom {0} GiB is under the {1} GiB gate' -f $commitHeadroomGiB, $MinCommitGiB) }
+    if ($models.Count) { $reasons += ('a model server is resident: {0}' -f ($models -join ', ')) }
+    if ($roundLive) { $reasons += ('a round already holds the driver pid {0}' -f $roundLive) }
+
+    if ($reasons.Count) {
+        Note ('skip: {0} - {1}' -f $measure, ($reasons -join '; '))
+        exit 0
+    }
+    Note ('start: {0}' -f $measure)
+}
 
 # One row, not one row per project. `rounds.ps1 -Max N` is per project, so a launch without -Only would run a row in
 # every queue it can find - the nightly job's shape, not a fifteen-minute tick's. So this picks ONE project: the next one
@@ -119,39 +204,95 @@ if (-not $Only.Count -and (Test-Path -LiteralPath $pin)) {
     $pinned = (Get-Content -LiteralPath $pin -ErrorAction SilentlyContinue | Select-Object -First 1).Trim()
     if ($pinned) {
         $Only = @($pinned)
-        if (-not $CheckOnly) { Remove-Item -LiteralPath $pin -ErrorAction SilentlyContinue }
-        Note ('pinned: {0} (from {1}{2})' -f $pinned, (Split-Path -Leaf $pin), $(if ($CheckOnly) { ', not consumed by a check run' } else { '' }))
+        if (-not $CheckOnly -and -not $DecisionOnly) { Remove-Item -LiteralPath $pin -ErrorAction SilentlyContinue }
+        Note ('pinned: {0} (from {1}{2})' -f $pinned, (Split-Path -Leaf $pin), $(if ($CheckOnly -or $DecisionOnly) { ', not consumed by a check run' } else { '' }))
     }
 }
+
+$names = @(); $paths = @{}; $registryOk = $false; $registryErr = ''
+try {
+    $projects = @((Get-Content -Raw -LiteralPath (Join-Path $Here 'devloop.json') | ConvertFrom-Json).projects)
+    foreach ($p in $projects) {
+        $paths["$($p.name)"] = "$($p.path)"
+        if ("$($p.name)" -ne 'zimage-scenes') { $names += "$($p.name)" }
+    }
+    $registryOk = $true
+} catch { $registryErr = $_.Exception.Message }
+
+$decision = [pscustomobject]@{ skip = $false; line = ''; unread = $false; unreadLine = ''; row = '' }
+$unreadNoted = $false
+
 if (-not $Only.Count) {
-    $names = @(); $paths = @{}
-    try {
-        $projects = @((Get-Content -Raw -LiteralPath (Join-Path $Here 'devloop.json') | ConvertFrom-Json).projects |
-            Where-Object { $_.name -ne 'zimage-scenes' })
-        foreach ($p in $projects) { $names += $p.name; $paths[$p.name] = $p.path }
-    } catch { Note ('skip: devloop.json could not be read - ' + $_.Exception.Message); exit 0 }
+    if (-not $registryOk) { Note ('skip: devloop.json could not be read - ' + $registryErr); exit 0 }
     $start = 0
     if ($lastName) {
         $at = [array]::IndexOf($names, $lastName)
         if ($at -ge 0) { $start = $at + 1 }
     }
     $picked = $null
+    $heldLines = @()
     for ($i = 0; $i -lt $names.Count -and $i -lt $Candidates; $i++) {
         $name = $names[(($start + $i) % $names.Count)]
         $path = $paths[$name]
         if (-not $path) { continue }
-        $out = & powershell -NoProfile -ExecutionPolicy Bypass -File $PlanStatus -Repo $path 2>$null
-        $line = @($out | Where-Object { $_ -match '^pending ' }) | Select-Object -First 1
-        if ($line -match '^pending (\d+)' -and [int]$Matches[1] -gt 0) { $picked = $name; break }
+        $info = Get-PlanStatusInfo $PlanStatus $path
+        if (-not ($info.pending -gt 0)) { continue }
+        $candidate = Get-PrDecision $name $path $info.next $Gh
+        if ($candidate.unread) { Note $candidate.unreadLine; $unreadNoted = $true }
+        if ($candidate.skip) {
+            $heldLines += $candidate.line
+            Note ('skip project {0}: {1} - the rotation looks at the next project' -f $name, $candidate.line)
+            continue
+        }
+        $picked = $name
+        $decision = $candidate
+        break
     }
     if (-not $picked) {
+        if ($heldLines.Count) {
+            Note ('skip=true: no row is taken - {0}' -f ($heldLines -join '; '))
+            if ($DecisionOnly) {
+                Write-Output 'skip=true'
+                foreach ($l in $heldLines) { Write-Output $l }
+            }
+            exit 0
+        }
         Note ('skip: none of the first {0} project(s) in the rotation has a pending row' -f $Candidates)
+        if ($DecisionOnly) { Write-Output 'skip=true' }
         exit 0
     }
     $Only = @($picked)
     Note ('rotation: {0} (after {1})' -f $picked, $(if ($lastName) { $lastName } else { 'nothing' }))
     # The rotation is advanced only when a round is actually going to run. Measured 2026-12-13: -CheckOnly wrote it, so a
     # check run at 10:53 consumed iimage's turn and the 10:58 tick started first-circle instead of the row Kevin approved.
+} else {
+    # -Only or a pin picks the project directly; the pull-request check still applies to its next row.
+    $name = $Only[0]
+    $path = if ($paths.ContainsKey($name)) { $paths[$name] } else { '' }
+    if (-not $path) {
+        $reason = if (-not $registryOk) { 'devloop.json could not be read: ' + $registryErr } else { 'not named in devloop.json' }
+        $decision = [pscustomobject]@{ skip = $false; line = ''; unread = $true; unreadLine = ('prs: unread - {0} open pull requests could not be read ({1}); running the round as before' -f $name, $reason); row = '' }
+    } else {
+        $info = Get-PlanStatusInfo $PlanStatus $path
+        $decision = Get-PrDecision $name $path $info.next $Gh
+    }
+}
+
+if ($decision.skip) {
+    if ($DecisionOnly) {
+        Write-Output 'skip=true'
+        Write-Output $decision.line
+        exit 0
+    }
+    Note ('skip=true: {0} - no round is launched' -f $decision.line)
+    exit 0
+}
+if ($decision.unread -and -not $unreadNoted) {
+    if ($DecisionOnly) { Write-Output $decision.unreadLine } else { Note $decision.unreadLine }
+}
+if ($DecisionOnly) {
+    Write-Output 'skip=false'
+    exit 0
 }
 
 if ($CheckOnly) { Note ('check only: the gates passed and the next launch would run {0} (the rotation is not advanced)' -f ($Only -join ',')); exit 0 }
