@@ -16,8 +16,14 @@ The driver's own rule (`plan-loop/scripts/run-plan.ps1`, PREFLIGHT):
 
 ## Counts, by the same rule
 
-First token of `acceptance` must be a runner (`powershell`, `pwsh`, `python`, `bun`, `cargo`, `npm`, `node`, `bash`,
+First token of `acceptance` is a runner (`powershell`, `pwsh`, `python`, `bun`, `cargo`, `npm`, `node`, `bash`,
 `cmd`, `dotnet`, `go`, `make`):
+
+**This is an approximation, and the driver's preflight is the authority.** A sentence whose first word is prose can still
+be runnable when a command appears later in it - iimage's four pending rows all begin with prose, and all four came back
+**released** from `-Preflight -DryRun` because the extractor found a command inside the sentence and it failed at base.
+Read the table as "rows whose acceptance does not open with a command", and take the classification from
+`docs/PREFLIGHT-HARNESS-2026-12-14.md`.
 
 | project | row files | runnable | prose acceptance |
 |---|---|---|---|
