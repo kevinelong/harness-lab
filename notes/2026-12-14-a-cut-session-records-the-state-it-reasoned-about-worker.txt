@@ -5,8 +5,28 @@ Started: 2026-12-14 09:39
 
 ## What this turn changed
 
+- tools/manager.py: added memo_skip(signature, memo, cut_recorded), memo_record, memo_write, memo_cli and --memo mode;
+  four new selftest cases for the memo policy (skip on equal signature naming timestamp, no skip on differing signature,
+  cut session memorised only when its cycle note changed in its own window, later cut overwrites earlier exit-0 memo).
+- tools/manager-loop.ps1: Invoke-Memo calls manager.py --memo for both the pre-session skip decision and the
+  post-session record decision; a cut session measures docs/MANAGER-CYCLE-<date>.md mtime inside its own window before
+  its state is memorised; removed the exit-0-only inline memo write and inline signature comparison.
+- docs/evidence/a-cut-session-records-the-state-it-reasoned-about.md: evidence of the change and measurements.
+
 ## What was measured
+
+- python tools/manager.py --selftest: exit 0, 49 PASS, 0 FAIL (45 before; four new memo cases PASS).
+- python tools/check-docs.py --root .: exit 0 (186 markdown files, ok).
+- powershell -NoProfile -File tools/test-manager-loop.ps1: exit 0, all 9 assertions PASS.
+- PowerShell -> python manager.py --memo probe with a PSCustomObject memo returned skip=true with the memo timestamp.
 
 ## Not done, and why
 
+- Not merged or pushed (driver does that). Row status left to the driver.
+
 ## What is now fragile
+
+- manager-loop.ps1 now shells out to python (param $Python, default 'python') for the memo policy; a missing python is
+  logged as "memo: the helper ... gave no answer" and the cycle runs/retries rather than skipping.
+- Cut-session memorisation depends on MANAGER-CYCLE-<date>.md mtime falling within the session start/end window
+  (+/- 2 s slack).
