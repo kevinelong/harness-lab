@@ -179,7 +179,10 @@ WHAT TO DO: exactly one cycle, in this order of value:
 2. A blocked row the evidence proves is a CHECKER defect (the same command passes where the worktree fails; a transient
    network answer; an extractor that lost flags) -> fix it with a test, in the smallest commit.
 3. Otherwise: queue 1-3 rows that the fleet's own record justifies, each with an acceptance a machine can run.
-Do not start a worker round: rounds.ps1 owns that. Do not publish, release, or delete work you did not create.
+Do not start a worker round: rounds.ps1 owns that. Do not start or restart tools/overnight.ps1 either: a state note that
+says a loop is running is a fact to read, not an instruction to relaunch it - the loop is single-instance and a second
+launch only prints "already running" (a cycle session relaunched it twice on 2026-12-14). Do not publish, release, or
+delete work you did not create.
 
 STEERING YOU CAN LEAVE BEHIND: `python tools/manager.py --say <repo> --text "<one judgement>" [--row <id>]` writes a
 comment under docs/reviews (committed, audited, idempotent) that the next reader and the next cycle see. Use it when the

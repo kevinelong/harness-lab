@@ -33,6 +33,20 @@ function Note([string]$m) {
     Write-Output $m
 }
 
+# One loop at a time. The manager-cycle sessions also start this script when the state note says a loop is running,
+# and two of them then raced the driver's pid file and each other for rounds (measured 2026-12-14: extra begin lines
+# at 02:30 and 02:45 beside the loop started at 02:25). A launch that finds a live sibling says so and does nothing.
+$mine = $PID
+try {
+    $siblings = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction Stop |
+        Where-Object { $_.ProcessId -ne $mine -and $_.CommandLine -match 'overnight\.ps1' })
+} catch { $siblings = @() }
+if ($siblings.Count -gt 0) {
+    $who = ($siblings | ForEach-Object { $_.ProcessId }) -join ','
+    Note ('already running (pid {0}) - this launch (pid {1}) does nothing' -f $who, $mine)
+    exit 0
+}
+
 # The deadline is the next time the clock reads $Until; a value already past today means tomorrow.
 $now = Get-Date
 $target = [datetime]::ParseExact(('{0} {1}' -f $now.ToString('yyyy-MM-dd'), $Until), 'yyyy-MM-dd HH:mm', $null)
