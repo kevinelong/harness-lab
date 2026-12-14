@@ -939,3 +939,31 @@ Brief: `logs/manager-brief-20261214-033029.md`. Only what changed since 03:15 wa
   restarts from a cycle shell died with it (measured), and the scheduled `omp-fleet-round` ticks are still running.
 - **Nothing merged, fixed, published, deleted or started.** Stop-condition note: a round is live on lumen's tree, so
   this cycle touched harness-lab's docs only.
+
+## Manager cycle 04:14 - nothing mergeable, blocked rows real, no row queued
+
+- **Measured**: free physical 34.66 GiB, commit headroom 46.86 GiB; manager pid 286480 (this cycle).
+  `logs/fleet-round.lock` is held by a live round: lumen `0012-incremental` (driver pid 72196, session started 03:58:46);
+  no other project has a live `run-plan.pid`. There is no `logs/run-plan.pid` in harness-lab.
+- **Fleet**: iimage `pending 3 | running 0 | done 221 | blocked 1 of 225` (next `a-user-visible-change-updates-the-manual`);
+  first-circle `pending 1 | done 6 of 7`; lumen `pending 11 | running 1 | done 8 | blocked 2 of 22` (next `0015-queue`);
+  fc `pending 2 | running 0 | done 25 | blocked 1 of 28` (next `the-pong-pin-names-what-moved`, row 28);
+  harness-lab `pending 36 | running 0 | done 13 | blocked 0 of 49` (next `the-drivability-check-reads-a-gate-it-cannot-parse-or-says-i`).
+- **Held PRs: 0 merged.** first-circle #1 is OPEN, `CONFLICTING`, `needs-human`, files touch `Cargo.toml`, `Cargo.lock`,
+  `README.md`, `version.py`, `scripts/gate-m2.ps1`, `src/main.rs`; body shows `Gate result: exit 0` and
+  `Acceptance result: exit 0` but bumps `version: 0.4.0 -> 0.5.0 (feature)` - a release version change, forbidden
+  without Kevin (Q31). lumen #1/#2 are OPEN unlabelled, `CONFLICTING`, `Acceptance result: not run`, and bump
+  `0.63.0 -> 0.64.0` (Q34). No open PR in iimage, fc, harness-lab.
+- **Blocked rows are real, not checker defects**: iimage `the-manual-names-the-no-records-card` - row declares
+  `budget: 15`, clean tree settled with 1 path and 1 commit on branch `plan/...`, log records `ran 915.3 s at its deadline`
+  (the timeout is the row's own band, not a lost flag); fc `c2-4-register-the-export-guard` - post-merge
+  `node tools/checks.mjs --strict` red, row 28 `the-pong-pin-names-what-moved` pending/claimable; lumen 0006/0007 await a
+  person's PR merge.
+- **No row queued**: harness-lab's queue is not dry (36 pending; positions 51-55 from this morning remain pending -
+  `the-fleet-forwards-its-per-round-minute-budget`, `the-overnight-loop-uses-the-hand-pinned-project`,
+  `the-stall-rule-counts-landed-rows`, `the-overnight-loop-runs-as-a-scheduled-task`,
+  `the-second-tick-refuses-by-name-while-a-round-is-live`), and no new defect was measured this cycle. The overnight loop
+  is still dead (Q41, row 54 pending); not restarted from this shell (three restarts from a cycle shell died with it);
+  the scheduled `omp-fleet-round` ticks continue and are serving lumen.
+- **Nothing merged, fixed, published, deleted or started.** Stop-condition note: a round is live on lumen's tree, so this
+  cycle touched harness-lab's docs only.
