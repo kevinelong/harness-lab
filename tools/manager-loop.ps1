@@ -68,24 +68,29 @@ function Get-Fleet {
 }
 
 function Get-HeldPrs($state) {
-    # A held PR is the one thing the manager may merge, so failing to read it is reported rather than counted as none.
-    $held = @(); $unreadable = @()
+    # A held PR (needs-human) is the one thing the manager may merge, so failing to read a repository is reported rather
+    # than counted as none. An open plan/* PR that is not held is a review: the worker has finished and the branch is
+    # waiting to be read, but counting it grants no merge authority - that stays with needs-human and the contract.
+    $held = @(); $review = @(); $unreadable = @()
     foreach ($p in $state) {
         $url = ''
         try { $url = (& git -C $p.path remote get-url origin 2>$null) } catch { }
         if (-not $url -or $url -notmatch 'github\.com[:/]([^/]+)/([^/.]+?)(\.git)?$') { continue }
         $slug = '{0}/{1}' -f $Matches[1], $Matches[2]
         $raw = ''
-        try { $raw = (& $Gh pr list --repo $slug --state open --json number,title,labels 2>$null | Out-String) } catch { }
+        try { $raw = (& $Gh pr list --repo $slug --state open --json number,title,labels,headRefName 2>$null | Out-String) } catch { }
         if (-not $raw.Trim()) { $unreadable += $slug; continue }
         try { $list = @($raw | ConvertFrom-Json) } catch { $unreadable += $slug; continue }
         foreach ($pr in $list) {
-            if (@($pr.labels | ForEach-Object { "$($_.name)" }) -contains 'needs-human') {
+            $names = @($pr.labels | ForEach-Object { "$($_.name)" })
+            if ($names -contains 'needs-human') {
                 $held += [pscustomobject]@{ repo = $p.name; slug = $slug; number = $pr.number; title = $pr.title }
+            } elseif ("$($pr.headRefName)" -match '^plan/') {
+                $review += [pscustomobject]@{ repo = $p.name; slug = $slug; number = $pr.number; title = $pr.title; branch = "$($pr.headRefName)" }
             }
         }
     }
-    return @{ held = $held; unreadable = $unreadable }
+    return @{ held = $held; review = $review; unreadable = $unreadable }
 }
 
 function Format-Fleet($state) {
@@ -119,15 +124,18 @@ try {
         $blocked = @($state | Where-Object { $_.blocked -gt 0 })
         $empty = @($state | Where-Object { $_.pending -eq 0 })
         $unreadable = @($state | Where-Object { $_.pending -lt 0 })
-        # Nothing to manage means: no held PR, no block to judge, and no queue that has run dry. A block is always worth a
-        # look - that is the checker-defect judgement - and an empty queue is what the manager exists to refill.
-        $nothing = ($prs.held.Count -eq 0 -and $blocked.Count -eq 0 -and $empty.Count -eq 0)
-        $summary = ('held={0} blocked_repos={1} empty_queues={2} unreadable={3}' -f $prs.held.Count, $blocked.Count, $empty.Count, $unreadable.Count)
+        # Nothing to manage means: no held PR, no plan PR awaiting review, no block to judge, and no queue that has run
+        # dry. A block is always worth a look - that is the checker-defect judgement - and an empty queue is what the
+        # manager exists to refill.
+        $nothing = ($prs.held.Count -eq 0 -and $prs.review.Count -eq 0 -and $blocked.Count -eq 0 -and $empty.Count -eq 0)
+        $summary = ('held={0} review={1} blocked_repos={2} empty_queues={3} unreadable={4}' -f $prs.held.Count, $prs.review.Count, $blocked.Count, $empty.Count, $unreadable.Count)
         # A scheduler runs this every fifteen minutes, so "something" has to mean "something new": the same held PR, the
-        # same block and the same dry queue are what the last session already reasoned about, and re-spending a session on
-        # them is the way an unattended loop turns into a bill. The signature is what the last cycle saw; -Force overrides.
-        $signature = ('held=[{0}] blocked=[{1}] empty=[{2}]' -f `
+        # same review PR, the same block and the same dry queue are what the last session already reasoned about, and
+        # re-spending a session on them is the way an unattended loop turns into a bill. The signature is what the last
+        # cycle saw; -Force overrides.
+        $signature = ('held=[{0}] review=[{1}] blocked=[{2}] empty=[{3}]' -f `
             (($prs.held | ForEach-Object { "$($_.number)" } | Sort-Object) -join ','),
+            (($prs.review | ForEach-Object { "$($_.number)" } | Sort-Object) -join ','),
             (($blocked | ForEach-Object { "$($_.name):$($_.blocked)" } | Sort-Object) -join ','),
             (($empty | ForEach-Object { $_.name } | Sort-Object) -join ','))
         $memoPath = Join-Path $logs 'manager-last.json'
@@ -153,6 +161,7 @@ try {
         $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
         $brief = Join-Path $logs ("manager-brief-{0}.md" -f $stamp)
         $heldList = if ($prs.held.Count) { ($prs.held | ForEach-Object { '#{0} {1} ({2})' -f $_.number, $_.title, $_.slug }) -join '; ' } else { 'none' }
+        $reviewList = if ($prs.review.Count) { ($prs.review | ForEach-Object { '#{0} {1} ({2})' -f $_.number, $_.title, $_.slug }) -join '; ' } else { 'none' }
         $fleetText = Format-Fleet $state
         $blockedText = if ($blocked.Count) { ($blocked | ForEach-Object { '  {0}: {1} blocked' -f $_.name, $_.blocked }) -join "`n" } else { '  none' }
         $text = @"
@@ -167,6 +176,7 @@ THIS CYCLE: $cycle of $Cycles. Wall budget: **$Minutes minutes** - stop and writ
 
 WHAT IS TRUE RIGHT NOW (the loop measured this, do not re-derive it):
 - held pull requests (needs-human): $heldList
+- plan pull requests awaiting review (not held): $reviewList
 - the fleet (from devloop.json, each count read through plan-loop's plan-status.ps1):
 $fleetText
 - repositories with blocked rows:
@@ -175,7 +185,8 @@ $blockedText
 WHAT TO DO: exactly one cycle, in this order of value:
 1. A held pull request whose body shows both `Gate result: exit 0` and `Acceptance result: exit 0`, that changes no
    visibility, licence, release version or AGENTS.md -> review it, merge it, record what you checked. Anything else held:
-   leave it and say why in the note.
+   leave it and say why in the note. A plan pull request awaiting review (not held) is for reading and reporting only:
+   record what it changes and whether a person's merge call is needed; do not merge a non-held PR.
 2. A blocked row the evidence proves is a CHECKER defect (the same command passes where the worktree fails; a transient
    network answer; an extractor that lost flags) -> fix it with a test, in the smallest commit.
 3. Otherwise: queue 1-3 rows that the fleet's own record justifies, each with an acceptance a machine can run.
