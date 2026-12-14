@@ -5,8 +5,30 @@ Started: 2026-12-14 07:28
 
 ## What this turn changed
 
+- `tools/rounds.ps1`: the split-store pre-flight now also accounts for row specs the store
+  has never imported (view status when listed, pending otherwise, as `sync` would enter
+  them) and compares pending store rows with `docs/PLAN.json` task ids. A pending row the
+  store holds but the view lacks is named before planning:
+  `view-lacks-row - <name> (<path>): docs/PLAN.json does not list pending row(s) the store
+  holds: <ids>; the store is the record and the fleet plans from it`. The store still decides
+  whether the project is planned; the view file is not rewritten.
+- `tools/test-rounds-views.ps1`: new acceptance test with two throwaway fixtures (view omits
+  a pending store row; view agrees with the store) driving `rounds.ps1`.
+- `docs/evidence/the-fleet-sees-a-row-its-view-hides.md`: evidence and measured output.
+
 ## What was measured
+
+- `powershell -NoProfile -File tools/test-rounds-views.ps1` -> exit 0 (3.13 s), output in
+  the evidence file.
+- `tools/rounds.ps1 -SelfTest` -> exit 0; `tools/rounds.ps1 -StopSelfTest` -> exit 0.
 
 ## Not done, and why
 
+- No in-place regeneration of `docs/PLAN.json`: the acceptance allows naming the missing row
+  or regenerating; naming keeps the fleet pass from rewriting a file a person may read.
+
 ## What is now fragile
+
+- `readView` parsing in `rounds.ps1` treats an unparseable `docs/PLAN.json` as listing
+  nothing, so every pending store row would be named; acceptable, but noisy if a view is
+  corrupt.
