@@ -692,6 +692,23 @@ foreach ($p in $projects) {
     $rowsDir = Join-Path $path 'docs\rows'
     $pending = 0
     $pendingIds = @()
+    # The generated view, read once so the split store's pending rows can be compared with what the view lists. A
+    # missing or unparseable view lists nothing; the store is still the record.
+    $viewIds = @{}
+    $viewStatus = @{}
+    if (Test-Path -LiteralPath $ledger) {
+        try {
+            $viewDoc = Get-Content -Raw -Encoding utf8 -LiteralPath $ledger | ConvertFrom-Json
+            foreach ($t in @($viewDoc.tasks)) {
+                if ($null -eq $t) { continue }
+                $tid = "$($t.id)".Trim()
+                if ($tid) {
+                    $viewIds[$tid] = $true
+                    $viewStatus[$tid] = "$($t.status)".Trim().ToLowerInvariant()
+                }
+            }
+        } catch { }
+    }
     # THE STORE IS THE RECORD, THE VIEW IS NOT (measured 2026-12-14 03:43:51). first-circle carried a tracked
     # docs/PLAN.json whose tasks showed 0 pending while its store held the-ci-checks-workflow-fails-on-main-too, and
     # this pre-flight read the view first and skipped the project "no pending row". The split shape moved row status
@@ -700,10 +717,34 @@ foreach ($p in $projects) {
         $stateTool = 'C:\Users\kevin\plan-loop\scripts\plan-state.ts'
         try {
             $dump = ((& bun $stateTool dump --repo $path 2>$null) -join '') | ConvertFrom-Json
-            $pend = @($dump.rows.PSObject.Properties | Where-Object { "$($_.Value.status)" -eq 'pending' })
-            $pending = $pend.Count
-            $pendingIds = @($pend | ForEach-Object { "$($_.Name)".Trim() } | Where-Object { $_ })
+            $storeStatus = @{}
+            if ($dump -and $dump.PSObject.Properties['rows'] -and $dump.rows) {
+                foreach ($prop in $dump.rows.PSObject.Properties) {
+                    $sid = "$($prop.Name)".Trim()
+                    if ($sid) { $storeStatus[$sid] = "$($prop.Value.status)".Trim().ToLowerInvariant() }
+                }
+            }
+            # A ROW SPEC THE STORE HAS NEVER IMPORTED (measured 2026-12-13: fc kept six) enters as a sync would enter
+            # it: the view's status when the view names it, pending otherwise. Without this the dump alone called fc
+            # "no pending row" while six specs sat in docs/rows.
+            foreach ($file in @(Get-ChildItem -LiteralPath $rowsDir -Filter '*.json' -File -ErrorAction SilentlyContinue)) {
+                $sid = "$($file.BaseName)".Trim()
+                if (-not $sid -or $storeStatus.ContainsKey($sid)) { continue }
+                $adopted = if ($viewStatus.ContainsKey($sid) -and $viewStatus[$sid]) { $viewStatus[$sid] } else { 'pending' }
+                $storeStatus[$sid] = $adopted
+            }
+            $pendingIds = @($storeStatus.Keys | Where-Object { $storeStatus[$_] -eq 'pending' } | Sort-Object)
+            $pending = $pendingIds.Count
         } catch { $skipped += ("{0}: docs/rows exists but the store could not be read - {1}" -f $p.name, $_.Exception.Message); continue }
+        # A ROW THE STORE HOLDS BUT THE VIEW LACKS IS NAMED (measured 2026-12-13): the view is generated from the store
+        # and nothing regenerates it, so a pending row absent from it is invisible to anything that reads the view.
+        # The store still decides whether the fleet plans; the line names the repository and every missing row.
+        if ($pending -gt 0) {
+            $missingFromView = @($pendingIds | Where-Object { -not $viewIds.ContainsKey($_) })
+            if ($missingFromView.Count) {
+                Write-Output ("view-lacks-row - {0} ({1}): docs/PLAN.json does not list pending row(s) the store holds: {2}; the store is the record and the fleet plans from it" -f $p.name, $path, ($missingFromView -join ', '))
+            }
+        }
     } elseif (Test-Path -LiteralPath $ledger) {
         try {
             $d = Get-Content -Raw -Encoding utf8 -LiteralPath $ledger | ConvertFrom-Json
