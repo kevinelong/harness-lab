@@ -5,8 +5,35 @@ Started: 2026-12-14 11:44
 
 ## What this turn changed
 
+- `docs/HARNESS-COMPARE-2026-12-06c.results.jsonl` and `docs/HARNESS-COMPARE-2026-12-06d.results.jsonl`: one
+  `kind: correction` record (date `2026-12-06`) appended to each with `--correction`. Each `wrong` names the plain
+  arm's `0/12 first_run` as a prompt-order artifact (`run_matrix` built the prompt before `copy_tree`, fixed in
+  `7ae4855`) and states the `claude` row is valid and unaffected; each `numbers` moves plain `0/12 -> 7/12` on the
+  fixed-control proof (`plain-arm-sees-the-copy.md`) and gives the moved lead (`06c`: 10 -> 3 tasks, 10 vs 7;
+  `06d`: 12 -> 5 tasks, 12 vs 7; authoritative `06e`: plain 6/12, claude 12/12, lead 6).
+- `docs/HARNESS-COMPARE-2026-12-06c.md` and `docs/HARNESS-COMPARE-2026-12-06d.md`: re-rendered with `--report --out`
+  from their results files alone. Each gains `## Corrections` and the table columns added since first publication
+  (`min/solved task`, `tokens/solved task`); the `claude` rows are intact.
+- `docs/evidence/the-06c-and-06d-reports-carry-their-correction.md`: commands, exit codes, rendered lines.
+
+## What is now fragile
+
+Nothing new: the corrections live in the append-only results files, so re-running `--report` on either file
+renders them again, and no hand edit to the Markdown is needed.
+
 ## What was measured
+
+- `python tools/harness-compare.py --correction ... --results <file>` twice: recorded a correction dated
+  2026-12-06 in each results file.
+- `python tools/harness-compare.py --report docs/HARNESS-COMPARE-2026-12-06c.results.jsonl --out docs/HARNESS-COMPARE-2026-12-06c.md`
+  -> rc 0, `corrections: 1 rendered in the report`.
+- Same command for `-06d` -> rc 0, `corrections: 1 rendered in the report`.
+- `grep` shows `## Corrections` at line 25 and the dated entry at line 29 in both reports, with the `claude` table
+  row at line 17 (`10/12` for 06c, `12/12` for 06d).
+- `python tools/check-docs.py --root .` -> 198 markdown files, `ok`, rc 0.
 
 ## Not done, and why
 
-## What is now fragile
+- No `--selftest` re-run: `tools/harness-compare.py` is untouched by this row, which changes only the four
+  declared docs files plus bookkeeping.
+- No ledger status written; the driver records done after the merge.
