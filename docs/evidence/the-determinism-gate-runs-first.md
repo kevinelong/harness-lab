@@ -154,3 +154,42 @@ the evidence a claim should name - the report records `input_sha256` for exactly
 
 It does not replace the resource gates: running a local model through it is still a load, and the
 one-inference-workload rule applies before the command starts.
+
+## Re-verified 2026-12-14 (row re-queued; tool unchanged from 22a481b)
+
+The tool already landed in 22a481b and this branch inherited it; the row was pending again, so
+every acceptance item was re-run on 2026-12-14 before touching anything:
+
+```
+$ python tools/check-determinism.py --selftest
+  selftest stable:   ok
+  selftest report:   ok
+  selftest flip:     ok
+  selftest no-report: ok
+  selftest crash:    ok
+  selftest repeat:   ok
+  selftest silent:   ok
+check-determinism: selftest ok (stable passed; one-token flip REFUSED by name; refusal wrote no report; crashing responder exited 2; three runs compared; two empty replies refused)
+exit=0
+
+$ python tools/check-determinism.py --cmd "python <tmp>/alternating.py" --label alternating-real \
+    --input <tmp>/prompt.txt --report <tmp>/refused.json --no-selftest
+check-determinism: alternating-real: 2 run(s) of one input (sha256=da2433310e0e3061, 20 bytes)
+  run 1: 16 bytes, sha256=ff29438fb7a23c7e
+  run 2: 16 bytes, sha256=fb2ef1d538a5137b
+check-determinism: REFUSED alternating-real: 2 run(s) of one input produced 2 different replies
+  first difference: run 1 vs run 2 at character 14
+    run 1: 'answer is 42'  token '42'
+    run 2: 'answer is 24'  token '24'
+  a difference between two runs of one input cannot be attributed to a change
+  report not written: C:\Users\kevin\AppData\Local\Temp\tmp.yl9QpH4v7u\refused.json (a divergent run is not a measurement)
+exit=1
+REPORT_ABSENT
+
+$ python tools/check-docs.py --root .
+check-docs: 176 markdown file(s) under C:\Users\kevin\harness-lab-work\the-determinism-gate-runs-first
+check-docs: ok
+exit=0
+```
+
+CLAIM | gate: python tools/check-determinism.py --selftest exits 0 and a divergent real run exits 1 | date: 2026-12-14 | evidence: docs/evidence/the-determinism-gate-runs-first.md

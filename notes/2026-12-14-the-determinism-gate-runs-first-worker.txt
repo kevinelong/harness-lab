@@ -5,8 +5,20 @@ Started: 2026-12-14 01:43
 
 ## What this turn changed
 
+The tool was already present from 22a481b (Dec 5); nothing in tools/check-determinism.py needed changing.
+Appended a 2026-12-14 re-verification section to docs/evidence/the-determinism-gate-runs-first.md.
+
 ## What was measured
+
+- python tools/check-determinism.py --selftest -> exit 0 (stable ok, flip REFUSED by name with tokens '42'/'24', no report on refusal, crash exit 2, repeat 3 compared, silent refused).
+- Real alternating responder with --no-selftest -> exit 1, REFUSED alternating-real at character 14, token '42' vs '24', report absent.
+- python tools/check-docs.py --root . -> exit 0 (176 markdown files).
+- python tools/check-claims.py --root . -> exit 0 (20 marked claims).
 
 ## Not done, and why
 
+Nothing; acceptance satisfied. Row re-queued although the implementation was already on master.
+
 ## What is now fragile
+
+None added.
