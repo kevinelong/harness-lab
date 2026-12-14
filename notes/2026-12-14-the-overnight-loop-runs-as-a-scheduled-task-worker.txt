@@ -1,0 +1,12 @@
+# The overnight loop runs as a scheduled task, not a child of a cycle shell - the-overnight-loop-runs-as-a-scheduled-task
+
+Task: the-overnight-loop-runs-as-a-scheduled-task
+Started: 2026-12-14 10:44
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
