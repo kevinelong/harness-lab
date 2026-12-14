@@ -18,7 +18,11 @@ cycle and stops.
    worktree fails, a transient 5xx, an extractor that lost flags), and the fix carries a test or a documented measurement.
 4. **Merge a held (`needs-human`) pull request** only when all of these hold, and record each in the cycle note:
    - its body shows `Gate result: exit 0` **and** `Acceptance result: exit 0`;
-   - it changes no repository's visibility, licence, release version, or `AGENTS.md`;
+   - it changes no repository's visibility, licence, or `AGENTS.md`;
+   - a release version bump **written by the driver** is allowed (Kevin's word, 2026-12-14): the bump must be the one
+     the version rule calls for (minor for a feature, patch for a fix, all surfaces agreeing - `Cargo.toml`,
+     `Cargo.lock`, `README.md`, `version.py`), the PR must touch no other version surface, and the note must name the
+     old and new version;
    - the merge is the reviewer's decision, so the note says what was checked (the two lines above, the files touched, and
      one sentence on why the change is safe).
 5. **Write the record**: a cycle note in `harness-lab/docs/MANAGER-CYCLE-<date>.md`, and update the state note it read.
@@ -54,7 +58,7 @@ when the fleet is healthy.
 powershell -NoProfile -File C:\Users\kevin\harness-lab\tools\manager-loop.ps1 -DryRun
 
 # one bounded cycle, then stop; brief and session output go to harness-lab\logs\
-powershell -NoProfile -File C:\Users\kevin\harness-lab\tools\manager-loop.ps1 -Cycles 1 -Minutes 10
+powershell -NoProfile -File C:\Users\kevin\harness-lab\tools\manager-loop.ps1 -Cycles 1 -Minutes 20
 ```
 
 The launcher lives in `tools/` (moved there 2026-12-13 from `%TEMP%\omp-scratch`, which no reboot survives) and takes a

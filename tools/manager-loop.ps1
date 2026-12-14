@@ -184,12 +184,25 @@ $blockedText
 
 WHAT TO DO: exactly one cycle, in this order of value:
 1. A held pull request whose body shows both `Gate result: exit 0` and `Acceptance result: exit 0`, that changes no
-   visibility, licence, release version or AGENTS.md -> review it, merge it, record what you checked. Anything else held:
-   leave it and say why in the note. A plan pull request awaiting review (not held) is for reading and reporting only:
-   record what it changes and whether a person's merge call is needed; do not merge a non-held PR.
+   visibility, licence or AGENTS.md -> review it, merge it, record what you checked. A release version bump written by
+   the driver IS allowed (Kevin's word, 2026-12-14) when the bump matches the version rule (minor for a feature, patch
+   for a fix) and every surface agrees (Cargo.toml, Cargo.lock, README.md, version.py): name the old and new version in
+   the note. Anything else held: leave it and say why in the note. A plan pull request awaiting review (not held) is for
+   reading and reporting only: record what it changes and whether a person's merge call is needed; do not merge a
+   non-held PR. A CONFLICTING PR is not merged and not closed - report it.
 2. A blocked row the evidence proves is a CHECKER defect (the same command passes where the worktree fails; a transient
    network answer; an extractor that lost flags) -> fix it with a test, in the smallest commit.
-3. Otherwise: queue 1-3 rows that the fleet's own record justifies, each with an acceptance a machine can run.
+3. Otherwise: check whether the fleet can actually CLAIM anything before calling the queues healthy. "Pending" is not
+   "claimable": read plan-status.ps1's `next:` line and run
+   `powershell -NoProfile -File C:\Users\kevin\plan-loop\scripts\run-plan.ps1 -Repo <path> -Preflight -DryRun` for any
+   project whose head row looks like prose. The verdicts mean: `released` = the row's acceptance names no runnable
+   command (the session runs, the driver cannot verify, the claim is released); `refused` = the command exits 0 at base,
+   so the gate cannot tell fixed from unfixed; `unclassified` = the command does not exist at base. When the head row of
+   a queue is one of those the loop bounces on it: queue ONE small repair row whose acceptance is a runnable check (the
+   head row's spec must name a command that exists and fails at base) and block the head row with the measured verdict
+   in its note (`bun C:\Users\kevin\plan-loop\scripts\plan-state.ts set --repo <path> --row <id> --status blocked
+   --note "<verdict and the command it named>"`) so the claim order moves to the next row. One repair per cycle is
+   enough; record the verdict in the note. Queue 1-3 fresh rows from the fleet's record only when no repair is needed.
 Do not start a worker round: rounds.ps1 owns that. Do not start or restart tools/overnight.ps1 either: a state note that
 says a loop is running is a fact to read, not an instruction to relaunch it - the loop is single-instance and a second
 launch only prints "already running" (a cycle session relaunched it twice on 2026-12-14). Do not publish, release, or
