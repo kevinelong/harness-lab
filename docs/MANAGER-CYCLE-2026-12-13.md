@@ -1499,3 +1499,68 @@ eighth, already queued at 17:29 by the previous cycle.
 
 **Deliberately not done:** no worker round started, no merge, no engine change, no gate loosened, nothing published,
 released or deleted. The live harness-lab round owns that tree; this cycle wrote only notes and the pin.
+
+## Cycle 17:59 - the pin worked, the fix is mid-flight, and the only new evidence is for a row already queued
+
+Brief `logs/manager-brief-20261213-175930.md`, budget 10 minutes, one cycle. The brief's own table (held none; iimage
+5 pending / 1 blocked; fc 1 pending / 6 blocked; harness-lab 39 pending) was re-read through the driver's own status
+rather than trusted.
+
+### What was measured
+
+| read | result |
+|---|---|
+| `plan-status.ps1 -Repo C:\Users\kevin\iimage` | `pending 4 \| running 1 \| done 218 \| blocked 1 of 224`; `running: the-shortcut-check-does-not-judge-a-worktree (owner w1)`; `next: the-grid-lists-photo-folders-it-has-not-recorded` |
+| `plan-status.ps1 -Repo C:\Users\kevin\harness-lab` | `pending 39 \| running 0 \| done 5 \| blocked 0 of 44`; the 17:43 round landed (`4da898a`) |
+| `plan-status.ps1 -Repo C:\Users\kevin\first-circle` | `pending 4 \| running 0 \| done 0 \| blocked 0 of 4`; `next: m2-aim-missiles` |
+| `plan-status.ps1 -Repo C:\Users\kevin\fc` | `pending 1 \| running 0 \| done 19 \| blocked 6 of 26`; `nothing claimable` |
+| `gh pr list --state open` iimage, fc, harness-lab, lumen | **`[]`** in all four |
+| `gh pr list --state open` first-circle | **#1** only, `MERGEABLE`, `isDraft false`, **`labels: []`** - the fleet's only open PR, tenth cycle (Q8) |
+| `iimage/logs/plan-heartbeat.json` + `Get-Process` | row `the-shortcut-check-does-not-judge-a-worktree`, pid **288340 ALIVE** (omp), started 17:58:47; driver pid **84252 ALIVE** (powershell); `logs/run-plan.pid` present |
+| `harness-lab` / `first-circle` heartbeats | pid 280404 **dead** (elapsed frozen at 391 s), pid 13216 **dead** (frozen at 482 s) |
+| `nvidia-smi` twice, 5 s apart | **1,416 MiB** of 12,227 both times - no wedge |
+| free physical / commit headroom | **37,844,424 MB** free of 66,538,236 = 36.1 GiB; **38,353,700 MB** commit free = 36.6 GiB (gates >=6 and >=4) |
+| `logs/fleet-round-next.txt` | **absent** - the 17:44 pin was consumed by the 17:58:40 launch, which claimed the unblocker |
+
+### Decisions
+
+1. **Nothing merged.** There is no `needs-human` pull request anywhere, so the contract's step 1 had no candidate.
+   first-circle #1 is open and green on both result lines but is unlabelled, bumps `0.4.0 -> 0.5.0` and edits its own
+   `gate-m2.ps1` - a release number and a judge, both of which the contract forbids a manager to change. It stays for
+   Kevin (Q8).
+2. **Nothing fixed.** The one blocked row in the fleet (`the-rename-undo-check-clicks-the-row-it-now-wears`) has no
+   checker to repair: its acceptance fails because `isolated.ps1 -SplitOnly` compares a bumped worktree against the
+   person's installed binary, and the row that fixes exactly that is **running right now** (`the-shortcut-check-does-
+   not-judge-a-worktree`, claimed 17:58:40, 4 pending rows passed over). Touching iimage's tree while an omp session
+   and its driver hold it would be the two-writers failure, so this cycle wrote nothing there.
+3. **No row queued.** Today's findings are all still pending - 35, 36, 37, 47, the unblock guard, the unblock CLI,
+   position 48 (`a-round-that-landed-nothing-is-not-reported-as-a-success`), position 49 (second engine copy),
+   position 50 (the tick must not take a PR-held row) - and harness-lab carries 39 pending rows that land one per
+   ~15-minute tick. A tenth row would lengthen the queue the record names as the bottleneck. Two consecutive cycles
+   reached the same conclusion for the same measured reason.
+
+### The one new measurement: the pin did its job, and the alive field did not
+
+- **The 17:44 pin worked.** The tick that launched at 17:58:40 read `logs/fleet-round-next.txt`, claimed
+  `the-shortcut-check-does-not-judge-a-worktree` (4 pending rows passed over), and deleted the file - so iimage's turn
+  was spent on the row that unblocks its blocked one instead of on the 16-project rotation. That is the mechanism read
+  out of `tools/fleet-round.ps1` at 13:29 finally observed end to end.
+- **The written-`alive` defect gained its fifth and sixth instances**, both probed rather than assumed: harness-lab
+  pid 280404 and first-circle pid 13216 are each reported `"alive": true` by a heartbeat whose process is gone, while
+  the one pid that is genuinely live (iimage 288340) answers. Row `the-fleet-probes-a-rounds-pid-not-its-written-alive`
+  owns the fix; the evidence was written where the row's reader will look, not only here:
+  `harness-lab/docs/reviews/the-fleet-probes-a-rounds-pid-not-its-written-alive-04ca188e.md`, commit **`3522082`**,
+  `pushed: true`.
+
+### Left for Kevin
+
+- **Q8, tenth cycle:** first-circle PR #1 (`plan/m2-aim-missiles`, `MERGEABLE`, both result lines exit 0, unlabelled)
+  is a version bump to `0.5.0` plus an edit to its own gate. Merge it, or say the bump belongs to a person.
+- fc's six blocks are unchanged and are all a person's: five acceptance runs for work already on master
+  (`aa-1..aa-5`) and one declaration decision (`c2-4`).
+- The engine defects stay where they were - Q4 (plan-loop has no ledger), Q7 (a red acceptance records the command and
+  no failing line), Q12 (a retargeted assertion reads as a deletion), Q13's discarded exception.
+
+**Deliberately not done:** no merge, no engine change, no gate loosened, no row queued, no worker round started, no
+steering into iimage while its round is live, nothing published, released or deleted.
+
