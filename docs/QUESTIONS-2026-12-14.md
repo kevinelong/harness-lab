@@ -307,3 +307,16 @@ change), or write 0015's acceptance against an existing CLI command that fails a
 ## Q50 - local-llm-lab's six pending rows are completed work; the store re-adopted them pending on 12-13 (measured 12:30)
 
 All 6 local-llm-lab pending rows carry `status: done` in `docs/rows/*.json` (closing commits `01a1d83`, `80bcfc7`, `0d49063`, `c2c731c`, 2026-12-11, all on main), and two still carry `verified_commit` + "merged by a person" notes in the store (`a3b4156`, `df6066c`). The store has them `pending` with `updated 2026-12-13 03:30:21` (four rows lost verified_commit; the-2-bit was claimed at 03:30:22 and released at 08:59:09). Since then every round claims `the-2-bit...`, refuses before starting (`the working tree is not clean`, 3 untracked artefacts, Q21) and releases it - 8 claims today, 0 landed. Manager cycle 12:29 blocked the head row with the measured preflight verdict (placeholder `<qwen4 pack...>` dropped, `--model` argparse exit 2) and queued no repair row (any local-llm-lab row is blocked by Q21; Q49 covers new-script acceptances). Decision for Kevin: (a) commit/ignore/move the 3 untracked files (Q21), and (b) whether the 6 completed rows should be restored to done with their trunk close commits, or their acceptances rewritten to runnable checks.
+
+## Q51 - fc's newly registered sdk-export guard flakes on its first sample under aggregate gate load (measured 15:29)
+
+Row c2-4 registered `sdk-export` in `tools/checks.mjs` (commit `c6e1807`), then the 15:00 round's aggregate gate
+(`node tools/checks.mjs --strict`) failed 38/39: `pong.fc: the canvas changes: the first frame is blank`, while the
+same line showed `frames null->51, 8/8 distinct canvas signatures` - the loop ran, but sample 0 preceded the first
+draw. `sampleExport` (`spec/sdk/export-test.mjs:240`) sleeps a fixed 120 ms after `Page.navigate` before its 8 samples;
+re-run alone in the kept tree: 26/26 exit 0, frames 8->60. The block is a real gate red on the branch (not a checker
+defect in plan-loop); the fix is to poll until the canvas has drawn (frame is a number / pixels > 0, bounded timeout)
+before sampling, in `spec/sdk/export-test.mjs` - outside c2-4's declared files. No repair row queued because a race
+fix cannot name an existing command that fails at base (the guard passes fast at base). c2-4 stays blocked; a person or
+a follow-up row must fix the sampler and then reset c2-4 pending. Manager choice this cycle: leave blocked, queue
+nothing speculative.
