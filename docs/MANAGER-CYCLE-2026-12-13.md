@@ -2336,3 +2336,69 @@ this cycle's defect - a tick that starts nothing logged as a success - is the pe
 started or stopped, nothing published, released, tagged or deleted. Resources: free physical 35.87 GiB, commit headroom
 37.41 GiB, no resident model (`models=[]`) per the tick's own gate at 21:13:52. `test-plan-dispatch.ps1` not run: nothing
 under plan-loop's `scripts/` changed.
+
+---
+
+## Cycle 21:29 - the merge refusal that never said why
+
+### What was measured
+
+| reading | value |
+|---|---|
+| `gh pr list` over the seven repositories with an origin | 4 open, **0 labelled `needs-human`** |
+| the four open PRs | lumen #1 `plan/0006-lattice`, #2 `plan/0007-retro`; first-circle #1 `plan/m2-aim-missiles`, #2 `plan/the-queue-holds-a-row-the-dispatch-refuses` - none labelled |
+| fleet counts (brief, `plan-status.ps1`) | iimage 4/0, first-circle 4/1, lumen 15/2, fc 1/6 (+1 running at 20:14, since landed), harness-lab 38, local-llm-lab 6, kevin-long-resume 1, the rest empty |
+| live round at the start | iimage `the-grid-lists-photo-folders-it-has-not-recorded`, driver pid 3040, session 21:28:51 - **left alone** (one writer per tree) |
+| iimage at the end | `pending 3 | running 1 | done 220 | blocked 0 of 224`, `driver alive: True (pid 3040)` |
+
+Nothing was held, so criterion 1 of the brief merged nothing: an unlabelled plan PR is Kevin's merge, not the manager's
+(the 20:14 and 21:14 cycles reached the same reading; the standing question is Q8, the `0.4.0 -> 0.4.1` bump).
+
+### The block examined, and the defect behind it
+
+first-circle's one blocked row and two of lumen's sit behind their own open PRs - legitimate. But both driver logs end
+the landing with a refusal that names nothing:
+
+```
+union refused: the-queue-holds-a-row-the-dispatch-refuses - git failed the merge and no path conflicts
+union refused: 0007-retro - git failed the merge and no path conflicts
+```
+
+`git failed the merge and no path conflicts` was the **whole** message. Three measurements say the content was never the
+problem:
+
+1. `git -C lumen merge-tree --write-tree main plan/0007-retro` → `17a96bfe…` and no conflict lines: the branches merge.
+2. Both worktrees are clean now, and both branches still exist untouched.
+3. Reproduced the actual shape in a throwaway repository: a **tracked log the round itself wrote, left dirty**, makes
+   `git merge --no-ff` abort with `error: Your local changes to the following files would be overwritten by merge:
+   logs/plan-x.log` and **0 conflicted paths**. That is the case the comment on `Get-ConflictedPaths` documents, and the
+   driver's dirty check ignores `logs/` and `notes/` on purpose — so the file that caused the abort was both dirty and
+   unnamed.
+
+### What was fixed
+
+plan-loop `7109dbd` (master, pushed, `0.2.2`): the `DriverOnMain` branch of that refusal discarded
+`$_.Exception.Message`, so git's reason was thrown away. It now travels with the refusal, collapsed to one line and
+capped at 400 characters, and the full text is written to the round log as `git said, in full: …`. `scripts/run-plan.ps1`
+parses clean; no test in the repository asserted the old string (grep over the whole tree).
+
+**What was NOT run, and why:** `scripts/test-plan-dispatch.ps1` takes **352 s**, most of this cycle's 10-minute budget,
+and the change is one string composition inside an existing catch block with no decision moved. The gap it leaves is
+covered by the reproduction above plus the parse. The next cycle that has the minutes should run it before any further
+driver edit, and a gate check that a refusal with zero conflicted paths carries git's first line is the row worth
+writing (`gate-ledger-union.ps1` is where the fixture scaffolding already lives).
+
+Not fixed, deliberately: the dirty-check filter itself. Whether `logs/` should be exempt when it is the thing blocking
+the merge is a policy change with a gate attached (`gate-ledger-union`), not a reflex inside a 10-minute cycle. The
+refusal now names the file, so the next round that hits it produces the evidence the policy needs.
+
+### Left
+
+- **first-circle #2 and lumen #1/#2** for Kevin: unlabelled, and first-circle #2 carries `0.4.0 -> 0.4.1` (Q8).
+- **fc's six blocked rows** unchanged: five person acceptance runs and one declaration decision (Q3), as the 21:14
+  cycle recorded. No new evidence contradicts that.
+- **Nothing queued**: all three fleet queues with room (lumen 15, harness-lab 38, iimage 3-after-claim) have rows the
+  record justifies, and this cycle's finding was a checker-side defect it could fix now, which the brief ranks above
+  queuing.
+- Resources: no resident model checked (none started), no gate loosened, nothing published, released or deleted, no
+  worker round started or stopped, `AGENTS.md` untouched.
