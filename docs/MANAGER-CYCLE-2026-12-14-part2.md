@@ -34,3 +34,10 @@ Brief: `logs/manager-brief-20261214-094519.md`; contract read after commit `aaf9
 - Note for hand preflight: pass `-Main main` on `main`-branch repos; without it preflight reports "origin/master could
   not be read" as `unclassified`.
 - No round started, no loop relaunched, nothing published/deleted. Notes committed immediately (Q39).
+
+## Outcome
+
+- first-circle PR #5 merged: `3dc35abc9`, row done (`done 7 of 7`).
+- plan-loop `c85a821` (pushed, 0.2.4): extractor fix + 2 checks; verified by AST-lifted extractor cases (4/4 expected)
+  and `gate-version-py` 3/3, `gate-version-claims` 12/12; full `test-plan-dispatch.ps1` hit the 600 s shell timeout
+  still running (run once more before the next gate sweep).
