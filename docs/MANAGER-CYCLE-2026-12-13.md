@@ -2884,3 +2884,52 @@ further and merging it later costs another merge-up.
 
 Nothing merged, published, released or tagged; no gate lowered; `AGENTS.md` untouched; no worker round started or stopped;
 no tree left dirty (the only writes are the three commits named above and this one).
+
+## Cycle 23:59-00:0x (one cycle, 10 min) - the held PR is superseded, not merely stale
+
+Entered from `logs/manager-brief-20261213-235948.md`: `held=1 blocked_repos=2 empty_queues=7`.
+
+| read | measurement |
+|---|---|
+| `plan-status.ps1 -Repo C:\Users\kevin\first-circle` | `pending 1 | running 0 | done 6 | blocked 0 of 7`; trunk `4685ad4` **0.6.0**; `plan/m1-viewport` still listed |
+| `plan-status.ps1 -Repo C:\Users\kevin\lumen` | `pending 14 | running 1 | done 4 | blocked 2 of 21`; `running: 0008-replaygain` (owner w1, dead); blocked `0006`/`0007` = their own open PRs #1/#2 |
+| `plan-status.ps1 -Repo C:\Users\kevin\fc` | `pending 1 | running 0 | done 20 | blocked 6 of 27`; `nothing claimable`; `c2-4` block log `logs/gate-c2-4-register-the-export-guard-merged-20261213-223855-135.txt` |
+| first-circle store (`plan-state.ts dump`) | `m1-viewport done f18adf1`, **`m2-aim-missiles done 7e1ae6b`** |
+
+### Decision 1 - PR #1 stays held, and it should be closed rather than merged
+
+Both result lines are `exit 0` (criterion (a)); criterion (b) refuses it twice - it states `0.4.0 -> 0.5.0` across
+`Cargo.toml`, `Cargo.lock`, `README.md`, `version.py`, and it edits `scripts/gate-m2.ps1` (+30/-1), the gate that judges
+the row. It is also `mergeable: CONFLICTING`, 2 ahead / 6 behind the trunk that was `06505f6` at 23:14.
+
+**New this cycle: the PR is superseded.** `origin/main` is now `4685ad4` **0.6.0**, the store records
+`m2-aim-missiles done` at `7e1ae6b`, and `src/main.rs` on main carries the feature (`missile` on 28 lines: the forward
+cannon, the `Missile` struct and the homing salvo). Merging #1 would walk a trunk from 0.6.0 back to 0.5.0 and re-add a
+gate that has since moved. Closing it is a person's act (it is not mine to delete); recorded for Kevin.
+
+### Decision 2 - the detector fix is a note, not code, and that correction matters
+
+`git show --stat 16eb180 42f4f80` in plan-loop: **`docs/STATE.md` only** (24 + 2 lines). The 23:44 note's wording
+("Named with its reproduction and a narrow fix ... in plan-loop 16eb180") can be read as landed; it is not. The code at
+`scripts/plan-dispatch.ps1:730-816` still compares a removed assert against the head copy as one whitespace-flattened
+string, so it cannot see any of lumen's three forms - measured on `plan/0008-replaygain` (`63e4221`) against `main`:
+
+| removed line | its successor on the branch | why the string compare fails |
+|---|---|---|
+| `assert!(parse_cached_line(&old).is_none(), "14 columns must be rejected")` | `assert!(parse_cached_line(&fields.join("\t")).is_none(), "14 columns must be rejected")` | the message survives, the expression does not |
+| `assert_eq!(old.split('\t').count(), 14)` | `assert_eq!(fields.len(), 14)` | no message at all; only the shape changed |
+| `assert_eq!(line.split('\t').count(), 15, "an escaped tab must not add a column")` | `...count(), 16, "an escaped tab ...")` | one numeric literal moved |
+
+Assertion lines 203 on `main` -> **206** on the branch. Not fixed here: the fix is code plus a dispatch case, and
+`test-plan-dispatch.ps1` takes 352 s with no case filter, against a budget already spent on the reads above. Q26/Q29
+stand.
+
+### Decision 3 - nothing queued, nothing merged, no round started or stopped
+
+Every other block is true: lumen `0006`/`0007` are their own open PRs; fc's five `aa-*` are a person's acceptance runs
+behind `aa-6`, and `c2-4` is the real pin mismatch (`pong.fc` html hash `10292 -> 10391`). harness-lab still holds the
+37 pending rows that are the fleet's bottleneck, and the two rows this morning queued (positions 35-36) are unlanded;
+a row invented here would duplicate them. plan-loop has no ledger (Q4), so the engine fix cannot be queued as a row.
+
+Nothing published, released, tagged or deleted; no gate loosened; `AGENTS.md` untouched; no tree written outside this
+repository.
