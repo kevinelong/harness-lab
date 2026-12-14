@@ -1884,3 +1884,51 @@ five acceptance runs and the `c2-4` declaration (Q3); engine questions Q4, Q7, Q
 visibility change, nothing deleted (the plan branch is left in place, not removed). `test-plan-dispatch` not run (no
 engine change).
 
+## Cycle 19:29 - lumen's first PR is unjudgeable, its row was re-claimable, and the gap is a spec the check can name
+
+**Held PRs: 0.** `gh pr list --label needs-human` is `[]` in iimage, fc, first-circle, lumen and harness-lab. Step 1 had
+nothing to merge. The fleet's open PRs are first-circle `#1` (Q8) and a **new** one, lumen `#1`.
+
+**Measured through `plan-status.ps1 -Repo <path>`:**
+
+| repository | ledger at 19:31 | next |
+|---|---|---|
+| iimage | `pending 4 \| running 0 \| done 220 \| blocked 0 of 224` | `the-grid-lists-photo-folders-it-has-not-recorded` |
+| fc | `pending 2 \| running 0 \| done 19 \| blocked 6 of 27` | `the-repository-carries-no-line-ending-churn` (the 19:00 row) |
+| first-circle | `pending 4 \| running 1 \| done 0 of 5` | `m2-aim-missiles`, passed over; the 18:44 row is **live** (pid 57504, started 19:28:58) |
+| harness-lab | `pending 39 \| running 0 \| done 5 of 44` | `the-dashboard-links-resolve` |
+| lumen | `pending 16 \| running 0 \| done 4 \| blocked 1 of 21` | `0007-retro` |
+
+**Step 2: no blocked row is a checker defect this cycle.** fc's six are unchanged and none is false: `aa-1..aa-5` are
+work on master since 2026-12-10 whose own acceptance a person must run, and `c2-4` is the declaration decision (Q3),
+whose cause the 19:00 cycle already turned into a queued row.
+
+**Step 3: one row queued, in lumen** - `the-row-specs-say-what-a-machine-runs` (medium, 60 min):
+
+- its acceptance is `powershell -NoProfile -File scripts/check-row-specs.ps1`, absent at base;
+- **15 of 18 lumen rows name no command an extractor can run** (`lumen play <dir> --seconds 8 over three 3 s files logs
+  both boundaries`, `opening D:\\music\\library --recursive shows a window before the scan fi`), which is why PR #1's body
+  says `Acceptance result: not run (this row names no executable acceptance)`;
+- **every row states size `s`, `m` or `l`**, so each planning pass answers `not small|medium|long; treated as medium`.
+
+Store `{"added":1}`, view regenerated, `docs/rows/the-row-specs-say-what-a-machine-runs.json` (files: the checker plus
+all 20 specs).
+
+**One status written, by the store's own verb, and the reason.** lumen `#1`'s row was `pending` with `next:
+0006-lattice` while the PR held its green work - the 12:29 defect measured a second time. `plan-state.ts set --row
+0006-lattice --status blocked --note "review: pull request #1 awaits a merge …"` is the state
+`docs/LOOP-MANAGEMENT.md` says `land: pr` writes, it is reversible, and it stops the next tick spending 25 minutes on a
+row a person must merge anyway. Written up as Q20 rather than decided.
+
+**Why PR #1 is left alone, twice over:** it bumps `0.63.0 -> 0.64.0` (a manager may not) and its acceptance line says
+`not run` (step 1 fails). first-circle `#1` is unchanged and still a person's (Q8, twelfth cycle).
+
+**Steering left:** lumen, `docs/reviews/` - the prose-acceptance class, the two measurements, and that 0006 is blocked
+behind its PR rather than claimable.
+
+**Left for Kevin:** Q20 above; Q19 (who rebuilds the trunk after a merge) still open from 19:14; Q8's two plan PRs;
+fc's five acceptance runs and the `c2-4` declaration (Q3); engine questions Q4, Q7, Q13, Q18 unchanged.
+
+**Not done:** no merge, no worker round started or stopped, no engine change, no gate loosened, no tag, release, licence
+or visibility change, nothing deleted. `test-plan-dispatch` not run (no engine change).
+

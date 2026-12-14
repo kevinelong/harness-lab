@@ -441,3 +441,31 @@ row was recorded through `-Finish` - which is what a person would have done. Not
 
 **Kevin's half:** does the rebuild belong to `-Finish`, the fleet tick, or the person, and may the manager run
 `cargo build --release` on a canonical checkout when it merges a `land: pr` branch?
+
+## Q20, 19:29 cycle - lumen's first PR cannot be judged, and 0006 was re-claimable under it
+
+lumen `#1` (`plan/0006-lattice`, `MERGEABLE`, unlabelled) opened at 18:43:46 with
+
+```
+version: 0.63.0 -> 0.64.0 (feature)
+Gate result: exit 0 - powershell -NoProfile -File scripts/gates.ps1
+Acceptance result: not run (this row names no executable acceptance)
+```
+
+It is left open for two independent reasons, either sufficient: it bumps the version (a manager may not), and its
+acceptance was never run (step 1 of `docs/MANAGER-CYCLE.md` fails). That is not a defect in the PR - 15 of lumen's 18
+row specs name prose rather than a command, so `not run` is what every lumen PR will say until the specs change; row
+`the-row-specs-say-what-a-machine-runs` was queued this cycle with `scripts/check-row-specs.ps1` as its acceptance, and
+it lets a prose row declare `"acceptance_kind": "manual"` so the class is counted instead of silent.
+
+The second finding is the 12:29 defect again, now measured in a second repository: the round ended 18:43-18:57 and the
+row stayed `pending`, so `next:` read `0006-lattice` three minutes before this cycle - a fresh tick would have spent
+25 minutes re-doing work PR #1 already holds green. The manager set the row `blocked` with
+`review: pull request #1 awaits a merge` through `plan-state.ts set` (the state `docs/LOOP-MANAGEMENT.md` says `land: pr`
+writes), which is reversible and is what the driver should have written. lumen now reads
+`pending 16 | running 0 | done 4 | blocked 1 of 21`.
+
+**Question for Kevin:** may a manager record the `blocked` that `land: pr` omits, or should that wait for the engine fix
+(Q4)? The evidence for doing it is nine minutes of a tick saved per PR; the evidence against is that a hand status
+write is the class of thing the store's single-writer rule exists to prevent - though this one used the store's own verb
+rather than editing the db.
