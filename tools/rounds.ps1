@@ -31,6 +31,13 @@
 # because nothing but the exit code was recorded. Exit 0 only when every project that ran finished its round with exit
 # 0 and its ledger shows no pending row left behind by this run's claim. A project that is not drivable (no ledger, not
 # a git work tree, no origin) is skipped and named, never attempted.
+#
+# A ROUND THAT LANDED NOTHING IS NOT REPORTED AS A ROUND THAT RAN (measured 2026-12-13): the driver exits 0 after
+# `merge refused (not a conflict): <row> - ...` or `stopped before starting: ...` and prints a summary with done=0,
+# so reading the exit code alone reported four first-circle merges as `ran - first-circle: round finished, exit 0` with
+# refused=0. The runner's own output is captured now: when its summary says done=0 and it carries a refusal marker, the
+# round is reported as `refused - <project>: ...` (naming the row or the stop), is not counted as ran, adds to the
+# refused count in the summary, and makes the pass exit non-zero. A summary with done>=1 is still a round that ran.
 
 [CmdletBinding()]
 param(
@@ -447,6 +454,28 @@ exit 0
 
 if ($CloseSelfTest) { exit (Invoke-CloseSelfTest) }
 
+# The verdict a runner's printed output carries (2026-12-14). The exit code is not enough: a refused merge and a
+# stopped-before-start both exit 0 with done=0. Returned fields: done (null when no summary line was printed), rows
+# (merge/landing refusals carrying row id and reason), stoppedBefore (the stopped-before-starting reasons). Kept as a
+# pure function so tools/test-rounds.ps1 can feed it fixture output through the whole file rather than reading this
+# logic alone.
+function Get-RoundVerdict([string[]]$Lines) {
+    $text = (@($Lines) | ForEach-Object { "$_" }) -join "`n"
+    $done = $null
+    $summary = [regex]::Match($text, '(?m)^\s*summary:[^\r\n]*\bdone=(\d+)')
+    if ($summary.Success) { $done = [int]$summary.Groups[1].Value }
+    $rows = @()
+    foreach ($m in [regex]::Matches($text, '(?m)^\s*(?:merge|landing) refused \(not a conflict\):\s*(.+?)\s+-\s+(.+?)\s*$')) {
+        $rows += [pscustomobject]@{ row = $m.Groups[1].Value.Trim(); why = $m.Groups[2].Value.Trim() }
+    }
+    $stoppedBefore = @()
+    foreach ($m in [regex]::Matches($text, '(?m)^\s*stopped before starting:\s*(.+?)\s*$')) {
+        $stoppedBefore += $m.Groups[1].Value.Trim()
+    }
+    $refused = ($null -eq $done -or $done -eq 0) -and ($rows.Count -gt 0 -or $stoppedBefore.Count -gt 0)
+    return [pscustomobject]@{ done = $done; rows = $rows; stoppedBefore = $stoppedBefore; refused = $refused }
+}
+
 # --- WHAT A STOPPED ROUND LEFT BEHIND (2026-12-06) ---------------------------------------------------------------
 # Market 2026-12-06: g-harness-evals #21 (0.0.136, 2026-12-04T09:13Z) stopped 104 of its 150 week-runs at a planned
 # half-way look and could not tell a stop from exhaustion, because the only record was the exit code. The same gap was
@@ -647,6 +676,7 @@ function Test-Frozen([string]$Path) {
 $ran = @()
 $skipped = @()
 $failed = @()
+$refused = @()
 $stamp = (Get-Date).ToString('s')
 
 # THE GPU IS PROBED BEFORE ANY PROJECT THAT NEEDS IT (2026-12-03). On this night the card wedged during a render round:
@@ -799,15 +829,31 @@ foreach ($p in $projects) {
     }
     $code = 1
     $roundStarted = Get-Date
+    $roundLines = New-Object System.Collections.Generic.List[string]
     try {
-        & powershell -NoProfile -ExecutionPolicy Bypass -Command "& '$runner' -Repo '$path' -Main '$branch' -Max $Max -Minutes $Minutes -Test '$test'$storeArg$ompArg$capArg"
+        & powershell -NoProfile -ExecutionPolicy Bypass -Command "& '$runner' -Repo '$path' -Main '$branch' -Max $Max -Minutes $Minutes -Test '$test'$storeArg$ompArg$capArg" 2>&1 | ForEach-Object {
+            $roundLine = "$_"
+            $roundLines.Add($roundLine)
+            Write-Output $roundLine
+        }
         $code = $LASTEXITCODE
     } catch {
         Write-Output ("{0}: the runner threw - {1}" -f $p.name, $_.Exception.Message)
         $code = 1
     }
     $spent = [math]::Round(((Get-Date) - $roundStarted).TotalMinutes, 1)
-    if ($code -eq 0) {
+    $verdict = if ($code -eq 0) { Get-RoundVerdict $roundLines.ToArray() } else { $null }
+    if ($code -eq 0 -and $verdict.refused) {
+        # Nothing landed. Name every refused row and every stopped-before-starting reason, do not add the project to
+        # `$ran`, count it refused and make the pass exit non-zero.
+        foreach ($r in $verdict.rows) {
+            $refused += ("{0}: row {1} refused - {2}" -f $p.name, $r.row, $r.why)
+        }
+        foreach ($s in $verdict.stoppedBefore) {
+            $refused += ("{0}: stopped before starting - {1}" -f $p.name, $s)
+        }
+        $logLine = ("{0} {1}: rounds.ps1 round refused - done={2} ({3} refusal(s))" -f $stamp, $p.name, $(if ($null -eq $verdict.done) { 'unknown' } else { $verdict.done }), ($verdict.rows.Count + $verdict.stoppedBefore.Count))
+    } elseif ($code -eq 0) {
         $ran += ("{0}: round finished, exit 0" -f $p.name)
         $logLine = ("{0} {1}: rounds.ps1 round exit 0" -f $stamp, $p.name)
     } else {
@@ -844,8 +890,11 @@ foreach ($p in $projects) {
 
 Write-Output ''
 foreach ($s in $skipped) { Write-Output ("skipped - {0}" -f $s) }
+foreach ($r in $refused) { Write-Output ("refused - {0}" -f $r) }
 foreach ($r in $ran) { Write-Output ("ran - {0}" -f $r) }
-Write-Output ("rounds: {0} ran, {1} skipped, {2} failed, {3} min per round, {4} row(s) per project" -f $ran.Count, $skipped.Count, $failed.Count, $Minutes, $Max)
+$summaryLine = ("rounds: {0} ran, {1} skipped, {2} failed, {3} min per round, {4} row(s) per project" -f $ran.Count, $skipped.Count, $failed.Count, $Minutes, $Max)
+if ($refused.Count) { $summaryLine += (", {0} refused" -f $refused.Count) }
+Write-Output $summaryLine
 
 # THE PAGE IS REGENERATED WHEN THE FLEET STOPS (2026-12-02). Its own docs listed "regenerate after every merge" as an
 # open item, and the cost of that gap was measured: dashboard.html sat five days old and called a running loop idle. A
@@ -861,5 +910,5 @@ if (-not $env:ROUNDS_SELFTEST_ROOT -and (Test-Path -LiteralPath $dashboard)) {
     }
 }
 
-if ($failed.Count) { exit 1 }
+if ($failed.Count -or $refused.Count) { exit 1 }
 exit 0
