@@ -258,3 +258,16 @@ this machine shares its IP; `gh api` (authenticated) read `v1.0.3-4` at the same
 env or `gh auth token`, test `tools/release-check-test.mjs`, 2/2), row reset to pending. Question for Kevin: no - fc's
 gate is authenticated now, so the 403 cannot recur on this machine; but any CI runner without a token will hit the same
 limit, which is worth knowing before it is blamed on fc.
+
+## Q47 - the manager brief's held-PR list collapses multi-PR answers into `System.Object[]` (measured 07:29-07:35)
+
+The 07:29:43 brief read `- held pull requests (needs-human): #System.Object[] System.Object[] (kevinelong/first-circle)`
+with two open PRs on first-circle. Reproduced with the script's own `Get-HeldPrs` against live first-circle (PS 5.1):
+`held count=1`, `number=[5 1]` type `Object[]`, `title=[both titles]`. Cause: `ConvertFrom-Json` returns a JSON array as a
+single non-enumerated object, so `@($raw | ConvertFrom-Json)` yields a one-element array whose element is the whole
+`Object[]`; `foreach ($pr in $list)` then binds `$pr` to the array, member enumeration flattens `.number`/`.title`/`.labels`
+across all PRs, and one needs-human label anywhere marks every PR in the list held. A single-PR fixture does not catch it
+(member enumeration unwraps one element), so the test must answer a JSON array of two PRs, one labelled and one not.
+Row 36 `the-manager-counts-a-pull-request-nobody-labelled` owns the same file and test; steering was refused because
+the 07:28:55 `the-fleet-sees-a-row-its-view-hides` round is live in harness-lab. No question for Kevin - recorded so the
+next manager cycle or row 36's worker has the reproduction; the conservative choice is to leave the code for that row.

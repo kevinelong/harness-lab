@@ -1311,3 +1311,28 @@ The blocked row `the-export-normalizes-page-line-endings` was set back to **pend
 Same list as 06:44: first-circle #1 (close, Q31) and #5 (Q45), lumen #1/#2 (Q34), iimage timeout row,
 fc `c2-4` after the export rows land (Q43/Q35), overnight loop dead since 02:45:56 (Q41, row 54 pending), lumen main
 carries an uncommitted `M Cargo.lock` from the 06:43 round.
+
+## Manager cycle 07:29 - live harness-lab round, nothing mergeable, brief's held-list bug measured (Q47)
+
+- **Held PRs: 0 merged.** first-circle #5 (`MERGEABLE`/`CLEAN`, body `Gate result: exit 0` + `Acceptance result: exit 0`)
+  bumps `0.6.0 -> 0.6.1` in `Cargo.toml`/`Cargo.lock`/`README.md`/`version.py` - a release-version change the manager
+  may not merge (Q45). first-circle #1 (`CONFLICTING`, 0.4.0->0.5.0, Q31); lumen #1/#2 (`CONFLICTING`, acceptance not
+  run, 0.63.0->0.64.0, Q34). No open PR in iimage, fc, harness-lab.
+- **Blocked rows are real:** iimage `the-manual-names-the-no-records-card` (own 15-min timeout, 1 commit on branch);
+  first-circle #5 (PR awaiting merge); lumen 0006/0007 (PR awaiting merge); fc `c2-4` (main's CRLF export hash, fix
+  row 29 pending/claimable, Q43). No checker defect.
+- **Stop condition:** the 07:28:55 scheduled tick started harness-lab row `the-fleet-sees-a-row-its-view-hides` (driver
+  pid 16072, session live, holds `logs/fleet-round.lock`), so no tree change beyond notes and no row queued. Steering to
+  row 36 was refused by `tools/manager.py` because that round is live.
+- **Finding (Q47):** the brief our own launcher wrote at 07:29:43 rendered `held pull requests (needs-human):
+  #System.Object[] System.Object[] (kevinelong/first-circle)`. Reproduced against live first-circle in PowerShell 5.1:
+  `ConvertFrom-Json` returns a JSON array as ONE pipeline object, so `@($raw | ConvertFrom-Json)` is a one-element
+  array whose element is the whole `Object[]`; `foreach ($pr in $list)` binds `$pr` to the array and member enumeration
+  makes `number=[5 1]`, `title=[both titles]`, `labels=[both]`. Row 36 `the-manager-counts-a-pull-request-nobody-labelled`
+  already owns `tools/manager-loop.ps1` + `tools/test-manager-loop.ps1`, so no duplicate row was queued; its fixture
+  must answer a two-PR array (one labelled, one not) or the single-PR case passes vacuously.
+- **Measured:** free physical 35.14 GiB / headroom 45.71 GiB; WSL stopped; overnight loop dead since 02:45:56
+  (Q41, row 54 pending). Fleet: harness-lab `pending 34 | running 1 | done 14 | blocked 0 of 49`; iimage `pending 2 |
+  done 222 | blocked 1 of 225`; first-circle `pending 0 | done 6 | blocked 1 of 7`; lumen `pending 10 | done 10 |
+  blocked 2 of 22`; fc `pending 2 | done 26 | blocked 1 of 29`. Nothing merged, fixed, published, deleted, queued or
+  started; notes committed immediately (Q39).
