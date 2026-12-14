@@ -698,3 +698,14 @@ the engine unattended with the same engine is the one thing that cannot be undon
 For Kevin: either the engine defect is applied by a person (it is a five-line change in `plan-dispatch.ps1` plus two
 cases in `test-plan-dispatch.ps1`, ~6 minutes of suite), or plan-loop gets a queue whose acceptance runs the dispatch
 suite - which means a worker that changes the thing judging workers.
+
+## Q30 - a plan PR whose row landed at another commit is superseded, and nothing says so (2026-12-13 23:59)
+
+first-circle #1 holds `plan/m2-aim-missiles` while the store records **`m2-aim-missiles done 7e1ae6b`** and `main` at
+`4685ad4` (0.6.0) carries the feature (`src/main.rs` names `missile` on 28 lines). The PR states `0.4.0 -> 0.5.0`, so
+merging it would walk the trunk backwards; it is also `CONFLICTING`. Eleven cycles held it as "a person's merge"
+because its criterion (b) failure hid the larger fact that it is dead work.
+
+The question is whether `plan-status.ps1` (or the driver's `land: pr` path) should mark a held PR **superseded** when
+its row is `done` at a commit other than the PR head, so a manager neither re-reads it every cycle nor leaves a person
+guessing. Conservative choice made here: left open, named in the cycle note; closing it is Kevin's call.
