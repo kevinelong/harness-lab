@@ -2649,3 +2649,62 @@ three lines. Nothing was written into lumen's tree.
 - **Q23** records the label defect and its two candidate homes (engine, or the PR path only).
 - Resources unchanged at the end: 32 GiB free, WSL stopped; no worker round started or stopped; nothing published,
   released, tagged or deleted; `AGENTS.md` untouched; no gate loosened.
+
+## Cycle 22:44 (one cycle, 10-minute budget, 1 of 1)
+
+**Measurements read, not re-derived.** `devloop.json` fleet: iimage 4 pending/0 blocked, first-circle 4/1, lumen
+14/2 (one running), fc 1/6, harness-lab 38/0, local-llm-lab 6/0, zimage-native 2/0, kevin-long-resume-project 1/0;
+quotes, micro, tek-tube, goproverbs, ace-shot-diagrams unreadable by the launcher. Held (`needs-human`) pull
+requests: **0**. Row reads below are `plan-loop/scripts/plan-status.ps1`, the driver's own numbers:
+`first-circle pending 4 | running 0 | done 0 | blocked 1 of 5`, `fc pending 1 | running 0 | done 20 | blocked 6 of 27`,
+`lumen pending 14 | running 1 | done 4 | blocked 2 of 21`.
+
+### 1. Held pull requests: nothing mergeable, and one that is deliberately not merged
+
+No PR carries `needs-human`, so there is no held PR in the contract's sense. The four open PRs were each read anyway:
+
+| PR | verdict |
+|---|---|
+| **first-circle #2** `the-queue-holds-a-row-the-dispatch-refuses` | **Left held.** Both lines are present (`Gate result: exit 0`, `Acceptance result: exit 0`), and it touches no visibility, licence, `AGENTS.md` or release. It **does** change `scripts/check-row-specs.ps1` - the checker that judges that repository's rows - which is exactly the class the `needs-human` label exists for ("a change to the judge gets a label, so the unattended keeper leaves it alone", 2026-12-03, after the keeper merged #13 unchallenged). An unattended manager merging a change to the judge is the hazard that comment records, so the conservative choice is a person's. Filed as Q25. |
+| first-circle #1 `m2-aim-missiles` | Its round is refused by the label defect below, not by its own body; its acceptance is the row's, and it changes `scripts/gate-m2.ps1` - again a judge. A person's. |
+| lumen #1 (0006-lattice), #2 (0007-retro) | Both bump 0.63.0 -> 0.64.0 and their acceptance lines are prose / `not run`. Criterion (b) fails: no `Acceptance result: exit 0`. |
+
+### 2. The one proven checker defect, fixed with a measurement
+
+**Q24 is answered by evidence and fixed.** first-circle's label set holds the nine defaults and no `needs-human`
+(`gh label list`, read this cycle), so `run-plan.ps1`'s `gh pr edit --add-label needs-human` wrote to stderr; that
+call sat inside the merge `try` with the driver's own `$ErrorActionPreference = 'Stop'` restored by the `finally`
+immediately above it, so the stderr threw and the enclosing catch reported the branch:
+
+```
+union refused: m2-aim-missiles - git failed the merge and no path conflicts
+git said, in full: 'needs-human' not found
+```
+
+(`logs/plan-20261213-215859-m2-aim-missiles.log`, 22:10; the same line on five rounds today.)
+
+Fix, plan-loop `a6e374f` (pushed): the label is created first (`gh label create needs-human --force`, create-or-update),
+the step runs under `ErrorActionPreference = 'Continue'` so gh's stderr cannot throw, and a failure is reported as
+`labelled: <row> NOT labelled - <reason>` without touching the merge verdict.
+
+Verification run after the edit, on the repository that reproduced it: parse ok; `gh label create ... --force` then
+`gh pr edit 1 --add-label needs-human` exit **0**, and PR #1 now reads `["needs-human"]` - a label that had been missing
+for eleven cycles. The 352 s dispatch suite was not run (three engine fixes from earlier today still owe it); this is a
+documented measurement in place of it, which the contract allows and this note records explicitly.
+
+### 3. Rows queued: none, and why that is the right number
+
+Nothing was queued because every blocked row read this cycle is **true** - fc's five `aa-*` are a person's acceptance
+runs behind `aa-6`, fc's `c2-4` is a genuine red (`node tools/checks.mjs --strict` failed after the merge, 38 passed /
+1 failed, output at `logs/gate-c2-4-...-223855-135.txt`), lumen's two sit behind their own PRs, and first-circle's one
+sits behind #2. Today's ten findings are still pending, so the queues are not dry. A row invented here would have been
+the manager doing the fleet's work badly.
+
+### What was left for Kevin
+
+- **Q25**: should an unattended manager merge a PR that changes a repository's checker (`scripts/*`) when both of its
+  result lines are `exit 0`? Today's answer was no, recorded rather than assumed.
+- **Q24 is now answered in code**; the row `m2-aim-missiles` should land as a labelled PR on its next take with no
+  further person-action beyond merging it.
+- Resources: no worker round started or stopped, no model loaded, nothing published, released, tagged or deleted,
+  `AGENTS.md` untouched, no gate lowered.

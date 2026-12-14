@@ -620,3 +620,21 @@ The manager's conservative choice today was neither: it steered first-circle wit
 alone, because three engine fixes today (`7109dbd`, `d669299`, `0d8a9e44`) already owe
 `test-plan-dispatch.ps1` (352 s) and a fourth unverified edit in a 10-minute budget is the worse trade. Either fix wants
 the suite run beside it.
+
+## Q24, answered 22:44 by a fix - `a6e374f`
+
+Both candidate fixes were taken, because they are one change: the label is created with `--force` before use (the
+"wider" option) and the step cannot poison the merge verdict (the "narrow" one). Measured after the edit on
+first-circle PR #1: exit 0, `["needs-human"]`. The dispatch suite (352 s) was not run; the live reproduction is the
+measurement, as the note says.
+
+## Q25, 22:44 cycle - may an unattended manager merge a PR that changes the checker?
+
+first-circle PR #2 (`the-queue-holds-a-row-the-dispatch-refuses`, `Gate result: exit 0`, `Acceptance result: exit 0`,
+0.4.0 -> 0.4.1) touches `scripts/check-row-specs.ps1` - the script that judges that repository's rows. The contract's
+merge clause names four exclusions (visibility, licence, release version, `AGENTS.md`) and a checker is not among them,
+but the `needs-human` label exists precisely so that "a change to the judge" is a person's (2026-12-03, after the
+keeper merged #13 unchallenged).
+
+Today's ruling: **left held**. The question is whether the clause should name `scripts/` explicitly, so a future cycle
+does not have to re-derive it. Either answer is cheap; the current state costs one PR waiting for Kevin.
