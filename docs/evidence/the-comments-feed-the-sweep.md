@@ -116,3 +116,53 @@ exit=0
 `tools/watch-later-harvest/README.md` (line 32) and `docs/WATCH-LATER-HARVEST-2026-12-04.md` still name the reading
 page `.top.md`; the acceptance fixes the name at `.comments.md`. Both files are outside this row's declared files,
 so the correction is filed as a row rather than made here.
+
+## 2026-12-14 - the comment cache is written and an unbundled record is recovered
+
+The comment half was wired on 2026-12-05 (above), but `cache_comments()` - added the same day with the measured
+"99 comments lost when a partial run counted the video as known" note - was never called, and nothing read the cache.
+This turn wires both ends inside `tools/watch-later-harvest/harvest.py`:
+
+- every successful live comment fetch writes `comments/<id>.jsonl` and `comments/<id>.top.md` into the run's state
+  dir (`--state` is honoured; it was previously hardcoded to `state_dir()`);
+- a new video whose live fetch fails falls back to its cached pair when present;
+- a run with no new videos still bundles cached comments for manifest videos that are not marked
+  `comments_bundled`, so an interrupted run's record reaches a zip; after the zip is written every bundled video is
+  marked `comments_bundled: true` in the manifest, so a second run adds nothing.
+
+### Acceptance re-run (served manifest, `harvest.run` stubbed; main, manifest diff, cache, zip and names real)
+
+`python tools/watch-later-harvest/harvest.py --comments 2 --limit 5 --state <tmp> --zip-dir <tmp> --cookies-file x`
+
+```
+playlist items 3, known 0, new 3
+  NEW   1  aaaaaaaaaaa  Talking : GPUs / VRAM?
+  NEW   2  bbbbbbbbbbb  No comments here
+  NEW   3  ccccccccccc  Captions gone
+  comments: aaaaaaaaaaa 3
+  comments unavailable: bbbbbbbbbbb No comments here
+  no captions: ccccccccccc Captions gone
+  comments: ccccccccccc 3
+zip: ...\zips\watch-later-transcripts-2026-12-14.zip (2 transcripts, 2 with comments)
+comments.md: ['comments/Talking   GPUs   VRAM [aaaaaaaaaaa].comments.md', 'comments/Captions gone [ccccccccccc].comments.md']
+max_comments=2 calls: 3 / 3
+cache files: ['aaaaaaaaaaa.jsonl', 'aaaaaaaaaaa.top.md', 'ccccccccccc.jsonl', 'ccccccccccc.top.md']
+manifest bundled: {'aaaaaaaaaaa': True, 'bbbbbbbbbbb': None, 'ccccccccccc': True}
+```
+
+- the `.comments.md` (and `.jsonl`) are written for both commented videos, including the caption-less `ccccccccccc`,
+  and not for `bbbbbbbbbbb`;
+- the cache holds both commented videos' JSONL and reading page, and only those two are marked bundled.
+
+| case | result |
+|---|---|
+| second run, same manifest and state | `playlist items 3, known 3, new 0`, `nothing to zip`, **1** yt-dlp call (playlist only) |
+| known video with cached comments and no `comments_bundled` mark, no new videos | `comments (cached): aaaaaaaaaaa 1`, zip holds `comments/Talking   GPUs   VRAM [aaaaaaaaaaa].jsonl` and `.comments.md` plus `MANIFEST.md`; manifest marked `comments_bundled: true` |
+| same recovery run again | `nothing to zip` (the mark is persisted after the zip) |
+| `--comments 0` | zip has no `comments/` entries, state has no `comments/` directory, no `--write-comments` call |
+
+Harness exited 0 with `ALL OK` after the last edit.
+
+CLAIM | gate: python tools/watch-later-harvest/harvest.py --comments 2 --limit 5 against a served manifest writes comments/<title> [id].comments.md into the zip for each new video with comments, caches each record, and recovers an unbundled cached record | date: 2026-12-14 | evidence: docs/evidence/the-comments-feed-the-sweep.md
+
+CLAIM | gate: python tools/check-docs.py --root . exits 0 | date: 2026-12-14 | evidence: docs/evidence/the-comments-feed-the-sweep.md

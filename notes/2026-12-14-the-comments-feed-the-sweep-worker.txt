@@ -10,3 +10,35 @@ Started: 2026-12-14 01:35
 ## Not done, and why
 
 ## What is now fragile
+
+## What this turn changed
+
+tools/watch-later-harvest/harvest.py: the acceptance behavior from 2026-12-05 was already present on master, but the
+same day's `cache_comments()` helper was dead code - defined, never called, and state_dir() hardcoded. Wired it:
+- cache_comments(vid, jsonl, md, state) writes comments/<id>.jsonl + .top.md under the run's --state dir on every
+  successful comment fetch;
+- fetch failure for a new video falls back to load_cached_comments();
+- after the new-video loop, cached comments for manifest videos not marked comments_bundled are added to the zip
+  (recovers the measured "99 comments lost on an interrupted run" case); after the zip is written they are marked
+  comments_bundled: true in the manifest so they are added once.
+
+## What was measured
+
+Served-manifest harness (harvest.run stubbed; main, manifest diff, cache, zip, names real), after the last edit:
+- --comments 2 --limit 5: comments/<title> [id].comments.md and .jsonl in the zip for aaaaaaaaaaa and caption-less
+  ccccccccccc, none for bbbbbbbbbbb; max_comments=2 on 3/3 comment calls; cache written for both; only those two
+  marked comments_bundled.
+- second run: 0 new, nothing to zip, 1 yt-dlp call.
+- recovery run (known video, cached comments, no bundle mark, 0 new): zip carries the cached .comments.md/.jsonl,
+  manifest marked; next run nothing to zip.
+- --comments 0: no comments/ entries, no cache dir, no --write-comments calls.
+Harness final line: ALL OK (exit 0).
+
+## Not done, and why
+
+No live YouTube run (needs playlist cookies; the comment half is public and the 12-05 note records the real fetch).
+
+## What is now fragile
+
+The per-day zip filename is still opened with 'w', so a second harvest on the same day with new items overwrites
+the earlier zip (pre-existing, unchanged here).
