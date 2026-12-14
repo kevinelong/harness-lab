@@ -80,6 +80,51 @@ Other paths, each run the same way:
 | default mode, seeded valid row | `rc=0` |
 | default mode, a root with no `docs/rows` | `rc=1`, `docs/rows: missing` |
 
+## 2026-12-13: the rule is now enforced on every side it names
+
+The row was dispatched as `pending` while commit `911fcf6` (2026-12-04) already carried the tool and this evidence to
+the trunk. This turn re-ran the acceptance, then probed the rule instead of rebuilding it, and found one place where
+the printed rule and the code disagreed:
+
+> ... with every side of the comparison declaring `score_kind` `final` ...
+
+`check_record` checked `score_kind` only on the run whose `manager` flag was true. A record that applied the rule to
+the ensemble and left the single model's own reported number was **accepted** - the same half-applied comparison the
+rule exists to refuse, one side over:
+
+```
+$ python tools/check-task-set.py --score-rule --scores mixed.json      # master's tool
+check-task-set: score rule ok
+rc=0
+```
+
+The fix requires `score_kind: "final"` on every run of a manager-arbitrated record, and adds the half-applied record
+as a second built-in fixture that `--score-rule` must refuse before judging anything (non-vacuity, README rule 7), so
+the enforcement cannot regress to one side again without the CLI going red.
+
+Acceptance and edges, run in this worktree after the last edit:
+
+| command | result |
+|---|---|
+| `python -m py_compile tools/check-task-set.py` | ok |
+| `python tools/check-task-set.py --score-rule` | `rc=0`; prints `manager-arbitrated/v1` and the rule; refuses the dropped-rule fixture (2 reasons) and the half-applied fixture (1) |
+| `python tools/check-docs.py --root .` | `rc=0`, 169 markdown files |
+| `--scores` the acceptance's fixture: manager ensemble `self-reported` 92.4 vs single 90.4, no protocol | `rc=1`, two reasons (score_kind, no protocol) |
+| `--scores` the half-applied record (`protocol`, ensemble `final` 84.4, single `self-reported` 90.4) | `rc=1`, `run[1] 'fable-5': score_kind 'self-reported' is not "final"` |
+| `--scores` the corrected record (both sides `final`, 84.4 vs 87.4) | `rc=0` |
+| `--scores` a list of two records, one half-applied | `rc=1`, names it |
+| `--scores` an empty directory / a missing file | `rc=1` each |
+| `--scores` two single models with no manager run, `self-reported` | `rc=0` - the rule is scoped to manager-arbitrated runs by its own wording, and this turn did not widen it |
+
+Boundary kept on purpose: an ensemble declaring `manager: false` is not policed by this rule. It is a different
+question (is a fixed aggregation such as majority vote a protocol or a self-report?) and answering it here would
+change a row that was not asked for.
+
+Two failures seen and **not** caused by this change: `python tools/check-task-set.py` in default mode exits 1 on
+trunk (44 rows; 11 other rows are missing `status`, some have `budget`/`position` null). Master's own copy of the
+tool, run against this tree, exits 1 the same way; those rows belong to other declarations. The acceptance for this
+row names `--score-rule` and `check-docs`, and both exit 0.
+
 ## Limitation
 
 Nothing calls `--score-rule` yet, and there is no score store in this repository to run it over: the rule is

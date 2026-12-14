@@ -5,8 +5,35 @@ Started: 2026-12-13 23:13
 
 ## What this turn changed
 
+- The row's work is already on the trunk: commit 911fcf6 (2026-12-04) added `tools/check-task-set.py --score-rule`
+  and `docs/evidence/the-ensemble-correction-is-a-rule.md`, yet the row was dispatched as pending. Probed the rule
+  instead of rebuilding it.
+- `tools/check-task-set.py`: `check_record` now requires `score_kind: "final"` on every run of a
+  manager-arbitrated record, not only on the manager's run. A record with the ensemble side final and the
+  single-model side self-reported was accepted before this turn (measured on master's copy: rc=0).
+- New built-in fixture `HALF_RECORD`, which `--score-rule` must refuse before judging any record (non-vacuity).
+- `docs/evidence/the-ensemble-correction-is-a-rule.md`: dated 2026-12-13 section with the before/after runs.
+
 ## What was measured
+
+- `python tools/check-task-set.py --score-rule` rc=0; prints `manager-arbitrated/v1` and the rule; refuses the
+  dropped-rule fixture (2 reasons) and the half-applied fixture (1).
+- `--scores` half-applied record rc=1 (master's tool: rc=0); acceptance fixture (no protocol, ensemble
+  self-reported 92.4 vs 90.4) rc=1; corrected record rc=0; list with one bad record rc=1; empty directory rc=1;
+  missing file rc=1.
+- Two single models with no manager run, both self-reported: rc=0 - the rule is scoped to manager-arbitrated runs
+  and was not widened.
+- `python tools/check-docs.py --root .` rc=0 (169 markdown files).
 
 ## Not done, and why
 
+- Default mode (`python tools/check-task-set.py`, no flags) exits 1 on the trunk: 11 other rows lack `status`, some
+  carry null `budget`/`position`. Pre-existing and outside this row's declaration - master's own copy of the tool,
+  run against this tree, exits 1 the same way. The acceptance names `--score-rule` and `check-docs`; both pass.
+- Did not police ensembles declaring `manager: false`: whether a fixed aggregation is a protocol or a self-report is
+  a different decision, wider than this row.
+
 ## What is now fragile
+
+- The every-side rule is enforced only through the `--scores` CLI; nothing calls it yet and there is no score store,
+  so a comparison recorded without running the tool is not refused by anything.

@@ -49,6 +49,10 @@ Three jobs, because they are facts about this repository's own instruments that 
      score_kind "final". The ensemble's self-aggregated accuracy - its members' votes, or its own reported number -
      is not a score and is never compared. A manager-arbitrated run compared without that rule is refused.
 
+   Two built-in fixtures are refused before any record is judged: the published comparison with its rule dropped,
+   and the same record with the rule applied to the ensemble side only - a single model's self-reported number
+   beside a manager's settled one is two graders, so the rule is refused as half-applied.
+
    Why (transcript a-h8IioS_pE, docs/MARKET-SWEEP-2026-12-04.md): five 27B models together report 92.4 % against
    Claude Fable 5's 90.4 %, while under the official protocol the manager-arbitrated ensemble scores 84.4 against
    87.4. The 8-point swing is the scoring rule, not the models; a comparison that drops the rule reports the
@@ -112,6 +116,16 @@ GOOD_RECORD = {
         {'id': 'fable-5', 'kind': 'single', 'manager': False, 'score_kind': 'final', 'score': 87.4},
     ]
 }
+# The rule applied to one side only: the ensemble declares the protocol and a final score, while the single model it
+# is compared against keeps its own reported number. Accepted until 2026-12-13; the rule names every side, so it was
+# enforcing less than it printed.
+HALF_RECORD = {
+    'protocol': RULE_NAME,
+    'runs': [
+        {'id': 'five-27b+manager', 'kind': 'ensemble', 'manager': True, 'score_kind': 'final', 'score': 84.4},
+        {'id': 'fable-5', 'kind': 'single', 'manager': False, 'score_kind': 'self-reported', 'score': 90.4},
+    ]
+}
 
 
 def check_record(record, where='<record>'):
@@ -149,6 +163,15 @@ def check_record(record, where='<record>'):
         if 'protocol' in run and run['protocol'] != protocol:
             fails.append('%s: protocol %r differs from the record\'s %r - both sides are scored under one rule'
                          % (tag, run.get('protocol'), protocol))
+
+    if arbitrated:
+        # Every side, not only the ensemble's: a manager's settled number beside a single model's self-reported one
+        # is two graders in one comparison, which is the thing the rule exists to refuse.
+        for i, run in enumerate(runs):
+            if isinstance(run, dict) and not run.get('manager') and run.get('score_kind') != 'final':
+                fails.append('%s: run[%d]%s: score_kind %r is not "final" - a manager-arbitrated comparison is '
+                             'scored on final answers on every side, by the same grader'
+                             % (where, i, (' ' + repr(run.get('id'))) if run.get('id') else '', run.get('score_kind')))
 
     if arbitrated and not (isinstance(protocol, str) and protocol.strip()):
         fails.append('%s: a manager-arbitrated run is compared with no protocol - refused: a manager score is '
@@ -419,6 +442,12 @@ def main():
                          'self-reported ensemble score was ACCEPTED - the rule is not being applied')
         else:
             print('check-task-set: refused the built-in fixture (%d reason(s)), e.g. %s' % (len(bad), bad[0]))
+        half = check_record(HALF_RECORD, '<fixture:one-side>')
+        if not half:
+            fails.append('<fixture:one-side>: a manager-arbitrated comparison whose single-model side reports its '
+                         'own number rather than a final score was ACCEPTED - the rule names every side')
+        else:
+            print('check-task-set: refused the half-applied fixture (%d reason(s)), e.g. %s' % (len(half), half[0]))
         if a.scores:
             paths = []
             if os.path.isdir(a.scores):
