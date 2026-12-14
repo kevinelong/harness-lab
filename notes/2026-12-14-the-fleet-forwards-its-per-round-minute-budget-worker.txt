@@ -5,8 +5,24 @@ Started: 2026-12-14 10:14
 
 ## What this turn changed
 
+- tools/fleet-round.ps1: added [int]$Minutes = 60 and forward '-Minutes', $Minutes to rounds.ps1.
+- tools/test-fleet-round.ps1: added cases 6 and 7: fleet-round -Minutes 45 forwards 45, no -Minutes
+  forwards 60, overnight -Minutes 45 forwards 45 to fleet-round.
+- docs/evidence/the-fleet-forwards-its-per-round-minute-budget.md: proof and fixture notes.
+
 ## What was measured
+
+- powershell -NoProfile -File tools/test-fleet-round.ps1 -> exit 0, 16 checks, 0 failed
+  (ran with free 32.7 GiB, commit headroom 29.86 GiB, ollama ps empty).
+- A live overnight loop (pid 39236) made overnight.ps1's singleton guard refuse a second launch;
+  the test runs overnight.ps1 in-process with Get-CimInstance stubbed so the -Minutes forwarding is
+  exercised without touching the live loop.
 
 ## Not done, and why
 
+Nothing.
+
 ## What is now fragile
+
+The fleet-round launch cases use the real memory/model gate with MinFreeGiB/MinCommitGiB set to 0;
+a resident model at test time would make fleet-round skip instead of launching rounds.
