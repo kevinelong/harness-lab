@@ -1151,3 +1151,28 @@ Brief: `logs/manager-brief-20261214-055938.md` (1 of 1, budget 10 min). Earlier 
 - Nothing merged, fixed, published, deleted, started or steered.
 - Left for Kevin: Q31/Q34 held PRs, Q40 zimage-native kept trees + engine verdict write, Q41/row 54 overnight
   scheduled task, Q42 stale views, Q43 fc c2-4, Q44 local-llm-lab untracked files.
+
+## Manager cycle 06:15 - live iimage round holds the fleet lock, nothing mergeable, no row queued
+
+Brief: `logs/manager-brief-20261214-061446.md` (1 of 1, budget 10 min). Earlier sections were read and not re-derived.
+
+- **Measured (06:14-06:17):** free physical **34.73 GiB**, commit headroom **78.96 GiB**. The iimage round started
+  05:43:40 is still live (driver pid 46360 alive, `logs/fleet-round.lock` held by it) on row
+  `a-user-visible-change-updates-the-manual`; different tree, so harness-lab notes only and committed immediately
+  (Q39). `logs/manager.pid` holds this cycle's launcher pid 185364.
+- **Held PRs: 0 mergeable.** first-circle #1 `CONFLICTING`, `needs-human`, body shows `Gate result: exit 0` and
+  `Acceptance result: exit 0` but `version: 0.4.0 -> 0.5.0` (release version change, forbidden without Kevin, Q31);
+  lumen #1/#2 `CONFLICTING`, unlabelled, `Gate result: exit 0`, `Acceptance result: not run`, `0.63.0 -> 0.64.0`
+  (Q34). No open PR in iimage, fc, harness-lab. Nothing merged.
+- **Fleet** (`plan-status.ps1 -Repo`): iimage `pending 2 | running 1 | done 221 | blocked 1 of 225`; first-circle
+  `pending 1 | done 6 | blocked 0 of 7`; lumen `pending 11 | done 9 | blocked 2 of 22` (0006/0007 PR awaiting a
+  person); fc `pending 2 | done 26 | blocked 1 of 29` (blocked `c2-4`, next `the-export-normalizes-page-line-endings`,
+  Q43); harness-lab `pending 35 | done 14 | blocked 0 of 49` (next `the-fleet-sees-a-row-its-view-hides`); zimage-native
+  `pending 2 | done 0 of 2`; local-llm-lab `pending 6 | done 10 | blocked 0 of 16` (Q44 untracked files).
+- **Step 2:** no blocked row is a proven checker defect (iimage row timed out at its own 15-min budget; lumen rows are
+  PR-awaiting-merge; fc `c2-4` is a genuine red merge with its fix row pending). No checker touched.
+- **Step 3:** no row queued - harness-lab queue not dry (35 pending, rows 51-55 still pending) and no new defect
+  measured; Q40/Q41/Q44 are engine or person-owned and already recorded.
+- Nothing merged, fixed, published, deleted, started or steered. Left for Kevin: Q31/Q34 held PRs, Q40 zimage-native
+  kept trees + engine verdict write, Q41/row 54 overnight scheduled task, Q42 stale views, Q43 fc c2-4, Q44
+  local-llm-lab untracked files. Notes committed immediately (Q39).
