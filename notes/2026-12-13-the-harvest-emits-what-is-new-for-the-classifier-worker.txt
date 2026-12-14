@@ -5,8 +5,45 @@ Started: 2026-12-13 17:43
 
 ## What this turn changed
 
+Nothing in `tools/watch-later-harvest/harvest.py`. The row's work is already on `master`: `6181af5`
+(2026-12-04, "harvest: --list-only --since prints new videos as NDJSON") added `print_new_ndjson`,
+the `--since`/`--list-only` branch in `main`, the `index` field written by the harvest path, and
+`docs/evidence/the-harvest-emits-what-is-new-for-the-classifier.md`. `git merge-base --is-ancestor
+6181af5 HEAD` exits 0, so this branch starts from that tree and the row was queued a second time at
+`ec334db` (2026-12-13). This turn re-ran the acceptance on the branch and appended the dated
+measurement to the evidence file; that append is the branch's commit. No code edit was invented to
+give the branch a declaration-path commit - that would be the driver's bookkeeping, not the row.
+
 ## What was measured
+
+- Fixture manifest (2026-12-03 idx 1, 2026-12-02 idx 2, 2026-12-01 idx 3, 2026-12-02 no index):
+  `harvest.py --list-only --since 2026-12-02 --state <fixture>` printed 3 NDJSON rows in playlist
+  order with keys id, title, index, first_seen (`index: null` last), exit 0; the 2026-12-01 row
+  absent; every stdout line parses with `json.loads`.
+- Missing manifest (`--state <empty dir>`): no stdout, "0 new video(s)", exit 0.
+- `--since 2026-13-40`: exit 2, "must be an ISO date". `--since` without `--list-only`: exit 2,
+  "only valid with --list-only".
+- Real manifest, `--since 2026-12-01`, stdout counted only (rows are private viewing history):
+  88 lines, exit 0 - 40 on 2026-12-04, so the manifest has grown.
+- `python tools/check-docs.py --root .` -> ok, 166 markdown files, exit 0.
 
 ## Not done, and why
 
+- No red/green pair: the acceptance was already green on the base tree and no code path changed.
+- Nothing outside the declared file was edited; no version exists in this repository, so none was
+  written.
+- The row is not marked done here: the driver owns that after the branch lands. The one-line result
+  was written to the plan-state ledger without `-Status`.
+
 ## What is now fragile
+
+- `print_new_ndjson` filters with a string comparison (`first < since`), which relies on
+  `first_seen` being a bare ISO date. A future writer that records a timestamp with an offset, or a
+  date in another format, would order rows wrongly without failing; the manifest is the only writer
+  today and uses `date.today().isoformat()`.
+- Emitted `index` is the playlist position at harvest time. Watch Later reorders as items are added,
+  so old rows carry a stale index (and pre-2026-12-04 rows carry `null`); a consumer that treats
+  index as an identity would be wrong. The comment in `print_new_ndjson` says so; the NDJSON itself
+  does not.
+- The real-manifest count (88) grows every harvest, so a future run of this evidence's count line
+  will not reproduce 88; the boundary behaviour is what the fixture pins.
