@@ -576,3 +576,20 @@ you.
   `de1499f`, `10b7e78`, `5cbaa76` … at `f11e05f`) and that `node tools/checks.mjs --strict` is 38/38. The strict gate
   is the repository's gate, **not the row's acceptance**, so naming `done` from it would be the gate-skipping the
   contract forbids. They hold `aa-6-export-with-assets-and-parity` through `depends_on`.
+
+## Q23, 21:59 cycle - is a file's test COUNT the invariant that decides a test was deleted?
+
+The engine's test-weakening check now treats a vanished test name as a deletion only when the file's test count fell
+(plan-loop `d669299`), because a rename was read as a deletion three times today and blocked green rows. The rule's
+shape is a judgement worth stating:
+
+- **count is the invariant** (what it does now): a suite that grows cannot have lost a test *as a count*, so a deleted
+  test with two added ones is reported as a rename; the removed assertions are still measured separately, and the diff
+  a reviewer reads shows the deletion.
+- **body is the invariant** (the stricter alternative): match the removed test's body text against the head file, as
+  the assertion check already does for single assertions. Precise for a true rename, but it fails on a rename that also
+  rewrites the body - and it costs a body extractor in the engine.
+
+The manager took the count rule because it is the same size as the two fixes before it and cannot make a *growing* suite
+block. If you would rather the detector keep blocking on a net-grown suite, the row is "the detector reads a test's body,
+not its name", and it belongs in plan-loop with a case beside this one.

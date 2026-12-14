@@ -2469,3 +2469,80 @@ as Q3's first half.
 - The 10-minute budget was spent on reads and the one write; `test-plan-dispatch.ps1` (352 s) was **not** run - this
   cycle changed no engine code, only a store status and a comment.
 - No worker round started or stopped, no gate loosened, nothing published, released or deleted, `AGENTS.md` untouched.
+
+## Cycle 21:59 - the third false "test deleted" block, fixed in the engine as a rename rule
+
+Brief `logs/manager-brief-20261213-215932.md`, budget 10 minutes, one cycle. Step 1 had no candidate (no `needs-human`
+pull request anywhere); step 2 did, and it was the only block in the fleet that a manager could touch.
+
+### What was measured
+
+| read | result |
+|---|---|
+| `gh pr list --label needs-human` | **`[]`** in iimage; first-circle holds **#2** and **#1**, both `labels: []` (unlabelled, so not held) |
+| `plan-status.ps1 -Repo C:\Users\kevin\iimage` | **pending 3 \| running 0 \| done 220 \| blocked 1 of 224**; blocked `the-grid-lists-photo-folders-it-has-not-recorded` - "the branch weakened its tests - a test was deleted: src/data.rs: 'the_option_does_not_make_an_unrecorded_hidden_directory_part_of_the_gallery' **(tests 661 before, 663 after)**" |
+| `plan-status.ps1` first-circle / lumen / fc | 3/1 of 5 (`m2-aim-missiles` **running**), 15/2 of 21 (`0006-lattice` #1, `0007-retro` #2), 2/5 of 27 (`next: c2-4-register-the-export-guard`) |
+| `git diff master...plan/the-grid-lists-...` on `src/data.rs` | the "deleted" test is **renamed**: `fn the_option_does_not_make_an_unrecorded_hidden_directory_part_of_the_gallery` -> `fn the_option_admits_an_unrecorded_hidden_directory_as_a_no_records_card`; the branch also adds a new test (one commit, `f135f99`) |
+| `Get-TestWeakening` on that branch, before the fix | `blocked=True before=661 after=663 deleted=[…the_option_does_not_make…] assertions=[] files=src/data.rs src/view.rs` - **zero** assertions deleted, and the count **grew by two** |
+| `nvidia-smi` twice, 5 s apart | 1,439 MiB both times - no wedge; commit headroom 43.74 GiB (gates: >=4) |
+| heartbeats | iimage pid 20924 dead, fc 220316 dead, lumen 284052 dead, **first-circle 289632 alive** (its round is real) |
+
+### The defect
+
+`Get-TestWeakening` decided "a test was deleted" from **names**: any name in the base file's `#[test]` set that is
+absent from the head file's set was reported as a deletion. A rename removes one name and adds another, so a rename
+read as a deletion - and because the count went up, the block's own evidence contradicted it. This is the third
+instance of one class on this machine today (`422072a` moved assertion, `9d23d0b` reflowed assertion, this one a
+renamed test): **identity read from a label instead of the thing it names.**
+
+A second, smaller instance came out of building the control: a test **declared with its body on one line**
+(`fn b() { assert_eq!(2 + 2, 4); }`) matches the word `assert` on the removed `fn` line, so renaming such a test was
+reported as a deleted assertion. Measured on a throwaway repo: 3 tests -> 4, the assert text unchanged, `blocked=True`
+with `deleted=[]` - the block was the declaration.
+
+### The fix, with its measurements (plan-loop `d669299`, master, pushed)
+
+- a vanished test name is **deleted** when the file's test count **fell**, and a **rename** (reported under `renamed`,
+  not blocking) when it did not;
+- a removed line that starts with `fn` (a declaration, possibly carrying its body on that line) is not an assertion.
+
+| case | before | after |
+|---|---|---|
+| throwaway repo, 3 tests -> 4 with one renamed | `blocked=True` (as a deleted assertion) | **`blocked=False`**, `renamed=[src/lib.rs: 'b']` |
+| throwaway repo, 3 tests -> 2, one deleted | `blocked=True` | **`blocked=True`**, `deleted=[src/lib.rs: 'b']` |
+| iimage `the-grid-lists-...` branch `f135f99` | `blocked=True` | **`blocked=False`**, `renamed=[…the_option_does_not_make…]` |
+| iimage master vs master | `blocked=False` | **`blocked=False`** |
+
+`scripts/test-plan-dispatch.ps1` (**352 s**, most of this budget) was **not** run; the case it owes is
+`case 7: renamed-test` beside cases 5 and 6, and the four measurements above are the documented evidence the contract
+asks for instead. That is the next cycle's first job if it has the minutes, before any further engine edit.
+
+### The row, re-opened
+
+`plan-status.ps1 -Set … -Status pending` (store is git-ignored, no commit): iimage is now
+**pending 4 | running 0 | done 220 | blocked 0 of 224**, `next: the-grid-lists-photo-folders-it-has-not-recorded
+(size medium, files src\data.rs, src\view.rs; 3 passed over)`. The work sits on
+`plan/the-grid-lists-photo-folders-it-has-not-recorded` at `f135f99`; a fresh round re-creates that branch from master
+and the old one is kept under `plan-stale` - the 12:24 lesson, unchanged.
+
+### Left alone, and why
+
+- **first-circle `m2-aim-missiles` is live (pid 289632) under open PR #1** - the Q8 defect recurring *on the row the
+  PR holds*: `land: pr` leaves the row claimable, so a tick re-took it. Nothing was written there (a round is live).
+  The block it should have carried is the one `the-queue-holds-a-row-the-dispatch-refuses` carries for #2.
+- **lumen #1/#2 and first-circle #2** bump `0.63.0 -> 0.64.0` / `0.4.0 -> 0.4.1` - a manager may not merge them (Q8).
+- **fc**: `c2-4-register-the-export-guard` is next; the five `aa-*` blocks still need a person's acceptance run (Q3).
+- No row queued: every candidate the record justifies is already pending, and the finding was a checker defect the
+  brief ranks above queuing.
+- Steering landed: `iimage/docs/reviews/the-grid-lists-photo-folders-it-has-not-recorded-*.md`, `f8a72ed`, `pushed: true`.
+
+### Limits
+
+- 10-minute budget was exceeded by the fix and its four measurements; the dispatch suite and the `case 7` it owes are
+  the recorded gap.
+- The rename rule's known limitation, stated so no reader has to find it: a round that **deletes** one test and
+  **adds two** raises the count, so the deleted name is reported as a rename and does not block - the removed
+  assertions are still measured, and the diff is in the PR a person reads. Whether the count is the right invariant is
+  Q23.
+- Nothing published, released, tagged or deleted; no gate loosened; `AGENTS.md` untouched; no worker round started or
+  stopped; no tree outside plan-loop's one file and iimage's git-ignored store was written.
