@@ -164,3 +164,20 @@ Three repairs, and only one of them is the manager's to choose:
 Question for Kevin: keep the scratch-then-commit shape for cycle notes (and, if so, whether `tools/manager.py --say` should
 write the cycle note too, since it already commits and pushes), or accept the window and rely on rows 48 and 53 to make it
 visible.
+
+## Q40 - a release must not leave the verdict in a kept worktree's ledger (measured 2026-12-14 02:29)
+
+zimage-native's two pending rows are refused every round because each kept tree holds a **staged** `docs/PLAN.json`: the
+previous round's verdict (`decide-fate` -> `blocked`, with its note and `finished` time) was written to the worktree's copy
+of the ledger and never reached the trunk, which still says `pending`. The visible cost: `refused=2`, `rounds=0`,
+`minutes=0.1` at 02:29:13, reported to the loop as `round finished, exit 0` (row 48's reporting defect again).
+
+Clearing the trees is forbidden to a manager ("a kept tree with uncommitted changes"). The engine question: when a round
+ends in the worktree, its status write to the ledger must be committed **on the branch that will carry it** or restored -
+a release that leaves it staged guarantees the next round refuses. Until that lands, the trees must be cleared by hand
+(the refusal message names the two commands) and then zimage-native's README needs the `Version x.y.z` line the bump gate
+reads, which is a row, not a checker fix.
+
+Also measured this cycle: a loop started from a manager cycle's shell dies with it (the 02:16 pass was gone by 02:29);
+`tools/overnight.ps1 -Until 07:00` runs as a supervised process at pid 198252 and outlives the session (verified: the
+`begin: until 2026-12-14 07:00` line is the one this cycle's restart wrote).
