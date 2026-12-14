@@ -5,8 +5,25 @@ Started: 2026-12-14 09:57
 
 ## What this turn changed
 
+- Added tools/check-engine-copies.ps1: scans registered project trees for run-plan.ps1, plan-status.ps1 and
+  plan-dispatch.ps1, prints the registered runner and every extra copy with its project, exits 1 on a copy and 0 when
+  clean, deletes nothing.
+- Added tools/test-engine-copies.ps1: fixture with copies exits 1 and names project/file; fixture with only the
+  registered runner's directory exits 0 and reports none; live registry prints runner and iimage copies; fixture files
+  still present afterwards.
+- Added docs/evidence/the-fleet-names-a-second-engine-copy-it-does-not-run.md.
+
 ## What was measured
+
+- powershell -NoProfile -File tools/test-engine-copies.ps1 -> exit 0, "checks: 21; failed: 0" (2.97 s).
+- powershell -NoProfile -File tools/check-engine-copies.ps1 -> exit 1 (1.27 s): runner C:\Users\kevin\plan-loop\scripts\run-plan.ps1;
+  copies named for iimage: scripts/plan-dispatch.ps1, scripts/plan-status.ps1, scripts/run-plan.ps1.
 
 ## Not done, and why
 
+- No copies deleted: removing iimage's scripts is a person's decision, per the row.
+
 ## What is now fragile
+
+- The test asserts iimage currently carries at least one engine copy; removing iimage's copies later means updating
+  that assertion (the check itself then reports none and exits 0).
