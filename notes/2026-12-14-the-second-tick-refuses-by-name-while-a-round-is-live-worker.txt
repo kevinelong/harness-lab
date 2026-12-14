@@ -1,0 +1,12 @@
+# A fleet-round tick that lands on a live runner refuses by name instead of dying with a sharing violation - the-second-tick-refuses-by-name-while-a-round-is-live
+
+Task: the-second-tick-refuses-by-name-while-a-round-is-live
+Started: 2026-12-14 10:59
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
