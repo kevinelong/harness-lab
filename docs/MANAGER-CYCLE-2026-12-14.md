@@ -669,3 +669,88 @@ really was dirty), and the reporting half is already owned by row 48.
 
 Nothing merged; the queue now reads 35 pending. The self-test claim in the section above was verified in the same cycle:
 `tools/rounds.ps1 -StopSelfTest` PASS in 3.3 s, exit 0.
+
+---
+
+# Cycle 02:29 - the overnight loop was dead; restarted. A refused repository whose cause is the driver's own write
+
+Brief: `logs/manager-brief-20261214-022935.md`, 1 cycle, 10-minute budget. Earlier sections are read, not re-derived:
+first-circle #1's disqualifiers (Q31), lumen #1/#2's prose acceptance (Q34), the merge-message fix (Q36, landed
+`plan-loop` `2b02209`) and the 02:16 stall/restart (Q39) stand as measured.
+
+## Measured
+
+| what | value | source |
+|---|---|---|
+| free physical / commit headroom | **35.28 GiB / 34.23 GiB** (gates 6 / 4 - not a stop) | `logs/fleet-round.log` 02:28:48 |
+| live round at the start | **none** - no `logs/run-plan.pid` | `logs/run-plan.pid` absent |
+| overnight loop | **dead**: last line `02:24:59 begin: until 07:00 ...`, no process with `overnight` in its command line | `logs/overnight-20261214.log`, `Get-CimInstance Win32_Process` |
+| the tick at 02:29:13 | zimage-native: `refused: decide-fate` and `refused: port-gaps`, `summary: rounds=0 done=0 refused=2 minutes=0.1`, then `ran - zimage-native: round finished, exit 0` | `logs/fleet-round.log` |
+| first-circle #1 | `CONFLICTING`, `needs-human` | `gh pr list` |
+| lumen #1, #2 | both `CONFLICTING`, **no labels** | same |
+| iimage, fc, harness-lab, plan-loop, local-llm-lab open PRs | none | same |
+
+## Decision 1 - nothing merged
+
+Every held pull request fails `MANAGER-CYCLE.md` §1.2, unchanged from the six cycles before this one:
+
+- **first-circle #1** - `CONFLICTING`, and its body bumps `0.4.0 -> 0.5.0` (a release version) against a 0.6.0 trunk that
+  already carries the feature. Kevin's to close (Q31).
+- **lumen #1/#2** - `CONFLICTING` now, three landings ahead of their base, no `needs-human` label, and #2 still reads
+  `Acceptance result: not run (this row names no executable acceptance)`, which is not the `exit 0` pair the merge clause
+  requires (Q34).
+
+## Decision 2 - no blocked row is a checker defect; one refusal is the driver's own write
+
+harness-lab has no blocked rows; lumen's two await a person's merge; fc's six are person acceptance runs plus the stale
+pong pin (row 28 already queued and claimable). None of §2's three admitted shapes is present.
+
+**zimage-native is the new measurement, and it wedges its whole queue.** Both pending rows are refused at claim time:
+
+```
+refused: decide-fate - the kept tree at ...\zimage-native-work\decide-fate (branch plan/decide-fate) holds
+uncommitted work: M  docs/PLAN.json
+```
+
+That is not a worker's draft. `git -C …/decide-fate diff --cached -- docs/PLAN.json` shows the previous round's own
+verdict written into the **kept worktree's copy of the ledger**:
+
+```diff
+-                      "status":  "running",
++                      "status":  "blocked",
+                       "owner":  "w1",
+-                      "claimed":  "2026-12-13 23:43"
++                      "claimed":  "2026-12-13 23:43",
++                      "note":  "the version could not be bumped: README.md states no \"Version x.y.z\" line, so the change cannot say what it was",
++                      "finished":  "2026-12-13 23:52:59"
+```
+
+The trunk's ledger says `pending`, so the status write never reached the branch that carries it, and every later round
+refuses both rows on that leftover - 0 rows per tick, for as long as the trees stay. Clearing them is explicitly
+forbidden to a manager ("a kept tree with uncommitted changes"), so nothing was cleared. The engine half (a release that
+writes the ledger in a worktree must commit it or restore it) belongs to `plan-loop`, which has no ledger - Q40. The
+product half the note names - zimage-native's README carries no `Version x.y.z` line, so no change there can state its
+version - is a row, not a checker fix.
+
+## Actions taken, each verified
+
+1. **Restarted the overnight loop** (contract §1 item 6): `powershell -NoProfile -File tools/overnight.ps1 -Until 07:00`,
+   supervised pid **198252**, log line `begin: until 2026-12-14 07:00, 20 project(s) in scope, 45 min per round, max
+   pending 60`. The previous pass died with the session that started it at 02:16 - the same shape the 01:34 and 02:16
+   restarts had; a loop started from a cycle's shell does not outlive it unless it is supervised.
+2. **Steering**: `python tools/manager.py --say zimage-native --row decide-fate` →
+   `{"committed": true, "commit": "a0bc9f7", "pushed": true}`, carrying the staged diff, the refusal text, and the two
+   halves named apart.
+3. **This note and the state note**, committed before the cycle's last measured action (Q39).
+
+## Not done, and why
+
+- **No row queued.** zimage-native's ledger is `docs/PLAN.json` (no `docs/rows`), its two rows are refused by trees the
+  manager may not clear, and adding a third row to a queue that cannot claim anything buys nothing. The version-line row
+  is the right next candidate for that project once the trees are cleared by a person or the engine fix lands (Q40).
+- **No checker fixed, no gate lowered, no status written, nothing deleted, no round started.**
+
+## Counters that changed
+
+`pending 34 -> 34` on the brief's table was already true before this cycle; harness-lab's row landed at 02:24
+(`cfb2f74`) under the previous cycle's fix. The one count this cycle moved is the loop: **dead -> live**.
