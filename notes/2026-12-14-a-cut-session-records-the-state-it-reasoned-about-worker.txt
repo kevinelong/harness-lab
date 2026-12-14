@@ -1,0 +1,12 @@
+# A manager session cut at its wall budget memorises the state it reasoned about, so the next tick is not spent on the same rows - a-cut-session-records-the-state-it-reasoned-about
+
+Task: a-cut-session-records-the-state-it-reasoned-about
+Started: 2026-12-14 09:39
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
