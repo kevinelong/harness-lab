@@ -502,9 +502,10 @@ function Get-PlanStateAfterRound([string]$Path, [string]$StateTool = 'C:\Users\k
     return [pscustomobject]@{ active = $active; pending = $pending }
 }
 
-# The test the row asks for: two throwaway fixtures through THIS file. A round that claims a pending row and then
-# exits 1 without handing the claim back is the shape a crashed round leaves; the real runner blocks a failed row and
-# exits 0 (the existing -CloseSelfTest holds that behaviour), so a fixture that must exit non-zero necessarily stands
+# The test the row asks for: two throwaway fixtures through THIS file. A round that claims a pending row (and leaves a
+# second row pending) and then exits 1 without handing the claim back is the shape a crashed round leaves; the real
+# runner blocks a failed row and exits 0 (the existing -CloseSelfTest holds that behaviour), so a fixture that must
+# exit non-zero necessarily stands
 # where the round process stands. The second fixture claims and releases its row and exits 0: a clean round, which must
 # print no stop line and keep the summary's shape.
 function Invoke-StopSelfTest {
@@ -560,11 +561,15 @@ finally { $ErrorActionPreference = $previous }
 exit 0
 '@
 
-    function New-StopFixture([string]$Name, [string]$Mode, [string]$Row, [string]$Root, [string]$Body, [string]$State, [string]$Bun) {
+    function New-StopFixture([string]$Name, [string]$Mode, [string]$Row, [string]$Root, [string]$Body, [string]$State, [string]$Bun, [string]$CompanionRow = '') {
         $repo = Join-Path $Root $Name
         New-Item -ItemType Directory -Force -Path (Join-Path $repo 'docs\rows') | Out-Null
         $spec = @{ id = $Row; title = 'fixture: the round stops here'; acceptance = 'the fixture asserts it'; note = 'fixture row'; kind = 'none'; size = 'small'; budget = 1; origin = 'test'; status = 'pending' }
         [System.IO.File]::WriteAllText((Join-Path $repo ('docs\rows\{0}.json' -f $Row)), ($spec | ConvertTo-Json -Depth 4))
+        if ($CompanionRow) {
+            $other = @{ id = $CompanionRow; title = 'fixture: a pending row the stopped round did not reach'; acceptance = 'the fixture asserts it'; note = 'fixture row'; kind = 'none'; size = 'small'; budget = 1; origin = 'test'; status = 'pending' }
+            [System.IO.File]::WriteAllText((Join-Path $repo ('docs\rows\{0}.json' -f $CompanionRow)), ($other | ConvertTo-Json -Depth 4))
+        }
         [System.IO.File]::WriteAllText((Join-Path $repo 'README.md'), "Fixture repository for the stopped-round self-test.`n")
         [System.IO.File]::WriteAllText((Join-Path $repo '.gitignore'), "logs/`n")
         # Each fixture carries its own copy of the stand-in, so its control file sits beside the script it steers.
@@ -598,14 +603,15 @@ exit 0
     }
 
     try {
-        $stopped = New-StopFixture 'fixture-stopped' 'stopped' $stopRow $root $standInBody $stateTool $bunPath
+        $pendingRow = 'fixture-pending-row-left'
+        $stopped = New-StopFixture 'fixture-stopped' 'stopped' $stopRow $root $standInBody $stateTool $bunPath $pendingRow
         $clean = New-StopFixture 'fixture-clean' 'clean' $cleanRow $root $standInBody $stateTool $bunPath
 
         # --- fixture 1: the round exits 1 while the row is still claimed ----------------------------------------------
         $run = Invoke-FleetRound $stopped.registry $root
         $out += @('fixture 1 (the round exits 1 while holding a claimed row):', $run.text)
         if ($run.code -ne 1) { $problems += ("the stopped round's fleet pass exited {0}, not 1" -f $run.code) }
-        $stopPattern = 'stopped - fixture: round exit 1, active row ' + [regex]::Escape($stopRow) + ', 0 pending row\(s\) remaining, [0-9.]+ of 1 min spent'
+        $stopPattern = 'stopped - fixture: round exit 1, active row ' + [regex]::Escape($stopRow) + ', 1 pending row\(s\) remaining, [0-9.]+ of 1 min spent'
         $stopLines = @($run.text -split "`n" | Where-Object { $_ -match '^stopped - ' })
         if ($stopLines.Count -ne 1) { $problems += ("expected exactly one stopped line, found {0}: {1}" -f $stopLines.Count, ($stopLines -join ' | ')) }
         if ($run.text -notmatch $stopPattern) { $problems += "the stopped line did not name the exit code, the claimed row, the pending rows and the minutes spent" }
@@ -619,6 +625,11 @@ exit 0
         } catch { }
         if ($rowStatus -ne 'running') {
             $problems += ("the store records the stopped row as '{0}', so the stop line was not read from a held claim" -f $rowStatus)
+        }
+        $pendingStatus = ''
+        try { $pendingStatus = "$($dump.rows.PSObject.Properties[$pendingRow].Value.status)" } catch { }
+        if ($pendingStatus -ne 'pending') {
+            $problems += ("the store records the unreached row as '{0}', so the pending count was not read from the store" -f $pendingStatus)
         }
 
         # --- fixture 2: a round that finishes cleanly prints no stop line and keeps the summary's shape ----------------
@@ -646,7 +657,7 @@ exit 0
         foreach ($p in $problems) { Write-Host ("selftest: FAIL {0}" -f $p) }
         return 1
     }
-    Write-Host "selftest: PASS - a round that exited 1 while holding a claimed row printed one line naming exit 1, that row, 0 pending rows and the minutes spent; a round that exited 0 printed no stop line; the summary kept its shape"
+    Write-Host "selftest: PASS - a round that exited 1 while holding a claimed row printed one line naming exit 1, that row, 1 pending row remaining and the minutes spent; a round that exited 0 printed no stop line; the summary kept its shape"
     return 0
 }
 

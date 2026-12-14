@@ -87,6 +87,39 @@ No regression in the two existing switches:
   output shows the runner blocking a failed session and still exiting 0, which is
   the reason given above.
 
+## Re-verification, 2026-12-14
+
+The implementation landed on master in `1fd30e8` (2026-12-06); the row was still
+pending in the plan store, so this turn re-checked the acceptance and strengthened
+the self-test's proof of the pending-row figure. `Invoke-StopSelfTest` now seeds a
+second, unclaimed pending row in fixture 1 and asserts that the stopped line
+reports `1 pending row(s) remaining` (previously the only fixture reported `0`, so
+the count itself was proved only by the store not losing a row). The stopped-line
+format and summary shape are unchanged.
+
+`powershell -NoProfile -ExecutionPolicy Bypass -File tools/rounds.ps1 -StopSelfTest`
+(3.48 s), exit 0:
+
+```
+fixture 1 (the round exits 1 while holding a claimed row):
+view-lacks-row - fixture (...): docs/PLAN.json does not list pending row(s) the store holds: fixture-pending-row-left; the store is the record and the fleet plans from it
+2026-12-14T11:30:37 fixture: 2 pending row(s), trunk master, test 'cmd /c exit 0'
+stopped - fixture: round exit 1, active row fixture-stopped-round-row, 1 pending row(s) remaining, 0 of 1 min spent
+
+ran - fixture: round stopped, exit 1
+rounds: 1 ran, 0 skipped, 1 failed, 1 min per round, 1 row(s) per project
+fixture 2 (the round finishes cleanly):
+2026-12-14T11:30:38 fixture: 1 pending row(s), trunk master, test 'cmd /c exit 0'
+
+ran - fixture: round finished, exit 0
+rounds: 1 ran, 0 skipped, 0 failed, 1 min per round, 1 row(s) per project
+selftest: PASS - a round that exited 1 while holding a claimed row printed one line naming exit 1, that row, 1 pending row remaining and the minutes spent; a round that exited 0 printed no stop line; the summary kept its shape
+```
+
+The self-test still asserts the store records the claimed row `running` and the
+unreached row `pending` after fixture 1, and the clean fixture's row back to
+`pending` after fixture 2.
+
 ## Limitations
 
 - The pending figure is a count, not the ids; ids are in the store/ledger the
