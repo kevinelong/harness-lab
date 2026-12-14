@@ -1124,3 +1124,30 @@ Brief: `logs/manager-brief-20261214-054443.md` (1 of 1, budget 10 min). Earlier 
 - Nothing merged, fixed, published, deleted, started or steered. Left for Kevin: Q31/Q34 held PRs, Q40 zimage-native
   kept trees + engine verdict write, Q41/row 54 overnight task, Q42 stale views, Q43 fc c2-4, Q44 local-llm-lab
   untracked files. Notes committed immediately (Q39).
+
+## Manager cycle 05:59 - live iimage round, nothing mergeable, blocked rows real, no row queued
+
+Brief: `logs/manager-brief-20261214-055938.md` (1 of 1, budget 10 min). Earlier sections were read and not re-derived.
+
+- **Measured (05:59-06:02):** free physical **34.46 GiB**, commit headroom 46.89 GiB. A scheduled `omp-fleet-round`
+  tick started 05:43:40 and is still running **iimage** row `a-user-visible-change-updates-the-manual` (driver pid
+  46360 alive, budget 60 min, cargo/rustc running at 05:59:49); that is another tree, so harness-lab notes only and
+  committed immediately (Q39). `logs/fleet-round.lock` held by the live round. Overnight loop still dead since
+  02:45:56 (Q41, row 54 pending).
+- **Held PRs: 0 mergeable.** first-circle #1 `CONFLICTING`, `needs-human`, `Gate result: exit 0` + `Acceptance result:
+  exit 0`, `version: 0.4.0 -> 0.5.0` (release version, forbidden without Kevin, Q31); lumen #1/#2 `CONFLICTING`,
+  unlabelled, `Acceptance result: exit 0` absent, `0.63.0 -> 0.64.0` (Q34). No open PR in iimage, fc, harness-lab.
+  Nothing merged.
+- **Fleet** (`plan-status.ps1 -Repo`): iimage `pending 2 | running 1 | done 221 | blocked 1 of 225`; first-circle
+  `pending 1 | done 6 | blocked 0 of 7`; lumen `pending 11 | done 9 | blocked 2 of 22`; fc `pending 2 | done 26 |
+  blocked 1 of 29` (next `the-export-normalizes-page-line-endings`); harness-lab `pending 35 | done 14 | blocked 0 of
+  49`; zimage-native `pending 2 | done 0 of 2`; local-llm-lab `pending 6 | done 10 | blocked 0 of 16`.
+- **Step 2:** no blocked row is a proven checker defect. iimage `the-manual-names-the-no-records-card` declares
+  `size: small, budget: 15` and its log records a real 915.3 s timeout with 1 commit on the branch; lumen 0006/0007
+  are PR-awaiting-merge; fc `c2-4` is the genuine red merge with fix row 29 pending (Q43). No checker touched.
+- **Step 3:** no row queued - harness-lab queue not dry (35 pending; rows 51-55 still pending) and no new defect
+  measured; Q40 (plan-loop driver writes staged `docs/PLAN.json` into kept trees) belongs to plan-loop, which has no
+  queue.
+- Nothing merged, fixed, published, deleted, started or steered.
+- Left for Kevin: Q31/Q34 held PRs, Q40 zimage-native kept trees + engine verdict write, Q41/row 54 overnight
+  scheduled task, Q42 stale views, Q43 fc c2-4, Q44 local-llm-lab untracked files.
