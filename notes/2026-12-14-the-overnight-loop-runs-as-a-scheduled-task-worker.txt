@@ -5,8 +5,26 @@ Started: 2026-12-14 10:44
 
 ## What this turn changed
 
+- tools/schedule.ps1: added -PrintXml <name> (emits task XML without registering), added the omp-overnight-loop task
+  (daily 23:00, tools\overnight.ps1 -Until 07:00, InteractiveToken, IgnoreNew, ExecutionTimeLimit PT10H), and made
+  -Status include omp-overnight-loop (reports "not installed" when absent).
+- tools/test-overnight-task.ps1: asserts the emitted XML, shared principal/policy, >=8h limit, and -Status missing
+  reporting using a stand-in schtasks.cmd; registers no real task.
+
 ## What was measured
+
+- 2026-12-14: `powershell -NoProfile -File tools/test-overnight-task.ps1` exited 0 with 25 PASS and 0 FAIL; fake
+  schtasks log showed /Query calls only, no /Create or /Delete. Evidence in
+  docs/evidence/the-overnight-loop-runs-as-a-scheduled-task.md.
 
 ## Not done, and why
 
+- Did not register the real omp-overnight-loop task (-Install): this task only adds the definition and test; the
+  real install is a machine step for Kevin/the driver. Did not touch RESUME.md or PLAN.json (not declared).
+
 ## What is now fragile
+
+- The task XML's WorkingDirectory remains the existing hard-coded C:\Users\kevin\harness-lab while -File points at
+  the script's current tree path (worktree here); installation from the main tree is the intended path.
+- -Status's installed-task display shows 'daily' for any task without a PT<minutes>M Repetition; the existing three
+  still print their interval. The overnight task has no Repetition element, so its cadence is daily at 23:00.
