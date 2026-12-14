@@ -5,8 +5,28 @@ Started: 2026-12-14 09:48
 
 ## What this turn changed
 
+- `tools/rounds.ps1`: captures the runner's output and classifies an exit-0 round with `done=0` and a
+  refusal marker (`merge refused (not a conflict): <row> - ...`, `landing refused...`, or
+  `stopped before starting: ...`) as refused: prints `refused - <project>: ...` naming the row or the
+  stop, omits `ran - <project>: round finished`, appends `, N refused` to the summary and exits
+  non-zero. A `done=1` summary still reports `ran - <project>: round finished, exit 0`.
+- `tools/test-rounds.ps1`: new acceptance test with three throwaway fixtures through the real
+  `tools/rounds.ps1`.
+
 ## What was measured
+
+- `powershell -NoProfile -File tools/test-rounds.ps1` -> exit 0 (2026-12-14 09:49), covering merge
+  refused/done=0 (refused line, no ran line, refused=1, exit 1), done=1 (ran line, exit 0), and
+  stopped-before-starting/done=0 (project named refused, no ran line, refused=1, exit 1).
+- `powershell -NoProfile -File tools/rounds.ps1 -StopSelfTest` -> exit 0, existing stop report shape
+  unchanged.
 
 ## Not done, and why
 
+- None; the driver's own runner (`C:\Users\kevin\plan-loop\scripts\run-plan.ps1`) is outside this
+  row's declared files, so the fleet-side classification lives in `tools/rounds.ps1` only.
+
 ## What is now fragile
+
+- The detection depends on the runner's exact `summary: ... done=N` and refusal-marker lines; a
+  wording change in the runner would need a matching update in `Get-RoundVerdict`.
