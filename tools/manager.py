@@ -30,9 +30,11 @@ import json
 import os
 import re
 import secrets
+import shutil
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
@@ -364,25 +366,72 @@ def last_round(root):
 
 
 def unblock(root, row_id, note, who):
-    """One of the two writes. Idempotent: a second call reports that the row was already pending, and writes nothing."""
+    """One of the two writes. Refused unless the row is blocked by a red acceptance that is green at the clean trunk.
+
+    Measured 2026-12-13: a phone tap on iimage's blocked rename-undo row re-queued it unconditionally, spending a
+    30-45 minute round to reproduce the same red base and block again. The row's acceptance runs in a clean worktree
+    at trunk HEAD first: a red answer refuses with the command and its first failing line, and only exit 0 flips the
+    row to pending and says the measurement it made. Scope/declaration blocks are not acceptance failures and are
+    refused untouched, before any command runs. A refusal writes nothing, so a repeat is still safe.
+    """
     p = ledger(root)
     if not os.path.exists(p):
         return {'ok': False, 'error': 'no ledger at this repository'}
+    row_id = str(row_id or '').strip()
+    if not row_id:
+        return {'ok': False, 'refused': True, 'error': 'refused: a row id is needed'}
     c = sqlite3.connect(p)
     try:
-        cur = c.execute('select status from plan_rows where id = ?', (row_id,))
-        got = cur.fetchone()
+        try:
+            got = c.execute('select status, result_note from plan_rows where id = ?', (row_id,)).fetchone()
+        except sqlite3.OperationalError:
+            got = c.execute('select status, NULL from plan_rows where id = ?', (row_id,)).fetchone()
         if not got:
             return {'ok': False, 'error': 'no such row'}
-        if got[0] == 'pending':
-            return {'ok': True, 'changed': False, 'status': 'pending', 'note': 'already pending'}
-        c.execute("update plan_rows set status='pending', owner=NULL, claimed=NULL, finished=NULL where id = ?", (row_id,))
-        c.execute('create table if not exists manager_audit (at text, who text, verb text, repo text, row text, note text)')
-        c.execute('insert into manager_audit values (datetime(\'now\'),?,?,?,?,?)', (who, 'unblock', root, row_id, note or ''))
-        c.commit()
-        return {'ok': True, 'changed': True, 'status': 'pending'}
+        status, reason = got[0], (got[1] or '')
     finally:
         c.close()
+    if status != 'blocked':
+        return {'ok': False, 'refused': True, 'status': status,
+                'error': 'refused: row %s is %s, not blocked' % (row_id, status)}
+    low = reason.lower()
+    if re.search(r'\b(declaration|scope)\b', low):
+        return {'ok': False, 'refused': True, 'status': 'blocked',
+                'error': 'refused: row %s is blocked for scope/declaration, not a red acceptance: %s' % (row_id, reason[:300])}
+    if reason.strip() and not ('acceptance' in low and any(w in low for w in ('fail', 'exit', 'red'))):
+        return {'ok': False, 'refused': True, 'status': 'blocked',
+                'error': 'refused: row %s is blocked for a reason other than a red acceptance: %s' % (row_id, reason[:300])}
+    spec = _row_spec(root, row_id)
+    if not spec:
+        return {'ok': False, 'refused': True, 'status': 'blocked',
+                'error': 'refused: row %s has no spec under docs/rows, so its acceptance cannot be read' % row_id}
+    acceptance = str(spec.get('acceptance') or '')
+    command = _acceptance_command(acceptance)
+    if not command:
+        return {'ok': False, 'refused': True, 'status': 'blocked',
+                'error': 'refused: row %s has an acceptance that names no runnable command: %s' % (row_id, acceptance[:160])}
+    passed, measured = _run_acceptance_at_trunk(root, command)
+    if not passed:
+        refused = {'ok': False, 'refused': True, 'status': 'blocked', 'command': command}
+        refused.update(measured)
+        refused['error'] = 'refused: ' + measured.get('error', 'the acceptance command did not pass at the clean trunk')
+        return refused
+    measure_note = 'acceptance exit 0 at clean trunk %s: %s' % (measured.get('trunk'), command)
+    c = sqlite3.connect(p)
+    try:
+        got = c.execute('select status from plan_rows where id = ?', (row_id,)).fetchone()
+        if not got or got[0] != 'blocked':
+            return {'ok': False, 'refused': True, 'status': (got[0] if got else None),
+                    'error': 'refused: row %s is no longer blocked (%s)' % (row_id, got[0] if got else 'missing')}
+        c.execute("update plan_rows set status='pending', owner=NULL, claimed=NULL, finished=NULL where id = ?", (row_id,))
+        c.execute('create table if not exists manager_audit (at text, who text, verb text, repo text, row text, note text)')
+        audit_note = ((note + ' | ') if note else '') + measure_note
+        c.execute('insert into manager_audit values (datetime(\'now\'),?,?,?,?,?)', (who, 'unblock', root, row_id, audit_note))
+        c.commit()
+    finally:
+        c.close()
+    return {'ok': True, 'changed': True, 'status': 'pending', 'command': command,
+            'measurement': measure_note, 'trunk': measured.get('trunk')}
 
 
 def audit(verb, repo, row, note, who):
@@ -423,6 +472,168 @@ def _next_position(rows_dir):
 
 def _git(root, *args, timeout=30):
     return subprocess.run(['git', '-C', root] + list(args), capture_output=True, text=True, timeout=timeout)
+
+
+# --- unblock: the row's acceptance command, measured at the clean trunk --------------------------------------------
+#
+# The extractor mirrors plan-loop's Get-AcceptanceCommand (run-plan.ps1): the first runnable command an acceptance
+# names, in either the house `powershell -NoProfile -File <script>.ps1 [flags]` shape or a bare runner with its
+# arguments, stopping at the first word that is prose ("must exit 0"). Handing prose to a shell is how a branch whose
+# suites were green was refused once already (2026-12-01).
+ACCEPTANCE_TIMEOUT = 300
+_ACCEPTANCE_SUBCOMMANDS = {'test', 'tests', 'run', 'exec', 'build', 'check', 'ci', 'bench', 'pytest', 'unittest',
+                           'jest', 'mocha'}
+_ACCEPTANCE_INTRODUCERS = {'is', 'are', 'run', 'runs', 'execute', 'executes', 'invoke', 'invokes', 'use', 'uses',
+                           'then', 'via', 'with'}
+_ACCEPTANCE_STARTS = set('.:;,([\"\'`')
+_ACCEPTANCE_FLAG_STOP = {'must', 'and', 'or', 'then', 'with', 'writing', 'writes', 'exit', 'exits', 'so', 'that',
+                         'which', 'it', 'is', 'are'}
+
+
+def _row_spec(root, row_id):
+    """One row's spec: docs/rows/<id>.json, else a tasks entry in docs/PLAN.json. None when absent or unsafe."""
+    if not row_id or any(ch in row_id for ch in '/\\') or '..' in row_id:
+        return None
+    path = os.path.join(root, 'docs', 'rows', row_id + '.json')
+    try:
+        with open(path, encoding='utf-8-sig') as fh:
+            data = json.load(fh)
+        if isinstance(data, dict):
+            return data
+    except (OSError, ValueError):
+        pass
+    plan = os.path.join(root, 'docs', 'PLAN.json')
+    try:
+        with open(plan, encoding='utf-8-sig') as fh:
+            tasks = (json.load(fh) or {}).get('tasks') or []
+        for entry in tasks:
+            if isinstance(entry, dict) and entry.get('id') == row_id:
+                return entry
+    except (OSError, ValueError, AttributeError):
+        pass
+    return None
+
+
+def _acceptance_command_position(text, start):
+    i = start - 1
+    while i >= 0 and text[i].isspace():
+        i -= 1
+    if i < 0:
+        return True
+    if text[i] in _ACCEPTANCE_STARTS:
+        return True
+    j = i
+    while j >= 0 and text[j].isalpha():
+        j -= 1
+    return text[j + 1:i + 1].lower() in _ACCEPTANCE_INTRODUCERS
+
+
+def _acceptance_runner_whole(text, after):
+    return after >= len(text) or text[after].isspace()
+
+
+def _acceptance_command_at(text, start):
+    tokens = text[start:].split()
+    if not tokens:
+        return None
+    keep = [tokens[0]]
+    for raw in tokens[1:]:
+        token = raw.strip('\"\'`,)];:.')
+        is_command = (token.startswith('-') or any(ch in token for ch in '\\/=:')
+                      or re.fullmatch(r'[^.]+\.[A-Za-z0-9]+', token) is not None
+                      or token.lower() in _ACCEPTANCE_SUBCOMMANDS
+                      or re.fullmatch(r'\d+', token) is not None)
+        if not is_command:
+            break
+        keep.append(raw)
+    return ' '.join(keep)
+
+
+def _acceptance_command(acceptance):
+    """The first runnable command an acceptance names, or None when it names none."""
+    if not acceptance:
+        return None
+    best = None
+    best_at = None
+    m = re.search(r'(?i)\b(?:powershell|pwsh)(?:\.exe)?\s+-NoProfile\s+-File\s+(?:\"[^\"]+\.ps1\"|\'[^\']+\.ps1\'|\S+\.ps1)',
+                  acceptance)
+    if m and _acceptance_command_position(acceptance, m.start()) and _acceptance_runner_whole(acceptance, m.end()):
+        keep = []
+        pending_value = False
+        for t in re.finditer(r'\s+(\S+)', acceptance[m.end():]):
+            raw = t.group(1)
+            bare = raw.rstrip('.,;:')
+            if re.fullmatch(r'-{1,2}[A-Za-z][\w-]*', bare):
+                keep.append(bare)
+                pending_value = True
+                continue
+            if (pending_value and re.fullmatch(r'[A-Za-z0-9_./\\:=-]+', bare)
+                    and bare.lower() not in _ACCEPTANCE_FLAG_STOP):
+                keep.append(bare)
+                pending_value = False
+                continue
+            break
+        best = m.group(0) + ((' ' + ' '.join(keep)) if keep else '')
+        best_at = m.start()
+    for r in re.finditer(r'(?i)\b(?:cargo|dotnet|npm|pnpm|yarn|npx|node|python|py|uv|bun|pytest)\b', acceptance):
+        if best_at is not None and r.start() >= best_at:
+            continue
+        if not _acceptance_command_position(acceptance, r.start()):
+            continue
+        if not _acceptance_runner_whole(acceptance, r.end()):
+            continue
+        candidate = _acceptance_command_at(acceptance, r.start())
+        if candidate:
+            best = candidate
+            best_at = r.start()
+    return best.strip().rstrip('.,;:`') if best else None
+
+
+def _acceptance_failure_line(output, code):
+    lines = [line.rstrip('\r') for line in (output or '').splitlines()]
+    for line in lines:
+        if re.search(r'\bFAIL\b|CHECK FAILED|^\s*gate:\s', line):
+            return line.strip()
+    nonempty = [line.strip() for line in lines if line.strip()]
+    return nonempty[-1] if nonempty else 'exit %d with no failing line' % code
+
+
+def _run_acceptance_at_trunk(root, command, timeout=ACCEPTANCE_TIMEOUT):
+    """Run one acceptance command in a throwaway worktree at trunk HEAD. Returns (passed, measurement_or_refusal)."""
+    probe = _git(root, 'rev-parse', 'HEAD', timeout=20)
+    if probe.returncode != 0:
+        detail = ((probe.stderr or probe.stdout) or '').strip().splitlines()
+        return False, {'error': 'the trunk commit could not be read (%s)'
+                                % (detail[-1][:160] if detail else 'no output')}
+    sha = probe.stdout.strip()
+    tmp = tempfile.mkdtemp(prefix='manager-trunk-')
+    wt = os.path.join(tmp, 'trunk')
+    try:
+        added = _git(root, 'worktree', 'add', '--detach', wt, sha, timeout=60)
+        if added.returncode != 0:
+            detail = ((added.stderr or added.stdout) or '').strip().splitlines()
+            return False, {'error': 'the clean trunk worktree at %s could not be created (%s)'
+                                    % (sha[:12], detail[-1][:160] if detail else 'no output')}
+        try:
+            done = subprocess.run(command, cwd=wt, shell=True, capture_output=True, text=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            return False, {'error': 'the acceptance command timed out after %d s at the clean trunk %s'
+                                    % (timeout, sha[:12])}
+        except OSError as e:
+            return False, {'error': 'the acceptance command could not be started: %s' % e}
+        output = '\n'.join(part for part in (done.stdout or '', done.stderr or '') if part)
+        if done.returncode != 0:
+            line = _acceptance_failure_line(output, done.returncode)
+            return False, {'exit': done.returncode, 'failing_line': line, 'trunk': sha[:12],
+                           'error': 'the acceptance command is red at the clean trunk %s: exit %d - %s :: %s'
+                                    % (sha[:12], done.returncode, command, line)}
+        return True, {'exit': 0, 'trunk': sha[:12]}
+    finally:
+        removed = _git(root, 'worktree', 'remove', '--force', wt, timeout=60)
+        if removed.returncode != 0 and os.path.exists(wt):
+            shutil.rmtree(wt, ignore_errors=True)
+        _git(root, 'worktree', 'prune', timeout=30)
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def _git_common_dir(root):
@@ -1033,8 +1244,17 @@ def make_handler(tokens):
                 if not root:
                     self._send(404, {'error': 'unknown repo'})
                     return
-                self._send(200, unblock(root, body.get('row') or '', body.get('note'),
-                                        'manager/' + str(self.device)))
+                answer = unblock(root, body.get('row') or '', body.get('note'),
+                                 'manager/' + str(self.device))
+                if answer.get('ok'):
+                    code = 200
+                elif answer.get('error') == 'no such row':
+                    code = 404
+                elif answer.get('refused'):
+                    code = 409
+                else:
+                    code = 400
+                self._send(code, answer)
             elif len(parts) == 3 and parts[0] == 'repos' and parts[2] == 'add':
                 root = ROOTS.get(parts[1])
                 if not root:
@@ -1066,12 +1286,35 @@ def selftest():
     subprocess.run(['git', '-C', d, 'config', 'user.name', 'selftest'], capture_output=True, text=True)
     with open(os.path.join(d, 'README.md'), 'w', encoding='utf-8') as fh:
         fh.write('fixture\n')
-    subprocess.run(['git', '-C', d, 'add', 'README.md'], capture_output=True, text=True)
+    os.makedirs(os.path.join(d, 'tools'), exist_ok=True)
+    with open(os.path.join(d, 'tools', 'gate_green.py'), 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write("import sys\nprint('PASS: the gate is green')\nsys.exit(0)\n")
+    with open(os.path.join(d, 'tools', 'gate_red.py'), 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write("import sys\nprint('FAIL: the red gate is still red')\nsys.exit(1)\n")
+    fixture_rows = [
+        ('a-blocked-row', 'blocked', 'acceptance fails on the branch: python tools/gate_green.py',
+         'python tools/gate_green.py must exit 0'),
+        ('a-pending-row', 'pending', None,
+         'python tools/gate_green.py must exit 0'),
+        ('a-red-row', 'blocked', 'acceptance fails on the branch: python tools/gate_red.py',
+         'python tools/gate_red.py must exit 0'),
+        ('a-scope-row', 'blocked', '2 file(s) outside the declaration: spec\\sdk\\export-test.mjs',
+         'python tools/gate_green.py must exit 0'),
+    ]
+    for rid, _, _, acceptance in fixture_rows:
+        payload = {'id': rid, 'title': 'Fixture ' + rid, 'acceptance': acceptance, 'note': 'fixture row',
+                   'files': ['tools/gate_green.py'], 'kind': 'fix', 'size': 'small', 'budget': 5,
+                   'origin': 'selftest'}
+        with open(os.path.join(d, 'docs', 'rows', rid + '.json'), 'w', encoding='utf-8', newline='\n') as fh:
+            json.dump(payload, fh, indent=4)
+            fh.write('\n')
+    subprocess.run(['git', '-C', d, 'add', 'README.md', 'tools', 'docs'], capture_output=True, text=True)
     subprocess.run(['git', '-C', d, 'commit', '-qm', 'base'], capture_output=True, text=True)
     db = os.path.join(d, 'logs', 'plan-state.db')
     c = sqlite3.connect(db)
-    c.execute('create table plan_rows (id text primary key, status text, owner text, claimed text, finished text)')
-    c.execute("insert into plan_rows (id,status) values ('a-blocked-row','blocked')")
+    c.execute('create table plan_rows (id text primary key, status text, owner text, claimed text, finished text, result_note text)')
+    for rid, status, reason, _ in fixture_rows:
+        c.execute('insert into plan_rows (id,status,result_note) values (?,?,?)', (rid, status, reason))
     c.commit()
     c.close()
     ROOTS['selftest-repo'] = d
@@ -1129,9 +1372,35 @@ def selftest():
     check('an unknown token is refused', s == 401)
 
     s, first = get('/repos/selftest-repo/unblock', phone, 'POST', {'row': 'a-blocked-row', 'note': 'selftest'})
-    check('unblock flips a blocked row to pending', s == 200 and first.get('changed') is True)
+    check('unblock flips a blocked row to pending when its acceptance is green at the clean trunk',
+          s == 200 and first.get('changed') is True and 'exit 0' in (first.get('measurement') or ''),
+          'code=%s %r' % (s, first))
     s, second = get('/repos/selftest-repo/unblock', phone, 'POST', {'row': 'a-blocked-row', 'note': 'selftest'})
-    check('unblock is idempotent', s == 200 and second.get('changed') is False)
+    check('a repeated unblock writes nothing and is refused because the row is no longer blocked',
+          s == 409 and (second or {}).get('ok') is False and 'not blocked' in ((second or {}).get('error') or ''),
+          'code=%s %r' % (s, second))
+    s, not_blocked = get('/repos/selftest-repo/unblock', phone, 'POST', {'row': 'a-pending-row', 'note': 'selftest'})
+    check('an unblock of a row that is not blocked is refused',
+          s == 409 and (not_blocked or {}).get('ok') is False and 'not blocked' in ((not_blocked or {}).get('error') or ''),
+          'code=%s %r' % (s, not_blocked))
+    s, red = get('/repos/selftest-repo/unblock', phone, 'POST', {'row': 'a-red-row', 'note': 'selftest red'})
+    c = sqlite3.connect(db)
+    red_status = c.execute("select status from plan_rows where id = 'a-red-row'").fetchone()[0]
+    c.close()
+    red_error = (red or {}).get('error') or ''
+    check('an unblock is refused while the acceptance is still red at the clean trunk, answering the failing line and leaving the row blocked',
+          s == 409 and (red or {}).get('ok') is False and 'FAIL: the red gate is still red' in red_error
+          and 'gate_red.py' in red_error and red_status == 'blocked',
+          'code=%s status=%s %r' % (s, red_status, red))
+    s, scoped = get('/repos/selftest-repo/unblock', phone, 'POST', {'row': 'a-scope-row', 'note': 'selftest scope'})
+    c = sqlite3.connect(db)
+    scoped_status = c.execute("select status from plan_rows where id = 'a-scope-row'").fetchone()[0]
+    c.close()
+    scoped_error = (scoped or {}).get('error') or ''
+    check('an unblock of a scope/declaration block is refused by name and leaves the row blocked',
+          s == 409 and (scoped or {}).get('ok') is False and 'scope/declaration' in scoped_error
+          and 'declaration' in scoped_error and scoped_status == 'blocked',
+          'code=%s status=%s %r' % (s, scoped_status, scoped))
     c = sqlite3.connect(db)
     who, n = c.execute('select who, count(*) from manager_audit group by who').fetchone()
     c.close()
@@ -1288,11 +1557,9 @@ def selftest():
     check('a refused request line carries no device',
           request_note('GET', '/repos', 401) == 'request GET /repos -> 401')
     desk = status_report(roots={'selftest-repo': d})
-    # the row was blocked when the fixture was built and unblocked earlier in this suite, so the assertion is that
-    # the desk view read the ledger, not that the row is still blocked - a check that pinned the status would be
-    # testing the fixture's order, not the reader
+    # four fixture rows exist; the refusals above left every status as it was, so the desk view read the ledger
     check('the desk view reads the ledger without HTTP or a token',
-          desk[0]['repo'] == 'selftest-repo' and sum(desk[0]['rows'].values()) == 1 and desk[0]['ledger'] is True)
+          desk[0]['repo'] == 'selftest-repo' and sum(desk[0]['rows'].values()) == 4 and desk[0]['ledger'] is True)
 
     srv.shutdown()
     print('capability: %s' % ', '.join(SAFE_VERBS))
