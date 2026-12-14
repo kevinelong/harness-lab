@@ -1773,3 +1773,57 @@ m2 is a person's PR, and this row is next.
 **Not done:** no merge, no engine change, no gate loosened, no worker round started or stopped, no tree touched in
 iimage, fc or lumen, nothing published, released, tagged or deleted. The 10-minute budget was spent on the reads, the
 row and its two records; `test-plan-dispatch` was not run (no engine change was made).
+
+## Cycle 19:00 - held nothing, fc's six blocks confirmed again, and fc finally has one claimable row
+
+Brief: `logs/manager-brief-20261213-185923.md` (10-minute budget). The brief's table was re-read through the driver, not
+trusted: `plan-status.ps1 -Repo C:/Users/kevin/fc` -> `pending 1 | running 0 | done 19 | blocked 6 of 26`,
+`nothing claimable`; `-Repo C:/Users/kevin/harness-lab` -> `pending 39 | running 0 | done 5 | blocked 0 of 44`,
+`next: the-dashboard-links-resolve`. fc's driver pid is absent and its tree is clean at `cdc39ed`, so no round was live.
+
+### Decision 1 - step 1 is empty: no held pull request
+
+The brief said `held pull requests (needs-human): none`, and the state note's earlier cycles had already read the fleet's
+one open PR as first-circle #1, unlabelled, bumped `0.4.0 -> 0.5.0` (Q8, a person's merge). Nothing was merged, and
+`needs-human` remains a person's queue. No change to any visibility, licence, version or `AGENTS.md`.
+
+### Decision 2 - fc's six blocks are real, not checker defects; a seventh row is queued instead
+
+Re-ran the status and read every block line:
+
+- `aa-1..aa-5` each carry their master commits (`4c310d3`/`edd548b`/`1197d81`, `9de740b`/`56e4ccc`/`8a93a4d`/`e2bf5f9`/
+  `f11e05f`, `de1499f`, `10b7e78`, `5cbaa76`) and wait for their own acceptance to be run by a person. `node tools/checks.mjs
+  --strict` is 38/38 at `f11e05f`, which is the aggregate, not those five acceptances.
+- `c2-4-register-the-export-guard`: `2 file(s) outside the declaration: spec\sdk\export-goldens.json, spec\sdk\export-test.mjs`.
+  The scope gate is right - those paths are not in the row - so this is a declaration decision (Q3), not a false block.
+- **What was wrong is one layer below**: `file spec/sdk/export-test.mjs` -> `ASCII text, with CRLF line terminators`,
+  **553** CR bytes on `main`; the same file on `plan/c2-4-register-the-export-guard` has **0**. The branch did not change
+  the guard, it rewrote the file's line endings, and `git config core.autocrlf` is **`true`** in this checkout (measured
+  19:08), so git prints `LF will be replaced by CRLF` on every such write. That setting is why a tool that writes LF leaves
+  a whole-file diff, and why the `pong.fc` golden's `sourceSha256` had to be re-derived.
+
+Queued `fc/docs/rows/the-repository-carries-no-line-ending-churn.json` (position 27), committed `66cd7d6` and corrected
+with `3c3a8b5`; pushed, `origin/main = 3c3a8b5`. It declares `.gitattributes` (`* text=auto eol=lf`, `*.fc -text`), and its
+acceptance is machine-runnable: `git ls-files --eol spec/sdk` shows `lf` in both columns for every file,
+`node tools/checks.mjs --strict` exits 0. Store synced (`{"added":1,"pruned":[]}`), so fc reads
+**`pending 2 | running 0 | done 19 | blocked 6 of 27`** and `next:` is the new row - fc's first claimable row since the
+import. It removes a permission to churn rather than adding one, which is not the widened declaration Q3 refused.
+
+### One measured correction about the manager's own writes
+
+The first version of the row commit was pushed as `66cd7d6`, then the note was corrected with `commit --amend`; the push
+was **rejected non-fast-forward** (`main -> main`), because amending rewrites a commit `origin` already holds. Corrected
+by `git reset --soft 66cd7d6` and a follow-up commit. **After a manager commit is pushed, correct it with another commit,
+never an amend** - the alternative is a force-push to a shared main, which this cycle did not do.
+
+### Left for Kevin
+
+1. **fc's six** - five acceptance runs (browser/audio/cross-run) for work on master since 2026-12-10, and the `c2-4`
+   declaration (Q3). The line-ending row makes a re-take of `c2-4` clean; it does not answer the declaration.
+2. **first-circle #1** - a `0.5.0` bump plus its own gate edit (Q8).
+3. Engine questions Q4, Q7, Q12, Q13, Q18 unchanged.
+
+**Not done:** no merge, no engine change, no gate loosened, no worker round started or stopped, nothing published,
+released, tagged or deleted, no tree touched in iimage, first-circle or lumen. `test-plan-dispatch` was not run (no engine
+change). Steering was not written this cycle: the budget was spent on the re-read and the row, and the finding that
+matters went into the row's note, which the next reader of the queue sees.
