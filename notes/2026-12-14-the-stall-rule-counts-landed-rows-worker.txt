@@ -1,0 +1,12 @@
+# A round that landed a row is not counted as a stall - the-stall-rule-counts-landed-rows
+
+Task: the-stall-rule-counts-landed-rows
+Started: 2026-12-14 10:30
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
