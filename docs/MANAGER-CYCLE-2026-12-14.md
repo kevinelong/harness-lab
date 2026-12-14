@@ -1336,3 +1336,25 @@ carries an uncommitted `M Cargo.lock` from the 06:43 round.
   done 222 | blocked 1 of 225`; first-circle `pending 0 | done 6 | blocked 1 of 7`; lumen `pending 10 | done 10 |
   blocked 2 of 22`; fc `pending 2 | done 26 | blocked 1 of 29`. Nothing merged, fixed, published, deleted, queued or
   started; notes committed immediately (Q39).
+
+## Manager cycle 07:44 - no round live, nothing mergeable, steering left for row 36 (Q47)
+
+- **Measured:** free physical 35.77 GiB; `logs/fleet-round.lock` held dead pid 291424 (the 07:44:03 scheduled tick ended
+  after 11 s on zimage-native - both rows refused on kept-tree staged `docs/PLAN.json`, Q40, unchanged since 12-13);
+  no other live round or driver. WSL not running. Scheduled tasks `omp-fleet-round` Ready, `omp-manager-cycle` Running.
+  The overnight loop is past its 07:00 end and no longer running (Q41/row 54 remain open for the next night).
+- **Held PRs: 0 merged.** first-circle #5 (`MERGEABLE`/`CLEAN`, both `exit 0` lines) bumps `0.6.0 -> 0.6.1`
+  (`Cargo.toml`, `Cargo.lock`, `README.md`, `version.py`) - forbidden release-version change (Q45); first-circle #1
+  `CONFLICTING`, `0.4.0 -> 0.5.0` (Q31); lumen #1/#2 `CONFLICTING`, `Acceptance result: not run`, `0.63.0 -> 0.64.0`
+  (Q34). No open PR in iimage, fc, harness-lab.
+- **Blocked rows are real:** iimage `the-manual-names-the-no-records-card` (own 15-min timeout, 1 commit on branch);
+  first-circle PR #5 awaiting merge; lumen 0006/0007 PR-awaiting-merge; fc `c2-4` (main's CRLF export hash, fix rows
+  pending/claimable). No checker defect among them.
+- **Steering left for row 36** `the-manager-counts-a-pull-request-nobody-labelled` (next claimable in harness-lab;
+  `61eecb5`, pushed): carries Q47's exact reproduction and the requirement that `tools/test-manager-loop.ps1`'s
+  stand-in `gh` answers a **two-PR array** (one needs-human, one not), because a single-PR fixture passes vacuously.
+- Fleet: harness-lab `pending 34 | running 0 | done 15 | blocked 0 of 49`; iimage `pending 2 | done 222 | blocked 1
+  of 225`; first-circle `pending 0 | done 6 | blocked 1 of 7`; lumen `pending 10 | done 10 | blocked 2 of 22`;
+  fc `pending 2 | done 26 | blocked 1 of 29`. No row queued (queues not dry; 51-55 pending).
+- Nothing merged, fixed, published, deleted, queued or started. Lumen main still carries uncommitted `M Cargo.lock`
+  (left for Kevin as at 06:44). Notes committed and pushed immediately (Q39).
