@@ -181,3 +181,12 @@ reads, which is a row, not a checker fix.
 Also measured this cycle: a loop started from a manager cycle's shell dies with it (the 02:16 pass was gone by 02:29);
 `tools/overnight.ps1 -Until 07:00` runs as a supervised process at pid 198252 and outlives the session (verified: the
 `begin: until 2026-12-14 07:00` line is the one this cycle's restart wrote).
+
+## Q41 - the supervised overnight loop died within 15 minutes and left its row `running` with a dead driver
+
+Measured 02:45: pid 198252 (`overnight.ps1 -Until 07:00`, started 02:30:01, log `begin: ... 20 project(s) in scope`)
+was gone, and so was the harness-lab driver pid 289008 it spawned (`the-drivability-check-reads-a-gate-it-cannot-parse-or-says-i`,
+heartbeat at 02:30:55 with `alive: true`). No error line followed the 02:30:01 `begin:` in `logs/overnight-20261214.log`;
+the row is still `running` in the store (Q33 shape). Restarted supervised at 02:46. Why a loop outlives one 45-minute round
+in a PowerShell launched detached but not a 15-minute idle window is not established; the heartbeat's `alive: true` was
+written by a driver that then vanished with its parent.

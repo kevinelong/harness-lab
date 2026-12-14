@@ -754,3 +754,21 @@ version - is a row, not a checker fix.
 
 `pending 34 -> 34` on the brief's table was already true before this cycle; harness-lab's row landed at 02:24
 (`cfb2f74`) under the previous cycle's fix. The one count this cycle moved is the loop: **dead -> live**.
+
+## Manager cycle 02:44 - overnight loop and its harness-lab driver both dead; nothing mergeable; loop restarted
+
+Measured 02:44-02:45 (free physical 35.21 GiB; commit headroom fine; lock pid 291976 = this loop):
+
+- **Held PRs: 0 mergeable.** first-circle #1 (`needs-human`, `CONFLICTING`, `0.4.0 -> 0.5.0` on a `0.6.0` trunk, Q31
+  superseded); lumen #1/#2 (`CONFLICTING`, unlabelled, `0.63.0 -> 0.64.0`, #2 acceptance not run, Q34). Left as-is.
+- **Blocked rows are real:** lumen 2 (PR awaiting merge); fc 1 (`c2-4-register-the-export-guard`, main's stale pong pin,
+  row 28 `the-pong-pin-names-what-moved` pending). No checker defect proven.
+- **No row queued:** the fleet's queues are not dry (harness-lab 33, lumen 12, local-llm-lab 6, iimage 4, fc 2,
+  first-circle 1, zimage-native 2), and the one candidate zimage-native's README `Version x.y.z` row cannot be claimed
+  until the kept trees are cleared (Q40, a person's).
+- **New finding (Q41): the overnight loop restarted at 02:30 died again, taking its harness-lab driver with it.** pid
+  198252 and the driver pid 289008 (heartbeat `the-drivability-check-reads-a-gate-it-cannot-parse-or-says-i`, started
+  02:30:55, `alive: true`) were both gone by 02:45; the store still says `running` with a dead pid (Q33 shape). The 02:44
+  scheduled `fleet-round` tick ran zimage-native and refused both rows on the same staged `docs/PLAN.json` (11 s, exit 0).
+- **Action:** restarted the overnight loop supervised (`tools/overnight.ps1 -Until 07:00`), after committing this note
+  (Q39). Nothing merged, fixed, published, deleted or started by hand.
