@@ -1387,3 +1387,55 @@ and the `land: pr` state bug can become rows); Q3/Q13 (fc's five prose acceptanc
 **Deliberately not done:** no worker round started, no merge, no engine change, nothing published, released or deleted,
 no gate or suite run - `rounds.ps1` and the scheduled tick own worker starts, and a suite run would have spent the
 budget on a row that is not mine to land.
+
+## Manager cycle 17:29 - the acceptance that no round can ever satisfy
+
+Brief: `logs/manager-brief-20261213-172931.md`, cycle 1 of 1, 10 minutes.
+
+**Measured.** Held (`needs-human`) PRs: **none** - `gh pr list --state open` answers `[]` in iimage, fc, harness-lab,
+lumen, local-llm-lab and kevin-long-resume-project; first-circle **#1** is the fleet's only open PR, unlabelled,
+`mergeable: UNKNOWN`. fc: `pending 1 | running 0 | done 19 | blocked 6 of 26`, `nothing claimable`. iimage before this
+cycle: `pending 4 | running 0 | done 218 | blocked 1 of 223` along with the round below.
+
+**Priority 1 - nothing to merge.** No held PR exists. first-circle #1 is a version bump (`0.4.0 -> 0.5.0`) that edits
+its own gate, so it is a person's merge and has been since the 08:00 cycle (Q8, tenth cycle).
+
+**Priority 2 - the refusal three minutes before this cycle is a checker defect, and the row is queued.** iimage's
+17:13:57 round (`logs/plan-20261213-171357-...log`) refused `the-rename-undo-check-clicks-the-row-it-now-wears`:
+
+```
+:1336  CHECK FAILED: the Start Menu shortcut runs C:\Users\kevin\iimage\target\release\iimage.exe,
+       which reports 'iimage 0.236.2'; Cargo.toml says '0.236.3'
+:1355  version: 0.236.2 -> 0.236.3 (kind fix ...), committed on Cargo.lock, Cargo.toml, README.md before the merge
+```
+
+The driver wrote that version into the worktree **four lines before** the acceptance read it, and the acceptance compares
+it with a binary in the person's checkout. `build.rs` refuses to let a linked worktree install the shortcut (row
+`worktree-shortcut-guard`, 0.106.3, README: *a build in a task worktree never claims the Start Menu shortcut*), so no
+round can rebuild the binary the check reads; at base the check is green by its own message (master `Cargo.toml` 0.236.2,
+binary answers `iimage 0.236.2`). `scripts/isolated.ps1:461` makes that structural disagreement a `Fail`, where its
+neighbours `:439` and `:457` already `Skip` with a reason because a binary that cannot be replaced is not a red gate.
+
+Queued, not fixed - the fix belongs to a round and this cycle may not start one:
+`iimage/docs/rows/the-shortcut-check-does-not-judge-a-worktree.json`, commit **`6686ffc`** on `master` (pushed),
+`bun scripts/plan-state.ts sync --repo C:/Users/kevin/iimage` -> `{"added":1,"pruned":[]}`, view regenerated. Ledger now
+`pending 5 | running 0 | done 218 | blocked 1 of 224`, `next: the-shortcut-check-does-not-judge-a-worktree` - the row
+that unblocks the one that failed. Acceptance of the new row is one command,
+`powershell -NoProfile -File scripts/test-shortcut-worktree.ps1`, with four cases: Pass on a matching binary, **FAIL** on
+a stale binary in the canonical checkout (the guard that caught a binary seven releases behind is not weakened), **SKIP
+with its reason** in a linked worktree, SKIP when the binary is held open - plus `-SplitOnly` still exit 0 at base.
+
+**The other five fc blocks were not touched, on purpose.** `aa-1..aa-5` are a record defect (the work is on `master` as
+of 2026-12-10, gate 38/38; each needs its own acceptance run, which an earlier cycle reserved for a person), and `c2-4`
+is a declaration question already steered at 19:00 with Kevin's two options written down. Widening a declaration so a
+blocked branch becomes landable is editing the definition of scope to suit the work.
+
+**Priority 3 - nothing.** Today's six earlier findings are still pending and harness-lab's queue is 40 rows deep; a
+seventh would queue behind them rather than move anything.
+
+**One correction this cycle owes itself:** the first write of this note replaced the earlier cycles' sections (the file
+is shared by every cycle of the day). Restored from `a4d3049` and appended here instead; the sections above are the
+16:29 and 17:14 cycles' text, unedited.
+
+**Deliberately not done:** no worker round started, no merge, no engine change, nothing published, released or deleted,
+no gate loosened.
