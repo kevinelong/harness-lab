@@ -1176,3 +1176,33 @@ Brief: `logs/manager-brief-20261214-061446.md` (1 of 1, budget 10 min). Earlier 
 - Nothing merged, fixed, published, deleted, started or steered. Left for Kevin: Q31/Q34 held PRs, Q40 zimage-native
   kept trees + engine verdict write, Q41/row 54 overnight scheduled task, Q42 stale views, Q43 fc c2-4, Q44
   local-llm-lab untracked files. Notes committed immediately (Q39).
+
+## Manager cycle 06:29 - iimage PR #27 merged (both gates exit 0, no version bump), row recorded done
+
+Brief: `logs/manager-brief-20261214-062948.md` (1 of 1, budget 10 min).
+
+- **Measured (06:29-06:33):** free physical **34.48 GiB**, commit headroom **46.74 GiB**; no round live
+  (`logs/run-plan.pid` absent, `logs/fleet-round.lock` empty); WSL not running. `logs/manager.pid` 291464 is this
+  cycle's launcher.
+- **Merged iimage PR #27** (`a-user-visible-change-updates-the-manual`) as merge commit
+  **`28c874c7e40fdd433a702dc06d26af304c59af43`**, `MERGEABLE`/`CLEAN`. Checked per contract:
+  - body carried `Gate result: exit 0` and `Acceptance result: exit 0` (both `cargo test -- --test-threads=1`),
+    and `version: nothing to bump`;
+  - files touched: `scripts/run-plan.ps1`, `scripts/test-plan-dispatch.ps1`,
+    `docs/evidence/a-user-visible-change-updates-the-manual.md`, and two worker notes under `notes/` - no
+    `AGENTS.md`, no licence, no visibility change, no release version;
+  - safe because the change adds the manual rule to the worker brief and a landing-review check
+    (`Get-ManualReview`) that refuses a `src/view.rs`/`src/cli.rs`/`src/process.rs` change without
+    `docs/user-manual.md` unless the note says `no user-visible change`, with 13 new dispatch checks passing
+    (680/680 in the PR's evidence); it only tightens the judge, touches no product source.
+  - row recorded by the driver's own command: `scripts/plan-status.ps1 -Finish
+    a-user-visible-change-updates-the-manual -Commit 28c874c7e` -> `recorded ... done at 28c874c7e`.
+- **Held: first-circle #1** (`needs-human`, `CONFLICTING`, version `0.4.0 -> 0.5.0`): release version change,
+  forbidden without Kevin (Q31). Left.
+- **Blocked rows real, no checker defect:** iimage `the-manual-names-the-no-records-card` (own 15-min timeout;
+  now `pending 2 | done 222 | blocked 1 of 225`, next `the-landing-scope-reads-the-branch-row-spec`); lumen
+  0006/0007 PR-awaiting-merge; fc `c2-4` main's CRLF pong pin (fix row 29 pending, Q43). No fix attempted.
+- **No row queued:** existing queues are not dry (harness-lab 35 pending; rows 51-55 pending) and no new defect
+  was measured.
+- WSL idle and already stopped; overnight loop still dead since 02:45:56 (Q41, row 54 pending), left for Kevin
+  rather than restarted from this cycle shell. Nothing published, deleted or started.
