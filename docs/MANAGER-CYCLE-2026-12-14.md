@@ -857,3 +857,36 @@ Brief: `logs/manager-brief-20261214-031521.md`. Only what changed since 02:59 wa
 - zimage-native kept trees with staged `docs/PLAN.json` (Q40).
 - harness-lab `the-drivability-...` stale `running` row with dead driver, and `plan-stale/...-024702` branch (Q33/Q41).
 - Q41: overnight loop as a scheduled task - now row 54.
+
+---
+
+# Manager cycle, 2026-12-14 03:30 (1 of 1, budget 10 min)
+
+Brief: `logs/manager-brief-20261214-033029.md`. Only what changed since 03:15 was read.
+
+## Measured
+
+| read | result |
+|---|---|
+| `gh pr list --state open` (first-circle, lumen, harness-lab, fc, iimage, plan-loop) | first-circle **#1** only (`needs-human`, `CONFLICTING`, `0.4.0 -> 0.5.0`, Q31); lumen **#1/#2** (unlabelled, `CONFLICTING`, `Acceptance result: not run`, `0.63.0 -> 0.64.0`, Q34); harness-lab, fc, iimage, plan-loop **none** |
+| `plan-status.ps1 -Repo C:/Users/kevin/iimage` | `pending 3 \| running 0 \| done 221 \| blocked 1 of 225`; blocked `the-manual-names-the-no-records-card` - timed out after 15 minutes, 1 commit on the branch |
+| iimage round log `plan-20261214-031414-the-manual-names-the-no-records-card.log` | scheduled `omp-fleet-round` tick started 03:13:51, claimed iimage at 03:14:02, worker ran 915.3 s, `TIMEOUT ... after 15 minutes, 1 commit(s) on the branch`; kept tree `C:\Users\kevin\iimage-work\the-manual-names-the-no-records-card` holds branch commit `6d5a90a`; iimage master is 1 ahead of origin (`b077dff plan: bookkeeping`) |
+| `plan-status.ps1 -Repo C:/Users/kevin/harness-lab` | `pending 36 \| running 0 \| done 13 \| blocked 0 of 49`; `the-drivability-check-reads-a-gate-it-cannot-parse-or-says-i` is now pending/claimable (the stale running state of 03:15 is gone) |
+| `plan-status.ps1` lumen / fc / first-circle | lumen `pending 12 \| done 8 \| blocked 2 of 22` (PR awaiting a person); fc `pending 2 \| done 25 \| blocked 1 of 28` (`c2-4` stale pong pin, row 28 pending); first-circle `pending 1 \| done 6 of 7` |
+| memory | free physical **33.73 GiB**, commit headroom **47.89 GiB** - above both stop thresholds |
+| scheduled tasks | `omp-fleet-round` **Running**, `omp-manager-cycle` **Running**; `omp-nightly-loop` Ready; `omp-fleet-round` LastRunTime 03:28:36, **LastTaskResult 2147946720 (0x80070020)**; 03:13:51 tick's `logs/fleet-round.lock` still held at 03:31 while its iimage driver pid 285712 was alive |
+| overnight loop | dead since 02:45:56 (Q41); last line `begin: until 07:00, 20 project(s) in scope`; scheduled `omp-fleet-round` tick is the live path |
+
+## Decisions
+
+1. **Nothing merged.** first-circle #1 meets both exit-0 lines but changes the release version (`0.4.0 -> 0.5.0`) and is `CONFLICTING`/superseded (Q31). lumen #1/#2 have `Acceptance result: not run` and bump `0.63.0 -> 0.64.0` (Q34). All three remain Kevin's.
+2. **No blocked row is a checker defect.** iimage's new block is a real 15-minute timeout (`TIMEOUT ... 1 commit(s) on the branch`, worker still had a wip commit at the deadline), not a false red; lumen's two are PR-awaiting-merge; fc's one is main's stale pong pin with row 28 pending.
+3. **Queued row 55** `the-second-tick-refuses-by-name-while-a-round-is-live` (`{"added":1,"pruned":[]}`, `pending 36 | done 13 | blocked 0 of 49`): at 03:28:36 the scheduled `omp-fleet-round` tick fired while the 03:13:51 tick was still running iimage and recorded `0x80070020` (ERROR_SHARING_VIOLATION) - the failure the 62e7c8d lock was meant to replace with an exit-0 refusal by name. `tools/fleet-round.ps1:36` opens `logs/fleet-round.lock` with `FileShare.None`, so `:40`'s `Get-Content` cannot read the holder pid, catches to `holder=0`, assumes stale, and falls through with `$lockHandle` null. Acceptance names `tools/test-fleet-round-lock.ps1` (absent at base).
+4. **No round started, nothing published/deleted, no gate lowered.** Overnight loop not restarted from this shell (Q41 / row 54); scheduled tasks are running.
+
+## Left for Kevin
+
+- first-circle #1 and lumen #1/#2 (Q31, Q34) - close or rebase.
+- iimage `the-manual-names-the-no-records-card` blocked on timeout, kept tree with `6d5a90a`, and master 1 commit ahead of origin/master.
+- zimage-native kept trees with staged `docs/PLAN.json` (Q40).
+- Q41: overnight loop as a scheduled task - now row 54; row 55 fixes the fleet-round lock refusal.

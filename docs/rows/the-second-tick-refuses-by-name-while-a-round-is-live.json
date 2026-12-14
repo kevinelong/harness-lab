@@ -1,0 +1,15 @@
+{
+    "id": "the-second-tick-refuses-by-name-while-a-round-is-live",
+    "title": "A fleet-round tick that lands on a live runner refuses by name instead of dying with a sharing violation",
+    "acceptance": "powershell -NoProfile -File tools/test-fleet-round-lock.ps1 must exit 0: in a temp fixture directory passed as -Here, with a live process holding logs/fleet-round.lock with FileShare None and its pid written inside, a second `powershell -NoProfile -File tools/fleet-round.ps1 -Here <fixture> -CheckOnly` exits 0, prints that another runner holds fleet-round.lock and names the holder pid, and appends nothing to the fixture's logs/fleet-round.log; with the same lock file present but its pid no longer alive, a second launch takes the lock over (removes and rewrites it with its own pid) and proceeds; the test registers no scheduled task, names the failing assertion, and exits 0 only when every assertion passes",
+    "note": "Measured 2026-12-14 03:28:36 PST: Task Scheduler fired omp-fleet-round while the 03:13:51 tick was still running the iimage round, and the task recorded LastTaskResult 2147946720 (0x80070020, ERROR_SHARING_VIOLATION) - the exact failure the lock added at 62e7c8d was meant to replace with an exit-0 refusal by name. The code explains it: tools/fleet-round.ps1:36 opens logs/fleet-round.lock with FileShare.None, then :40 reads the holder pid with Get-Content, which cannot open a file held FileShare.None, catches to holder=0, removes the file (silently fails), falls through with $lockHandle null, and the second process dies later on the log. So the 'another runner holds ... (pid N)' branch is unreachable while the holder is alive and only works for a stale lock. Fix: make the holder pid readable (open the lock with FileShare.Read for the pid read, or write the pid to a sidecar) and add a test that fails at base.",
+    "files": [
+        "tools/fleet-round.ps1",
+        "tools/test-fleet-round-lock.ps1"
+    ],
+    "kind": "fix",
+    "size": "small",
+    "budget": null,
+    "origin": "manager",
+    "position": 55
+}
