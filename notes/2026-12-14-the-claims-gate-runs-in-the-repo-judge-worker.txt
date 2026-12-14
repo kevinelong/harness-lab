@@ -5,8 +5,25 @@ Started: 2026-12-14 13:14
 
 ## What this turn changed
 
+- `devloop.json`: the `harness-lab` entry's `test` and `sweep` now run
+  `cmd /c "python tools/check-docs.py --root . && python tools/check-claims.py --root ."`.
+- `docs/evidence/the-claims-gate-runs-in-the-repo-judge.md`: recorded the four exit codes.
+
 ## What was measured
+
+- Clean tree: check-docs exit 0, check-claims exit 0, combined registry command exit 0.
+- Seeded undated claim (`tasks/claims-gate-undated-claim/seed.py .`): check-docs exit 0,
+  check-claims exit 1 naming `docs\SEEDED-UNDATED-CLAIM.md:6: claim has no date`, combined exit 1.
+- After removing the seeded file: combined exit 0. Tree clean after commit.
+- `cmd /c` wrapper chosen because `run-plan.ps1` runs the test inside a PowerShell 5.1
+  script block (no `&&`) while devloop.ps1/nightly.ps1 use `cmd /c`.
 
 ## Not done, and why
 
+- Nothing outstanding for this row.
+
 ## What is now fragile
+
+- If a runner stops using `cmd /c` and passes the string directly to PowerShell 7+, the
+  nested `cmd /c "..."` still works; only a shell that is neither cmd nor PowerShell would
+  need the string rewritten.
