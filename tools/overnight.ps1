@@ -96,6 +96,15 @@ while ($true) {
     $done++
     Note ('round: {0} exit {1} in {2} s, pending {3} -> {4}' -f $pick, $code, $secs, $before, $after)
 
+    # A round that ends in under a minute did not spend the night's hours: the driver refused or found nothing claimable
+    # and returned. Measured 2026-12-14 02:15:59 - an 18-second harness-lab round counted as a stall, and the second one
+    # took the biggest queue out of scope while it was still landing a row every eight minutes.
+    if ($secs -lt 60) {
+        Note ('short round: {0} ended in {1} s with pending {2} -> {3} - a refusal, not a stall, so it is not counted' -f $pick, $secs, $before, $after)
+        if ($Once) { break }
+        Start-Sleep -Seconds 60
+        continue
+    }
     # A round that leaves the count where it was either landed a PR (a person's merge) or could not finish. Two of those
     # in a row take the project out of scope for the night rather than spending every remaining hour on it.
     if ($after -ge $before) {
