@@ -167,6 +167,75 @@
       "path": "C:\\Users\\kevin\\freecad-keeper",
       "test": "python tools/check-freecad.py --root .",
       "branch": "main"
+    },
+    {
+      "name": "quotes",
+      "path": "C:\\Users\\kevin\\quotes",
+      "test": "python check.py",
+      "version": "none",
+      "budget": 30,
+      "branch": "main",
+      "requires": [],
+      "sweep": "python check.py",
+      "note": "Registered 2026-12-13 from the discovery sweep. check.py is the gate and exits 0: 204 entries, 7 disputed, 2 inscription, 11 misattribution, 15 popular-attribution, 92 unattributed, 77 verified. A claims ledger, so its rows will be note rows (docs/NOTE-ROWS.md) as often as code."
+    },
+    {
+      "name": "micro",
+      "path": "C:\\Users\\kevin\\micro",
+      "test": "python test_claims.py",
+      "version": "none",
+      "budget": 30,
+      "branch": "main",
+      "requires": [],
+      "sweep": "python test_claims.py",
+      "note": "Registered 2026-12-13. test_claims.py exits 0 and prints what it checked: 7 table rows, the 34 in threshold, 4 threshold statements, the fisheye spec, and the decision packet (4 priced items, $78.38 + $59.98 staged, 0.11 W idle). Its README holds two open purchase decisions, so its next rows are a person's."
+    },
+    {
+      "name": "tek-tube",
+      "path": "C:\\Users\\kevin\\tek\\tek-tube",
+      "test": "cargo test",
+      "version": "cargo",
+      "budget": 45,
+      "branch": "master",
+      "requires": [],
+      "sweep": "cargo test",
+      "note": "Registered 2026-12-13. cargo test exits 0 at 0.3.4 (measured in the tree, 2026-12-13). Origin is the private tek-tube remote; tek-tube-releases is the public binary repo, not this one."
+    },
+    {
+      "name": "zimage-native",
+      "path": "C:\\Users\\kevin\\zimage\\zimage-native",
+      "test": "cargo test",
+      "version": "cargo",
+      "budget": 45,
+      "branch": "master",
+      "requires": [],
+      "sweep": "cargo test",
+      "note": "Registered 2026-12-13. cargo test exits 0 at 0.1.0. Its sibling zimage-scenes is already registered from ai_bench, and this tree is the native engine rather than the scene set."
+    },
+    {
+      "name": "goproverbs",
+      "path": "D:\\projects\\goproverbs",
+      "test": "cargo test",
+      "version": "cargo",
+      "budget": 45,
+      "branch": "master",
+      "requires": [],
+      "sweep": "cargo test",
+      "note": "Registered 2026-12-13. cargo test exits 0 at 0.1.0. The only registered project on D:, which is deliberate: its SESSION-HANDOFF.md and three NEURAL-LED plan documents already say what its rows are."
+    },
+    {
+      "name": "ace-shot-diagrams",
+      "path": "C:\\Users\\kevin\\projects\\ace-shot-diagrams",
+      "test": "npm test",
+      "version": "none",
+      "budget": 60,
+      "branch": "main",
+      "requires": [],
+      "dependencyStores": [
+        "node_modules"
+      ],
+      "sweep": "npm test",
+      "note": "Registered 2026-12-13. npm test is playwright test and exits 0 with 139 checks against chromium at 2026-12-13 (3 min 29 s including the install check). It needs node_modules beside a worktree, hence dependencyStores. The twelve verify-*.js scripts in the root are the project's older one-off checks; playwright is the gate because it runs in one command."
     }
   ]
 }

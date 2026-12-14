@@ -113,3 +113,21 @@ Until both exist, bucket 2 stays where it is and bucket 1 is registrable one pro
   `omp-prompt-loop` under `D:\projects`. The registered path is the current one in each case checked, so this is a
   duplicate-checkout pattern to be aware of, not a stale registry.
 - The engine itself, `plan-loop`, is **not** registered and should not be: it holds no rows of its own.
+
+## Registered 2026-12-13 (six, gate first)
+
+| project | gate | measured before registering | drivable in a task tree |
+|---|---|---|---|
+| `quotes` | `python check.py` | exit 0, 204 entries (7 disputed, 2 inscription, 11 misattribution, 15 popular-attribution, 92 unattributed, 77 verified) | exit 0 in a throwaway worktree |
+| `micro` | `python test_claims.py` | exit 0: 7 table rows, the 34 in threshold, 4 threshold statements, the fisheye spec, the decision packet | exit 0 in a throwaway worktree |
+| `tek-tube` | `cargo test` | exit 0 at 0.3.4 | checker read ok=131 in both trees |
+| `zimage-native` | `cargo test` | exit 0 at 0.1.0 | ok=42 in both trees |
+| `goproverbs` | `cargo test` | exit 0 at 0.1.0 | ok=65 in both trees |
+| `ace-shot-diagrams` | `npm test` (playwright) | exit 0, 139 checks, 208 s | **unproven**: the checker timed out on main (12-minute budget) and read 0/0 for the tree, so its "yes" is the vacuous verdict row `the-drivability-check-reads-a-gate-it-cannot-parse-or-says-i` already names |
+
+`musictag-lab` was measured and **not** registered: `python verify.py` dies `ModuleNotFoundError: No module named
+'mutagen'`, so it has no runnable gate until that dependency exists. Registering it first would have discovered this at
+the gate.
+
+Queue size is unchanged where it matters: all six have an empty `docs/rows`, so the fleet skips them (`no pending row`)
+until someone files a row. That is the honest state - a trunk and a gate are what registration buys, not work.
