@@ -1358,3 +1358,24 @@ carries an uncommitted `M Cargo.lock` from the 06:43 round.
   fc `pending 2 | done 26 | blocked 1 of 29`. No row queued (queues not dry; 51-55 pending).
 - Nothing merged, fixed, published, deleted, queued or started. Lumen main still carries uncommitted `M Cargo.lock`
   (left for Kevin as at 06:44). Notes committed and pushed immediately (Q39).
+
+## Manager cycle 08:00 - live harness-lab round (stop condition), nothing mergeable
+
+- **Stop condition taken:** a scheduled `omp-fleet-round` tick started a harness-lab round at 07:58:58
+  (`the-landing-scope-reads-the-branch-row-spec`, session started 07:59:00, `logs/fleet-round.lock` updated 07:58:59
+  and held by the live driver; iimage `logs/run-plan.pid` from the same tick exists at 07:58). Notes only, committed and
+  pushed immediately (Q39). The previous heartbeat still pointed at the 07:28 row `the-fleet-sees-a-row-its-view-hides`
+  with a frozen elapsed 421 s - re-read, not relied on.
+- **Held PRs: 0 merged.** first-circle #5 (`MERGEABLE`, `needs-human`, body lines `Gate result: exit 0` and
+  `Acceptance result: exit 0` - but it bumps `0.6.0 -> 0.6.1` in `Cargo.toml`/`Cargo.lock`/`README.md`/`version.py`,
+  a release-version change the manager may not merge without Kevin: Q45). first-circle #1 `CONFLICTING`,
+  `0.4.0 -> 0.5.0` (Q31). lumen #1/#2 `CONFLICTING`, `Acceptance result: not run`, `0.63.0 -> 0.64.0` (Q34). No open
+  PR in iimage, fc, harness-lab (first-circle #5 re-read live via `gh pr list`; lumen #1/#2 likewise).
+- **Blocked rows are real:** iimage `the-manual-names-the-no-records-card` (own 15-min timeout, 1 commit on branch);
+  first-circle PR #5 awaiting merge; lumen 0006/0007 PR-awaiting-merge; fc `c2-4` (main's CRLF export hash, Q43, fix
+  rows pending/claimable). No checker defect among them; no fix attempted.
+- **Measured:** free physical 35.12 GiB; live round on harness-lab (see above), so the tree is not ours to write.
+  Fleet counts from the brief: harness-lab `pending 34 | blocked 0`; iimage `pending 2 | blocked 1`; first-circle
+  `pending 0 | blocked 1`; lumen `pending 10 | blocked 2`; fc `pending 2 | blocked 1`.
+- **No row queued** (harness-lab queue not dry: 34 pending, rows 51-55 pending); no merge, fix, publish, deletion,
+  steering or round started. Overnight loop past its 07:00 bound (Q41, row 54 pending for the next night).
