@@ -571,3 +571,57 @@ edited only the two records it owns and merged nothing.
 
 Left for Kevin: Q31 (close first-circle #1), Q34 (the two lumen PRs are now conflicting and unlabelled), Q36 (the
 `run-plan.ps1` merge-message quoting and the fleet reading a refusal as exit 0).
+
+## Cycle 02:14 - nothing mergeable, no checker defect proven, one new lead on Q36
+
+Brief: `logs/manager-brief-20261214-021439.md`, 1 cycle, 10-minute budget. Measured before deciding:
+
+| measurement | value |
+|---|---|
+| free physical / commit headroom | **35.25 GiB / 33.37 GiB** (gates are 6 / 4 GiB - not a stop) |
+| live round at the cycle's start | **none**: `logs/fleet-round.lock` held pid 33088, and that process was **dead**; no `logs/run-plan.pid` |
+| overnight loop | live to 07:00; last four rounds all landed, `exit 0` |
+| first-circle #1 | `CONFLICTING`, `needs-human`, bumps `0.4.0 -> 0.5.0` |
+| lumen #1/#2 | `UNKNOWN`/`DIRTY`, `Acceptance result: not run`, `0.63.0 -> 0.64.0` |
+| harness-lab / fc / iimage / plan-loop open PRs | `[]` |
+
+### Step 1 - nothing merged
+
+first-circle #1 fails two of the four conditions in `MANAGER-CYCLE.md` §1.2 on its own: it **changes a release version**
+(`Cargo.toml` `0.4.0 -> 0.5.0`, plus `version.py` and the README's version line among its 9 files) and it is
+`CONFLICTING` against a trunk that has since reached 0.6.0, so it is superseded rather than mergeable. lumen #1/#2 show
+no `Gate result: exit 0` / `Acceptance result: exit 0` pair at all (`#2` reads `Acceptance result: not run`) and now
+conflict under three landings. Nothing was merged; #1 stays Kevin's to close (Q31), the lumen pair is Q34.
+
+### Step 2 - no blocked row is a proven checker defect
+
+- **lumen 0006/0007**: awaiting a person's merge. Real.
+- **fc `aa-1..aa-5`**: a person's acceptance run. **fc `c2-4`**: main's stale pong pin, with `the-pong-pin-names-what-moved`
+  already queued (position 28) and claimable. Real.
+- **harness-lab 1**: `the-resident-size-is-read-from-the-loader`, set blocked at 01:36 on its own evidence (prose
+  acceptance, preflight says unclassified) - and blocking it was what let the queue resume.
+
+None of the three shapes the contract admits (same command passing where the worktree fails, a transient network answer,
+an extractor that lost its flags) is present in any of them this cycle, so no fix was made.
+
+### Step 3 - no row queued, and the reason is Q37's own defect class
+
+The night's newest record is not a defect a row can pin yet. `tools/rounds.ps1` **already** carries a green self-test
+fixture for exactly the property Q36 measured false in production: fixture 1 (`tools/rounds.ps1:571-578`) runs a
+stand-in driver that `exit 1`s while holding a claim and asserts the pass exits 1 and prints `round stopped, exit 1`.
+`-StopSelfTest` passes today, yet the 00:31 round was a real driver that recorded `exit=1 minutes=8` and was reported by
+`fleet-round.ps1` as `exit 0` (`pending 37 -> 37`). **A green fixture asserting a property that failed in production says
+the fixture is not reproducing the real driver's exit path**, not that the property holds - the same "a checker must catch
+one known-bad case" rule the harness README states. Where the stand-in and the real path diverge (`-File` stand-in at
+`rounds.ps1:528` against the nested `powershell -Command "& '$runner' ..."` at `rounds.ps1:757`) is the lead to follow,
+and it is not established here.
+
+That is deliberately **not** queued: the only acceptance command it would name (`rounds.ps1 -StopSelfTest`) **passes at
+base**, so a round could not tell a fixed tree from an unfixed one - the exact refused-row class `docs/PREFLIGHT-HARNESS-
+2026-12-14.md` counted 10 of and Q37 records. A row whose acceptance is green before the work is a row that lands nothing.
+Positions 51-52 also remain pending and unreviewed.
+
+Recorded as **Q38**.
+
+Nothing was merged, fixed, published, deleted or started. The fleet is landing (four harness-lab rounds in the last hour,
+`the-a-pack-declares-the-engine-it-needs` -> `47a7509` at 02:14).

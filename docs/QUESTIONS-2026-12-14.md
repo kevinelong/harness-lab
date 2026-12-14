@@ -123,3 +123,22 @@ drivability fix and a duplicate would split it.
 lumen #1 and #2 are `CONFLICTING` now, not merely `DIRTY`: the loop landed 0.65.0, 0.66.0, 0.67.0 as direct merges while
 both PRs sat unlabelled on 0.63.0/0.64.0, and #2's body still reads `Acceptance result: not run`. Closing them as
 superseded, or re-basing them, is a decision for Kevin - the manager may not close work it did not create.
+
+## Q38 - a green self-test asserts the property that failed in production (Q36's lead)
+
+`tools/rounds.ps1 -StopSelfTest` passes: fixture 1 (`tools/rounds.ps1:571`) runs a stand-in driver that exits 1 while
+holding a claim and asserts the pass exits 1 and prints `round stopped, exit 1`. Yet the 00:31 round's **real** driver
+recorded `exit=1 minutes=8` and `fleet-round.ps1` reported `exit 0` with `pending 37 -> 37`. Both cannot be right, so the
+fixture is not reproducing the real exit path - the stand-in is invoked as `-File` (`rounds.ps1:528`) while the production
+call nests `powershell -Command "& '$runner' -Repo ..."` (`rounds.ps1:757`), and the runner's own refusal happens behind a
+`try/catch` that may reset `$LASTEXITCODE`.
+
+Why no row was queued (02:14 cycle): the only acceptance a row could name today - `rounds.ps1 -StopSelfTest` - already
+exits 0 at base, which is the refused-row class Q37 records. Queueing it would spend a round on work no check can
+distinguish from nothing.
+
+Question for Kevin: this is the same fork Q36 asks, seen from the other side. If the fix is "the fleet reads the round's
+verdict line rather than the process code", the fixture must be rewritten to drive the **real** `run-plan.ps1` refusal
+path (a $TEMP fixture repo whose row opens a PR, so the driver refuses without a merge); if the fix is "a refused landing
+exits non-zero through every wrapper", the fixture stays and `plan-loop` changes. Either way the test that proves it has
+to fail at base, and neither shape exists yet.
