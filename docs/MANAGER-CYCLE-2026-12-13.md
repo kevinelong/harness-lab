@@ -1707,3 +1707,69 @@ records the one judgement it needs.
 **Not done:** no merge, no engine change, no gate loosened, no row queued, no worker round started or stopped, no tree
 touched in iimage, fc or first-circle, nothing published, released, tagged or deleted.
 
+
+## Cycle 18:44 - the row no round could take, queued now that its repository is idle
+
+Brief `logs/manager-brief-20261213-184433.md`; one cycle, 10-minute budget.
+
+### What was measured
+
+| read | result |
+|---|---|
+| `gh pr list --state open` (iimage, fc, harness-lab, lumen, local-llm-lab, kevin-long-resume-project) | **`[]`** in all six |
+| `gh pr list --state open` first-circle | **#1** only: `plan/m2-aim-missiles`, `labels []` - still a person's merge (Q8, twelfth cycle) |
+| `plan-status.ps1 -Repo iimage` | `pending 5 \| running 0 \| done 219 \| blocked 0 of 224`; `next: the-rename-undo-check-clicks-the-row-it-now-wears` |
+| `plan-status.ps1 -Repo fc` | `pending 1 \| running 0 \| done 19 \| blocked 6 of 26`; `nothing claimable` - the six cycle 1 and 18:29 read (five person acceptance runs, one declaration gap) |
+| `plan-status.ps1 -Repo first-circle` (before) | `pending 4 \| running 0 \| done 0 \| blocked 0 of 4`; `next: m2-aim-missiles`; the 18:28 round ended 18:32:43 `exit=1 minutes=10` with `union refused: ... git failed the merge and no path conflicts` and omp pid **281656 dead** |
+| `plan-status.ps1 -Repo lumen` | `pending 15 \| running 1 \| done 4 \| blocked 0 of 20`; `running: 0006-lattice`; heartbeat pid 289112 **alive** (omp) and driver 283776 alive - a round is live there, so nothing was written in lumen |
+| harness-lab | `pending 39 \| running 0 \| done 5 of 44`, `next: the-dashboard-links-resolve` |
+| `nvidia-smi` twice, 5 s apart | **1,438 MiB** both times, no wedge; free physical **36,461 MB** |
+| `logs/fleet-round-next.txt` | absent - the 17:44 pin was consumed by the 17:58 tick |
+
+### Decision 1 - nothing merged
+
+No repository holds a `needs-human` PR. first-circle #1 now carries both result lines at `exit 0`, but it bumps
+`0.4.0 -> 0.5.0` and edits `scripts/gate-m2.ps1`; the contract forbids a manager either, so it stays a person's.
+
+### Decision 2 - no block is a checker defect
+
+iimage has **zero** blocked rows. fc's six are unchanged: `aa-1..aa-5` are work already on master since 2026-12-10
+whose acceptance is a browser/audio/cross-run measurement, and `c2-4-register-the-export-guard` is a declaration gap
+(`spec\sdk\export-goldens.json`, `spec\sdk\export-test.mjs`). None is a false block, so no checker was touched.
+
+### Decision 3 - the row the 18:29 cycle specified is queued, and first-circle is idle
+
+The 18:29 cycle wrote the spec but not the file, because a round was live in first-circle. That round is over and its
+omp pid is dead, so the row is written now - into the queue where it belongs, not into a note:
+
+- `docs/rows/the-queue-holds-a-row-the-dispatch-refuses.json` (first-circle, `cab7937`, pushed; `origin/main` =
+  `cab7937`). It trims `Cargo.toml` from `m1-viewport`'s `files` (the refusal, quoted from `logs/fleet-round.log` at
+  18:28 and 15:58), rewrites the four `size 's'/'m'` values to `small|medium|long`, and adds
+  `scripts/check-row-specs.ps1`, whose acceptance is **red at base, measured**: `The argument
+  'scripts/check-row-specs.ps1' to the -File parameter does not exist` (exit 1).
+- Store synced (`{"added":1,"pruned":[]}`), view regenerated (git-ignored in first-circle), ledger now
+  **`pending 5 | running 0 | done 0 | blocked 0 of 5`** and `next:` is the new row - so the tick takes it **before**
+  `m2-aim-missiles`, which PR #1 holds.
+
+### Decision 4 - the next tick is pinned to iimage
+
+`logs/fleet-round-next.txt` now holds `iimage` (logs/ is git-ignored here, so the pin is local state, consumed by the
+launch that uses it). Reason: rotation would reach first-circle's PR-held row again, while iimage has five claimable
+rows on a trunk that went green at `897ee21` and whose blocker landed as `da70536` (0.236.3).
+
+### Steering
+
+`python tools/manager.py --say first-circle --row the-queue-holds-a-row-the-dispatch-refuses` ->
+`docs/reviews/the-queue-holds-a-row-the-dispatch-refuses-edca6a34.md`, `9b82916`, `pushed: true`: m1 is refused by name,
+m2 is a person's PR, and this row is next.
+
+### Left for Kevin
+
+1. **fc's six** - five acceptance runs for work on master since 2026-12-10, one declaration decision (`c2-4`, §3).
+2. **first-circle PR #1** - `0.5.0` bump plus its own gate edit (Q8).
+3. **Engine questions unchanged** (Q4, Q7, Q12, Q13, Q18); harness-lab positions 35-37, 47, 48, 50 and the unblock pair
+   stay pending - the fleet lands one row per 15 minutes, so a seventh row today would only lengthen that queue.
+
+**Not done:** no merge, no engine change, no gate loosened, no worker round started or stopped, no tree touched in
+iimage, fc or lumen, nothing published, released, tagged or deleted. The 10-minute budget was spent on the reads, the
+row and its two records; `test-plan-dispatch` was not run (no engine change was made).
