@@ -2027,3 +2027,55 @@ Q4, Q7, Q13, Q18 - all unchanged.
 
 **Not done:** no merge, no worker round started or stopped, no engine change, no gate loosened, no tag, release, licence or
 visibility change, nothing deleted, no inference started.
+
+## Cycle 20:14 - step 1 found two green PRs a manager may not merge, and two ledgers that would have spent the hour re-taking them
+
+Brief `logs/manager-brief-20261213-201430.md`, budget 10 minutes, lock held by launcher pid 279572 (read back as a live
+PowerShell started 20:13:36, so the lock is this cycle's own).
+
+### Measured
+
+| read | result |
+|---|---|
+| `gh pr list --state open`, seven repositories | iimage `[]`, fc `[]`, harness-lab `[]`, local-llm-lab `[]`, kevin-long-resume-project `[]`; **lumen #1, #2** and **first-circle #1, #2** - all four **unlabelled**, so `held` (`needs-human`) is **0** and step 1 had no candidate |
+| lumen #2 body | `Gate result: exit 0 - powershell -NoProfile -File scripts/gates.ps1`; `Acceptance result: not run (this row names no executable acceptance)`; `version: 0.63.0 -> 0.64.0 (feature)` |
+| first-circle #2 body | `Gate result: exit 0`; **`Acceptance result: exit 0 - scripts/check-row-specs.ps1`**; `version: 0.4.0 -> 0.4.1 (fix)`; `MERGEABLE` |
+| `plan-status.ps1 -Repo C:/Users/kevin/lumen` | `pending 16 \| running 0 \| done 4 \| blocked 1 of 21`; **`next: 0007-retro`** - the row PR #2 already holds; `0006-lattice` blocked behind PR #1 |
+| `plan-status.ps1 -Repo C:/Users/kevin/first-circle` | `pending 5 \| running 0 \| done 0 \| blocked 0 of 5`; **`next: the-queue-holds-a-row-the-dispatch-refuses`** - the row PR #2 already holds |
+| `plan-status.ps1 -Repo C:/Users/kevin/fc` | `pending 1 \| running 1 \| done 19 \| blocked 6 of 27`; `running: the-repository-carries-no-line-ending-churn (owner w1)`; heartbeat pid 220316 **started 20:14:02, alive** - the fleet tick is in fc now |
+| `plan-status.ps1 -Repo C:/Users/kevin/iimage` | `pending 4 \| running 0 \| done 220 \| blocked 0 of 224` - the lint row landed, and the row that waited on it is no longer blocked |
+
+### Decisions
+
+1. **Nothing merged, and the reason is the contract's criterion (b), not the results.** first-circle #2 is the fleet's
+   first pull request to meet criterion (a) outright (both lines `exit 0`, acceptance a real command). It still bumps
+   `0.4.0 -> 0.4.1`, which a manager may not merge; lumen #2 fails criterion (a) as well (`Acceptance result: not run`).
+   Both stay open, unlabelled, for a person. Q8 extends to #2 of each.
+2. **No blocked row is a checker defect.** lumen's `0006-lattice` is its own PR awaiting a merge; fc's six are unchanged
+   (five `aa-*` acceptances a person must run, one declaration gap) and **fc is mid-round** - its tree was not touched.
+3. **Two store writes, both the documented `land: pr` state, both reversible.** lumen `0007-retro` and first-circle
+   `the-queue-holds-a-row-the-dispatch-refuses` read `pending` with their green work sitting on an open pull request, so
+   the next tick would have spent a 25-60 minute round re-taking each (measured cost of this class today: 12:28 -> 45
+   minutes wasted). `bun scripts/plan-state.ts set --status blocked --note "review: pull request #N awaits a merge …"`:
+
+   - lumen: `pending 15 | running 0 | done 4 | blocked 2 of 21`, **next `0008-replaygain`**;
+   - first-circle: `pending 4 | done 0 | blocked 1 of 5`, **next `m2-aim-missiles`**.
+
+   This is Q20's second application (cycle 19:29 did it for `0006-lattice`); until Q20 is answered the manager is
+   restoring a write `docs/LOOP-MANAGEMENT.md` says `land: pr` makes and the driver does not.
+4. **fc left exactly as found** - a round is live there (pid 220316, 20:14:02), so its three dirty `logs/` paths are the
+   round's own and nothing in that repository was read past its ledger.
+
+### For the next cycle
+
+- lumen and first-circle each hold **two** unlabelled PRs; if a person merges one, `plan-status.ps1 -Finish <row>` on the
+  merged trunk is the record step, and the other row's block stays until its own merge.
+- first-circle `the-queue-holds-a-row-the-dispatch-refuses` shipped `scripts/check-row-specs.ps1` with an acceptance that
+  passes - the same shape lumen's queued `the-row-specs-say-what-a-machine-runs` needs; lumen's 18 prose acceptances are
+  still the reason its PRs read `not run`.
+
+### Not done
+
+No merge, no worker round started or stopped, no engine change, no gate loosened, no row queued (harness-lab already
+carries 39 pending and the engine questions Q4/Q7/Q13/Q18 are open), nothing published, released, tagged or deleted.
+`test-plan-dispatch.ps1` not run: nothing under `scripts/` changed.
