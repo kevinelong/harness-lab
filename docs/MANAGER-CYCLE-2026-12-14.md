@@ -423,3 +423,36 @@ The preflight commit `3ee0b17` (01:15) is the newest fleet record. 10 pending ro
 ## Commits
 
 - harness-lab: this cycle note, `docs/QUESTIONS-2026-12-14.md` Q37, and the state note update (this commit).
+
+## Manager cycle 01:29 (10-min budget) - nothing mergeable, blocked rows real, no new row
+
+**Measurements read**
+
+- Free physical 34.95 GiB, commit headroom 32.54 GiB; overnight loop pid 19816 alive (log `logs/overnight-20261214.log`,
+  last line 01:21:18 `round: lumen exit 0 in 663 s, pending 14 -> 13`).
+- Ledger through `plan-status.ps1 -Repo`:
+  - lumen `pending 12 | running 1 | done 7 | blocked 2 of 22`: `0011-scan-cache` live (owner w1); blocked
+    `0006-lattice` (#1) and `0007-retro` (#2) - pull requests awaiting a merge, both bump 0.63.0 -> 0.64.0.
+    Since 01:14 `0010-background-scan` landed: merge `8295b19`, `0.66.0`.
+  - fc `pending 2 | running 0 | done 20 | blocked 6 of 28`: next `the-pong-pin-names-what-moved` (position 28).
+    `aa-1..aa-5` are person acceptance runs; `c2-4` is main's stale pong pin (well, the pin moved by `95d36a6`).
+  - harness-lab `pending 39 | running 0 | done 7 | blocked 0 of 46`; still out of overnight scope as `stalled`.
+  - iimage `pending 4 | running 0 | done 221 | blocked 0 of 225`; the 13:29 blocked row is no longer blocked.
+  - first-circle `pending 1 | running 0 | done 6 | blocked 0 of 7`.
+
+**Held pull requests - none merged.** `gh pr list --state open` for iimage, fc, harness-lab, plan-loop: `[]`.
+first-circle #1 is OPEN, `needs-human`, `DIRTY`, body shows `Gate result: exit 0` and `Acceptance result: exit 0` but
+it bumps `0.4.0 -> 0.5.0` and is superseded on 0.6.0 (Q31: release version change, left to Kevin).
+lumen #1 and #2 are unlabelled, bump `0.63.0 -> 0.64.0`, #2's body says `Acceptance result: not run` (Q34); neither
+qualifies for the manager merge rule.
+
+**Blocked rows are not checker defects.** lumen 0006/0007 are PR-awaiting-merge; fc `aa-1..aa-5` are person acceptance
+runs and `c2-4` waits on the queued row 28. Nothing proven false; no checker touched.
+
+**No new row queued.** Positions 51 (`the-fleet-forwards-its-per-round-minute-budget`) and 52
+(`the-overnight-loop-uses-the-hand-pinned-project`) are still pending and cover the fleet-tool gaps recorded at 00:59.
+Q36's second half (fleet reads driver refusal as exit 0) overlaps pending position 48's files (`tools/rounds.ps1`,
+`tools/test-rounds.ps1`); a second row on the same files would conflict, so it stays in Q36 for Kevin's call.
+
+**Left for Kevin**: first-circle #1 (Q31), lumen #1/#2 (Q34), plan-loop merge message `-F` and refused-landing exit code
+(Q36), preflight row acceptances (Q37), fc `c2-4` reset and `aa-1..aa-5` acceptance runs (Q35).
