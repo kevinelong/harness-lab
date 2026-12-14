@@ -1440,3 +1440,25 @@ carries an uncommitted `M Cargo.lock` from the 06:43 round.
 - **Measured:** free physical 34.41 GiB, commit headroom ~45.76 GiB; WSL not running; overnight loop past its 07:00
   bound (Q41, row 54 pending); no manager lock conflict (pid 288228 is this cycle). Nothing merged, fixed, published,
   deleted, steered or started.
+
+## Manager cycle 09:00 - fc row 29's declaration omitted the test the acceptance requires; fixed and reset
+
+- **Held PRs: 0 merged.** first-circle #5 `MERGEABLE`/`CLEAN` with both `exit 0` lines but bumps `0.6.0 -> 0.6.1`
+  (`Cargo.toml`, `Cargo.lock`, `README.md`, `version.py`) - release version, forbidden (Q45); first-circle #1
+  `CONFLICTING`, `0.4.0 -> 0.5.0` (Q31); lumen #1/#2 `CONFLICTING`, acceptance not run, `0.63.0 -> 0.64.0` (Q34).
+  No open PR in iimage, fc, harness-lab.
+- **fc row 29 was blocked on a row-spec defect, not on its work:** the 08:43:47 round committed `b70ad51`
+  (`sdk/export.mjs` + `spec/sdk/export-test.mjs`, `export: 26/26` on LF and CRLF, `tools/checks.mjs --strict` 38/38)
+  and the driver blocked it at 08:53:26: `1 file(s) outside the declaration: spec\sdk\export-test.mjs`. The declaration
+  named only `sdk\export.mjs`, but `spec/sdk/export-test.mjs` reads raw `index.html` in `pageRegions()` and the
+  `pageSha256` assertion, so the CRLF acceptance cannot pass without editing the guard test as well.
+  Fix: added `spec\sdk\export-test.mjs` to the row's `files` (`docs/rows/the-export-normalizes-page-line-endings.json`),
+  store synced (`{"added":0,"pruned":[]}`), row reset to **pending** with the reason via `plan-status.ps1 -Set`;
+  fc `7eb88e7` (pushed). Branch `plan/the-export-normalizes-page-line-endings` at `b70ad51` kept. fc now
+  `pending 2 | running 0 | done 26 | blocked 1 of 29`, next `the-export-normalizes-page-line-endings`.
+- **Blocked rows otherwise real:** iimage `the-manual-names-the-no-records-card` (own 15-min timeout, 1 commit);
+  first-circle PR #5 awaiting merge; lumen 0006/0007 PR-awaiting-merge; fc `c2-4` (Q43, waits on row 29). No other
+  checker defect. No row queued (harness-lab 34 pending; rows 51-55 pending; Q47 owned by row 36).
+- **Measured:** free physical 35.19 GiB, commit headroom 34.8 GiB; manager lock pid 37236 is this cycle; fleet lock
+  `logs/fleet-round.lock` holder 38144 dead (no live round); WSL not running; overnight loop past its 07:00 bound
+  (Q41, row 54 pending). Nothing published, deleted, or started; no round started.

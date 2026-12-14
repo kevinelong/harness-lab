@@ -271,3 +271,14 @@ across all PRs, and one needs-human label anywhere marks every PR in the list he
 Row 36 `the-manager-counts-a-pull-request-nobody-labelled` owns the same file and test; steering was refused because
 the 07:28:55 `the-fleet-sees-a-row-its-view-hides` round is live in harness-lab. No question for Kevin - recorded so the
 next manager cycle or row 36's worker has the reproduction; the conservative choice is to leave the code for that row.
+
+## Q48 - a row declaration that omits a file its own acceptance requires blocks otherwise-complete work (fixed 09:00)
+
+fc row 29 `the-export-normalizes-page-line-endings` declared only `sdk\export.mjs`, but its acceptance demands
+`node spec/sdk/export-test.mjs` pass on a CRLF checkout, and that test reads raw `index.html` in `pageRegions()` and
+its `pageSha256` assertion. The 08:43 round therefore edited both files (commit `b70ad51`), reported 26/26 on LF and
+CRLF and 38/38 strict checks, and was blocked at 08:53:26 with `1 file(s) outside the declaration:
+spec\sdk\export-test.mjs` (record `5735154`). The scope check was right; the row spec was wrong. Fixed by adding
+`spec\sdk\export-test.mjs` to `files` and resetting the row to pending (`7eb88e7`, pushed; store synced). No question
+for Kevin - recorded because any row whose acceptance runs a test may need to declare that test, and the driver's
+message names the stray file but not whether the declaration or the work is wrong.
