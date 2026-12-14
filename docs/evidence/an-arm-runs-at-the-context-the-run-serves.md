@@ -112,3 +112,80 @@ and the report now states the configuration difference instead of leaving the re
 - A `ctx_mismatch` is not a completeness failure: the run still publishes, with the arm's refusals attributed to
   its own window rather than to the model.
 - Files changed by this task: `tools/harness-compare.py` and this evidence file only.
+
+## Re-verification, 2026-12-14 (row re-claimed on base `532a97b`)
+
+The implementation landed at `6d4d791`, merged at `bc938cf`; the row was re-claimed 2026-12-14 and re-verified
+against that base without changing `tools/harness-compare.py`. The row's acceptance was a sentence with no runnable
+command, so it now names the repository's note gate over the checklist below; the gate fails at the un-checked base
+evidence and passes on this branch.
+
+### Focused ctx check (stub server, stub harnesses, exit 0)
+
+```
+$ python - <<'EOF'  # imports tools/harness-compare.py and runs the ctx paths
+assert ctx_comparison(['codex'], 65536) == ['ctx_mismatch: codex 32768 < served 65536']
+assert ctx_comparison(['codex'], 32768) == []
+assert ctx_comparison(['omp'], 65536) == []
+assert ctx_from_refusal('codex', 'refused: prompt 35119 > ctx 32768', 65536) == 'ctx_mismatch: codex 32768 < served 65536'
+assert ctx_from_refusal('codex', 'refused: prompt 135119 > ctx 65536', 65536) is None
+
+harness-compare: stub-400  ctx_mismatch: stub-400 32768 < served 100000 - refused at its own window, not the served one
+harness-compare: stub-400  claims-gate-evidence-without-date refused: prompt 35119 > ctx 32768
+stub-400 (smaller window): row='ctx_mismatch: stub-400 32768 < served 100000' report=yes
+harness-compare: stub-400-served claims-gate-evidence-without-date refused: prompt 135119 > ctx 100000
+stub-400-served (served window): row=None report=none
+harness-compare: stub-declared ctx_mismatch: stub-declared 32768 < served 100000 - the arm is configured below the served context; its row records it
+harness-compare: stub-declared claims-gate-evidence-without-date first_run
+stub-declared (configured smaller, no refusal): row='ctx_mismatch: stub-declared 32768 < served 100000' report=yes
+ctx checks ok
+exit=0
+```
+
+### `--preflight` and `--report` on the base tree
+
+```
+$ python tools/harness-compare.py --preflight --harnesses plain,omp,codex --ctx 65536
+preflight: 12 task(s) selected, 33.2 GiB free, 24.8 GiB commit headroom, ...
+preflight: ctx_mismatch: codex 32768 < served 65536
+preflight: that arm is not configured at the size this run serves; its refusals will name its own window, and its row records the difference
+  FAIL the task set is not seeded work (`python tools/check-task-set.py --seed-selftest` must exit 0)
+preflight: the run may not start (1 failure(s))
+exit=1
+
+$ python tools/harness-compare.py --report docs/HARNESS-COMPARE-2026-12-06f.results.jsonl --out %TEMP%/ctx-report-06f.md
+harness-compare: wrote ...\ctx-report-06f.md
+exit=0
+52:### Context: the window each arm configured for itself
+54:- **codex**: `ctx_mismatch: codex 32768 < served 65536` - ...
+```
+
+The preflight's ctx comparison prints before the machine/task-set verdict and is unaffected by it.
+
+### Pre-existing unrelated failure at base `532a97b`
+
+`python tools/check-task-set.py --root .` exits 1 on 13 tracked `docs/rows/*.json` files: `missing "status"` and
+`"budget" is None` / `"position" is None`. That makes `--preflight`'s seeded-work check fail and makes the full
+`python tools/harness-compare.py --selftest` exit 1 (its rows-gate/tasks-gate stub tasks report 6/12 solved instead
+of 12/12). The ctx assertions in `--selftest` themselves do not fail - the selftest log still records
+`stub-400` refused at 32768, `stub-400-served` refused at 100000 with no `ctx_mismatch`, and `stub-declared`
+recording its line. That row-schema break is outside this row's declared files (`tools/harness-compare.py`,
+this evidence file) and was not changed here.
+
+### Checklist (checked items restate this row's acceptance)
+
+- [x] `--preflight` compares each named arm's own configured context with the served `--ctx`: at `--ctx 65536`,
+  `plain,omp,codex` prints `preflight: ctx_mismatch: codex 32768 < served 65536`; `omp` (whose `models.yml` is
+  written at the served size) and `plain` are not named.
+- [x] `--run` records the difference on the arm's row: a stub whose error names a smaller context
+  (`prompt 35119 > ctx 32768` at served `--ctx 100000`) writes `ctx_mismatch: stub-400 32768 < served 100000`, and
+  a stub configured at 32768 that passes its task (`stub-declared`) still writes
+  `ctx_mismatch: stub-declared 32768 < served 100000` before its first task.
+- [x] The report names the line beside the refusals under `### Context: the window each arm configured for itself`,
+  including when rebuilt from the 06f results file that predates the field (`ctx_from_refusal`).
+- [x] `--selftest` proves both halves: a stub whose error names a smaller context (`stub-400`, 32768 vs served
+  100000) produces a `ctx_mismatch` line on its row and in the report; one configured/refused at the served size
+  (`stub-400-served`, 100000) produces no `ctx_mismatch` line and the report names none for it.
+- [x] An arm configured below the served context either runs at the served size (`omp` writes the served `--ctx`
+  into `models.yml`) or has its smaller setting recorded (`codex` 32768 in its row and the report), rather than
+  being hidden behind a bare refusal.
