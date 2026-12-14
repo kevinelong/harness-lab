@@ -70,6 +70,36 @@ function Get-Pending([string]$path) {
     return -1
 }
 
+# The driver's own summary line (rounds.ps1 prints `summary: ... done=N review=M ...`) distinguishes a landing from a
+# halt when the pending count cannot: measured 2026-12-14 02:14, harness-lab landed a row (done=1) and stayed at
+# pending 34 -> 34 because the worker filed a new row as it landed one. fleet-round.ps1 streams the runner's output to
+# logs/fleet-round.log rather than its stdout, so both the captured output and the lines appended to that log during
+# the round are read.
+function Get-DriverSummary([string]$text) {
+    $done = $null
+    $m = [regex]::Match($text, '(?m)^\s*summary:[^\r\n]*\bdone=(\d+)')
+    if ($m.Success) { $done = [int]$m.Groups[1].Value }
+    $review = 0
+    $r = [regex]::Match($text, '(?m)^\s*summary:[^\r\n]*\breview=(\d+)')
+    if ($r.Success) { $review = [int]$r.Groups[1].Value }
+    return [pscustomobject]@{ done = $done; review = $review }
+}
+
+function Get-AppendedLog([string]$path, [long]$from) {
+    try {
+        if (-not (Test-Path -LiteralPath $path)) { return '' }
+        $len = (Get-Item -LiteralPath $path).Length
+        if ($len -le $from) { return '' }
+        $fs = [System.IO.File]::Open($path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+        try {
+            $null = $fs.Seek($from, [System.IO.SeekOrigin]::Begin)
+            $buf = New-Object byte[] ($len - $from)
+            $read = $fs.Read($buf, 0, $buf.Length)
+            return [System.Text.Encoding]::UTF8.GetString($buf, 0, $read)
+        } finally { $fs.Dispose() }
+    } catch { return '' }
+}
+
 Note ('begin: until {0}, {1} project(s) in scope, {2} min per round, max pending {3}' -f $target.ToString('yyyy-MM-dd HH:mm'), $projects.Count, $Minutes, $MaxPending)
 
 $done = 0; $skips = 0; $stalls = @{}; $touched = @{}
@@ -90,6 +120,9 @@ while ($true) {
     $before = $counts[$pick]
 
     $started = Get-Date
+    $fleetLog = Join-Path $logs 'fleet-round.log'
+    $fleetLogLen = 0
+    try { if (Test-Path -LiteralPath $fleetLog) { $fleetLogLen = (Get-Item -LiteralPath $fleetLog).Length } } catch { $fleetLogLen = 0 }
     $out = & powershell -NoProfile -ExecutionPolicy Bypass -File $FleetRound -Only $pick -Max 1 -MaxPending $MaxPending -Minutes $Minutes 2>&1
     $code = $LASTEXITCODE
     $text = ($out -join "`n")
@@ -119,9 +152,16 @@ while ($true) {
         Start-Sleep -Seconds 60
         continue
     }
-    # A round that leaves the count where it was either landed a PR (a person's merge) or could not finish. Two of those
-    # in a row take the project out of scope for the night rather than spending every remaining hour on it.
-    if ($after -ge $before) {
+    # A round whose driver summary reports a landing (done=1 for a merged row, review=1 for a row landed as a pull
+    # request) is not a stall even when the pending count stayed level, which happens when the worker files a new row
+    # as it lands one (measured 2026-12-14 02:14, pending 34 -> 34, done=1). Otherwise a round that leaves the count
+    # where it was could not finish; two of those in a row take the project out of scope for the night rather than
+    # spending every remaining hour on it.
+    $summary = Get-DriverSummary ($text + "`n" + (Get-AppendedLog $fleetLog $fleetLogLen))
+    if (($null -ne $summary.done -and $summary.done -ge 1) -or $summary.review -ge 1) {
+        $stalls[$pick] = 0
+        Note ('landed: {0} driver summary done={1} review={2} with pending {3} -> {4} - not a stall' -f $pick, $summary.done, $summary.review, $before, $after)
+    } elseif ($after -ge $before) {
         $stalls[$pick] = 1 + [int]($stalls[$pick])
         if ($stalls[$pick] -ge 2) {
             Note ('stalled: {0} twice with no row closed or claimed away - out of scope until a person looks' -f $pick)

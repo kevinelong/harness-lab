@@ -5,8 +5,27 @@ Started: 2026-12-14 10:30
 
 ## What this turn changed
 
+- `tools/overnight.ps1`: added `Get-DriverSummary` and `Get-AppendedLog`; a round whose driver summary reports
+  `done>=1` or `review>=1` now resets the project's stall count instead of counting toward the two-strike rule.
+  Summary is read from the fleet-round output and from lines appended to `logs/fleet-round.log` during the round
+  (production fleet-round streams the runner's output to that log, not stdout).
+- `tools/test-overnight-stall.ps1`: new test covering done=1 (-Once and multi-pass), done=0 unchanged pending
+  (stalls once on the second pass and drops the project), and done=0 review=1 (not a stall).
+- `docs/evidence/the-stall-rule-counts-landed-rows.md`: the evidence for the change.
+
 ## What was measured
+
+- Test at base (before the overnight change): exit 1, 12 checks, 6 failed (done=1 loop and review=1 cases stalled
+  and dropped the project).
+- Test after the change: 12 checks, 0 failed, exit 0.
+- `tools/test-fleet-round.ps1` after the change: 16 checks, 0 failed, exit 0.
 
 ## Not done, and why
 
+- Nothing deferred; acceptance is the test named in the row.
+
 ## What is now fragile
+
+- The summary parser expects the driver's `summary:` line shape (`done=N` and `review=N`); a driver that renamed
+  those fields would make the stall rule read them as absent and fall back to the pending-count comparison.
+- The log-tail read assumes `fleet-round.log` lives under `$Here\logs`, matching both scripts' default `-Here`.
