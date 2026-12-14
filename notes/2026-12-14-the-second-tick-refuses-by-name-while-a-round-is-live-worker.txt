@@ -5,8 +5,32 @@ Started: 2026-12-14 10:59
 
 ## What this turn changed
 
+- tools/fleet-round.ps1: lock holder opens logs/fleet-round.lock with FileShare.Read so its pid is readable while
+  alive; on CreateNew failure Get-LockHolderPid reads the pid from the file, or falls back to Restart Manager
+  (rstrtmgr.dll) to identify a FileShare.None holder, probes it with Get-Process, prints "another runner holds
+  fleet-round.lock (pid N) - this launch does nothing" and exits 0 before any log write. A dead/unparseable pid
+  is removed and the lock retaken with CreateNew and rewritten with the new pid; failure to acquire after two
+  attempts refuses with exit 0.
+- tools/test-fleet-round-lock.ps1: temp fixture; live FileShare.None holder with pid inside -> exit 0, refusal
+  named with pid, log unchanged; dead pid lock -> exit 0, lock rewritten with the launched process pid, log
+  appended. No scheduled task registered.
+- docs/evidence/the-second-tick-refuses-by-name-while-a-round-is-live.md: proof and run output.
+
 ## What was measured
+
+- powershell -NoProfile -ExecutionPolicy Bypass -File tools/test-fleet-round-lock.ps1 -> checks: 8; failed: 0;
+  exit 0 (2026-12-14).
+- powershell -NoProfile -ExecutionPolicy Bypass -File tools/test-fleet-round.ps1 -> checks: 16; failed: 0;
+  exit 0 (2026-12-14).
+- Reproduced before the fix: a file held FileShare.None cannot be read by Get-Content or File.Open (sharing
+  violation), which made the old holder=0 path fall through; Restart Manager returned the holder pid.
 
 ## Not done, and why
 
+Nothing in the row left undone.
+
 ## What is now fragile
+
+- Pid reuse reads as a live holder (same assumption as the existing run-plan.pid probe).
+- Restart Manager fallback relies on Windows rstrtmgr.dll and the 668-byte RM_PROCESS_INFO record layout; it is
+  only used when the lock cannot be read directly.
