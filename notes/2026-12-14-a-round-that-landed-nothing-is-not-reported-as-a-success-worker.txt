@@ -1,0 +1,12 @@
+# A round whose merge was refused is not reported as a round that ran - a-round-that-landed-nothing-is-not-reported-as-a-success
+
+Task: a-round-that-landed-nothing-is-not-reported-as-a-success
+Started: 2026-12-14 09:48
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
