@@ -488,3 +488,35 @@ unchanged and is now three rows, not one.
 result lines `exit 0`, the acceptance a real command (`scripts/check-row-specs.ps1`), `MERGEABLE`. It is still not a
 manager's merge: it bumps `0.4.0 -> 0.4.1`. If Kevin wants the contract to allow a patch bump on a row the driver
 produced, that is a one-line amendment; until then a person merges it.
+
+## Q21, 20:44 cycle - three untracked files make local-llm-lab's whole queue unrunnable
+
+`omp-fleet-round` rotated to local-llm-lab at 20:43:36, claimed `the-2-bit-qwen4-pack-is-scored-on-the-quality-instrument`,
+and stopped before starting:
+
+```
+stopped before starting: the working tree is not clean: commit or stash before running the plan
+summary: rounds=0 done=0 review=0 blocked=0 refused=0 minutes=0.1 ... nothing runnable (done=10, pending=6)
+ran - local-llm-lab: round finished, exit 0
+```
+
+The tree is dirty with three untracked artefacts, `git diff --stat` empty, branch `main`:
+
+| path | date in the name |
+|---|---|
+| `instruments/knowledge-deep-mirror/knowledge-deep-corpus-20261010.json` | 2026-10-10 |
+| `results/matched-probe-2026-12-12.jsonl` | 2026-12-12 |
+| `results/matched-probe2-2026-12-12.jsonl` | 2026-12-12 |
+
+Two of them are a matched-probe pair from yesterday, which reads as evidence that belongs in the repository; the corpus
+is 66 days old. The honest options are all a person's: **commit** them (they look like measured results, and this lab's
+rule is that measured results are tracked), **ignore** them in `.gitignore` (if they regenerate by a documented
+command), or **move** them out. The manager did none of the three - committing another session's data is a judgement
+about what the record contains, and deleting work it did not create is forbidden by the contract.
+
+Meanwhile the cost is measurable: **all six pending rows in local-llm-lab cannot run**, because the driver refuses a
+dirty tree at claim time, and every pass through the 16-project rotation spends that project's turn learning it. The
+reporting half of this - a tick that starts nothing being logged as `ran ... exit 0` - is now part of the pending
+harness-lab row `a-round-that-landed-nothing-is-not-reported-as-a-success` (see the cycle note).
+
+Steering was left at `local-llm-lab/docs/reviews/fleet-685e5c24.md` (`17b815c`, pushed).

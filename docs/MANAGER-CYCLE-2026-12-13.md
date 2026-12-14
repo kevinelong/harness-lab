@@ -2145,3 +2145,90 @@ declaration gap whose fix (`the-repository-carries-no-line-ending-churn`) is the
 No merge, no worker round started or stopped, no row status written, no gate loosened, nothing published, released,
 tagged, deleted, or inferred. `test-plan-dispatch.ps1` and plan-loop's full gate suite not run: a documented test and
 one live read cover this change, and `scripts/` changed only under `plan-status.ps1`.
+
+## Cycle 20:44 - nothing held, no block is a checker's, and the fleet tick spent a turn refusing a dirty tree
+
+Brief `logs/manager-brief-20261213-204427.md`, one cycle, 10-minute budget. Both scheduled tasks ran at 20:43:36
+(`omp-fleet-round` result 0, `omp-manager-cycle` still running = this cycle).
+
+### Measured
+
+| read | result |
+|---|---|
+| `gh pr list --state open`, seven repositories | iimage `[]`, fc `[]`, harness-lab `[]`, local-llm-lab `[]`, kevin-long-resume-project `[]`; **lumen #1, #2** and **first-circle #1, #2**, all four **unlabelled** - `needs-human` held count **0** |
+| `plan-status.ps1 -Repo C:/Users/kevin/iimage` | `pending 4 \| running 0 \| done 220 \| blocked 0 of 224`, next `the-grid-lists-photo-folders-it-has-not-recorded` |
+| fc | `pending 1 \| running 0 \| done 20 \| blocked 6 of 27`; `next: nothing claimable` - the 20:14 round landed `the-repository-carries-no-line-ending-churn` (merge `70d7dd2`, store done at `70d7dd239`) and its only pending row `aa-6` is `depends_on` all three of `aa-2`, `aa-3`, `aa-5`, which are blocked pending a person's acceptance run |
+| lumen | `pending 15 \| running 0 \| done 4 \| blocked 2 of 21`, next `0008-replaygain`; both blocks are their own PRs (#1, #2) |
+| first-circle | `pending 4 \| running 0 \| done 0 \| blocked 1 of 5`, next `m2-aim-missiles` (the row PR #1 holds) |
+| harness-lab | `pending 39 \| running 0 \| done 5 \| blocked 0 of 44`, next `the-dashboard-links-resolve` |
+| five `logs/plan-heartbeat.json` | all say `"alive": true`; **all five pids are dead** (iimage 31724, fc 220316, lumen 284052, first-circle 57504, harness-lab 280404) - the written-`alive` class, instances 7-11; row `the-fleet-probes-a-rounds-pid-not-its-written-alive` is queued |
+| resources | GPU 1,413 MiB twice 5 s apart (29 C) - no wedge; free physical **35,765 MB**; commit **42.80 of 78.96 GiB used, 36.15 GiB headroom** (gates >=6 and >=4) |
+
+### Step 1 - nothing merged
+
+No PR carries `needs-human`, so there was no candidate. The four open plan PRs are unlabelled:
+
+- **first-circle #2** (`the-queue-holds-a-row-the-dispatch-refuses`) is `MERGEABLE` and meets criterion (a) outright but
+  bumps `0.4.0 -> 0.4.1` - criterion (b) refuses it (Q8).
+- **first-circle #1** (`m2-aim-missiles`) body now carries both lines at `exit 0` (`scripts/gates.ps1`,
+  `scripts/gate-m2.ps1`) **and** states `version: 0.4.0 -> 0.5.0 (feature)` plus an edit to `scripts/gate-m2.ps1`; a
+  feature bump and a change to the row's own judge are both outside a manager's merge (Q8, Q17).
+- **lumen #1, #2**: `Acceptance result: not run`, `0.63.0 -> 0.64.0` (Q8/Q20).
+
+### Step 2 - no block is a checker defect
+
+lumen's two and first-circle's one are their own pull requests awaiting a person's merge; fc's six are unchanged (five
+`aa-*` acceptances a person must run, one declaration gap). No reproduction shows the same command passing where the
+worktree fails, so no gate was touched.
+
+### The finding: a tick claimed a row, refused to start, and reported `ran ... exit 0`
+
+The 20:43:36 fleet tick rotated to **local-llm-lab** and its log says, in order: claimed
+`the-2-bit-qwen4-pack-is-scored-on-the-quality-instrument`, then
+
+```
+stopped before starting: the working tree is not clean: commit or stash before running the plan
+...
+summary: rounds=0 done=0 review=0 blocked=0 refused=0 minutes=0.1 ... nothing runnable (done=10, pending=6)
+ran - local-llm-lab: round finished, exit 0
+```
+
+The tree is dirty with **three untracked artefacts** (`instruments/knowledge-deep-mirror/knowledge-deep-corpus-20261010.json`,
+`results/matched-probe-2026-12-12.jsonl`, `results/matched-probe2-2026-12-12.jsonl`; `git diff --stat` empty, branch
+`main`). So local-llm-lab's six pending rows cannot run at all until someone decides what those three files are, and
+every pass through the rotation spends that project's turn at claim time. It was **not** fixed or touched: committing or
+ignoring another session's data is not a manager's call, and deleting it is forbidden (Q21).
+
+### What was decided
+
+1. **Nothing merged** (criterion (b), four PRs).
+2. **Nothing fixed** - no block provably a checker's.
+3. **One queued row extended rather than a second queued over the same files.** The finding above has two halves. The
+   tree-clean half is a person's decision about three files (Q21) and no round can run there meanwhile. The reporting
+   half belongs to the pending harness-lab row `a-round-that-landed-nothing-is-not-reported-as-a-success`, whose files
+   are the same pair (`tools/rounds.ps1`, `tools/test-rounds.ps1`) - so its **note and acceptance now carry the
+   refused-start shape too**, rather than a competing row over one file:
+   *note* gains the 20:43:36 measurement; *acceptance* gains "fed a round output carrying 'stopped before starting: the
+   working tree is not clean' with a summary of done=0, the report names that project as refused rather than
+   'ran - <repo>: round finished' and its refused count is at least 1". Verified after the edit: `plan-state.ts check`
+   reads `44 row(s) (5 done, 39 pending); 0 of 44 spec(s) have no record yet`, and the ledger still reads
+   `pending 39 | running 0 | done 5 of 44`, next `the-dashboard-links-resolve`. Today's other findings are already
+   queued rows (35 `the-fleet-sees-a-row-its-view-hides`, 36 `the-manager-counts-a-pull-request-nobody-labelled`,
+   `the-tick-does-not-take-a-row-a-pull-request-holds`, `the-fleet-probes-a-rounds-pid-not-its-written-alive`) or open
+   questions (Q3, Q4, Q8, Q13, Q18, Q19, Q20).
+4. **Steering landed in local-llm-lab** (`docs/reviews/fleet-685e5c24.md`, `17b815c`, `pushed: true`), because no round
+   is live there: what stopped the tick, the three paths, and that the tick reported it as a run.
+
+### Left for Kevin
+
+1. **Q21** - the three untracked files in local-llm-lab: commit them, ignore them, or move them; until then six queued
+   rows cannot start.
+2. **Q8** - four unlabelled plan PRs; first-circle #2 is a patch bump with a green acceptance.
+3. **Q20** - three rows carry a `blocked` the manager wrote by hand; unchanged this cycle (no hand write was made).
+4. **Q3** - fc's five acceptance runs and `c2-4`'s declaration; fc is now `nothing claimable` because of them.
+
+### Not done
+
+No merge, no worker round started or stopped, no row status written, no store or view write, no engine change, no gate
+loosened, nothing published, released, tagged, deleted or inferred. `test-plan-dispatch.ps1` not run: nothing under
+`scripts/` changed.
