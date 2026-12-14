@@ -37,8 +37,14 @@ Two method notes, both measured today: a load at the default verbosity **logs no
 `CPU_Mapped`), so `-lv 4` is part of the method; and a `-ngl 0` load still reserved a 4.16 GiB CUDA0 compute buffer - the
 weights are on the CPU, the compute graph is not. Full log excerpts: `docs/evidence/the-resident-size-is-read-from-the-loader.md`.
 
+**Reproduced 2026-12-14 02:18**, same build (`b12611`, commit `690b87d88`) now flattened to `D:/build/llamacpp-b12611/`
+(the old `build-cuda/bin/` is gone), same pack hash `2f953a44…`, `-lv 4 -c 4096 -ngl 0 -t 16 -ub 128`: **`CPU_Mapped
+model buffer size = 8081.68 MiB`**, byte for byte the 2026-12-04 figure, on 239 log lines, listening 2.4 s after start.
+The build tree moved; the loader's number did not.
+
 ## Discipline
 
 Every number above is `UNVERIFIED` until one of our own runs reproduces it. Two of the four rows are scoring-only and can run tonight; the other two are Lane C because they load a model on the card, and the machine's rule keeps them out of the workers' way.
 
-Reproduced since: item 1 (decode rate, `tg128` 100.79 tok/s n=3). Items 2-4 still stand as `UNVERIFIED`.
+Reproduced since: item 1 (decode rate, `tg128` 100.79 tok/s n=3) and item 4 (loader buffer 8,081.68 MiB, 2026-12-04 and
+again 2026-12-14). Items 2-3 still stand as `UNVERIFIED`.
