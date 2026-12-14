@@ -393,3 +393,27 @@ is the one-command undo if the answer is "no".
 
 **Kevin's half:** add `scripts/isolated.ps1` (or "any file the driver's `land: pr` policy withholds") to the merge
 criterion's exclusion list, or say the manager may merge a well-evidenced judge change - which is it?
+
+## Q18, 18:29 cycle - may a manager trim a row declaration the dispatch refuses by name?
+
+first-circle `m1-viewport` declares `files: [src/main.rs, Cargo.toml, scripts/gate-viewport.ps1, scripts/gates.ps1]`, and
+the dispatch refuses the row on every planning pass, in the round's own log:
+
+```
+dispatch: m1-viewport refuses: files names Cargo.toml, and the version is the driver's to bump - a task never states it (docs/CONCURRENCY.md rule 3)
+```
+
+The row is a viewport change whose acceptance is `scripts/gate-viewport.ps1`; nothing in it needs a dependency, so
+`Cargo.toml` in its `files` is the version file the driver owns, and the row can never be claimed while it is named.
+Trimming it (and rewriting the `'s'`/`'m'` sizes to the three bands) would make a counted-but-unclaimable row claimable.
+
+The precedent points the other way: the 10:59 cycle left `c2-4`'s declaration to a person because "widening a declaration
+after a refusal is how the scope gate stops meaning anything". Trimming removes a permission rather than adding one, so it
+cannot let the row do more than declared - but it is still a statement about what the row is.
+
+**Conservative choice taken:** nothing written. A round is live in first-circle (`m2-aim-missiles`, 18:28:53) and the
+manager's own guard refuses writes there; the row is fully specified in `docs/MANAGER-CYCLE-2026-12-13.md` (cycle 18:29)
+for the next idle cycle.
+
+**Kevin's half:** may a manager trim a declaration the dispatch refuses by name, or is every `files` list a person's? If
+yes, the next idle cycle queues `the-queue-holds-a-row-the-dispatch-refuses` in one call.

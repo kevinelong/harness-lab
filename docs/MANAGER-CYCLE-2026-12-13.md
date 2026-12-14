@@ -1630,3 +1630,80 @@ it blocked.
 **Not done:** no engine change, no gate loosened, no row queued, no worker round started, nothing published, released,
 tagged or deleted, and no other tree touched.
 
+## Cycle 18:29 - nothing held, the tick re-took a PR-held row, and first-circle counts a row no round can claim
+
+Brief `logs/manager-brief-20261213-182924.md`; one cycle, 10-minute budget.
+
+### What was measured
+
+| read | result |
+|---|---|
+| `gh pr list --state open` (iimage, fc, harness-lab, lumen, local-llm-lab, kevin-long-resume-project) | **`[]`** in all six |
+| `gh pr list --state open` first-circle | **#1** only: `plan/m2-aim-missiles`, `MERGEABLE`, `isDraft false`, `labels []`, body `Gate result: exit 0` **and** `Acceptance result: exit 0`, `version: 0.4.0 -> 0.5.0` |
+| `plan-status.ps1 -Repo iimage` | `pending 5 \| running 0 \| done 219 \| blocked 0 of 224`; `next: the-rename-undo-check-clicks-the-row-it-now-wears` |
+| `plan-status.ps1 -Repo fc` | `pending 1 \| running 0 \| done 19 \| blocked 6 of 26`; `nothing claimable` |
+| `plan-status.ps1 -Repo harness-lab` | `pending 39 \| running 0 \| done 5 \| blocked 0 of 44`; `next: the-dashboard-links-resolve` |
+| `plan-status.ps1 -Repo first-circle` | `pending 3 \| running 1 \| done 0 \| blocked 0 of 4`; `running: m2-aim-missiles (owner w1)`; `next: nothing claimable - every pending task shares a file with a running task` |
+| `logs/fleet-round.log` tail | 18:28:36 launch `free=36.35 GiB ... round_pid=[none]`; `rotation: first-circle (after iimage)`; `claimed m2-aim-missiles for worker w1 ... 1 pending task(s) passed over`; `archived: m2-aim-missiles - the kept tree held 2 commit(s) changing Cargo.lock, Cargo.toml, README.md, docs/evidence/m2-aim-missiles.md, docs/reviews/fleet-035523f7.md ... plan-stale/m2-aim-missiles-20261213-182856` |
+| heartbeats + `Get-Process` | first-circle `pid 281656` **alive**; driver `logs/run-plan.pid` 57176 **alive** - the round is genuinely live. iimage 288340, fc 50556, harness-lab 280404, lumen 276944 all say `"alive": true` with no such process (row 37) |
+| `nvidia-smi` twice, 5 s apart | 1,416 MiB of 12,227 both times; `ollama ps` empty |
+| free physical | 36,369 MB of 64,979 (gate >= 6 GiB) |
+| monitor | pid 164872 alive, listening **100.83.169.1:8765**; `/health` answers `401` (token required) - up, nothing to restart |
+| scheduled tasks | `omp-manager-cycle` and `omp-fleet-round` both `Running` (launched 18:28:36); next tick 18:43:36 |
+| WSL | `Ubuntu Stopped` - nothing to shut down |
+
+### Decisions
+
+1. **Nothing merged.** first-circle #1 now shows both result lines at `exit 0`, but it bumps `0.4.0 -> 0.5.0` (a release
+   version) and edits `scripts/gate-m2.ps1` (its own judge); the contract forbids a manager either, so it stays a
+   person's (Q8, eleventh cycle).
+2. **Nothing fixed.** No block is false: iimage has **zero** blocked rows; fc's six are five person acceptance runs -
+   each names a Playwright/browser, audio, or cross-run `localStorage` measurement - and `c2-4-register-the-export-guard`'s
+   declaration gap, which is a decision about what the row is.
+3. **No row queued**, and the reason is new evidence, not habit: the one new finding needs a row file written into
+   **first-circle**, where a round is live; writing around the manager's own live-round guard would be the two-writers
+   failure. The row is specified below so an idle cycle queues it in one call.
+
+### The fifth take, measured
+
+`m2-aim-missiles` has now been claimed and refused five times today - 11:28, 12:28, 13:59, 15:58 and **18:28:53**
+(`logs/fleet-round.log` lines 38, 112, 427, 662 and this launch). Each take archives the previous tree and starts a
+fresh 25-minute session for a row whose work PR #1 already holds, green on both result lines. The merge it wants cannot
+happen: the `land: pr` block throws and `run-plan.ps1:4049` discards the exception on the `DriverOnMain` path (Q13) -
+and it is not a real conflict, since `git merge-tree --write-tree main plan/m2-aim-missiles` answers a clean tree.
+
+The fix is queued and unlanded: harness-lab position 50 `the-tick-does-not-take-a-row-a-pull-request-holds`. The cost of
+leaving it: ~25 minutes and one archive per tick that rotates onto first-circle, which is what happened this hour.
+
+### A queue that counts a row no round can claim
+
+first-circle reads `pending 3`, but `m1-viewport` is refused by the dispatch on every planning pass, in this tick's own
+log:
+
+```
+dispatch: m1-viewport refuses: files names Cargo.toml, and the version is the driver's to bump - a task never states it (docs/CONCURRENCY.md rule 3)
+```
+
+Its `files` are `src/main.rs, Cargo.toml, scripts/gate-viewport.ps1, scripts/gates.ps1`; a viewport row does not need a
+dependency and its acceptance is `scripts/gate-viewport.ps1`, so `Cargo.toml` there is the version file the driver owns.
+One of first-circle's three pending rows is therefore permanently unclaimable, and nothing in `plan-status` says so - only
+the round log does. The same log warns `size 's'`/`'m'` on all four rows (`not small|medium|long; treated as medium`).
+
+Row to queue when first-circle is idle (its own `docs/rows/`, id `the-queue-holds-a-row-the-dispatch-refuses`): trim
+`Cargo.toml` from `m1-viewport`'s `files`, rewrite the four sizes to the three bands, and add
+`scripts/check-row-specs.ps1` whose acceptance is that every `docs/rows/*.json` has `id` equal to its stem, a `size` in
+`small|medium|long`, and no `files` entry the dispatch refuses - red at base on exactly those five declarations, green
+after. Not written this cycle: the round is live in that repository (the guard would refuse, correctly), and **Q18**
+records the one judgement it needs.
+
+### Left for Kevin
+
+1. **Q8, eleventh cycle:** first-circle PR #1 - both result lines `exit 0`, `MERGEABLE`, still unlabelled; it is a
+   `0.5.0` release bump plus an edit to its own gate.
+2. fc's six: five acceptance runs (Playwright, audio, cross-run storage) and `c2-4`'s declaration.
+3. The engine questions are unchanged (Q4, Q7, Q12, Q13, Q17); this cycle added **Q18** (may a manager trim a
+   declaration the dispatch refuses by name?).
+
+**Not done:** no merge, no engine change, no gate loosened, no row queued, no worker round started or stopped, no tree
+touched in iimage, fc or first-circle, nothing published, released, tagged or deleted.
+
