@@ -175,16 +175,26 @@ def safe_name(title):
     return re.sub(r'[\\/:*?"<>|]', ' ', title)[:80].strip()
 
 
-def cache_comments(vid, jsonl, md):
+def cache_comments(vid, jsonl, md, state=None):
     """Comments are cached per video, not per run: a run that finds nothing new must still be able to bundle them.
 
     Measured 2026-12-05: a partial run fetched 99 comments for one video, was interrupted, and the next run counted that
     video as known and produced a bundle without them. The cache is the record; the run is just a fetch.
     """
-    d = os.path.join(state_dir(), 'comments')
+    d = os.path.join(state or state_dir(), 'comments')
     os.makedirs(d, exist_ok=True)
     open(os.path.join(d, vid + '.jsonl'), 'w', encoding='utf-8', newline='').write(jsonl)
     open(os.path.join(d, vid + '.top.md'), 'w', encoding='utf-8', newline='').write(md)
+
+
+def load_cached_comments(vid, state=None):
+    """The cached (jsonl, top.md) pair for one video, or None when either file is absent."""
+    d = os.path.join(state or state_dir(), 'comments')
+    jpath = os.path.join(d, vid + '.jsonl')
+    mpath = os.path.join(d, vid + '.top.md')
+    if not (os.path.exists(jpath) and os.path.exists(mpath)):
+        return None
+    return (open(jpath, encoding='utf-8').read(), open(mpath, encoding='utf-8').read())
 
 
 def fetch(cookies, vid, title, workdir):
@@ -295,13 +305,37 @@ def main():
             c = fetch_comments(cookies, it['id'], work, a.comments)
             if c:
                 jsonl, md = c
+                cache_comments(it['id'], jsonl, md, sd)
                 got_comments.append({'id': it['id'], 'title': safe_name(it['title']),
                                      'jsonl': jsonl, 'md': md})
                 print('  comments: %s %d' % (it['id'], len(jsonl.splitlines())))
             else:
-                print('  comments unavailable: %s %s' % (it['id'], it['title'][:60]))
+                cached = load_cached_comments(it['id'], sd)
+                if cached:
+                    jsonl, md = cached
+                    got_comments.append({'id': it['id'], 'title': safe_name(it['title']),
+                                         'jsonl': jsonl, 'md': md})
+                    print('  comments (cached): %s %d' % (it['id'], len(jsonl.splitlines())))
+                else:
+                    print('  comments unavailable: %s %s' % (it['id'], it['title'][:60]))
         videos[it['id']] = {'title': it['title'], 'first_seen': today, 'index': it['index'], **m}
         json.dump(manifest, open(man_path, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
+
+    if comments_on:
+        # A run interrupted after the manifest recorded a video left its cached comments unbundled; a later run with
+        # nothing new must still carry them into a zip (measured 2026-12-05: 99 comments lost that way). Bundled
+        # videos are marked in the manifest after the zip is written, so each cached record is added once.
+        bundled = {c['id'] for c in got_comments}
+        for vid in sorted(videos):
+            rec = videos[vid]
+            if vid in bundled or rec.get('comments_bundled'):
+                continue
+            cached = load_cached_comments(vid, sd)
+            if cached:
+                jsonl, md = cached
+                got_comments.append({'id': vid, 'title': safe_name(rec.get('title', vid)),
+                                     'jsonl': jsonl, 'md': md})
+                print('  comments (cached): %s %d' % (vid, len(jsonl.splitlines())))
 
     json.dump(manifest, open(man_path, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
     if not got and not got_comments:
@@ -323,6 +357,9 @@ def main():
             z.writestr('comments/%s [%s].jsonl' % (c['title'], c['id']), c['jsonl'])
             z.writestr('comments/%s [%s].comments.md' % (c['title'], c['id']), c['md'])
         z.writestr('MANIFEST.md', '\n'.join(mani) + '\n')
+    for c in got_comments:
+        videos[c['id']]['comments_bundled'] = True
+    json.dump(manifest, open(man_path, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
     print('zip: %s (%d transcripts, %d with comments)' % (zpath, len(got), len(got_comments)))
 
 
