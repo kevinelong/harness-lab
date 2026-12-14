@@ -341,3 +341,37 @@ names the divergence instead.
 
 **Kevin's half:** delete iimage's three engine files and repoint its README at plan-loop, or keep them as a documented
 fork with the divergence stated in the README - which of the two is iimage's answer?
+
+## Q13 answered by measurement, 16:59 cycle - no merge was attempted, and the driver threw its own error away
+
+The two candidates Q13 named are both ruled out by the round's own log:
+
+```
+first-circle/logs/plan-20261213-155858-m2-aim-missiles.log
+1447: existing pull request reused: m2-aim-missiles - https://github.com/kevinelong/first-circle/pull/1 (the branch plan/m2-aim-missiles already has one)
+1448: union refused: m2-aim-missiles - git failed the merge and no path conflicts
+```
+
+- `git log --oneline --merges origin/plan/m2-aim-missiles` is empty, and `git merge-base main origin/plan/m2-aim-missiles`
+  is `6e321b1` with `main` one added `docs/reviews/` file past it - so neither "a second merge of a commit already
+  merged up" nor "the bump conflicts with the lock file" has a subject.
+- Neither `labelled:` nor `landed:` printed, and PR #1 carries **no labels**, so the throw is inside the `land: pr`
+  block, after the pull request was created and before the `--add-label needs-human` step. That path `break`s before the
+  trunk merge at `run-plan.ps1:4005`, so no merge exists to refuse.
+- The sentence comes from the outer `catch` at `run-plan.ps1:4007`: `Resolve-MergeConflicts` is called with zero
+  conflicted paths, answers `git failed the merge and no path conflicts`, and `run-plan.ps1:4049` is the branch that
+  reads `$failed` **only** when `$script:DriverOnMain` is false - so the exception text, which is the only thing that
+  could name the real fault, is discarded precisely on the path that produced it.
+
+So the row is not waiting on a merge: it is waiting on an exception nobody kept, reported as a merge that never
+happened, and the store sends it back to `pending` (`pending 4 | running 0 | done 0 of 4`, `next: m2-aim-missiles`) for
+the next tick to redo. The work is intact at `29ae49c` and in PR #1.
+
+**Fix, named for whoever lands it** (engine, so Q4 still applies): include `$failed` in the message on the
+`DriverOnMain` side, and do not call `Resolve-MergeConflicts` at all when the failure is not a merge - a case in
+`test-plan-dispatch.ps1` whose fixture throws inside the PR block and asserts the exception text appears in the log.
+Steering with these two lines and the line numbers is `first-circle/docs/reviews/fleet-cb6fa37.md`, written by this
+cycle (`pushed: true`).
+
+**Kevin's half, unchanged:** Q13's detector decision (retargeted assertion = move, or the `const` form is the only
+landing path), and Q8 (PR #1's merge, which needs a version-bump and judge-edit decision that a manager may not make).

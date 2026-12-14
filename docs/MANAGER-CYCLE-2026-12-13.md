@@ -1293,3 +1293,56 @@ engine defects still cannot become rows).
 
 **Not done, deliberately:** no worker round started (`rounds.ps1` owns that), nothing published, released or deleted,
 no gate or suite run - iimage's round is live and two writers on one tree is the failure the loop already documents.
+
+## Cycle 16:59 - Q13's unread question is answered from the log, and the answer is not a merge
+
+Wall clock 16:59-17:20 (the 10-minute budget was overrun by the diagnosis; nothing else was started).
+
+**Step 1, held pull requests: none anywhere.** `gh pr list --state open` in iimage, fc, lumen, first-circle,
+harness-lab, local-llm-lab and kevin-long-resume-project: every one is `[]` except first-circle **#1**
+(`plan/m2-aim-missiles`, `MERGEABLE`, **no labels**). It is not `needs-human`, and it bumps `0.4.0 -> 0.5.0` and edits
+`scripts/gate-m2.ps1` - the judge for its own row - so a manager may not merge it (Q8, eighth cycle). Nothing was
+merged.
+
+**Step 2, a blocked row: fc's six are unchanged and none is a checker defect.** `plan-status.ps1 -Repo C:/Users/kevin/fc`
+reads `pending 1 | running 0 | done 19 | blocked 6 of 26`, `next: nothing claimable - every pending task is held by its
+depends_on`. `aa-1..aa-5` carry "a person must run this row's own acceptance" (Q3/Q13, prose acceptances); `c2-4` is the
+declaration gap measured at 10:59. No evidence contradicts either, so no checker was touched.
+
+**What this cycle did spend its budget on: Q13's open measurement.** Q13 named two candidates for `union refused:
+m2-aim-missiles - git failed the merge and no path conflicts` - (a) a second merge of a commit already merged up,
+(b) the bump conflicting with the lock file - and noted "nobody has read `git log --merges` for it". Both are wrong, and
+the log says so in two adjacent lines:
+
+| measurement | value |
+|---|---|
+| `first-circle/logs/plan-20261213-155858-m2-aim-missiles.log:1447` | `existing pull request reused: m2-aim-missiles - .../pull/1` |
+| `:1448` | `union refused: m2-aim-missiles - git failed the merge and no path conflicts` |
+| `grep -n "labelled:\|landed:"` on that log | **no match** - neither line printed |
+| `git log --oneline --merges origin/plan/m2-aim-missiles` | empty |
+| `git merge-base main origin/plan/m2-aim-missiles` | `6e321b1`; `main` is `6e321b1` + `4be0d09`, one added `docs/reviews/` file |
+| `git worktree list` (first-circle) | main `4be0d09`, `plan/m2-aim-missiles` `29ae49c`; no `MERGE_HEAD`, tree clean |
+
+So on the `land: pr` path no merge is attempted at all (that path `break`s before the trunk merge at
+`run-plan.ps1:4005`), the pull request was created and reused, and then **a statement inside the PR block threw before
+the label and landing lines**. The outer `catch` at `run-plan.ps1:4007` treats that as a failed merge, calls
+`Resolve-MergeConflicts`, gets zero conflicted paths because there is no merge, and reports
+`git failed the merge and no path conflicts` - `run-plan.ps1:4049` is exactly the branch that **discards git's or the
+statement's own text** (`$failed` is read only on the non-`DriverOnMain` path). PR #1's empty label list is the
+corroboration: the `--add-label needs-human` step never ran.
+
+The consequence is Q13's livelock with its cause now named: the row returns to `pending` (`plan-status.ps1 -Repo
+C:/Users/kevin/first-circle` -> `pending 4 | running 0 | done 0 of 4`, `next: m2-aim-missiles`), the next tick re-takes
+work a pull request already holds, and the one sentence that could explain it - the exception - is thrown away by the
+line that prints the sentence.
+
+**Not fixed this cycle, and why:** the fix is one line and one dispatch case, but `test-plan-dispatch.ps1` is 350-570 s
+against a budget already spent on the reading, and the engine has no `docs/rows` to queue against (Q4). Recorded in
+`docs/QUESTIONS-2026-12-13.md` as Q13's answer and in the steering comment `cb6fa37` written into first-circle, so the
+next take - worker or person - reads the two log lines before spending 10 minutes producing a fifth one.
+
+**Left for Kevin:** Q13's remaining decision (detector keys on the macro and message, or the `const` form is the only
+path); Q8 unchanged (first-circle #1 is a person's merge); Q4 unchanged (the engine's error text cannot become a row).
+
+**Deliberately not done:** no worker round started, no row queued (harness-lab is `pending 38 | done 4 of 43`; the six
+findings from today are still pending), nothing published, released or deleted, no gate or suite run.
