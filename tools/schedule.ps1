@@ -4,10 +4,13 @@
 #   powershell -NoProfile -File tools\schedule.ps1 -Install
 #   powershell -NoProfile -File tools\schedule.ps1 -Remove
 #
-# Two tasks, on Kevin's decision of 2026-12-13 that fifteen minutes is a fine start:
+# Three tasks, on Kevin's decision of 2026-12-13 that fifteen minutes is a fine start:
 #
-#   omp-manager-cycle  every 15 min   tools\manager-loop.ps1 -Cycles 1 -Minutes 10
+#   omp-manager-cycle  every 15 min   tools\manager-loop.ps1 -Cycles 1 -Minutes 20
 #   omp-fleet-round    every 15 min   tools\fleet-round.ps1   (one round, behind its own memory and residency gates)
+#   omp-loop-claim     every 15 min   tools\overnight.ps1 -Until 07:00  (a no-op while a loop is alive: the script's
+#                                     single-instance guard exits 0 with 'already running (pid N)'; it restarts the
+#                                     back-to-back loop after a crash, a reboot, or its own deadline, measured 2026-12-14)
 #
 # Both are InteractiveToken tasks, like omp-nightly-loop: a round runs a project's own gate, and some of those open a
 # window, which needs the person's session rather than Session 0. Both start only when logged on, for the same reason.
@@ -85,9 +88,9 @@ $tasks = @(
         name = 'omp-manager-cycle'
         description = 'One manager cycle: judge held PRs, blocks and dry queues. Skips itself when nothing changed.'
         script = Join-Path $here 'manager-loop.ps1'
-        arguments = '-Cycles 1 -Minutes 10'
+        arguments = '-Cycles 1 -Minutes 20'
         minutes = $ManagerMinutes
-        limit = 'PT20M'
+        limit = 'PT25M'
     },
     @{
         name = 'omp-fleet-round'
@@ -96,6 +99,14 @@ $tasks = @(
         arguments = ''
         minutes = $RoundMinutes
         limit = 'PT2H'
+    },
+    @{
+        name = 'omp-loop-claim'
+        description = 'Keeps the back-to-back loop alive: starts overnight.ps1 only when no sibling loop is running.'
+        script = Join-Path $here 'overnight.ps1'
+        arguments = '-Until 07:00'
+        minutes = 15
+        limit = 'PT1M'
     }
 )
 

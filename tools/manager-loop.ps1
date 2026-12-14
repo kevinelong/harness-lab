@@ -201,6 +201,10 @@ thing you learned is guidance rather than a row.
 
 FINISH by writing C:\Users\kevin\harness-lab\docs\MANAGER-CYCLE-$(Get-Date -Format 'yyyy-MM-dd').md with: the measurements
 you read, what you decided, what you merged or fixed (with commits), what you left for Kevin and why. Then stop.
+APPEND a section of at most 40 lines: every later cycle reads prior sections, and the date file reached 232 KB on
+2026-12-13 and 122 KB by 09:30 on 2026-12-14. When the date file is over 60 KB, write your section to
+MANAGER-CYCLE-$(Get-Date -Format 'yyyy-MM-dd')-part2.md (then -part3.md) instead of appending, and read only that
+file's own section if it exists.
 "@
         [System.IO.File]::WriteAllText($brief, $text, (New-Object System.Text.UTF8Encoding($false)))
         Note ("cycle {0}: session starting ({1}) - brief {2}" -f $cycle, $summary, (Split-Path -Leaf $brief))
