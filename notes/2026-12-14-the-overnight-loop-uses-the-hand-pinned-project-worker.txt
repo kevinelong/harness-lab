@@ -1,0 +1,12 @@
+# The overnight loop takes the pinned project before the longest queue - the-overnight-loop-uses-the-hand-pinned-project
+
+Task: the-overnight-loop-uses-the-hand-pinned-project
+Started: 2026-12-14 10:23
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
