@@ -2807,3 +2807,32 @@ Every other finding of today is filed (Q8, Q23, Q26, Q25 answered by events).
   same false "3 assertions deleted" verdict returns.
 - Nothing was merged, queued, published, released, tagged or deleted; no gate lowered; `AGENTS.md` untouched; no worker
   round started or stopped; no tree written in first-circle, lumen, fc or iimage.
+
+## Manager cycle 23:29 (one cycle, 10 min) - the trunk was red and then green to the identical command
+
+- **Measured** through `plan-loop/scripts/plan-status.ps1`: iimage `pending 4 | running 0 | done 220 | blocked 0 of 224`;
+  fc `pending 1 | running 0 | done 20 | blocked 6 of 27` (`next: nothing claimable - every pending task is held by its
+  depends_on`); lumen `pending 14 | running 1 | done 4 | blocked 2 of 21`; first-circle `pending 6 | running 0 | done 1 |
+  blocked 0 of 7`. Resources: free physical **32,792,536 KB**; no `cargo` process; every `running` row names its own
+  owner, so no round was live where this cycle wrote.
+- **held PR: first-circle #1**, left held on the contract's criterion (b), not on its result lines. Both read `exit 0`
+  (`scripts/gates.ps1`, `scripts/gate-m2.ps1`), but the body says `version: 0.4.0 -> 0.5.0 (feature)` and the diff edits
+  `scripts/gate-m2.ps1`, the gate that judges it; it is also `mergeable: CONFLICTING` / `DIRTY` against `main` at
+  `06505f6` (0.4.2). A person merges it up and re-bumps (Q27).
+- **No blocked row is a checker defect.** fc's six split into five people's acceptance runs (`aa-1..aa-5`, committed on
+  master 2026-12-10) and one real red; lumen's two are their own open PRs (`0.63.0 -> 0.64.0`; `0007`'s acceptance line
+  reads *not run*). Nothing was unblocked, re-queued or rewritten.
+- **fc's `c2-4` block is true**: its merged-tree log reports **38 of 39 gates ok and `sdk-export` FAIL exit 1**,
+  `examples/pong.fc: html hash moved (10391 bytes, pinned 10292)` - a genuine pin mismatch, not a checker defect. Not
+  re-queued.
+- **The finding of the cycle: fc's trunk answered the same command two ways.** `node tools/checks.mjs --strict` on
+  `main` at `7d0f18f` read **37 passed · 1 failed · 0 skipped of 38** (23:31-23:34) and then **38 passed · 0 failed,
+  exit 0** (23:33-23:36), same commit, `git status --short` empty. `main` registers no `sdk-export` entry (38 checks
+  against the branch's 39), so the first run's red was a different gate that flaked, and its name was lost to a
+  `tail -6` - the verdict run's output belongs in a named file, never a pipe. A one-sample trunk verdict would have
+  blocked a row or reverted a merge on a flake; **Q28** asks whether a trunk verdict is one run or two.
+- **No row queued**: the only new fact is a flake whose check name was not captured, and a row cannot be scoped against
+  an unnamed check without risking the declared-files refusal. Steering in fc instead: **`c653806`** (`pushed: true`).
+- Nothing merged, published, released, tagged or deleted; no gate lowered; `AGENTS.md` untouched; no worker round
+  started or stopped; no tree left dirty in first-circle, lumen, fc or iimage (the fc gate log this cycle wrote was
+  removed - fc's `logs/` is untracked, and a stray file there is one more thing a merge can trip on).

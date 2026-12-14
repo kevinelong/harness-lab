@@ -669,3 +669,18 @@ Two decisions a person owns, recorded rather than taken: (a) whether such a PR i
 mechanical, but a re-bump plus a gate re-run is the release step the contract forbids unattended); (b) whether `land: pr`
 should leave the row blocked-with-review (as `docs/LOOP-MANAGEMENT.md` says) so a re-take is impossible while a PR is open
 - measured twice today as not happening (`m2-aim-missiles` here, and iimage's lint row at 12:29).
+
+## Q28, 23:29 cycle - is a trunk verdict one run or two?
+
+fc's `main` at `7d0f18f` answered `node tools/checks.mjs --strict` with **37 passed · 1 failed of 38** at 23:31-23:34 and
+**38 passed · 0 failed, exit 0** at 23:33-23:36, same commit, clean tree. `main` has no `sdk-export` entry, so the red
+was a gate that flakes under load (three of the 38 spawn Chrome or a window: `ui-check` 49.8 s, `visual-golden` 17.1 s,
+`visual-golden-cvd` 17.4 s), and the run's `tail -6` threw the failing name away.
+
+The driver already needs two identical readings of a *tree* before it merges (`plan-settle.ps1`). The question: should a
+**verdict-grade** gate run - the trunk smoke after a merge, a manager's re-check of a block - also need two agreeing
+readings, a retry on the gates that are known to flake, or a named-flaky list that is reported rather than counted?
+
+Conservative choice taken by the cycle: the red was treated as unproven, so `c2-4` was not re-queued and no merge was
+reverted. Cost of being wrong in the other direction is a row blocked by noise; the cost of being wrong this way is a
+red trunk that one lucky run calls green.
