@@ -5,8 +5,25 @@ Started: 2026-12-14 22:32
 
 ## What this turn changed
 
+Rewrote the acceptance command prefix in
+docs/rows/the-overnight-loop-uses-the-hand-pinned-project.json from
+tools/test-overnight.ps1 (absent from trunk) to tools/gate-overnight-pin.ps1
+(authored at base). The three pin scenarios and the fleet-round-next.txt
+requirement are unchanged; no other row field was edited.
+
 ## What was measured
+
+- tools/gate-overnight-pin-row.ps1: exit 0, 5/5 checks pass.
+- tools/gate-overnight-pin.ps1: exit 1 at base, 6 checks / 4 failed
+  (overnight.ps1 ignores the pin: picks B, keeps the pin, does not name A,
+  does not try A on gated skip).
 
 ## Not done, and why
 
+Nothing outstanding; the kept tree (Q59) is left untouched for the
+implementing row.
+
 ## What is now fragile
+
+Nothing new; the row's files list still names tools/test-overnight.ps1 as
+before (left as-is per the row instruction "edits only the row's acceptance").
