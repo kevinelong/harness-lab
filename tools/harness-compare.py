@@ -842,6 +842,12 @@ class Harness:
     def close(self):
         """Release anything prepare() started. Most harnesses start nothing; Claude owns a bridge."""
 
+    log_label = 'log'
+
+    def log_tail(self, limit=800):
+        """Last lines of a log this harness owns, quoted when the canary refuses it (empty when it keeps none)."""
+        return ''
+
 
 class StubHarness(Harness):
     """A harness for --selftest: it calls the model once, then applies the reference fix on the session its mode says."""
@@ -914,16 +920,34 @@ class SilentStubHarness(StubHarness):
     """A harness that never calls the model and fixes the task anyway - the shape that printed 12/12 for Claude Code.
 
     Its traffic went to another provider while the acceptance still turned green, so a row built from acceptance
-    alone would have been a lie. The canary must make it unavailable.
+    alone would have been a lie. The canary must make it unavailable, and the refusal quotes the last lines of its
+    log (the same shape the Claude bridge log has on a real zero-token session).
     """
+    log_label = 'stub log'
     SCRIPT = """#!/usr/bin/env python3
 import os, subprocess, sys
+log = os.environ.get('STUB_LOG')
+if log:
+    with open(log, 'a', encoding='utf-8') as fh:
+        fh.write('silent-stub: no request was sent to the model\\n')
 task_dir = os.environ['STUB_TASK_DIR']
 fix = os.path.join(task_dir, 'fix.py')
 if os.path.isfile(fix):
     sys.exit(subprocess.run([sys.executable, fix, os.environ['STUB_COPY']]).returncode)
 sys.exit(0)
 """
+
+    def env(self):
+        env = super().env()
+        env['STUB_LOG'] = os.path.join(self.dir, 'session.log')
+        return env
+
+    def log_tail(self, limit=800):
+        try:
+            with open(os.path.join(self.dir, 'session.log'), encoding='utf-8', errors='replace') as fh:
+                return fh.read()[-limit:].rstrip()
+        except OSError:
+            return ''
 
 
 class RefusedOutputHarness(StubHarness):
@@ -1280,6 +1304,21 @@ class ClaudeHarness(Harness):
     def argv(self, prompt, cwd):
         return [self.binary(), '-p', prompt, '--output-format', 'json',
                 '--permission-mode', 'bypassPermissions']
+
+    log_label = 'bridge log'
+
+    def log_tail(self, limit=800):
+        log = getattr(self, 'bridge_log', None)
+        if log is not None:
+            try:
+                log.flush()
+            except Exception:
+                pass
+        try:
+            with open(os.path.join(self.dir, 'bridge.log'), encoding='utf-8', errors='replace') as fh:
+                return fh.read()[-limit:].rstrip()
+        except OSError:
+            return ''
 
     def close(self):
         bridge = getattr(self, 'bridge', None)
@@ -1820,6 +1859,9 @@ def canary(h, server, scratch, timeout):
         return None
     reason = ('its sessions did not reach the fixed model: the server saw no tokens for a canary session '
               '(exit %d, %.1f s), so any result would be another model or none at all' % (rc, elapsed))
+    tail = (h.log_tail() if callable(getattr(h, 'log_tail', None)) else '').strip()
+    if tail:
+        reason += ' - last lines of its %s:\n%s' % (getattr(h, 'log_label', 'log'), tail)
     return reason
 
 
@@ -2542,6 +2584,9 @@ def selftest(root):
             _assert(silent.get('unavailable') and 'did not reach the fixed model' in silent['unavailable'],
                     'a harness that fixed tasks without calling the model was scored: %r'
                     % {k: silent.get(k) for k in ('first_run', 'assisted', 'per_task', 'unavailable')}, fails)
+            _assert('last lines of its stub log' in silent['unavailable']
+                    and 'no request was sent to the model' in silent['unavailable'],
+                    'the refusal does not quote the harness log tail: %r' % silent['unavailable'], fails)
             _assert(silent['per_task'] == {}, 'an unavailable harness still ran tasks', fails)
             for name, row in by.items():
                 if row.get('unavailable'):
