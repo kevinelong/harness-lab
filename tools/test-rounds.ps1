@@ -32,6 +32,9 @@ param(
 )
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 [System.IO.File]::WriteAllText((Join-Path $here 'seen-test.txt'), "$Test")
+if (Test-Path -LiteralPath (Join-Path $here 'stderr-noise.txt')) {
+    [Console]::Error.Write("#< CLIXML`n<Objs Version=`"1.1.0.1`"><Obj S=`"progress`">" + ("x" * 13000))
+}
 Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $here 'round-output.txt')
 exit 0
 '@
@@ -151,6 +154,17 @@ try {
     if ($seen -ne $quoted) {
         $failures += ("case 4: the runner received Test=[{0}] instead of [{1}]" -f $seen, $quoted)
     }
+
+    # --- case 5: a runner writing a large CLIXML error stream does not throw (Q53) ------------------------------
+    $five = New-Fixture 'stderr-noise' $doneOne
+    [System.IO.File]::WriteAllText((Join-Path $five.repo 'stderr-noise.txt'), 'noise')
+    $run5 = Invoke-Rounds $five
+    $transcript += @('case 5 (large CLIXML stderr):', $run5.text)
+    if ($run5.text -match 'the runner threw') { $failures += 'case 5: a large CLIXML stderr from the runner threw' }
+    if ($run5.code -ne 0) { $failures += ("case 5: a large CLIXML stderr from the runner exited {0}, not 0" -f $run5.code) }
+    if ($run5.text -notmatch '(?m)^ran - fixture: round finished, exit 0$') {
+        $failures += 'case 5: the round was not reported as ran after a large CLIXML stderr'
+    }
 } finally {
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
 }
@@ -160,5 +174,5 @@ if ($failures.Count) {
     foreach ($f in $failures) { Write-Host ("test-rounds: FAIL {0}" -f $f) }
     exit 1
 }
-Write-Host 'test-rounds: PASS - a refused merge and a stopped-before-starting round with done=0 are named refused, add to the refused count and fail the pass; a done=1 round still prints ran; a test command with double quotes reaches the runner verbatim'
+Write-Host 'test-rounds: PASS - a refused merge and a stopped-before-starting round with done=0 are named refused, add to the refused count and fail the pass; a done=1 round still prints ran; a test command with double quotes reaches the runner verbatim; a large CLIXML stderr does not throw'
 exit 0

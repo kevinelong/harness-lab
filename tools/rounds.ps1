@@ -849,12 +849,31 @@ foreach ($p in $projects) {
         # marker was written" and three rounds were blocked falsely (Q52). EncodedCommand carries the string verbatim.
         $inner = "& '$runner' -Repo '$path' -Main '$branch' -Max $Max -Minutes $Minutes -Test '$($test.Replace("'", "''"))'$storeArg$ompArg$capArg"
         $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($inner))
-        & powershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand $encoded 2>&1 | ForEach-Object {
-            $roundLine = "$_"
-            $roundLines.Add($roundLine)
-            Write-Output $roundLine
+        # Stderr is drained raw, never through PowerShell's 2>&1 native-command pipeline: measured 2026-12-14
+        # 16:21 and 16:29, the driver's stderr carried a CLIXML stream past 12 KB and PowerShell 5.1 threw
+        # "Cannot process the XML from the 'Error' stream ... position 12287" at the end of a round that had
+        # already landed its row (Q53). Raw streams do not parse XML, and a large stderr cannot block the child.
+        $psi = New-Object System.Diagnostics.ProcessStartInfo
+        $psi.FileName = 'powershell.exe'
+        $psi.Arguments = "-NoProfile -ExecutionPolicy Bypass -EncodedCommand $encoded"
+        $psi.UseShellExecute = $false
+        $psi.RedirectStandardOutput = $true
+        $psi.RedirectStandardError = $true
+        $psi.CreateNoWindow = $true
+        $psi.StandardErrorEncoding = [Text.Encoding]::UTF8
+        $proc = [System.Diagnostics.Process]::Start($psi)
+        $errTask = $proc.StandardError.ReadToEndAsync()
+        while ($null -ne ($line = $proc.StandardOutput.ReadLine())) {
+            $roundLines.Add($line)
+            Write-Output $line
         }
-        $code = $LASTEXITCODE
+        $proc.WaitForExit()
+        $code = $proc.ExitCode
+        $errText = ''
+        try { $errText = $errTask.GetAwaiter().GetResult() } catch { $errText = '' }
+        if ($errText -and $errText -notmatch '^\s*#< CLIXML') {
+            foreach ($el in ($errText -split "`r?`n")) { if ($el.Trim()) { Write-Output ("[stderr] " + $el) } }
+        }
     } catch {
         Write-Output ("{0}: the runner threw - {1}" -f $p.name, $_.Exception.Message)
         $code = 1

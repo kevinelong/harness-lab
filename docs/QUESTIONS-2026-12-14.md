@@ -324,3 +324,14 @@ nothing speculative.
 ## Q52 - harness-lab rounds.ps1 lost double quotes from a quoted test command (fixed 16:01)
 
 Measured 2026-12-14 15:26-15:55: every harness-lab round after the 13:15 devloop change (`cmd /c "python tools/check-docs.py --root . && python tools/check-claims.py --root ."`) failed its gate in 0.2-0.3 s with `the gate did not finish - the command never started - no marker was written`, blocking three rows (`the-comparison-reports-time-and-tokens-per-solved-task`, `the-unblock-is-reachable-from-the-desk-cli`, `the-loop-transformer-costs-latency`) and reading `master smoke: tests_ok=False`. Cause: `tools/rounds.ps1:845` passed `-Test '$test'` inside a `powershell -Command "..."` string; PowerShell 5.1 native-argument quoting stripped the double quotes, so the driver's gate wrapper (PowerShell 5.1) parsed `cmd /c python ... && python ...` with `&&` outside a string = parse error, script exited before writing its start marker. The command passes when run properly (`cmd /c "python tools/check-docs.py --root . && python tools/check-claims.py --root ."` exit 0, 3.4 s) and the wrapper script with the quoted command completes (exit 0). Fixed in `tools/rounds.ps1` by sending the child command as `-EncodedCommand` (base64 UTF-16LE); `tools/test-rounds.ps1` case 4 asserts a test string containing double quotes reaches the runner verbatim (PASS). The three blocked rows were reset pending with the verdict in their notes.
+
+## Q53 - rounds.ps1 threw on a >12 KB CLIXML stderr stream after a successful round (fixed 16:33)
+
+Measured 2026-12-14 16:15 and 16:29: harness-lab rounds exited 1 with `the runner threw - Cannot process the XML from
+the 'Error' stream of 'C:\windows\System32\WindowsPowerShell\v1.0\powershell.exe': Unexpected end of file ... Line 1,
+position 12287` even though the row had landed (`the-loop-transformer-costs-latency` at 4d103b7) and master smoke
+printed `tests_ok=True`. Cause: `tools/rounds.ps1` ran the nested runner with `& powershell ... 2>&1 | ...`; PowerShell
+5.1's native-command pipeline parsed the child's redirected CLIXML error stream and failed once it exceeded ~12 KB.
+Fixed by starting the child with `System.Diagnostics.Process` (raw redirected stdout/stderr, async stderr drain) and
+discarding CLIXML stderr. `tools/test-rounds.ps1` case 5 writes 13 KB of malformed CLIXML to stderr; rounds.ps1 now
+reports `ran - fixture: round finished, exit 0` (PASS, 8.4 s).
