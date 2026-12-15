@@ -1,0 +1,12 @@
+# The claude arm's canary fails: a session reaches the fixed model zero times, so the arm is unavailable rather than scored - the-claude-arm-proves-it-reaches-the-model-before-it-is-scored
+
+Task: the-claude-arm-proves-it-reaches-the-model-before-it-is-scored
+Started: 2026-12-14 19:20
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
