@@ -114,3 +114,24 @@ The mechanism is in the tool; the two published reports that need it (`HARNESS-C
 `tools/harness-compare.py` and this file. A pending worker row, `the-06c-and-06d-reports-carry-their-correction`,
 was filed for that: append the `kind: correction` record to each results file and re-render the report with
 `--report`.
+
+## Re-verification on the current tree, 2026-12-14
+
+The implementation from 2026-12-07 (`f3d2ad5`) is in this tree unchanged; the row was re-claimed against a plan
+index that still listed it pending, so this turn re-ran the acceptance checks rather than re-implementing them.
+
+- `python tools/harness-compare.py --selftest` -> exit 0, 181.4 s on this machine. The selftest prints the
+  correction block's own claim: "a correction appended after its report was first written rendered in it while an
+  uncorrected file prints no such heading and an incomplete one is refused".
+- No-correction file: a `%TEMP%` copy of `docs/HARNESS-COMPARE-2026-12-06f.results.jsonl` (0 correction records)
+  rendered by `--report`: `grep -c '^## Corrections'` = 0.
+- Correction added after publication, same file, `--correction '{"date":"2026-12-14","wrong":"re-verification
+  fixture","numbers":"none moved"}' --results ...`: `--report` announced `corrections: 1 rendered in the report`;
+  `grep -c '^## Corrections'` = 1; `diff before.md after.md` was exactly `28a29,34`, the inserted section and
+  nothing else.
+- Refusal: the same `--correction` with `numbers` omitted exited 2 with
+  `--correction takes exactly {"date", "wrong", "numbers"}; missing: numbers`.
+- `docs/HARNESS-COMPARE-2026-12-06c.results.jsonl` and `-06d.results.jsonl` now each already hold one correction
+  record (landed by the follow-up row); rendering 06c a second time with one more correction appended shows
+  `corrections: 2 rendered in the report` and a one-line diff, so multiple dated corrections accumulate in file
+  order.

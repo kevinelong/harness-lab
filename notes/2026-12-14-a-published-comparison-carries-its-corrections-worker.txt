@@ -5,8 +5,22 @@ Started: 2026-12-14 17:23
 
 ## What this turn changed
 
+- Re-verified the already-landed correction mechanism (`f3d2ad5`) on the current tree; `tools/harness-compare.py`
+  needed no change.
+- `docs/evidence/a-published-comparison-carries-its-corrections.md`: added a dated 2026-12-14 re-verification
+  section.
+
 ## What was measured
+
+- `--selftest` exit 0, 181.4 s; correction block accepted.
+- `%TEMP%` copy of 06f: `--report` before correction has no `## Corrections`; after `--correction` has one;
+  `diff` is `28a29,34`; missing `numbers` refused with exit 2.
+- 06c copy already holds one correction: adding another renders `corrections: 2` with a one-line diff.
 
 ## Not done, and why
 
+- No code change: acceptance was already satisfied in the tree at claim time (merged 2026-12-07).
+
 ## What is now fragile
+
+- Nothing new; row was re-claimed because the generated plan index still listed it pending.
