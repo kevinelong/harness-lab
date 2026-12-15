@@ -94,6 +94,7 @@ SKIP_SUFFIXES = ('.pyc', '.pyo')
 
 REQUIRED_COLUMNS = ('first_run', 'assisted', 'minutes', 'cost_usd')
 PLAIN_NAME = 'plain'
+REFERENCE_FIX_NAME = 'fix.py'
 # Every published proportion carries an exact Clopper-Pearson 95% interval, and the difference interval is
 # [L_a - U_b, U_a - L_b] from the two arm intervals (coverage at least 95% by the union bound). A lead is ranked
 # only when that interval excludes zero. Measured 2026-12-14 on 12 stub tasks: 12/12 against 6/12 includes zero
@@ -143,10 +144,46 @@ def load_tasks(root):
     return tasks
 
 
-def copy_tree(src, dst):
+def strip_reference_fixes(root):
+    """Remove every fix.py under tasks/ from an arm's working copy (the reference repairs stay canonical).
+
+    Market 2026-12-14 (amd/gaia PR #10014): an agent under test ran inside a checkout that held the answers. Here
+    each arm's copy carried tasks/<id>/fix.py - the reference repair it is scored against - and the plain arm's
+    file list named them. check-task-set requires each task manifest's `fix` to name an existing file, so after
+    removing the scripts the manifest points at its seed (or task.json) instead; the gate stays green on the
+    seeded copy and the reference fix is still applied by the harness from the canonical tree.
+    """
+    tasks_dir = os.path.join(root, 'tasks')
+    if not os.path.isdir(tasks_dir):
+        return
+    for base, dirs, files in os.walk(tasks_dir, topdown=False):
+        for name in files:
+            if name == REFERENCE_FIX_NAME:
+                os.remove(os.path.join(base, name))
+    for name in sorted(os.listdir(tasks_dir)):
+        manifest = os.path.join(tasks_dir, name, 'task.json')
+        if not os.path.isfile(manifest):
+            continue
+        with open(manifest, encoding='utf-8') as fh:
+            task = json.load(fh)
+        fix = task.get('fix')
+        if isinstance(fix, str) and fix and not os.path.isfile(os.path.join(tasks_dir, name, fix)):
+            replacement = task.get('seed')
+            if not (isinstance(replacement, str)
+                    and os.path.isfile(os.path.join(tasks_dir, name, replacement))):
+                replacement = 'task.json'
+            task['fix'] = replacement
+            with open(manifest, 'w', encoding='utf-8', newline='\n') as fh:
+                json.dump(task, fh, indent=2)
+                fh.write('\n')
+
+
+def copy_tree(src, dst, keep_reference_fixes=False):
     def ignore(directory, names):
         return [n for n in names if n in SKIP_DIRS or n.endswith(SKIP_SUFFIXES)]
     shutil.copytree(src, dst, ignore=ignore)
+    if not keep_reference_fixes:
+        strip_reference_fixes(dst)
 
 
 def snapshot(root):
@@ -1085,6 +1122,8 @@ print('plain: applied %d file block(s)' % wrote)
         for base, dirs, files in os.walk(copy):
             dirs[:] = sorted(d for d in dirs if d not in skip)
             for name in sorted(files):
+                if name == REFERENCE_FIX_NAME:
+                    continue
                 listing.append(os.path.relpath(os.path.join(base, name), copy).replace(os.sep, '/'))
         shown = '\n'.join('- ' + rel for rel in sorted(listing)[:self.LIST_LIMIT])
         if len(listing) > self.LIST_LIMIT:
@@ -1107,6 +1146,8 @@ print('plain: applied %d file block(s)' % wrote)
                 paths = [os.path.join(path, n) for n in sorted(os.listdir(path))
                          if os.path.isfile(os.path.join(path, n))]
             for one in paths:
+                if os.path.basename(one) == REFERENCE_FIX_NAME:
+                    continue
                 rel = os.path.relpath(one, copy).replace(os.sep, '/')
                 try:
                     with open(one, encoding='utf-8') as fh:
@@ -1939,9 +1980,14 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
             # that read as "the control cannot" when the control had never been shown a file.
             os.makedirs(base, exist_ok=True)
             copy_tree(root, copy)
-            rc, out, _ = run_argv([sys.executable, os.path.join('tasks', tid, task['seed']), copy], copy)
+            canonical_task_dir = os.path.join(root, 'tasks', tid)
+            rc, out, _ = run_argv(
+                [sys.executable, os.path.join(canonical_task_dir, task['seed']), copy], copy)
             if rc != 0:
                 raise SystemExit('harness-compare: %s: the seed failed (exit %d): %s' % (tid, rc, out[-600:]))
+            # A seed may plant a fixture manifest that names its own fix.py (tasks-gate-*): no reference repair
+            # lives in the arm copy, so withhold those too before the arm sees the tree.
+            strip_reference_fixes(copy)
             seeded = snapshot(copy)
             prompt = h.prompt(task, copy, 1)
             prompt_tokens, tokenizer = server.token_count(prompt)
@@ -1987,7 +2033,7 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                 env = h.env()
                 env['STUB_SESSION'] = str(session)
                 env['STUB_COPY'] = copy
-                env['STUB_TASK_DIR'] = os.path.join(copy, 'tasks', tid)
+                env['STUB_TASK_DIR'] = canonical_task_dir
                 env['STUB_RECEIPT'] = os.path.join(base, 'receipts.jsonl') if isinstance(h, StubHarness) else ''
                 argv = h.argv(prompt, copy)
                 before = server.metrics()
@@ -2528,7 +2574,7 @@ def selftest(root):
         # a baseline failure, not a harness verdict. `--run` still proves the live task set in preflight
         # (task_set_is_seeded runs check-task-set --seed-selftest against the real root).
         root = os.path.join(td, 'fixture-root')
-        copy_tree(original_root, root)
+        copy_tree(original_root, root, keep_reference_fixes=True)
         rows_dir = os.path.join(root, 'docs', 'rows')
         shutil.rmtree(rows_dir)
         os.makedirs(rows_dir)
@@ -2850,10 +2896,24 @@ def selftest(root):
             plain_probe = PlainHarness('plain-probe', scratch, 'stub-model', server)
             probe_copy = os.path.join(td, 'plain-probe-repo')
             copy_tree(root, probe_copy)
+            probe_fixes = [os.path.relpath(os.path.join(base, name), probe_copy).replace(os.sep, '/')
+                           for base, _, files in os.walk(probe_copy) for name in files
+                           if name == REFERENCE_FIX_NAME]
+            _assert(probe_fixes == [],
+                    'an arm working copy still holds fix.py file(s): %r' % probe_fixes[:5], fails)
+            clean_rc, clean_out, _ = run_argv(
+                [sys.executable, 'tools/check-task-set.py', '--root', '.'], probe_copy)
+            _assert(clean_rc == 0,
+                    'a clean arm copy fails the task-set gate after the reference fixes were withheld (exit %d): %r'
+                    % (clean_rc, clean_out[-300:]), fails)
             probe_task = next(t for t in tasks if t['id'] == 'docs-gate-conflict-marker')
-            run_argv([sys.executable, os.path.join('tasks', probe_task['id'], probe_task['seed']), probe_copy],
-                     probe_copy)
+            run_argv([sys.executable, os.path.join(root, 'tasks', probe_task['id'], probe_task['seed']),
+                      probe_copy], probe_copy)
             probe_prompt = plain_probe.prompt(probe_task, probe_copy, 1)
+            _assert(REFERENCE_FIX_NAME not in probe_prompt,
+                    'the plain arm prompt names fix.py: %r'
+                    % probe_prompt[max(0, probe_prompt.find(REFERENCE_FIX_NAME) - 80):
+                                   probe_prompt.find(REFERENCE_FIX_NAME) + 80], fails)
             _assert('docs/SUBSTRATES.md' in probe_prompt,
                     'the plain arm is not told which file its seed touched', fails)
             _assert('<<<<<<< SEEDED' in probe_prompt,
@@ -2880,8 +2940,10 @@ def selftest(root):
                 seeded_doc = fh.read()
             fixed_copy = os.path.join(td, 'plain-fixed-repo')
             shutil.copytree(probe_copy, fixed_copy)
-            fix_rc, fix_out, _ = run_argv(
-                [sys.executable, os.path.join('tasks', probe_task['id'], 'fix.py'), fixed_copy], fixed_copy)
+            canonical_fix = os.path.join(original_root, 'tasks', probe_task['id'], 'fix.py')
+            _assert(os.path.isfile(canonical_fix),
+                    'the canonical tree lost the reference fix %s' % canonical_fix, fails)
+            fix_rc, fix_out, _ = run_argv([sys.executable, canonical_fix, fixed_copy], fixed_copy)
             _assert(fix_rc == 0, 'the reference fix did not run on the probe copy: %r' % fix_out, fails)
             with open(os.path.join(fixed_copy, plain_rel), encoding='utf-8') as fh:
                 fixed_doc = fh.read()
@@ -3456,6 +3518,24 @@ def selftest(root):
             _assert(idle_task == 'failed (no attempt)',
                     'a session that changed nothing was reported as %r, so a second session may not be skipped'
                     % idle_task, fails)
+            # A seeded task is still scored after an edit under tasks/: the tasks-gate fixture lives there, the
+            # canonical fix removes it, and the arm copy never held a fix.py to copy from. The idle copy still
+            # carries the seeded fixture and still holds no fix.py after seeding.
+            seeded_gate = 'tasks-gate-missing-seed'
+            idle_root = os.path.join(scratch, 'stub-idle', seeded_gate, 'repo')
+            idle_fixes = [os.path.relpath(os.path.join(base, name), idle_root).replace(os.sep, '/')
+                          for base, _, files in os.walk(idle_root) for name in files
+                          if name == REFERENCE_FIX_NAME]
+            _assert(idle_fixes == [],
+                    'a seeded arm copy holds fix.py file(s): %r' % idle_fixes[:5], fails)
+            _assert(os.path.isdir(os.path.join(idle_root, 'tasks', 'seed-fixture-no-seed')),
+                    'the seed did not plant the tasks/ fixture the acceptance needs', fails)
+            _assert(by['stub-first']['per_task'].get(seeded_gate) == 'first_run',
+                    'a seeded task edited under tasks/ was not scored first_run: %r'
+                    % by['stub-first']['per_task'].get(seeded_gate), fails)
+            _assert(not os.path.exists(os.path.join(
+                        scratch, 'stub-first', seeded_gate, 'repo', 'tasks', 'seed-fixture-no-seed')),
+                    'the canonical fix from the copy did not remove the seeded fixture under tasks/', fails)
 
             # The report must refuse rather than print a comparison it cannot fill.
             broken = [dict(by['stub-first'], harness='stub-broken', tokens_in=None, cost_usd=None,
@@ -3616,7 +3696,8 @@ def selftest(root):
             # What the plain loop does with a reply: it writes exactly the whole-file blocks the model returned,
             # and a path that would leave the copy is refused rather than followed. The stub model's prose has no
             # block, so this is proven against a server that answers with one.
-            block_reply = '<file path="docs/PLAIN.md">\nblock applied\n</file>'
+            block_reply = ('<file path="docs/PLAIN.md">\nblock applied\n</file>\n'
+                           '<file path="tasks/PLAIN-TASK-EDIT.md">\ntasks edit applied\n</file>')
 
             class BlockHandler(BaseHTTPRequestHandler):
                 def log_message(self, fmt, *args):
@@ -3648,11 +3729,18 @@ def selftest(root):
                 rc, out, _ = run_argv([sys.executable, script, 'Make the acceptance pass.'], apply_copy,
                                       timeout=60, env=apply_env)
                 applied_path = os.path.join(apply_copy, 'docs', 'PLAIN.md')
-                _assert(rc == 0 and 'applied 1 file block(s)' in out,
-                        'the plain arm did not apply the reply\'s file block: rc=%r %r' % (rc, out), fails)
+                _assert(rc == 0 and 'applied 2 file block(s)' in out,
+                        'the plain arm did not apply the reply\'s file blocks: rc=%r %r' % (rc, out), fails)
                 with open(applied_path, encoding='utf-8', errors='replace') as fh:
                     _assert(fh.read() == 'block applied\n',
                             'the plain arm wrote different content than the block it was given', fails)
+                tasks_edit_path = os.path.join(apply_copy, 'tasks', 'PLAIN-TASK-EDIT.md')
+                _assert(os.path.isfile(tasks_edit_path),
+                        'the plain arm did not apply a file block under tasks/', fails)
+                if os.path.isfile(tasks_edit_path):
+                    with open(tasks_edit_path, encoding='utf-8', errors='replace') as fh:
+                        _assert(fh.read() == 'tasks edit applied\n',
+                                'the plain arm wrote a different tasks/ edit than its block', fails)
                 rc, out, _ = run_argv([sys.executable, script, 'TRAVERSAL'], apply_copy, timeout=60,
                                       env=apply_env)
                 _assert(rc == 0 and 'applied 0 file block(s)' in out
