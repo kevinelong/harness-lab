@@ -1,0 +1,12 @@
+# The plain control can be shown to pass a task, so its zero is about the model and not the plumbing - the-control-can-pass-a-task-with-a-second-response
+
+Task: the-control-can-pass-a-task-with-a-second-response
+Started: 2026-12-14 20:20
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
