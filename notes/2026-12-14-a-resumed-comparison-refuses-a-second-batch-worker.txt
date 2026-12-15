@@ -1,0 +1,12 @@
+# A resumed comparison refuses to pool attempts measured by two versions of the same harness - a-resumed-comparison-refuses-a-second-batch
+
+Task: a-resumed-comparison-refuses-a-second-batch
+Started: 2026-12-14 18:50
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
