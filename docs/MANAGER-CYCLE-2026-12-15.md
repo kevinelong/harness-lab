@@ -93,3 +93,46 @@ Brief: `logs/manager-brief-20261215-005940.md`. Contract, LOOP-MANAGEMENT, STATE
 - `gh pr view` on first-circle #1 and lumen #1/#2 (Gate/Acceptance/mergeable lines above); `git merge-base --is-ancestor`
   and `git ls-remote` for lumen `dbe87f0`.
 - Nothing published, merged, started (no worker round, no overnight relaunch), or deleted except my own fc log file.
+
+## Manager cycle 01:29 (appended; date file still under 60 KB)
+
+Brief: `logs/manager-brief-20261215-012939.md`. Contract, LOOP-MANAGEMENT, STATE-2026-12-15 read.
+
+### Measured
+- Host: free physical 36.33 GiB, commit headroom 42.88 GiB (gates >=6 / >=4); no `logs/run-plan.pid`; manager lock
+  `logs/manager.pid` 53028 = this cycle. Overnight log: the 01:14 tick claimed fc's one row and landed it; 01:29 tick
+  stopped on "no project has a pending row".
+- Held PRs unchanged, not mergeable: first-circle **#1** `needs-human` `CONFLICTING` `DIRTY` (gate exit 0 AND
+  acceptance exit 0, but 0.4.0 -> 0.5.0 against a 0.6.x trunk, Q31; a CONFLICTING PR is reported, not merged); lumen
+  **#1** and **#2** unlabelled `CONFLICTING` `DIRTY`, 0.63.0 -> 0.64.0, `Acceptance result: not run` (Q34).
+- **fc `c2-4-register-the-export-guard` landed and is done** at `4884139` (runner `65dd5f10e`, bookkeeping `3b0cfbb`) -
+  the repair row from 00:29 worked; fc `pending 0 | running 0 | done 29 | blocked 1 of 30`, blocked row `aa-6` prose.
+- All queues dry (pending 0, running 0): iimage 227/0, first-circle 7/0, lumen 14/14, rust_lessons 2/0, fc 29/1, sim 1/0,
+  tile-lab 2/0, model-pack-safety 8/0, local-video-models 1/0, local-voice-models 1/0, local-llm-lab 10/6,
+  harness-lab 55/1, kevin-long-resume-project 3/0, freecad-keeper 3/0. Blocked rows are Q49/Q54 prose and Q59's kept tree
+  - nothing new claimable, so no preflight bounce check was needed.
+
+### Fixed (checker defect proven by the evidence in lumen's log)
+- **plan-loop preflight blamed `powershell` for a missing binary inside a gate.** Lumen `0019-vfd`'s log
+  (`logs/preflight-20261214-170024-0019-vfd.log`) shows `gate-grid.ps1` calling an unbuilt `target\release\lumen.exe`;
+  `Invoke-PreflightAcceptance` matched the inner `CommandNotFoundException` and overwrote `$firstFail` with
+  `the command could not be found: powershell` - a command that exists. Decision stayed `unclassified` (correct), the
+  reason was false. Now it reads the missing term (`The term 'X' is not recognized`, console-wrapped lines tolerated;
+  `No module named X`) and reports the leaf name.
+- Test: `scripts/gate-preflight.ps1` gained a fifth fixture row `nested-missing` whose gate calls a nonexistent binary;
+  before the fix it failed with `could not be found: powershell`, after the fix it passes with
+  `could not be found: no-such-binary.exe`. **Gate: 9/9 checks passed, exit 0 (2.3 s).**
+- Committed in plan-loop: `fix: preflight names the missing binary, not the shell`, version 0.2.6 -> 0.2.7 (patch) in
+  version.py + README, state note in `docs/STATE.md`, pushed to origin.
+
+### Left for Kevin / why
+- first-circle #1 (CONFLICTING, stale 0.4.0 -> 0.5.0, Q31); lumen #1/#2 (CONFLICTING, acceptance not run, Q34).
+- lumen 14 blocked rows (Q49/Q54; note 0019-vfd's real defect is its acceptance needs a built binary, a row-spec fix),
+  local-llm-lab 6 (Q54/Q50/Q21), harness-lab 1 (Q59 kept tree), fc `aa-6` prose, zimage-native (no checkout on disk).
+- Maybe: the 01:14 fleet-round tick has no matching `end:` line in `logs/overnight-20261215.log` even though it landed
+  fc's row (01:23); logged for a person, no action taken.
+
+### Checks run after last edit
+- `powershell -NoProfile -File scripts/gate-preflight.ps1` in plan-loop: 9/9 PASS, exit 0.
+- `plan-status.ps1` for 14 repos; `gh pr view` on first-circle #1 and lumen #1/#2.
+- Nothing merged, no round started, no overnight relaunch, nothing published or deleted.
