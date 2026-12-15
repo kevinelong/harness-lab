@@ -15,21 +15,26 @@ The answer is a capability, not an app, and the capability is deliberately seven
 `/last/<repo>` | GET | the last round's summary line |
 `/report` | GET | the same, across repositories, for the 07:05 check |
 `/repos/<repo>/unblock` | POST | one row's status back to `pending`, idempotent, audited |
-`/repos/<repo>/add` | POST | **file a new row spec** from text: validated, written as `docs/rows/<id>.json`, and committed to the trunk as that one path |
-`/repos/<repo>/comment` | POST | **say one thing about a queue** (2026-12-13): written as `docs/reviews/<row|fleet>-<sha8>.md`, committed alone, idempotent on the text, audited |
+`/repos/<repo>/add` | POST | **queue a new row spec** from typed JSON: validated, id checked against the ledger and docs/rows, written as `docs/rows/<id>.json`, committed to the trunk as that one path, audited, idempotent on the payload |
+`/repos/<repo>/comment` | POST | **say one thing about a queue** (2026-12-13): row id checked against the ledger or docs/rows, written as `docs/reviews/<row|fleet>-<sha8>.md`, committed alone, idempotent on the text, audited; the desk `--say` calls the same function, so both doors land the same text at the same path |
 
 Both writes are refused while a round is live in that repository (`<git-common-dir>/plan-claims/<row>.json` with a pid
 that still exists), because the driver cuts its worktree from the trunk and commits its own bookkeeping there; the refusal
 names the row. A claim whose process has exited does not refuse anything - measured 2026-12-13, iimage carried a 12-09
 claim with a dead pid for four days.
 
-There is no verb that runs a caller's command, reads a file by a caller's path, or touches a browser profile. `add`
-accepts only six fields it understands, refuses a missing acceptance or a bad `kind` by name, derives or checks the
-id, refuses a repository-relative `files` path that escapes (`..`, absolute, drive letter), and cannot overwrite an
-existing row. It commits exactly the new spec with `git commit --only -- docs/rows/<id>.json`, retrying an index lock
-40 x 250 ms and rolling the file back if the commit cannot be made - a row that is in the queue but absent from the
-worktree (cut from the trunk) is the bug this prevents. The write is appended to `%LOCALAPPDATA%\omp\manager-audit.log`
-with the device that made it.
+There is no verb that runs a caller's command, reads a file by a caller's path, or touches a browser profile. Both
+steering verbs take a JSON object only (a non-object body is refused) and name only a path under `docs/rows` or
+`docs/reviews` in their answer: a `row` id on a comment must exist in the ledger or under `docs/rows`, and neither a
+path-shaped id nor a `files` entry escaping the repository (`..`, absolute, drive letter) is accepted. `add` accepts
+only the fields it understands, caps the title (1-160), note (at most 8000), acceptance (at most 4000) and `files`
+list (at most 40), refuses a missing acceptance or a bad `kind` by name, derives or checks the id (refusing one
+already in the ledger), and cannot overwrite an existing row. `comment` caps its text at 4000 characters. Each write
+commits exactly its one path with `git commit --only -- docs/rows/<id>.json` or `docs/reviews/<name>.md`, retrying an
+index lock 40 x 250 ms and rolling the file back if the commit cannot be made - a row that is in the queue but absent
+from the worktree (cut from the trunk) is the bug this prevents. The write is appended to
+`%LOCALAPPDATA%\omp\manager-audit.log` with the device that made it, once; a repeat that lands on the same row or
+review path returns `changed: false` and writes nothing (no second audit line).
 
 The selftest asserts that `/exec` is a 404 **with** a valid token, because a boundary that only stops strangers is not a
 boundary.
@@ -160,7 +165,7 @@ plain `http://100.x:8765` is inside WireGuard, which is the point of using the t
 
 | step | state |
 |---|---|
-manager + token + seven verbs + browser page, loopback | done 2026-12-07, selftest 30/30 PASS; 2026-12-13 added `comment` and a 42-check selftest, pid alive |
+manager + token + seven verbs + browser page, loopback | done 2026-12-07, selftest 30/30 PASS; 2026-12-13 added `comment`; 2026-12-14 steering guardrails and 64-check selftest, pid alive |
 Tailscale on the box | installed - the live manager is bound to `100.83.169.1` (2026-12-07) |
 Tailscale on the phone, same tailnet | Kevin's step; it is the sign-in that decides disclosure |
 Bind to the tailnet address | done - `manager.py --serve --host 100.83.169.1` (2026-12-07) |

@@ -75,6 +75,10 @@ ROOTS = load_roots()
 SAFE_VERBS = ('repos', 'rows', 'last', 'report', 'unblock', 'add', 'comment')
 REVIEWS_DIR = ('docs', 'reviews')
 MAX_COMMENT = 4000
+MAX_TITLE = 160
+MAX_NOTE = 8000
+MAX_ACCEPTANCE = 4000
+MAX_FILES = 40
 ROW_KINDS = ('fix', 'feature', 'none')
 ROW_SIZES = ('small', 'medium', 'long')
 MAX_BODY = 262144
@@ -569,6 +573,26 @@ _ACCEPTANCE_FLAG_STOP = {'must', 'and', 'or', 'then', 'with', 'writing', 'writes
                          'which', 'it', 'is', 'are'}
 
 
+def _row_in_ledger(root, row_id):
+    """Whether the row id is present in the repository ledger, read-only; an unreadable ledger answers False."""
+    p = ledger(root)
+    if not os.path.exists(p):
+        return False
+    try:
+        c = sqlite3.connect('file:%s?mode=ro' % p.replace('\\', '/'), uri=True)
+        try:
+            return c.execute('select 1 from plan_rows where id = ?', (row_id,)).fetchone() is not None
+        finally:
+            c.close()
+    except sqlite3.Error:
+        return False
+
+
+def _row_known(root, row_id):
+    """A row id is real when its spec exists under docs/rows or the ledger carries it."""
+    return _row_spec(root, row_id) is not None or _row_in_ledger(root, row_id)
+
+
 def _row_spec(root, row_id):
     """One row's spec: docs/rows/<id>.json, else a tasks entry in docs/PLAN.json. None when absent or unsafe."""
     if not row_id or any(ch in row_id for ch in '/\\') or '..' in row_id:
@@ -865,6 +889,8 @@ def comment(root, body, who):
         return 409, {'ok': False, 'live_row': live,
                      'error': ('refused: a round is live in this repository on %s, so steering waits until it ends '
                                'and can be sent again then' % live)}
+    if row and not _row_known(root, row):
+        return 400, {'ok': False, 'error': 'refused: row %s is not in this ledger or under docs/rows' % row}
     name = '%s-%s.md' % (row or 'fleet', hashlib.sha256(text.encode('utf-8')).hexdigest()[:8])
     rel = '/'.join(list(REVIEWS_DIR) + [name])
     path = os.path.join(root, *REVIEWS_DIR)
@@ -918,14 +944,18 @@ def add_row(root, body, who):
     raw_title = ' '.join(str(body.get('title') or '').split())
     note = str(body.get('note') or body.get('text') or '').strip()
     acceptance = ' '.join(str(body.get('acceptance') or '').split())
+    if len(note) > MAX_NOTE:
+        return 400, {'ok': False, 'error': 'refused: a row note is at most %d characters' % MAX_NOTE}
+    if len(acceptance) > MAX_ACCEPTANCE:
+        return 400, {'ok': False, 'error': 'refused: a row acceptance is at most %d characters' % MAX_ACCEPTANCE}
     if raw_title:
-        if len(raw_title) > 160:
-            return 400, {'ok': False, 'error': 'a row needs a title of 1-160 characters'}
+        if len(raw_title) > MAX_TITLE:
+            return 400, {'ok': False, 'error': 'a row needs a title of 1-%d characters' % MAX_TITLE}
         title = raw_title
     else:
         # One input is the normal case: the first non-empty line becomes the title, and the slug follows from it.
         first = next((line.strip() for line in note.splitlines() if line.strip()), '')
-        title = ' '.join(first.split())[:160].rstrip()
+        title = ' '.join(first.split())[:MAX_TITLE].rstrip()
     if not title:
         return 400, {'ok': False, 'error': 'refused: a row needs some text - a title, or the work in your words'}
     if not acceptance:
@@ -939,6 +969,10 @@ def add_row(root, body, who):
     raw_files = body.get('files') or []
     if isinstance(raw_files, str):
         raw_files = [part.strip() for part in raw_files.split(',')]
+    if not isinstance(raw_files, list):
+        return 400, {'ok': False, 'error': 'refused: files is a list of repository-relative paths'}
+    if len(raw_files) > MAX_FILES:
+        return 400, {'ok': False, 'error': 'refused: files names at most %d paths' % MAX_FILES}
     files = []
     for item in raw_files:
         path = str(item).strip().replace('\\', '/')
@@ -967,6 +1001,8 @@ def add_row(root, body, who):
     payload = {'id': row_id, 'title': title, 'acceptance': acceptance, 'note': note,
                'files': files, 'kind': kind, 'size': size, 'budget': budget, 'origin': 'manager'}
     path = os.path.join(rows_dir, row_id + '.json')
+    if not os.path.exists(path) and _row_in_ledger(root, row_id):
+        return 409, {'ok': False, 'error': 'refused: row %s is already in this ledger; pick another id' % row_id}
     if os.path.exists(path):
         try:
             with open(path, encoding='utf-8') as fh:
@@ -1318,6 +1354,9 @@ def make_handler(tokens):
                     body = json.loads(self.rfile.read(n).decode('utf-8'))
                 except Exception:
                     body = {}
+            if not isinstance(body, dict):
+                self._send(400, {'error': 'the body is a JSON object'})
+                return
             if len(parts) == 3 and parts[0] == 'repos' and parts[2] == 'unblock':
                 root = ROOTS.get(parts[1])
                 if not root:
@@ -1533,6 +1572,11 @@ def selftest():
     check('a row is filed from text and committed', s == 200 and filed.get('changed') is True and filed.get('committed') is True,
           'code=%s %r' % (s, filed))
     row_id = filed.get('row') or ''
+    filed_path = str(filed.get('path') or '')
+    check('the filed row names only a path under docs/rows',
+          filed_path == 'docs/rows/%s.json' % row_id and '..' not in filed_path.split('/')
+          and not os.path.isabs(filed_path) and ':' not in filed_path,
+          'path=%r' % filed_path)
     spec = os.path.join(d, 'docs', 'rows', row_id + '.json')
     stored = {}
     if os.path.exists(spec):
@@ -1548,10 +1592,35 @@ def selftest():
           'shown=%r' % shown.strip()[:120])
     s, again = get('/repos/selftest-repo/add', phone, 'POST', good)
     check('filing the same text again writes nothing', s == 200 and (again or {}).get('changed') is False)
+    add_audit = []
+    add_audit_path = os.path.join(d, 'manager-audit.log')
+    if os.path.exists(add_audit_path):
+        with open(add_audit_path, encoding='utf-8') as fh:
+            add_audit = [line for line in fh.read().splitlines()
+                         if '\tadd\t' in line and ('\t%s\t' % row_id) in line]
+    check('the queued row is audited once, under the device that made it',
+          len(add_audit) == 1 and 'manager/selftest-phone' in add_audit[0], 'lines=%d' % len(add_audit))
     different = dict(good)
     different['acceptance'] = 'a different gate for the same title'
     s, _ = get('/repos/selftest-repo/add', phone, 'POST', different)
     check('a different row under the same title is refused', s == 409, 'code=%d' % s)
+    s, refused = get('/repos/selftest-repo/add', phone, 'POST',
+                     {'title': 'x' * (MAX_TITLE + 1), 'acceptance': 'the check exits 0'})
+    check('an overlong row title is refused by length', s == 400 and 'title' in ((refused or {}).get('error') or ''))
+    s, refused = get('/repos/selftest-repo/add', phone, 'POST',
+                     {'title': 'An overlong note', 'acceptance': 'the check exits 0', 'note': 'y' * (MAX_NOTE + 1)})
+    check('an overlong row note is refused by length', s == 400 and 'note' in ((refused or {}).get('error') or ''))
+    s, refused = get('/repos/selftest-repo/add', phone, 'POST',
+                     {'title': 'An overlong acceptance', 'acceptance': 'z' * (MAX_ACCEPTANCE + 1)})
+    check('an overlong row acceptance is refused by length',
+          s == 400 and 'acceptance' in ((refused or {}).get('error') or ''))
+    s, refused = get('/repos/selftest-repo/add', phone, 'POST',
+                     {'title': 'A row naming a path outside the tree', 'acceptance': 'the check exits 0',
+                      'files': '../outside.py'})
+    check('a row files entry that escapes the repository is refused by name',
+          s == 400 and 'repository-relative' in ((refused or {}).get('error') or ''))
+    s, refused = get('/repos/selftest-repo/add', phone, 'POST', ['not', 'an', 'object'])
+    check('a non-object JSON body is refused', s == 400 and 'JSON object' in ((refused or {}).get('error') or ''))
     s, refused = get('/repos/selftest-repo/add', phone, 'POST', {'title': 'A row with no gate'})
     check('a row with no acceptance is refused by name', s == 400 and 'acceptance' in ((refused or {}).get('error') or ''))
     s, derived = get('/repos/selftest-repo/add', phone, 'POST',
@@ -1583,7 +1652,11 @@ def selftest():
           s == 200 and first_comment.get('changed') is True and first_comment.get('committed') is True
           and str(first_comment.get('path') or '').startswith('docs/reviews/'),
           'code=%s %r' % (s, first_comment))
-    comment_path = os.path.join(d, *str(first_comment.get('path') or 'missing').split('/'))
+    comment_rel = str(first_comment.get('path') or '')
+    check('the comment names only a path under docs/reviews',
+          comment_rel.startswith('docs/reviews/') and '..' not in comment_rel.split('/')
+          and not os.path.isabs(comment_rel) and ':' not in comment_rel, 'path=%r' % comment_rel)
+    comment_path = os.path.join(d, *comment_rel.split('/'))
     said_text = ''
     if os.path.exists(comment_path):
         with open(comment_path, encoding='utf-8') as fh:
@@ -1607,10 +1680,28 @@ def selftest():
           len(audit_lines) == 1 and 'manager/selftest-phone' in audit_lines[0], 'lines=%d' % len(audit_lines))
     s, refused = get('/repos/selftest-repo/comment', phone, 'POST', {'text': '   '})
     check('an empty comment is refused by name', s == 400 and 'some text' in ((refused or {}).get('error') or ''))
+    s, refused = get('/repos/selftest-repo/comment', phone, 'POST', {'text': 'x' * (MAX_COMMENT + 1)})
+    check('an overlong comment is refused by length',
+          s == 400 and 'at most %d' % MAX_COMMENT in ((refused or {}).get('error') or ''))
     s, refused = get('/repos/selftest-repo/comment', phone, 'POST', {'row': '../evil', 'text': 'traversal'})
     check('a path-shaped row id is refused on a comment', s == 400, 'code=%d' % s)
+    s, refused = get('/repos/selftest-repo/comment', phone, 'POST', {'row': 'no-such-row', 'text': 'about nothing'})
+    check('a comment about a row not in the ledger or docs/rows is refused by name',
+          s == 400 and 'no-such-row' in ((refused or {}).get('error') or ''))
+    cli_say = subprocess.run([sys.executable, os.path.abspath(__file__), '--say', d, '--row', row_id,
+                               '--text', said['text']], capture_output=True, text=True, timeout=60)
+    try:
+        desk_answer = json.loads(cli_say.stdout)
+    except ValueError:
+        desk_answer = {}
+    check('a comment from the phone and the same text from the desk land at the same path and field',
+          cli_say.returncode == 0 and desk_answer.get('changed') is False
+          and desk_answer.get('path') == comment_rel and said['text'] in open(comment_path, encoding='utf-8').read(),
+          'code=%s out=%r' % (cli_say.returncode, cli_say.stdout))
     with open(os.path.join(claim_dir, 'a-live-row.json'), 'w', encoding='utf-8') as fh:
         json.dump({'id': 'a-live-row', 'files': [], 'pid': os.getpid(), 'started': '2026-12-13T00:00:00Z'}, fh)
+    rows_before = sorted(os.listdir(os.path.join(d, 'docs', 'rows')))
+    reviews_before = sorted(os.listdir(os.path.join(d, 'docs', 'reviews')))
     s, refused = get('/repos/selftest-repo/comment', phone, 'POST', {'text': 'while a round is running'})
     check('a comment is refused while a round is live, and names the row',
           s == 409 and (refused or {}).get('live_row') == 'a-live-row', 'code=%s %r' % (s, refused))
@@ -1618,6 +1709,9 @@ def selftest():
                      {'title': 'A row filed while a round runs', 'acceptance': 'the check exits 0'})
     check('a row is refused while a round is live, and names the row',
           s == 409 and (refused or {}).get('live_row') == 'a-live-row', 'code=%s %r' % (s, refused))
+    check('a write refused while a round is live leaves no file behind',
+          sorted(os.listdir(os.path.join(d, 'docs', 'rows'))) == rows_before
+          and sorted(os.listdir(os.path.join(d, 'docs', 'reviews'))) == reviews_before)
     os.remove(os.path.join(claim_dir, 'a-live-row.json'))
     s, after = get('/repos/selftest-repo/comment', phone, 'POST', {'text': 'after the round ended'})
     check('once the claim is gone the same comment is accepted', s == 200 and (after or {}).get('changed') is True)
