@@ -3,8 +3,9 @@
 minutes, cost.
 
 The plain arm (`--harnesses plain`) is the control: the same fixed model driven through one minimal session loop
-per task - a single chat completion asking for whole-file blocks, no tools, no skill pack, no second session - and
-scored on the same tasks into the same results file. Every published `first_run` and `assisted` rate carries a
+per task - chat completions asking for whole-file blocks, no tools and no skill pack; only when the first response
+changed files and the gate still failed is a second session handed the gate's own output - and scored on the same
+tasks into the same results file. Every published `first_run` and `assisted` rate carries a
 95% exact interval and the task count it came from, the lead carries a 95% interval for the difference against
 the plain arm, and a lead whose difference interval includes zero is reported as `not separated` instead of
 ranked (market 2026-12-07, garrytan/g-harness-evals): over 12 seeded tasks one task is 8.3 points, so a raw
@@ -982,13 +983,14 @@ sys.exit(2)
 
 
 class PlainHarness(Harness):
-    """The control: the fixed model given one minimal session loop - one chat completion per task, no tools.
+    """The control: the fixed model given one minimal session loop - chat completions, no tools.
 
     The harnesses under test carry agent runtimes, skill packs and their own prompts. To say a harness earned its
     score, the model has to be scored without them, on the same tasks, by the same acceptance command. So this arm
-    sends the task text once, asks for whole-file blocks in the reply, applies exactly those blocks and stops -
-    one session, no second attempt, no hint. It is a harness row like any other in the results file, named `plain`
-    in every report and excluded from the ranking it makes possible.
+    sends the task text, asks for whole-file blocks in the reply and applies exactly those blocks - no tools, no
+    skill pack, no extra turns; when the first response changed files but the gate still failed, a second session
+    is handed the gate's own output, as every other arm's second session is. It is a harness row like any other in
+    the results file, named `plain` in every report and excluded from the ranking it makes possible.
     """
 
     # Two attempts, like every other arm: measured 2026-12-06 a single-shot control scored 6/12 in one run and 7/12 in
@@ -2335,9 +2337,11 @@ def render_report(meta, rows, tasks, price_in, price_out):
     has_plain = any(row['harness'] == PLAIN_NAME for row in rows)
     if has_plain:
         lines.append('- **Plain arm**: `plain` is the control - the fixed model driven through one minimal '
-                     'session loop, one chat completion per task with no tools, no skill pack and no second '
-                     'session - scored over the same tasks, by the same acceptance commands, into the same '
-                     'results file. No harness is ranked unless it clears this arm.')
+                     'session loop, chat completions returning whole-file blocks with no tools and no skill '
+                     'pack; when the first response changed files and the gate still failed, a second session '
+                     'is handed the gate\'s own output, as every other arm\'s second session is - scored over '
+                     'the same tasks, by the same acceptance commands, into the same results file. No harness '
+                     'is ranked unless it clears this arm.')
     if meta.get('ctx'):
         lines.append('- **Sessions**: up to %.0f s each, at most 2 per task, served at a '
                      '%s-token context' % (meta.get('timeout') or 0, meta.get('ctx')))
@@ -3484,6 +3488,8 @@ def selftest(root):
                 plain_text = fh.read()
             _assert('one minimal session loop' in plain_text,
                     'the report does not name the plain arm as one minimal session loop', fails)
+            _assert('no second session' not in plain_text,
+                    'the report still claims the plain arm gets no second session, which it was given', fails)
             _assert('`plain` is the control' in plain_text,
                     'the report does not name `plain` as the control', fails)
             _assert('\n## Ranking refused\n' in plain_text,
