@@ -5,8 +5,23 @@ Started: 2026-12-14 20:20
 
 ## What this turn changed
 
+- `tools/harness-compare.py`: `StubServer` takes an optional `handler`; selftest replaces the
+  file-writing `FixesOnlySecond` helper with two runs of the real `PlainHarness` through `run_matrix`
+  against a scripted chat-completion server, proving both directions through the file-block plumbing.
+- `docs/evidence/the-control-can-pass-a-task-with-a-second-response.md`: measurement and assertions.
+
 ## What was measured
+
+- `python tools/harness-compare.py --selftest` -> exit 0, 187.97 s, "selftest ok".
+- Fix-on-second-reply scripted model: plain cell `assisted`, first_run/assisted 0/1, report row 0/1 beside 1/1.
+- Still-wrong-second-reply scripted model: plain cell `failed`, first_run/assisted 0/1, results file records
+  `[(1, 'failed', True), (2, 'failed', True)]` (file-block edits applied on both attempts).
 
 ## Not done, and why
 
+Nothing outstanding for this row's acceptance; production two-session plain path was already in place.
+
 ## What is now fragile
+
+Nothing new outside the selftest's scripted handler, which relies on the usual `StubModelHandler` inherited
+GET /metrics and POST /tokenize endpoints.
