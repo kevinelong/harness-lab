@@ -1,0 +1,14 @@
+{
+    "id": "the-hand-pinned-project-runs-first-overnight",
+    "title": "The overnight loop takes the hand-pinned project before the longest queue",
+    "acceptance": "powershell -NoProfile -File tools/gate-overnight-pin.ps1 must exit 0: with a stand-in fleet-round and stand-in plan-status, tools/overnight.ps1 -Once with logs/fleet-round-next.txt naming project A while project B has more pending rows runs A and deletes the pin once the round starts; with no pin it picks B; a launch that only skips (gated) leaves the pin in place",
+    "note": "Queued by manager cycle 23:29, 2026-12-14, as a fresh id for the same work as the blocked row the-overnight-loop-uses-the-hand-pinned-project, whose kept tree C:/Users/kevin/harness-lab-work/the-overnight-loop-uses-the-hand-pinned-project holds uncommitted work that makes every round refuse it (Q59, Kevin's to clear). Trunk does not carry the behavior: tools/gate-overnight-pin.ps1 exits 1 at base, 4 of 6 checks failing (measured 23:30), and passes 6/6 against the kept implementation (Q62, 22:31). The gate lives on trunk; this row's worker edits only tools/overnight.ps1 so the pin is read first, named in the log, passed via -Only, and deleted only when a round starts. The original blocked row and its kept tree are left untouched for Kevin.",
+    "files": [
+        "tools/overnight.ps1"
+    ],
+    "kind": "fix",
+    "size": "small",
+    "budget": 20,
+    "origin": "manager",
+    "depends_on": []
+}
