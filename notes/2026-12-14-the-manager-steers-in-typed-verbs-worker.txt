@@ -5,8 +5,20 @@ Started: 2026-12-14 20:50
 
 ## What this turn changed
 
+- tools/manager.py: comment() checks a supplied row id against plan_rows or docs/rows and refuses unknown ids; add_row() refuses non-object JSON bodies, checks ids against the ledger, and caps title/note/acceptance/files; selftest grows from 52 to 64 PASS with explicit path confinement (docs/rows, docs/reviews), audit-once for both verbs under the calling device id, live-claim refusals leaving no file, same path/field for phone and desk --say, length caps, and traversal refusals.
+- docs/REMOTE-ACCESS.md: documents the queue verb's validation, both verbs' caps and ledger checks, shared desk/phone path, and 64-check selftest.
+- docs/evidence/the-manager-steers-in-typed-verbs.md: measurement record.
+
 ## What was measured
+
+- python tools/manager.py --selftest: exit 0, 64 PASS, no FAIL (was 52 PASS).
+- python tools/check-docs.py --root .: exit 0, 227 markdown files, check-docs: ok.
+- Live manager process on 100.83.169.1:8765 was not restarted; verification is selftest + CLI on fixtures.
 
 ## Not done, and why
 
+- Nothing deferred inside the row's declared files. The live service image remains the previous build.
+
 ## What is now fragile
+
+- Comment row validation allows a spec under docs/rows even if not yet synced into plan_rows, so a freshly queued row can be steered before the next ledger sync; a row in neither place is refused.
