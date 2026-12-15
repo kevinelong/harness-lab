@@ -5,8 +5,33 @@ Started: 2026-12-14 19:05
 
 ## What this turn changed
 
+- `tools/harness-compare.py`: `LLAMA` was a single path
+  `D:/build/llamacpp-b12611/build-cuda/bin/llama-server.exe` that no longer exists (the b12611 package was
+  re-extracted flat into `D:/build/llamacpp-b12611/`). Replaced with `LLAMA_PATHS` (flat path first, old
+  `build-cuda/bin/` fallback) and `resolve_llama()`, used by `LlamaServer`; missing both names both paths.
+- `docs/evidence/our-endpoint-cannot-drive-claude-code.md`: appended the 2026-12-14 re-check, the path failure
+  and fix, the acceptance output, row numbers, bridge-log route proof and the selftest/smoke re-runs.
+
 ## What was measured
+
+- Before fix: acceptance exited 1 with `harness-compare: no llama-server at
+  D:/build/llamacpp-b12611/build-cuda/bin/llama-server.exe`.
+- After fix: `python tools/harness-compare.py --run --harnesses claude --tasks docs-gate-empty-document --out
+  %TEMP%/bridge.md` exited 0 in 366.68 s, printed `claude canary ok (411 prompt token(s), 52.2 s)`, task
+  `docs-gate-empty-document first_run`; report row `1/1 | 1/1 | 4.32 min | $0.0000 | 691/19` tokens in/out.
+- Scratch `harness-compare-2026-12-14-h3t08aje`: bridge.log has 10 POST /v1/messages lines (1 canary `in=16840`,
+  9 task `in=17004`..`in=22668`, model fixed, tools=23), seeded empty doc removed, acceptance `check-docs: ok`.
+- `claude-bridge.py --selftest` rc 0; `harness-compare.py --smoke --only claude` rc 0, `REACHED THE MODEL`.
 
 ## Not done, and why
 
+- No 12-task Claude Code verdict is claimed; this is the one-task acceptance proof.
+- Preflight still does not check for the llama-server binary (it checks the model only), so a missing engine is
+  found by `--run`; left unchanged to keep this row to its declared change.
+
 ## What is now fragile
+
+- The engine path list is machine-specific (`D:/build/llamacpp-b12611`); another re-extract to a new directory
+  needs the candidate list moved with it.
+- The bridge still pins Claude Code 2.1.266's request shape; the canary refuses a changed client rather than
+  scoring it.

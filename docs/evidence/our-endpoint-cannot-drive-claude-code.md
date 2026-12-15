@@ -145,3 +145,55 @@ counters; the canary now measures that directly, and it is the only routing proo
   move the bridge's cap with it.
 - The context default of 32768 is a measurement, not a maximum: a longer task conversation can exceed it. A 12-task
   run should keep the measured preflight and check the bridge log for upstream 400s.
+
+## Re-check 2026-12-14: the engine moved, the bridge still reaches the model
+
+The acceptance command was run again on 2026-12-14 and first failed before loading any model:
+
+```
+harness-compare: no llama-server at D:/build/llamacpp-b12611/build-cuda/bin/llama-server.exe
+rc=1
+```
+
+The b12611 Windows package had been re-extracted flat into `D:/build/llamacpp-b12611/` (directory `build-cuda/` no
+longer exists; `D:/build/llamacpp-b12611/llama-server.exe` reports `version: 1.0.0-dev (build 12611, commit
+690b87d88)`, the same build the 2026-12-05 run used). `tools/harness-compare.py` now resolves the binary across
+both layouts (`LLAMA_PATHS` + `resolve_llama()`): `D:/build/llamacpp-b12611/llama-server.exe` first, the old
+`build-cuda/bin/` path as fallback. Nothing about the bridge or the model changed.
+
+The same acceptance command after that fix:
+
+```
+$ python tools/harness-compare.py --run --harnesses claude --tasks docs-gate-empty-document --out %TEMP%/bridge.md
+...
+harness-compare: claude measured tail - its sessions run at 1200 s (asked 600): a 900 s cap killed a cell that passed at 832.7 s (2026-12-06)
+harness-compare: claude    canary ok (411 prompt token(s), 52.2 s)
+harness-compare: claude    docs-gate-empty-document         first_run
+harness-compare: wrote C:\Users\kevin\AppData\Local\Temp\bridge.md
+rc=0        (366.68 s wall)
+```
+
+`%TEMP%/bridge.md`, written by the tool:
+
+| harness | version | attempted | first_run | assisted | minutes | cost_usd | tokens in/out |
+|---|---|---|---|---|---|---|---|
+| claude | 2.1.266 (Claude Code) | 1/1 | 1/1 | 1/1 | 4.32 | $0.0000 | 691/19 |
+
+The scratch (`C:\Users\kevin\AppData\Local\Temp\harness-compare-2026-12-14-h3t08aje`, kept) carries the route
+proof: `runs/harness-claude/bridge.log` has 10 `POST /v1/messages` lines - one canary (`in=16840`, `stop=stop`) and
+9 task requests from `in=17004` to `in=22668`, all with `model=Qwen3-Coder-30B-A3B-Instruct.i1-IQ4_XS` and
+`tools=23`; `runs/claude/docs-gate-empty-document/repo/docs/SEEDED-EMPTY-DOCUMENT.md` is gone; and the acceptance
+transcript ends `check-docs: ok`, `exit=0`.
+
+Bridge and pipeline self-checks on the same tree:
+
+```
+$ python tools/claude-bridge.py --selftest
+claude-bridge: selftest ok (translation both ways, stream order, and an empty upstream cannot turn a seeded task green)
+rc=0
+
+$ python tools/harness-compare.py --smoke --only claude
+smoke: claude    2.1.266 (Claude Code) | exit=0 1.2s requests=1 REACHED THE MODEL
+smoke: every harness reached the endpoint (Claude Code through its Messages API bridge)
+rc=0
+```

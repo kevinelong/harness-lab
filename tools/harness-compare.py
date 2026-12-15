@@ -76,7 +76,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
-LLAMA = 'D:/build/llamacpp-b12611/build-cuda/bin/llama-server.exe'
+# The b12611 Windows build: the package was re-extracted flat into the engine directory on 2026-12-14, so the
+# `build-cuda/bin/` layout the 2026-12-05 run used is kept as a fallback rather than silently assumed.
+LLAMA_PATHS = ('D:/build/llamacpp-b12611/llama-server.exe',
+               'D:/build/llamacpp-b12611/build-cuda/bin/llama-server.exe')
 # The fixed model the 2026-12-05 comparison ran on. A bare `--run` uses it so the documented acceptance command
 # (`--run --harnesses claude --tasks ...`) needs no path; a missing file is still an error, never a silent skip.
 DEFAULT_MODEL = 'D:/models/qwen3-coder-30b/Qwen3-Coder-30B-A3B-Instruct.i1-IQ4_XS.gguf'
@@ -698,15 +701,16 @@ class LlamaServer(Server):
             if state['commit_headroom_gib'] < MIN_COMMIT_GIB:
                 raise SystemExit('harness-compare: %.1f GiB commit headroom, the gate is %.0f GiB'
                                  % (state['commit_headroom_gib'], MIN_COMMIT_GIB))
-        if not os.path.isfile(LLAMA):
-            raise SystemExit('harness-compare: no llama-server at %s' % LLAMA)
+        llama = resolve_llama()
+        if not llama:
+            raise SystemExit('harness-compare: no llama-server at %s' % ' or '.join(LLAMA_PATHS))
         if is_port_open(port):
             raise SystemExit('harness-compare: port %d is already serving; a fixed model needs the port it names'
                              % port)
-        argv = [LLAMA, '-m', model_path, '--host', '127.0.0.1', '--port', str(port),
+        argv = [llama, '-m', model_path, '--host', '127.0.0.1', '--port', str(port),
                 '-c', str(ctx), '-t', str(threads), '--parallel', '1', '--metrics', '--jinja', '-n', '2048']
         argv.extend(extra or [])
-        rc, version, _ = run_argv([LLAMA, '--version'], HERE, timeout=60)
+        rc, version, _ = run_argv([llama, '--version'], HERE, timeout=60)
         build = (version.splitlines()[0].strip() if version.strip() else 'unknown') if rc == 0 else \
             'llama-server --version exited %d' % rc
         st = os.stat(model_path)
@@ -4027,6 +4031,14 @@ def harness_versions(names):
         with tempfile.TemporaryDirectory(prefix='harness-compare-version-') as td:
             versions[name] = cls(name, td, '', None).version()
     return versions
+
+
+def resolve_llama():
+    """The llama-server binary in whichever layout the b12611 Windows package currently has, or None."""
+    for path in LLAMA_PATHS:
+        if os.path.isfile(path):
+            return path
+    return None
 
 
 def resolve_model(path):
