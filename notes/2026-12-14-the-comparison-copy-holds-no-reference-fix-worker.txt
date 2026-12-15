@@ -5,8 +5,29 @@ Started: 2026-12-14 19:52
 
 ## What this turn changed
 
+- tools/harness-compare.py: arm copies now strip every `fix.py` under `tasks/` (reference repairs) and rewrite each
+  copied manifest's `fix` to an existing non-fix file so check-task-set stays green; seeding uses the canonical
+  task directory and strips any `fix.py` a seed plants; STUB_TASK_DIR points at the canonical tree so reference
+  fixes are applied from there; PlainHarness filters `fix.py` from its file list and target text; selftest asserts
+  zero fix.py in copies, no fix.py in the plain prompt, an edit under tasks/ applied, and a seeded tasks/ fixture
+  scored from the canonical fix.
+- docs/HARNESS-COMPARE-*.md (9 published pre-fix reports): one-line disclosure naming the reference-fix exposure.
+- docs/evidence/the-comparison-copy-holds-no-reference-fix.md: evidence and measurements.
+
 ## What was measured
+
+- python tools/harness-compare.py --selftest: exit 0 (12 tasks x 5 stub harnesses, new assertions pass).
+- Copy walk over 12 tasks: canonical 12 fix.py, arm copy 0, seeded arm copies 0 fix.py, plain prompts naming
+  fix.py 0.
+- python tools/check-docs.py --root .: exit 0.
+- python tools/check-task-set.py --root .: exit 0.
 
 ## Not done, and why
 
+None.
+
 ## What is now fragile
+
+Arm copies keep `tasks/<id>/task.json` with `fix` rewritten to `seed.py` (or `task.json`) so the copy's
+check-task-set gate stays green; a future task whose seed relies on its copied manifest naming a real fix file
+under tasks/ would need re-checking.

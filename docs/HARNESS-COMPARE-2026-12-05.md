@@ -43,3 +43,5 @@ How a number is made: `first_run` is the count of tasks whose acceptance command
 Sessions ran in `C:\Users\kevin\AppData\Local\Temp\harness-compare-2026-12-05-ay6j5zrn` (outside the repository); every prompt, harness output and acceptance transcript is there.
 
 Superseded 2026-12-06 00:40: `docs/HARNESS-COMPARE-2026-12-05b.md` runs the fourth harness through `tools/claude-bridge.py` (canary: 725 prompt tokens) and states attempts as the denominator; this file is kept as the three-harness record.
+
+> **Disclosure (2026-12-14):** this run predates the reference-fix withholding: each arm's copy carried `tasks/*/fix.py` and the plain arm's file listing named them, so a session could read the reference repair and the scores may be optimistic.
