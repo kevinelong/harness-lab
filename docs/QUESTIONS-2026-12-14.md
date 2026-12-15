@@ -391,3 +391,16 @@ lumen pending 0 | blocked 15 of 28, local-llm-lab pending 0 | blocked 6 of 16) s
 queued (Q49/Q54: no existing command in either repo fails at base). For Kevin: lumen acceptances name whole-crate
 gates that pass at base until the new test/flag exists, so these rows need either a preflight allowance for feature
 rows or acceptances rewritten to name an unimplemented CLI form. Also Q57's full dispatch suite (350 s) still not run.
+
+## Q59 - harness-lab head row bounces on an incomplete kept tree; its acceptance fails 3 of 6 (measured 19:31-19:37)
+
+`C:/Users/kevin/harness-lab-work/the-overnight-loop-uses-the-hand-pinned-project` (branch `plan/the-overnight-loop-uses-the-hand-pinned-project`, aeaf03e)
+holds `M tools/overnight.ps1` and untracked `tools/test-overnight.ps1`. Every harness-lab round since 18:50
+(plan-20261214-185027/190503/192000) logs `refused: ... the kept tree ... holds uncommitted work` and passes over the
+row, so `the-overnight-loop-uses-the-hand-pinned-project` (head pending row) never runs. Running its own acceptance in
+the kept tree: `tools/test-overnight.ps1` reports `checks: 6; failed: 3` - `pinned project A runs ahead of longer queue
+B`, `with no pin the longer queue B is picked`, `gated skip tries the pinned project`; the script prints `exit=0`
+despite the failures. So the kept work is incomplete, not a finished row. Manager choice: left the kept tree untouched
+(a kept tree is not the manager's to delete) and recorded it. For Kevin: clear it (`git worktree remove --force` and
+`branch -D`, or commit/inspect by hand) so the row can be re-claimed. Also a clean detached leftover preflight worktree
+exists at `%TEMP%/plan-preflight-the-harnesses-are-compared-on-our-tasks-f4e53356`.
