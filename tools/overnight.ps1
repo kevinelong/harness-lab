@@ -102,11 +102,14 @@ function Get-AppendedLog([string]$path, [long]$from) {
 
 Note ('begin: until {0}, {1} project(s) in scope, {2} min per round, max pending {3}' -f $target.ToString('yyyy-MM-dd HH:mm'), $projects.Count, $Minutes, $MaxPending)
 
+$pinFile = Join-Path $logs 'fleet-round-next.txt'
 $done = 0; $skips = 0; $stalls = @{}; $touched = @{}
 while ($true) {
     if ((Get-Date) -ge $target) { Note 'stop: the deadline arrived'; break }
 
-    # The queue with the most pending rows first, so an eight-hour stretch spends itself where the work is.
+    # The queue with the most pending rows first, so an eight-hour stretch spends itself where the work is. A hand
+    # pin (logs/fleet-round-next.txt, the same file fleet-round.ps1 reads) is taken before that ranking: it exists so
+    # one named project - a red trunk, a row someone approved - runs next rather than waiting for the rotation.
     $counts = @{}
     foreach ($p in $projects) {
         $n = Get-Pending $p.path
@@ -116,8 +119,21 @@ while ($true) {
         Note 'stop: no project in scope has a pending row'
         break
     }
-    $pick = ($counts.GetEnumerator() | Sort-Object -Property Value -Descending | Select-Object -First 1).Key
-    $before = $counts[$pick]
+    $pinned = ''
+    try {
+        if (Test-Path -LiteralPath $pinFile) {
+            $pinned = ((Get-Content -LiteralPath $pinFile -ErrorAction SilentlyContinue | Select-Object -First 1) + '').Trim()
+        }
+    } catch { $pinned = '' }
+    if ($pinned -and $counts.ContainsKey($pinned)) {
+        $pick = $pinned
+        $before = $counts[$pinned]
+        Note ('pinned: {0} (from {1}) - taken ahead of the longest queue' -f $pick, (Split-Path -Leaf $pinFile))
+    } else {
+        $pinned = ''
+        $pick = ($counts.GetEnumerator() | Sort-Object -Property Value -Descending | Select-Object -First 1).Key
+        $before = $counts[$pick]
+    }
 
     $started = Get-Date
     $fleetLog = Join-Path $logs 'fleet-round.log'
@@ -127,6 +143,9 @@ while ($true) {
     $code = $LASTEXITCODE
     $text = ($out -join "`n")
     $skipped = $text -match '(?m)^skip: '
+    # The pin is consumed only by a round that actually starts; a gated skip left it in place so the next launch
+    # tries the same project again.
+    if ($pinned -and -not $skipped) { Remove-Item -LiteralPath $pinFile -ErrorAction SilentlyContinue }
     $after = Get-Pending ($projects | Where-Object { $_.name -eq $pick } | Select-Object -First 1).path
     $secs = [int]((Get-Date) - $started).TotalSeconds
     $touched[$pick] = $true
