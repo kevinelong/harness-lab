@@ -5,8 +5,22 @@ Started: 2026-12-14 23:44
 
 ## What this turn changed
 
+- tools/overnight.ps1 reads logs/fleet-round-next.txt each iteration; a pinned project in scope with pending rows
+  is picked before the longest queue, logged as `pinned: <name>`, and the pin file is deleted only after a round
+  launches without a `skip:` line (a gated skip leaves the pin in place).
+
 ## What was measured
+
+- `powershell -NoProfile -File tools/gate-overnight-pin.ps1`: exit 0, 6/6 checks passed.
+- `powershell -NoProfile -File tools/test-overnight-stall.ps1`: 12/12 checks passed.
+- `powershell -NoProfile -File tools/test-overnight-task.ps1`: all passed.
 
 ## Not done, and why
 
+Nothing outstanding.
+
 ## What is now fragile
+
+- A pin naming a project with zero pending rows is ignored and left in place; the longest queue runs instead.
+- The pin is deleted after the stand-in/fleet-round process returns without a `skip:` line, not before it starts,
+  so a round that crashes mid-flight still consumes the pin (same as fleet-round.ps1's own consumption).
