@@ -15,6 +15,7 @@ GET / is a static page (no data, no token) that lets a browser paste a device to
 2026-12-07 no stock browser could set an Authorization header, so the surface had no person-facing client.
 
     python tools/manager.py --selftest                    # proves auth, the verbs, idempotent writes, no shell path
+    python tools/manager.py --unblock <repo> --row <id> --text "why"   # the desk unblock, no HTTP and no token
     python tools/manager.py --serve --host 127.0.0.1 --port 8765
     MANAGER_TOKEN=... curl -H "Authorization: Bearer $MANAGER_TOKEN" http://127.0.0.1:8765/repos
 
@@ -465,7 +466,7 @@ def unblock(root, row_id, note, who):
         except sqlite3.OperationalError:
             got = c.execute('select status, NULL from plan_rows where id = ?', (row_id,)).fetchone()
         if not got:
-            return {'ok': False, 'error': 'no such row'}
+            return {'ok': False, 'error': 'no such row: %s' % row_id}
         status, reason = got[0], (got[1] or '')
     finally:
         c.close()
@@ -1326,7 +1327,7 @@ def make_handler(tokens):
                                  'manager/' + str(self.device))
                 if answer.get('ok'):
                     code = 200
-                elif answer.get('error') == 'no such row':
+                elif str(answer.get('error') or '').startswith('no such row'):
                     code = 404
                 elif answer.get('refused'):
                     code = 409
@@ -1377,6 +1378,8 @@ def selftest():
         ('a-red-row', 'blocked', 'acceptance fails on the branch: python tools/gate_red.py',
          'python tools/gate_red.py must exit 0'),
         ('a-scope-row', 'blocked', '2 file(s) outside the declaration: spec\\sdk\\export-test.mjs',
+         'python tools/gate_green.py must exit 0'),
+        ('a-cli-row', 'blocked', 'acceptance fails on the branch: python tools/gate_green.py',
          'python tools/gate_green.py must exit 0'),
     ]
     for rid, _, _, acceptance in fixture_rows:
@@ -1484,6 +1487,39 @@ def selftest():
     c.close()
     check('the write is audited once, under the device that made it', n == 1 and who == 'manager/selftest-phone',
           'who=%r rows=%d' % (who, n))
+
+    # The desk CLI door: the same unblock write is reachable as a command, a repeat is idempotent, and an unknown row
+    # names itself and exits nonzero so a script can tell a refusal from a queued row.
+    cli = [sys.executable, os.path.abspath(__file__)]
+    proc = subprocess.run(cli + ['--unblock', d, '--row', 'a-cli-row', '--text', 'selftest cli'],
+                          capture_output=True, text=True, timeout=120)
+    try:
+        first_cli = json.loads(proc.stdout)
+    except ValueError:
+        first_cli = {}
+    check('the CLI unblock flips a blocked row whose acceptance is green at the clean trunk',
+          proc.returncode == 0 and first_cli.get('ok') is True and first_cli.get('status') == 'pending'
+          and first_cli.get('changed') is True,
+          'code=%s out=%r err=%r' % (proc.returncode, proc.stdout, proc.stderr))
+    proc_again = subprocess.run(cli + ['--unblock', d, '--row', 'a-cli-row', '--text', 'selftest cli'],
+                                capture_output=True, text=True, timeout=120)
+    try:
+        again_cli = json.loads(proc_again.stdout)
+    except ValueError:
+        again_cli = {}
+    check('a repeated CLI unblock prints changed false and leaves the row pending',
+          proc_again.returncode == 0 and again_cli.get('changed') is False and again_cli.get('status') == 'pending',
+          'code=%s out=%r' % (proc_again.returncode, proc_again.stdout))
+    proc_unknown = subprocess.run(cli + ['--unblock', d, '--row', 'no-such-cli-row', '--text', 'why'],
+                                  capture_output=True, text=True, timeout=120)
+    try:
+        unknown_cli = json.loads(proc_unknown.stdout)
+    except ValueError:
+        unknown_cli = {}
+    check('an unknown row names itself and exits nonzero from the CLI',
+          proc_unknown.returncode != 0 and unknown_cli.get('ok') is False
+          and 'no-such-cli-row' in str(unknown_cli.get('error') or ''),
+          'code=%s out=%r err=%r' % (proc_unknown.returncode, proc_unknown.stdout, proc_unknown.stderr))
 
     s, ctype, text = fetch('/')
     check('the page is served without a token', s == 200 and 'text/html' in ctype and 'New work' in text,
@@ -1635,9 +1671,9 @@ def selftest():
     check('a refused request line carries no device',
           request_note('GET', '/repos', 401) == 'request GET /repos -> 401')
     desk = status_report(roots={'selftest-repo': d})
-    # four fixture rows exist; the refusals above left every status as it was, so the desk view read the ledger
+    # five fixture rows exist; the refusals above left every status as it was, so the desk view read the ledger
     check('the desk view reads the ledger without HTTP or a token',
-          desk[0]['repo'] == 'selftest-repo' and sum(desk[0]['rows'].values()) == 4 and desk[0]['ledger'] is True)
+          desk[0]['repo'] == 'selftest-repo' and sum(desk[0]['rows'].values()) == 5 and desk[0]['ledger'] is True)
 
     # -- the manager loop's memo policy: the state the last session reasoned about is skipped, a different state is
     # run, a cut session's state is memorised only when it updated its cycle note inside its own window, and a later
@@ -1696,8 +1732,9 @@ def main():
     ap.add_argument('--list', action='store_true', dest='list_tokens')
     ap.add_argument('--fingerprints', action='store_true', help='with --list: the SHA-256 prefix a device token has')
     ap.add_argument('--say', metavar='REPO', help='the desk comment: writes docs/reviews/<row|fleet>-<hash>.md, audited, no token')
-    ap.add_argument('--text', default=None, help='with --say: the message (otherwise it is read from stdin)')
-    ap.add_argument('--row', default=None, help='with --say: the row the message is about')
+    ap.add_argument('--unblock', metavar='REPO', help='the desk unblock: re-queues a blocked row whose acceptance is green at the clean trunk, audited, no token')
+    ap.add_argument('--text', default=None, help='with --say or --unblock: the message or note (otherwise it is read from stdin)')
+    ap.add_argument('--row', default=None, help='with --say or --unblock: the row the message or write is about')
     ap.add_argument('--status', action='store_true', help='the desk view: the same read-only report, no HTTP and no token')
     ap.add_argument('--json', action='store_true', help='with --status: the structure, for a script or a notifier')
     ap.add_argument('--memo', metavar='REQUEST.json', help='with manager-loop.ps1: run one memo skip/record request')
@@ -1709,6 +1746,21 @@ def main():
     if a.status:
         status_report(as_json=a.json)
         return
+    if a.unblock:
+        root = ROOTS.get(a.unblock) or (a.unblock if os.path.isdir(a.unblock) else None)
+        if not root:
+            print(json.dumps({'ok': False, 'error': 'no repository named %r; known: %s' % (a.unblock, ', '.join(sorted(ROOTS)))}))
+            sys.exit(1)
+        text = a.text if a.text is not None else ('' if sys.stdin.isatty() else sys.stdin.read())
+        who = 'desk/' + (os.environ.get('USERNAME') or os.environ.get('USER') or 'person')
+        answer = unblock(root, a.row or '', text, who)
+        if not answer.get('ok') and answer.get('refused') and answer.get('status') == 'pending':
+            # The same call twice is a repeat, not a refusal: a row already back in the queue is what the first call
+            # asked for, and reporting it ok with changed false keeps a retrying caller safe.
+            answer = {'ok': True, 'changed': False, 'status': 'pending',
+                      'note': 'row %s is already pending; nothing written' % (a.row or '')}
+        print(json.dumps(answer))
+        sys.exit(0 if answer.get('ok') else 1)
     if a.say:
         root = ROOTS.get(a.say) or (a.say if os.path.isdir(a.say) else None)
         if not root:
