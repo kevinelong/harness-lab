@@ -404,3 +404,20 @@ despite the failures. So the kept work is incomplete, not a finished row. Manage
 (a kept tree is not the manager's to delete) and recorded it. For Kevin: clear it (`git worktree remove --force` and
 `branch -D`, or commit/inspect by hand) so the row can be re-claimed. Also a clean detached leftover preflight worktree
 exists at `%TEMP%/plan-preflight-the-harnesses-are-compared-on-our-tasks-f4e53356`.
+
+## Q60 - preflight's throwaway worktree lives under %TEMP%, so iimage's index tests fail at base for the wrong reason (measured 20:32-20:35)
+
+`run-plan.ps1 -Preflight -DryRun` on iimage row `the-press-queue-branch-lands-on-the-trunk` ran
+`cargo test -- --test-threads=1` in `%TEMP%\plan-preflight-...` and reported **released**, exit 101, 7 failures
+(`data::lazy_sidecar_tests::the_second_read_comes_from_the_index_and_matches`, 5 `index::tests::*`,
+`lineage::tests::a_second_report_reads_no_sidecar_and_counts_the_same`), all `Index::open` returning None. Cause:
+`src/index.rs` deliberately returns None for a gallery under the temp directory (`is_under_temp`), and the test
+fixture `gallery()` builds its path from `CARGO_MANIFEST_DIR`, which is under `%TEMP%` in the preflight worktree.
+Measured the same hour: `index::tests::a_matching_stamp...` passes in `C:/Users/kevin/iimage` (0.10 s), and the full
+`cargo test -- --test-threads=1` exits 0 there at base `dd945c3` (996 tests, 94.9 s). With a non-temp tree the row's
+extracted command `cargo test -- --test-threads=1` exits 0 at base -> **refused**, not released: preflight cannot tell
+a landed branch from an untouched trunk. Blocked the row with that verdict and queued the repair
+`the-press-queue-row-names-a-gate-that-fails-at-base` (iimage `606449d`), which names `scripts/gate-press-queue.ps1`
+(fails at base: `src/press_queue.rs` absent) and carries `scripts/gate-press-queue-row.ps1` (fails at base, passes
+repaired). Checker lead for plan-loop: preflight could cut its worktree outside `%TEMP%`, or a row's environment
+could name a scratch root; not fixed this cycle.
