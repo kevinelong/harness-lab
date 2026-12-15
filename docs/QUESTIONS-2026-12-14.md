@@ -360,3 +360,12 @@ session appears to be working lumen rows by hand in the primary checkout. `tools
 HEAD and `push_trunk` pushes HEAD, so `--say lumen` now would commit a review file onto `plan/0025-seek-ring-flush`.
 Manager choice: no manager.py write to lumen; no checkout or branch touched; store write only. For Kevin: confirm
 whether those branches are hand work to finish/merge, and whether the checkout should be returned to main.
+
+## Q56 - manager-loop miscounted multi-PR repositories in one JSON array (fixed 17:35)
+
+Measured 17:29 brief: `held=1 review=1` while lumen has two open plan PRs (#1, #2), and the brief printed
+`#System.Object[] System.Object[] (kevinelong/lumen)`. Cause: PowerShell 5.1 `ConvertFrom-Json` emits a JSON array as
+ONE object, so `@($raw | ConvertFrom-Json)` yields a 1-element array whose single $pr is the nested Object[]; member
+enumeration then returned arrays for `number`/`title` and labels/headRefName were mixed across both PRs. Fixed in
+`tools/manager-loop.ps1` (`ForEach-Object { $_ }` unwrap); `tools/test-manager-loop.ps1` case 4 (two plan PRs ->
+review=2) passes, 12/12 checks, 3.3 s. Brief now lists both PRs.

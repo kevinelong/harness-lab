@@ -103,7 +103,10 @@ function Get-HeldPrs($state) {
         $raw = ''
         try { $raw = (& $Gh pr list --repo $slug --state open --json number,title,labels,headRefName 2>$null | Out-String) } catch { }
         if (-not $raw.Trim()) { $unreadable += $slug; continue }
-        try { $list = @($raw | ConvertFrom-Json) } catch { $unreadable += $slug; continue }
+        # PowerShell 5.1's ConvertFrom-Json emits a JSON array as ONE object; wrapping it in @() leaves a nested
+        # Object[] as the single $pr, which member-enumerates labels/number/title across two PRs (measured 2026-12-14:
+        # lumen's two plan PRs counted as review=1 and the brief printed '#System.Object[]'). Unwrap one level.
+        try { $list = @($raw | ConvertFrom-Json | ForEach-Object { $_ }) } catch { $unreadable += $slug; continue }
         foreach ($pr in $list) {
             $names = @($pr.labels | ForEach-Object { "$($_.name)" })
             if ($names -contains 'needs-human') {

@@ -99,6 +99,13 @@ type "%~dp0gh-response.json"
     Check 'held counts only needs-human PRs' ($r.text -match 'held=1 review=0') $r.text
     Check 'held PR runs the cycle' ($r.text -match 'session starting') $r.text
     Check 'held case exits 0' ($r.code -eq 0) ("exit {0}: {1}" -f $r.code, $r.text)
+
+    # 4. Two plan PRs in one repository's JSON list (measured 2026-12-14 on lumen): PS 5.1 ConvertFrom-Json emits the
+    # array as one object, so the naive @() wrap saw one nested Object[] and counted review=1 instead of 2.
+    $r = Invoke-Manager '[{"number":44,"title":"plan/first","labels":[],"headRefName":"plan/first"},{"number":45,"title":"plan/second","labels":[],"headRefName":"plan/second"}]' 'two-reviews'
+    Check 'two review PRs count as review=2' ($r.text -match 'held=0 review=2') $r.text
+    Check 'two review PRs run the cycle' ($r.text -match 'session starting') $r.text
+    Check 'two-review case exits 0' ($r.code -eq 0) ("exit {0}: {1}" -f $r.code, $r.text)
 } finally {
     $env:PATH = $oldPath
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
