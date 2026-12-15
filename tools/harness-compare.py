@@ -1534,13 +1534,18 @@ def completed_pairs(records):
     return set(completed_cells(records))
 
 
-def resume_state(results_path, model_path, ctx, price_in, price_out, root):
+def resume_state(results_path, model_path, ctx, price_in, price_out, root, current_versions=None):
     """What `--run --results <path>` already holds: (meta, records, cells to skip), or (None, [], set()).
 
     A path with no results file is a fresh run; an existing one is continued, so a run killed at cell 40 of 48
     resumes from the 40 instead of truncating them. The file must describe the same model, context and tariff -
     mixing them in one report would compare runs that are not comparable - and an empty file counts as fresh
     because it holds nothing to keep.
+
+    `current_versions` maps each requested harness to the version it reports now. Every version recorded for that
+    harness in the results file must equal it: a resumed comparison pools attempts only when the same harness
+    version measured all of them (drift in a host CLI between batches can look like a gain or regression the
+    harnesses did not cause), so a mismatch stops before anything loads and names both versions.
 
     A completed cell is skipped only when the seed file and the task definition (acceptance, targets, statement)
     match the current tree. Otherwise it is left out of the skip set so the run measures it again, and the failed
@@ -1563,6 +1568,30 @@ def resume_state(results_path, model_path, ctx, price_in, price_out, root):
         raise SystemExit('harness-compare: %s holds a different run (%s); a resumed comparison keeps the model, '
                          'context and tariff it started with - pass a new --results path'
                          % (results_path, '; '.join(mismatches)))
+    if current_versions:
+        recorded = {}
+        for record in records:
+            if record.get('harness') not in current_versions:
+                continue
+            if record.get('kind') == 'harness':
+                value = record.get('version') or 'not recorded'
+            elif record.get('kind') == 'attempt' and record.get('version'):
+                value = record['version']
+            else:
+                continue
+            seen = recorded.setdefault(record['harness'], [])
+            if value not in seen:
+                seen.append(value)
+        version_mismatches = []
+        for name in sorted(current_versions):
+            for value in recorded.get(name, []):
+                if value != current_versions[name]:
+                    version_mismatches.append('%s recorded %r, current %r'
+                                              % (name, value, current_versions[name]))
+        if version_mismatches:
+            raise SystemExit('harness-compare: %s holds a different harness version (%s); a resumed comparison '
+                             'pools attempts only from one harness version - pass a new --results path'
+                             % (results_path, '; '.join(version_mismatches)))
     by_task = {task['id']: task for task in load_tasks(root)}
     skip = set()
     cells = completed_cells(records)
@@ -1673,11 +1702,20 @@ def rows_from_results(meta, records):
     rows = []
     for name in meta.get('harnesses') or []:
         known = harness_meta.get(name) or {}
-        row = {'harness': name, 'version': known.get('version') or 'not recorded', 'first_run': 0,
+        mine = attempts.get(name, {})
+        # The version an arm row carries is the version each attempt was measured under, not merely what the
+        # last harness record said. Legacy attempts with no per-attempt field fall back to the harness record.
+        versions_seen = set()
+        for task_attempts in mine.values():
+            for record in task_attempts:
+                versions_seen.add(record.get('version') or known.get('version') or 'not recorded')
+        if not versions_seen:
+            versions_seen.add(known.get('version') or 'not recorded')
+        versions_seen = sorted(versions_seen)
+        row = {'harness': name, 'version': ', '.join(versions_seen), 'versions': versions_seen, 'first_run': 0,
                'assisted': 0, 'minutes': 0.0, 'cost_usd': 0.0, 'tokens_in': 0, 'tokens_out': 0,
                'sessions': 0, 'per_task': {}, 'unavailable': known.get('unavailable'),
                'ctx_config': known.get('ctx_config'), 'ctx_mismatch': known.get('ctx_mismatch')}
-        mine = attempts.get(name, {})
         served_ctx = meta.get('ctx')
         if row['unavailable'] is None and not mine:
             row['unavailable'] = ('no attempt from this harness is in the results file - the run stopped before '
@@ -1866,7 +1904,7 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                 row['per_task'][tid] = outcome
                 if results is not None:
                     results.attempt(harness=h.name, task=tid, seed=task['seed'], seed_sha256=seed_sha,
-                                    task_sha256=task_sha,
+                                    task_sha256=task_sha, version=version,
                                     session=1, prompt_tokens=prompt_tokens, tokenizer=tokenizer,
                                     outcome=outcome, tokens={'in': 0, 'out': 0}, seconds=0.0,
                                     changed=False, acceptance_rc=None)
@@ -1889,14 +1927,14 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                         row['per_task'][tid] = outcome
                         if results is not None:
                             results.attempt(harness=h.name, task=tid, seed=task['seed'], seed_sha256=seed_sha,
-                                            task_sha256=task_sha,
+                                            task_sha256=task_sha, version=version,
                                             session=2, prompt_tokens=prompt_tokens, tokenizer=tokenizer,
                                             outcome=outcome, tokens={'in': 0, 'out': 0}, seconds=0.0,
                                             changed=False, acceptance_rc=None)
                         print('harness-compare: %-9s %-32s %s' % (h.name, tid, outcome))
                         break
                 attempt = {'harness': h.name, 'task': tid, 'seed': task['seed'], 'seed_sha256': seed_sha,
-                           'task_sha256': task_sha,
+                           'task_sha256': task_sha, 'version': version,
                            'session': session, 'prompt_tokens': prompt_tokens, 'tokenizer': tokenizer}
                 env = h.env()
                 env['STUB_SESSION'] = str(session)
@@ -2392,6 +2430,13 @@ def report_from_results(results_path, out_path=None, root=None):
     """
     meta, records = load_results(results_path)
     rows, tasks = rows_from_results(meta, records)
+    mixed = [(row['harness'], row.get('versions') or [row['version']]) for row in rows
+             if len(row.get('versions') or [row['version']]) > 1]
+    if mixed:
+        raise SystemExit('harness-compare: %s pools attempts measured under more than one harness version: %s; '
+                         'a report compares only attempts from one harness version - pass a new --results path'
+                         % (results_path, '; '.join('%s: %s' % (name, ', '.join(versions))
+                                                    for name, versions in mixed)))
     problems = report_complete(rows)
     decision = ranking(rows, len(tasks))
     # A control that exists and is not cleared is a failed comparison, not a note: the file exits non-zero so a
@@ -2961,6 +3006,91 @@ def selftest(root):
             _assert(resume_rows[0]['first_run'] == 2 and resume_rows[0]['attempted'] == 2,
                     'the report from the resumed file counts first_run/attempted %r/%r, not 2/2'
                     % (resume_rows[0]['first_run'], resume_rows[0]['attempted']), fails)
+            _assert(resume_rows[0]['version'] == 'stub (fix)',
+                    'the arm row carries %r, not the version its attempts were measured under'
+                    % (resume_rows[0]['version'],), fails)
+            _assert(all(r.get('version') == 'stub (fix)'
+                        for r in resumed_records if r.get('kind') == 'attempt'),
+                    'an attempt record written by run_matrix does not carry the harness version it was measured '
+                    'under: %r' % [r.get('version') for r in resumed_records
+                                   if r.get('kind') == 'attempt'], fails)
+
+            # A resumed run compares every requested harness's current version with the version recorded in the
+            # results file: a same-version resume still skips what it measured, and a mismatch stops naming the
+            # harness, both versions and the instruction to pass a new --results path.
+            current_versions = {resume_name: 'stub (fix)'}
+            same_meta, _, same_skip = resume_state(resume_path, 'stub-model', 100000, 2.0, 6.0, root,
+                                                   current_versions=current_versions)
+            _assert(same_meta is not None and same_skip == completed_pairs(resumed_records),
+                    'a same-version resume did not keep the measured cells: %r' % (same_skip,), fails)
+            with open(resume_path, encoding='utf-8') as fh:
+                resume_lines = fh.readlines()
+            version_path = os.path.join(td, 'resume-version-mismatch.jsonl')
+            with open(version_path, 'w', encoding='utf-8', newline='\n') as fh:
+                for line in resume_lines:
+                    record = json.loads(line)
+                    if record.get('harness') == resume_name and record.get('kind') in ('harness', 'attempt'):
+                        record = dict(record, version='stub (old)')
+                    fh.write(json.dumps(record, sort_keys=True) + '\n')
+            try:
+                resume_state(version_path, 'stub-model', 100000, 2.0, 6.0, root,
+                             current_versions=current_versions)
+                fails.append('a resumed run across a harness version change was accepted')
+                version_message = ''
+            except SystemExit as exc:
+                version_message = str(exc)
+            _assert(resume_name in version_message and 'stub (old)' in version_message
+                    and 'stub (fix)' in version_message and '--results' in version_message,
+                    'a harness version mismatch did not name the harness, both versions and a new --results path: %r'
+                    % version_message, fails)
+
+            # The report refuses a comparison whose attempts for one harness span more than one version, naming
+            # the versions and writing no report; an arm row takes the version its attempts recorded even when a
+            # harness record disagrees.
+            mixed_path = os.path.join(td, 'report-mixed-versions.jsonl')
+            changed_one = False
+            with open(mixed_path, 'w', encoding='utf-8', newline='\n') as fh:
+                for line in resume_lines:
+                    record = json.loads(line)
+                    if (not changed_one and record.get('kind') == 'attempt'
+                            and record.get('harness') == resume_name
+                            and record.get('task') == resume_tasks[1]['id']):
+                        record = dict(record, version='stub (old)')
+                        changed_one = True
+                    fh.write(json.dumps(record, sort_keys=True) + '\n')
+            _assert(changed_one, 'the mixed-version fixture changed no attempt', fails)
+            mixed_out = os.path.join(td, 'report-mixed-versions.md')
+            try:
+                report_from_results(mixed_path, mixed_out)
+                fails.append('--report printed a comparison spanning two harness versions')
+                mixed_message = ''
+            except SystemExit as exc:
+                mixed_message = str(exc)
+            _assert(resume_name in mixed_message and 'stub (old)' in mixed_message
+                    and 'stub (fix)' in mixed_message,
+                    'a report over two harness versions did not name the harness and both versions: %r'
+                    % mixed_message, fails)
+            _assert(not os.path.isfile(mixed_out),
+                    'a report whose attempts span two harness versions was written', fails)
+            proc = subprocess.run([sys.executable, os.path.abspath(__file__), '--report', mixed_path,
+                                   '--out', mixed_out], capture_output=True, text=True, timeout=120)
+            mixed_cli = (proc.stderr or '') + (proc.stdout or '')
+            _assert(proc.returncode != 0 and resume_name in mixed_cli and 'stub (old)' in mixed_cli
+                    and 'stub (fix)' in mixed_cli and not os.path.isfile(mixed_out),
+                    '--report over two harness versions exited %d: %r'
+                    % (proc.returncode, mixed_cli[-400:]), fails)
+            stale_record_path = os.path.join(td, 'report-stale-record.jsonl')
+            with open(stale_record_path, 'w', encoding='utf-8', newline='\n') as fh:
+                for line in resume_lines:
+                    record = json.loads(line)
+                    if record.get('kind') == 'harness' and record.get('harness') == resume_name:
+                        record = dict(record, version='stub (wrong)')
+                    fh.write(json.dumps(record, sort_keys=True) + '\n')
+            stale_meta, stale_records = load_results(stale_record_path)
+            stale_rows, _ = rows_from_results(stale_meta, stale_records)
+            _assert(stale_rows[0]['version'] == 'stub (fix)',
+                    'an arm row reports %r from the harness record, not the version its attempts recorded'
+                    % (stale_rows[0]['version'],), fails)
 
             # A cell is skipped only when the seed file it would run and the task definition it would measure both
             # match what is recorded. A corrected seed re-runs the cell and names `seed`; a changed acceptance
@@ -3883,6 +4013,22 @@ def raise_(message):
     raise SystemExit('harness-compare: ' + message)
 
 
+def harness_versions(names):
+    """The version each named harness reports now, read before loading a model so a stale resume costs nothing.
+
+    Each arm is built in a throwaway scratch only long enough to ask its CLI; no config is written and no server
+    is started (`prepare()` is not called).
+    """
+    versions = {}
+    for name in names:
+        cls = HARNESS_CLASSES.get(name)
+        if cls is None:
+            continue
+        with tempfile.TemporaryDirectory(prefix='harness-compare-version-') as td:
+            versions[name] = cls(name, td, '', None).version()
+    return versions
+
+
 def resolve_model(path):
     """The GGUF to serve: the one named, or the fixed 2026-12-05 model when it is on the box."""
     if path:
@@ -3948,8 +4094,10 @@ def run(root, model_path, port, names, threads, ctx, timeout, price_in, price_ou
     # made from the file, before the model loads, so a mismatched run costs nothing. Measured 2026-12-05/06: this
     # tool truncated the file with mode `w` on a second --run, and a run killed at cell 40 of 48 could not resume
     # without either losing the 40 or hand-editing the file.
+    current_versions = (harness_versions(names) if os.path.isfile(results_path)
+                        and os.path.getsize(results_path) else None)
     resumed_meta, resumed_records, skip_pairs = resume_state(results_path, model_path, ctx, price_in, price_out,
-                                                             root)
+                                                             root, current_versions=current_versions)
     if resumed_meta is not None:
         cells = len(names) * len(tasks)
         skipped = sum(1 for n in names for t in tasks if (n, t['id'], t['seed']) in skip_pairs)
