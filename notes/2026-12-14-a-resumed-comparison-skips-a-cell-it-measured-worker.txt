@@ -5,8 +5,32 @@ Started: 2026-12-14 17:51
 
 ## What this turn changed
 
+Nothing in `tools/harness-compare.py`: the implementation is already on `master`, merged at 7a40144f3
+(`harness-compare: a rerun resumes its results file instead of truncating it`, 2026-12-06), and this worktree's
+base (685cacc) is an ancestor branch of that commit. Re-running `--selftest` confirmed every acceptance clause on
+the current tree, which has since gained ranking, per-solved and corrections rows.
+
+The only edit is a dated "Re-verified on the current tree (2026-12-14)" section appended to
+`docs/evidence/a-resumed-comparison-skips-a-cell-it-measured.md`.
+
 ## What was measured
+
+- `python tools/harness-compare.py --selftest` -> exit 0, 178.45 s. Summary line: "selftest ok (12 task(s) x 5 stub
+  harnesses, ... a resumed file skips what it measured and retries a refusal, ...)".
+- The resume assertions passed: truncated file read as partial (`complete: False`); `completed_pairs` names only
+  the kept cell; `resume_state` rejects a different ctx with SystemExit and returns `(None, [], set())` for a
+  missing path; resumed `run_matrix` prints `skipped (already measured)` once, creates no scratch for the skipped
+  cell, writes only the lost cell; refused-only cell is retried (`refused: prompt 10 > ctx 8` -> `passed`) and
+  `--report` counts it once (`sessions 1`, `first_run 1`); fresh path truncates a stale line and writes a complete
+  file.
+- `git merge-base --is-ancestor 7a40144f38d5cb85953d4fe21c5f0d31d018ce91 HEAD` -> true.
 
 ## Not done, and why
 
+No code change was needed. `scripts/plan-status.ps1` does not exist in this repo; the brief's command was not
+runnable from the worktree. The row's status is left to the driver.
+
 ## What is now fragile
+
+Nothing new. `docs/PLAN.json` and the split-row queue re-dispatched an already-merged row (its `verified_commit`
+is 7a40144f3, an ancestor of master); that is a queue/status migration issue outside this row's declared files.
