@@ -5,8 +5,34 @@ Started: 2026-12-14 18:26
 
 ## What this turn changed
 
+- tools/watch-later-harvest/harvest.py: fetch() now returns ('ok', (safe, text)), ('nocaptions', None) or
+  ('failed', reason). It invokes yt-dlp with --no-simulate --print '%(id)s' and clears stale vid*.vtt before
+  the fetch, so exit 0 with no vtt and no printed id is a failed fetch (missing output), non-zero is a
+  failed fetch, and exit 0 with the id printed is a genuinely captionless video.
+- main(): a failed fetch prints "FAILED captions: <id> <title>: <reason>", skips comments, leaves the
+  video out of manifest.json so the next run lists it NEW again, still zips successful videos, then names
+  the failures on stderr and exits 1 at the end. Captionless videos are still recorded and exit 0.
+- --selftest added: runs harvest twice against a stub yt-dlp (HARVEST_YTDLP override, .py run under
+  sys.executable), proving non-zero failure, missing-output failure, captionless recorded known, the
+  second run retrying the failed ids (stub call log counted) and exiting 0 on successful retry.
+- docs/evidence/a-harvest-that-cannot-fetch-keeps-the-video-for-retry.md records the change and outputs.
+
 ## What was measured
+
+- python tools/watch-later-harvest/harvest.py --selftest -> exit 0, prints both runs; run 1 exit 1 with
+  bbbbbbbbbbb (non-zero) and ddddddddddd (missing output) named FAILED and out of manifest; run 2 lists
+  b/d/e as NEW, exits 0, manifest holds all five ids, b's caption fetch counted twice across the two runs.
+- python -m py_compile tools/watch-later-harvest/harvest.py -> exit 0.
+- yt-dlp --help confirms --no-simulate exists (installed yt-dlp on this machine).
+- python tools/check-docs.py --root . -> ok, 218 markdown files, exit 0.
 
 ## Not done, and why
 
+- Live YouTube caption fetch with the new flags not run: needs cookies/network. The stub proves logic.
+- README.md for watch-later-harvest not updated (outside this row's declared files).
+
 ## What is now fragile
+
+- A same-day retry shares work-<date>; stale vid*.vtt are removed per fetch, but other files there are
+  not cleaned (pre-existing).
+- Failure handling covers caption fetch only; meta() still aborts the whole run via SystemExit on failure.
