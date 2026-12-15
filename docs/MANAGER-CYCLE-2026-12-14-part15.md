@@ -40,3 +40,8 @@ Brief: `logs/manager-brief-20261214-155941.md`. Contract, LOOP-MANAGEMENT, part1
 ## Outcome
 - Commit of `tools/rounds.ps1`, `tools/test-rounds.ps1`, Q52, this note and STATE section; harness-lab store
   `pending 18 | running 1 | blocked 0` at 16:02 (three rows reset; running row excluded).
+
+## Follow-up 16:02
+- The round live on `token-saving-fine-tunes-report-two-numbers` ended at 16:01:55 and blocked with the same false
+  verdict (old rounds.ps1). Reset pending with the same note; harness-lab now `pending 19 | running 0 | blocked 0`.
+  Next round's gate gets the quoted command intact (9e7df28).
