@@ -94,3 +94,57 @@ exit=0
 - `docs/rows/the-comparison-carries-a-plain-arm.json`
 
 Sweep: `docs/market/2026-12-06.md`.
+
+## 6. Second pass, 2026-12-14
+
+The row was reopened (queue state: pending after the 2026-12-06 merge), so the sweep was re-run today against
+the current tree. Five primary pages were fetched from the GitHub API on 2026-12-14; every version is the
+repository's latest published release fetched today, and the PR merge date is the page's own `merged_at`.
+
+| source | fetched as | created | merged/released | version field | claim used |
+|---|---|---|---|---|---|
+| https://github.com/amd/gaia/pull/10014 | GitHub API pull | 2026-12-06T23:06:19Z | merged 2026-12-13T11:54:11Z (`f1c64883f546`) | repo latest release v0.28.0 (2026-12-10) | agent under test ran inside the checkout holding answers; now staged outside with a stop if staging would expose an answer; pre-fix baselines disclosed |
+| https://github.com/kunchenguid/no-mistakes/pull/1861 | GitHub API pull | 2026-11-29T16:32:14Z | merged 2026-12-13T22:30:54Z (`355181372f24`) | repo latest release v1.106.1 (2026-10-31) | `rerun_resume` behind a same-SHA fence on head, base, config and evidence digest; mismatch falls back to step 1 and names the failed proof |
+| https://github.com/EveryInc/compound-engineering-plugin/pull/2160 | GitHub API pull | 2026-12-12T00:37:47Z | merged 2026-12-13T08:31:21Z (`391045f7f733`) | repo latest release compound-engineering-v3.40.0 (2026-11-30) | compare arms only within one batch; resuming an output directory holding an earlier batch breaks it |
+| https://github.com/vercel-labs/skills/releases/tag/v1.11.0 | GitHub API release | - | published 2026-12-14T05:32:03Z | v1.11.0 | release notes: `fix(update): exit 1 when a global source cannot be fetched (#3047)`; PR #3047 merged 2026-12-14T05:20:15Z (`a6ddbabd9bda`) |
+| https://github.com/garrytan/gstack-evals/pull/570 | GitHub API pull | - | merged 2026-12-12T23:58:29Z (`c6c7975ac804`) | repo latest release weekly-2026-w50 (2026-12-12) | unmeasured safety after-runs no longer PASS; missing session log is null, not zero spend |
+
+### Our surface, checked today (2026-12-14)
+
+| claim | where | check |
+|---|---|---|
+| each arm's copy carries all 12 reference patches, and the plain arm's listing names them | `tools/harness-compare.py:87-88` (`SKIP_DIRS` without `tasks/`), `:142-145` (`copy_tree`), `:1798` (`copy_tree(root, copy)`), `:1041`/`:1059` (plain `LIST_LIMIT = 400`) | walked the tree with the script's own skip list: **348 files carried, 36 under `tasks/` including 12 `fix.py`, first `tasks/` path at sorted index 257** of 400 - inside the listed head |
+| a resumed comparison skips on `(harness, task, seed)` and ignores the recorded `seed_sha256` and the task definition | `:1811`/`:1833`/`:1839` record `seed_sha256`; `:1789` computes it; `:1785` skips via `:1497-1509` `completed_pairs`; `:1513-1538` `resume_state` checks schema/model/ctx/tariff only | read today; no comparison of `seed_sha256` or of `acceptance`/`targets`/`statement` anywhere in `resume_state` |
+| a resumed comparison pools attempts across harness versions | `:1770` writes per-harness `version`; `:1609-1611`/`:1620` last record wins as the row's version; `:1513-1538` does not compare version | read today; report has no batch/version column |
+| a failed caption fetch is recorded as harvested and exits 0 | `tools/watch-later-harvest/harvest.py:200-213` (`fetch` returns None for yt failure and for no captions), `:298-300` prints `no captions`, `:321-322` writes the manifest unconditionally | read today; comments path at `:306-315` distinguishes unavailable from cached, transcript path does not |
+| a missing token count is unavailable, not zero | `tools/harness-compare.py:1667-1672` (`cost_usd = None`), `:2014-2022` (`unavailable (no token counters)`), `:2314-2316` (`report_complete` refuses), selftest `:3002-3010` | read today; selftest builds `tokens_in=None, cost_usd=None` and asserts both refusal and the named line |
+
+### Commands and output
+
+```
+$ python tools/check-task-set.py --root .
+check-task-set: 54 row(s) under ...\market-sweep-2026-12-06\docs\rows
+check-task-set: 12 task(s) under ...\market-sweep-2026-12-06\tasks
+check-task-set: ok
+exit=0
+```
+
+The acceptance's second half - the four new rows carry `origin: market` with a source link in `note`:
+
+```
+a-harvest-that-cannot-fetch-keeps-the-video-for-retry | pending | link: True
+a-resumed-comparison-checks-the-task-it-measured | pending | link: True
+a-resumed-comparison-refuses-a-second-batch | pending | link: True
+the-comparison-copy-holds-no-reference-fix | pending | link: True
+```
+
+New in this pass:
+
+- `docs/market/2026-12-14.md`
+- `docs/rows/a-harvest-that-cannot-fetch-keeps-the-video-for-retry.json`
+- `docs/rows/the-comparison-copy-holds-no-reference-fix.json`
+- `docs/rows/a-resumed-comparison-checks-the-task-it-measured.json`
+- `docs/rows/a-resumed-comparison-refuses-a-second-batch.json`
+
+Not evidence here: the third-party numbers and rules are their published PR/release text; no third-party code, no
+model, no benchmark ran.

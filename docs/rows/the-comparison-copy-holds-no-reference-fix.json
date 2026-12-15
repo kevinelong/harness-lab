@@ -1,0 +1,15 @@
+{
+  "id": "the-comparison-copy-holds-no-reference-fix",
+  "title": "The harness comparison gives an arm no path to a reference fix, and discloses the runs that predate the fix",
+  "acceptance": "`tools/harness-compare.py` builds each arm's working copy with no `tasks/*/fix.py` anywhere in it and the plain arm's file listing names no `fix.py`; seeding the task, letting an arm edit the copy (including a path under `tasks/`), running the task's acceptance command and applying the reference fix from the canonical tree still work, so the pipeline still scores `first_run` and `assisted` over the real task set. `--selftest` asserts the copy holds zero `fix.py` files, the plain prompt contains no `fix.py`, and a seeded task is still scored after an edit. Any published `docs/HARNESS-COMPARE-*` report whose run predates the fix carries a one-line disclosure naming the exposure.",
+  "note": "Market 2026-12-14: amd/gaia v0.28.0 (PR #10014 merged 2026-12-13T11:54:11Z, f1c64883f546, https://github.com/amd/gaia/pull/10014) fixed the agent under test running inside the checkout holding the scenario files and corpus manifest; in one run it read the manifest and quoted the expected behaviour back. GAIA now stages a scratch folder outside the checkout with only the corpus documents, stops if staging would expose an answer, and discloses pre-fix baselines as slightly optimistic. We have the same defect, measured in our own instrument on 2026-12-13 and again today: SKIP_DIRS (tools/harness-compare.py:87-88) excludes no tasks/, copy_tree (:142-145) copies the whole tree minus SKIP_DIRS, and :1798 calls it for every harness and task, so the copy carries all 12 reference patches tasks/<id>/fix.py (348 files carried today, 36 under tasks/ including 12 fix.py; the first tasks path sits at sorted index 257 of the plain arm's LIST_LIMIT 400, :1041/:1059). Every arm runs with cwd set to that copy and the plain prompt prints the file names. Nothing in the tool or the published reports discloses the exposure.",
+  "files": [
+    "tools/harness-compare.py",
+    "docs/evidence/the-comparison-copy-holds-no-reference-fix.md"
+  ],
+  "kind": "none",
+  "size": "medium",
+  "budget": 35,
+  "origin": "market",
+  "status": "pending"
+}
