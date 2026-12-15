@@ -6,10 +6,12 @@ Three jobs, because they are facts about this repository's own instruments that 
 1. Default mode (no flags): validate the two task sets the loop and the harness comparison read.
 
    a. docs/rows/<id>.json - the files the plan loop dispatches from. A row whose id does not match its filename,
-      whose declared files are absolute or climb out of the tree, whose status is not one the loop understands, or
-      which is missing the fields the driver reads, is a row the loop will mis-dispatch. That is
-      machine-checkable, so it is checked here. Whether an acceptance line is a *good* gate is a prose
-      judgement and is deliberately not attempted.
+      whose declared files are absolute or climb out of the tree, whose status (when carried) is not one the loop
+      understands, or which is missing the fields the driver reads, is a row the loop will mis-dispatch. A
+      split-format row carries no status, position or budget - those live in logs/plan-state.db - so they are
+      optional, and a non-int position/budget when present is refused. That is machine-checkable, so it is
+      checked here. Whether an acceptance line is a *good* gate is a prose judgement and is deliberately not
+      attempted.
 
    b. tasks/<id>/task.json - the work a harness comparison hands to an agent. Each task names an acceptance gate,
       a seed script that plants a known defect, a reference fix that removes it, and the paths either may touch:
@@ -89,7 +91,7 @@ RULE = ('an ensemble whose answers are settled by a manager model is scored on t
 RULE_ONE_LINE = ' '.join(RULE.split())
 
 STATUSES = ('pending', 'active', 'done', 'blocked')
-REQUIRED = ('id', 'title', 'acceptance', 'files', 'status')
+REQUIRED = ('id', 'title', 'acceptance', 'files')
 
 # A comparison task under tasks/<id>/. Every task must carry a seed: a task whose acceptance already passes on a
 # clean tree is a validator and gives a harness nothing to earn.
@@ -225,6 +227,8 @@ def check_rows(root):
             val = row.get(key)
             if key in row and (not isinstance(val, str) or not val.strip()):
                 fails.append('%s: "%s" is empty' % (rel, key))
+        # A split-format row carries no status, position or budget: those live in logs/plan-state.db. A row that
+        # does carry one is still held to the loop's vocabulary and types.
         status = row.get('status')
         if 'status' in row and status not in STATUSES:
             fails.append('%s: status %r not one the loop understands %s' % (rel, status, STATUSES))
@@ -234,17 +238,17 @@ def check_rows(root):
                 fails.append('%s: "files" must be a non-empty list - a row declares what it may change' % rel)
             else:
                 for entry in files:
-                    if not isinstance(entry, str) or not entry.strip():
-                        fails.append('%s: files entry %r is not a path' % (rel, entry))
-                        continue
-                    if os.path.isabs(entry) or entry.startswith(('/', '\\')) or ':' in entry:
-                        fails.append('%s: files entry %r is absolute - rows are relative to the repo root'
-                                     % (rel, entry))
-                    elif '..' in entry.split('/'):
-                        fails.append('%s: files entry %r climbs out of the tree' % (rel, entry))
-        for key, kind in (('position', int), ('budget', int), ('size', str), ('origin', str), ('kind', str)):
-            if key in row and not isinstance(row[key], kind):
-                fails.append('%s: "%s" is %r, expected %s' % (rel, key, row[key], kind.__name__))
+                    problem = path_problem(entry)
+                    if problem:
+                        fails.append('%s: files entry %r %s' % (rel, entry, problem))
+        for key in ('position', 'budget'):
+            if key in row and row[key] is not None:
+                val = row[key]
+                if isinstance(val, bool) or not isinstance(val, int):
+                    fails.append('%s: "%s" is %r, expected int' % (rel, key, val))
+        for key in ('size', 'origin', 'kind'):
+            if key in row and not isinstance(row[key], str):
+                fails.append('%s: "%s" is %r, expected str' % (rel, key, row[key]))
     return len(names), fails
 
 
@@ -254,7 +258,7 @@ def path_problem(entry):
         return 'is not a path'
     if os.path.isabs(entry) or entry.startswith(('/', '\\')) or ':' in entry:
         return 'is absolute - paths are relative to the repo root'
-    if '..' in entry.split('/'):
+    if '..' in entry.replace('\\', '/').split('/'):
         return 'climbs out of the tree'
     return None
 

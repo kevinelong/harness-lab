@@ -5,8 +5,26 @@ Started: 2026-12-14 17:06
 
 ## What this turn changed
 
+- `tools/check-task-set.py`: dropped `status` from `REQUIRED` (validated when present), accepted null
+  `position`/`budget` while still refusing non-int values (including bool), routed row `files` entries through
+  `path_problem` (climb check now also splits on `\`), and updated the module docstring for split-format rows.
+- `docs/evidence/check-task-set-reads-rows-without-status.md`: evidence and measurements.
+
 ## What was measured
+
+- Before: `python tools/check-task-set.py --root .` exit 1, 29 FAIL lines across 15 of 50 rows.
+- After: exit 0, 50 rows / 12 tasks ok; `--seed-selftest` exit 0 with all 12 tasks clean=PASS seeded=FAIL fixed=PASS.
+- 19-case throwaway-root CLI matrix (split rows accepted; bad status, non-int budget/position, id mismatch,
+  absolute/escaping paths, empty or missing id/title/acceptance/files refused): all matched (`ALL_OK`).
+- `python tools/check-docs.py --root .` exit 0 (211 markdown files).
 
 ## Not done, and why
 
+Nothing left for this row. `tools/check-task-set-fixture` is declared in the row but does not exist in the tree;
+no fixture was needed, so it was not created.
+
 ## What is now fragile
+
+A row carrying explicit `"status": null` is refused (null is not in STATUSES); split-format rows must omit the
+key, which every current row does. Rows carrying `"budget": null` or `"position": null` are accepted to match the
+existing docs/rows files.
