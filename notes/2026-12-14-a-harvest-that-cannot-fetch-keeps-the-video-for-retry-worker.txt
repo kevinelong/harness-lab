@@ -1,0 +1,12 @@
+# A harvest that cannot fetch a video's captions exits non-zero and leaves it to be retried, not marked done - a-harvest-that-cannot-fetch-keeps-the-video-for-retry
+
+Task: a-harvest-that-cannot-fetch-keeps-the-video-for-retry
+Started: 2026-12-14 18:26
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
