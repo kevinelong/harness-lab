@@ -1,0 +1,12 @@
+# Every score in the comparison is published with an interval, and a lead whose intervals overlap is not called one - every-score-in-the-comparison-carries-an-interval
+
+Task: every-score-in-the-comparison-carries-an-interval
+Started: 2026-12-14 18:03
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
