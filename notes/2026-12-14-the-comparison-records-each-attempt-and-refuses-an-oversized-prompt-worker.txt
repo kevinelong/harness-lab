@@ -5,8 +5,33 @@ Started: 2026-12-14 20:10
 
 ## What this turn changed
 
+Nothing in `tools/harness-compare.py`: the implementation is already on `master`, merged at `05408e3`
+(carrying `2535bf5`, 2026-12-05), and this worktree's base is an ancestor branch that holds it. Re-running
+`--selftest` confirmed every acceptance clause on the current tree (which has since gained ranking, per-solved
+and corrections rows).
+
+The only edit is a dated "Re-verified on the current tree (2026-12-14)" section appended to
+`docs/evidence/the-comparison-records-each-attempt-and-refuses-an-oversized-prompt.md`, including a dated
+correction of one stale ordering sentence (the copy and seed now precede the prompt, `7ae4855`; the refusal
+still precedes any harness session and the copy is removed).
+
 ## What was measured
+
+- `python tools/harness-compare.py --selftest` -> exit 0, 185.05 s over 12 real tasks: one attempt record per
+  executed session with `harness, task, seed, outcome, tokens, seconds`; file-derived rows equal measured rows;
+  `refused: prompt 160 > ctx 10` with zero requests beyond the canary; server 400 text recorded
+  `refused: prompt 35119 > ctx 32768`; child killed with `os._exit(9)` after one attempt leaves that attempt on
+  disk, no end record, and `--report` exits 1 with `Partial results`; complete file `--report` exits 0.
+- `python tools/harness-compare.py --report docs/HARNESS-COMPARE-2026-12-06.results.jsonl --out <tmp>/regen.md`
+  -> exit 0 (report from the file alone).
+- `git status --short` after selftest: clean (no stray files written into the repo).
 
 ## Not done, and why
 
+No code change was needed. No model loaded (the acceptance is tool behaviour proven with the stub server; the
+lab's memory gates apply to a real run).
+
 ## What is now fragile
+
+Nothing new. The row was re-dispatched even though its `verified_commit` (`05408e3`) is an ancestor of master;
+that is a queue/status migration issue outside this row's declared files.

@@ -144,3 +144,17 @@ model requests beyond the canary: 0
   refused, instead of publishing a report of zeros. That is deliberate; it is not a harness comparison.
 - This branch changes only `tools/harness-compare.py` and this evidence; `results.jsonl` and the report are
   generated output of a run, written beside the report, never committed by the tool.
+
+## Re-verified on the current tree (2026-12-14)
+
+The implementation is already on `master`, merged at `05408e3` (`merge plan/the-comparison-records-each-attempt-and-refuses-an-oversized-prompt: ...`, carrying `2535bf5`). No code change was needed this turn; the row was re-dispatched after that merge, and its acceptance was re-run on the current tree (which has since gained ranking, per-solved and corrections rows).
+
+### What was measured
+
+- `python tools/harness-compare.py --selftest` -> **exit 0 in 185.05 s** over the 12 real tasks. The assertions covering this row's acceptance all passed: one `attempt` record per executed session with `harness, task, seed, outcome, tokens, seconds`; file-derived rows equal to in-memory rows; a `ctx 10` run records `refused: prompt 160 > ctx 10` with zero requests beyond the canary; `stub-400`'s exact server 400 is recorded `refused: prompt 35119 > ctx 32768`; a complete file passed to `--report` exits 0; and a child killed with `os._exit(9)` after one attempt leaves that attempt on disk with no end record, and `--report` on that partial file exits 1 with `Partial results`.
+- `python tools/harness-compare.py --report docs/HARNESS-COMPARE-2026-12-06.results.jsonl --out <tmp>/regen.md` -> exit 0, report written from the results file alone.
+- Working tree clean after the selftest (it wrote nothing into the repo).
+
+### Correction (2026-12-14)
+
+Point 2 above says the pre-send refusal happens "before the repository is copied, seeded or a harness session starts". Since `7ae4855` (2026-12-06) the copy and its seed are made **before** the prompt is built, so the prompt is measured against the real file list; a refusal is still recorded before any harness session starts or any request is sent, and the copy is then removed (`run_matrix` calls `shutil.rmtree(base)`, which the selftest asserts). The original measurement stands; only the ordering sentence was stale.
