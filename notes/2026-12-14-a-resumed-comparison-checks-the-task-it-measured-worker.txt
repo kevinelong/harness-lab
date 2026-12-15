@@ -1,0 +1,12 @@
+# A resumed comparison skips a measured cell only when the task it would run is the task that was measured - a-resumed-comparison-checks-the-task-it-measured
+
+Task: a-resumed-comparison-checks-the-task-it-measured
+Started: 2026-12-14 18:35
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
