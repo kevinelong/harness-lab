@@ -1430,6 +1430,19 @@ def file_sha256(path):
         return hashlib.sha256(fh.read()).hexdigest()
 
 
+def task_sha256(task):
+    """Digest of the task definition a cell measures: its acceptance, targets and statement.
+
+    A resumed comparison names the cell by (harness, task, seed), but the task it would run is those three fields.
+    Comparing only the key let a corrected acceptance or moved target reuse a result for a task that no longer
+    exists; the digest is written on every attempt so the resume can check the definition it is about to skip.
+    """
+    definition = {'acceptance': task.get('acceptance'), 'targets': task.get('targets'),
+                  'statement': task.get('statement')}
+    canonical = json.dumps(definition, sort_keys=True, separators=(',', ':'), ensure_ascii=False)
+    return hashlib.sha256(canonical.encode('utf-8')).hexdigest()
+
+
 def session_tokens(server, harness, before, after, transcript):
     """The server counters' delta over one session, or the adapter's transcript fallback."""
     if before is not None and after is not None:
@@ -1494,29 +1507,44 @@ def pair_key(record):
     return (record.get('harness'), record.get('task'), record.get('seed'))
 
 
-def completed_pairs(records):
-    """The (harness, task, seed) pairs the file already holds a completed attempt for.
+def completed_cells(records):
+    """Completed (harness, task, seed) cells and the digests their latest attempt recorded.
 
     Completed means a session that ran: `passed` or `failed`. A pair whose ONLY attempt is `refused:` is not
     completed - the request never reached generation, so the harness was never measured and the pair is retried.
     A pair with a refusal after a real attempt (session 2 refused after a failed session 1) is complete: that
-    harness did fail the task.
+    harness did fail the task. The latest attempt in the append-only file is the one that names the cell's result.
     """
     by_pair = {}
     for record in records:
         if record.get('kind') == 'attempt':
             by_pair.setdefault(pair_key(record), []).append(record)
-    return {key for key, attempts in by_pair.items()
-            if not all(str(a.get('outcome', '')).startswith('refused:') for a in attempts)}
+    cells = {}
+    for key, attempts in by_pair.items():
+        if all(str(a.get('outcome', '')).startswith('refused:') for a in attempts):
+            continue
+        latest = attempts[-1]
+        cells[key] = {'seed_sha256': latest.get('seed_sha256'),
+                      'task_sha256': latest.get('task_sha256')}
+    return cells
 
 
-def resume_state(results_path, model_path, ctx, price_in, price_out):
-    """What `--run --results <path>` already holds: (meta, records, completed pairs), or (None, [], set()).
+def completed_pairs(records):
+    """The (harness, task, seed) pairs the file already holds a completed attempt for."""
+    return set(completed_cells(records))
+
+
+def resume_state(results_path, model_path, ctx, price_in, price_out, root):
+    """What `--run --results <path>` already holds: (meta, records, cells to skip), or (None, [], set()).
 
     A path with no results file is a fresh run; an existing one is continued, so a run killed at cell 40 of 48
     resumes from the 40 instead of truncating them. The file must describe the same model, context and tariff -
     mixing them in one report would compare runs that are not comparable - and an empty file counts as fresh
     because it holds nothing to keep.
+
+    A completed cell is skipped only when the seed file and the task definition (acceptance, targets, statement)
+    match the current tree. Otherwise it is left out of the skip set so the run measures it again, and the failed
+    proof is named here: a stale result is not announced as `skipped (already measured)`.
     """
     if not os.path.isfile(results_path) or os.path.getsize(results_path) == 0:
         return None, [], set()
@@ -1535,7 +1563,35 @@ def resume_state(results_path, model_path, ctx, price_in, price_out):
         raise SystemExit('harness-compare: %s holds a different run (%s); a resumed comparison keeps the model, '
                          'context and tariff it started with - pass a new --results path'
                          % (results_path, '; '.join(mismatches)))
-    return meta, records, completed_pairs(records)
+    by_task = {task['id']: task for task in load_tasks(root)}
+    skip = set()
+    cells = completed_cells(records)
+    for key in sorted(cells, key=str):
+        harness, tid, seed = key
+        task = by_task.get(tid)
+        if task is None or seed != task.get('seed'):
+            continue
+        recorded = cells[key]
+        failed = []
+        current_seed = None
+        seed_path = os.path.join(root, 'tasks', tid, seed)
+        if os.path.isfile(seed_path):
+            current_seed = file_sha256(seed_path)
+        recorded_seed = recorded.get('seed_sha256')
+        if not recorded_seed or recorded_seed != current_seed:
+            failed.append('seed digest differs (recorded %s, current %s)'
+                          % (recorded_seed or 'missing', current_seed or 'missing'))
+        current_task = task_sha256(task)
+        recorded_task = recorded.get('task_sha256')
+        if not recorded_task or recorded_task != current_task:
+            failed.append('task definition digest differs (recorded %s, current %s)'
+                          % (recorded_task or 'missing', current_task))
+        if failed:
+            print('harness-compare: %-9s %-32s re-run: proof failed - %s'
+                  % (harness, tid, '; '.join(failed)))
+        else:
+            skip.add(key)
+    return meta, records, skip
 
 
 def load_results(path):
@@ -1787,6 +1843,7 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                 print('harness-compare: %-9s %-32s skipped (already measured)' % (h.name, tid))
                 continue
             seed_sha = file_sha256(os.path.join(root, 'tasks', tid, task['seed']))
+            task_sha = task_sha256(task)
             base = os.path.join(scratch, h.name, tid)
             copy = os.path.join(base, 'repo')
             # The copy and its seed come FIRST, then the prompt: measured 2026-12-06, prompt() was built on a path that
@@ -1809,6 +1866,7 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                 row['per_task'][tid] = outcome
                 if results is not None:
                     results.attempt(harness=h.name, task=tid, seed=task['seed'], seed_sha256=seed_sha,
+                                    task_sha256=task_sha,
                                     session=1, prompt_tokens=prompt_tokens, tokenizer=tokenizer,
                                     outcome=outcome, tokens={'in': 0, 'out': 0}, seconds=0.0,
                                     changed=False, acceptance_rc=None)
@@ -1831,12 +1889,14 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                         row['per_task'][tid] = outcome
                         if results is not None:
                             results.attempt(harness=h.name, task=tid, seed=task['seed'], seed_sha256=seed_sha,
+                                            task_sha256=task_sha,
                                             session=2, prompt_tokens=prompt_tokens, tokenizer=tokenizer,
                                             outcome=outcome, tokens={'in': 0, 'out': 0}, seconds=0.0,
                                             changed=False, acceptance_rc=None)
                         print('harness-compare: %-9s %-32s %s' % (h.name, tid, outcome))
                         break
                 attempt = {'harness': h.name, 'task': tid, 'seed': task['seed'], 'seed_sha256': seed_sha,
+                           'task_sha256': task_sha,
                            'session': session, 'prompt_tokens': prompt_tokens, 'tokenizer': tokenizer}
                 env = h.env()
                 env['STUB_SESSION'] = str(session)
@@ -2478,16 +2538,26 @@ def selftest(root):
             _assert(len(on_disk) == sum(row['sessions'] for row in rows),
                     'the file holds %d attempt(s) for %d session(s) - an attempt was not recorded'
                     % (len(on_disk), sum(row['sessions'] for row in rows)), fails)
+            tasks_by_id = {t['id']: t for t in tasks}
             for record in on_disk:
                 missing = [name for name in ATTEMPT_FIELDS if name not in record]
                 _assert(not missing, 'an attempt record is missing %r: %r' % (missing, record), fails)
                 _assert(record.get('seed') == 'seed.py' and isinstance(record.get('seed_sha256'), str),
                         'an attempt record does not name the seed it was produced against: %r' % record, fails)
+                _assert(record.get('task_sha256') == task_sha256(tasks_by_id[record['task']]),
+                        'an attempt record does not carry the task definition digest it was measured against: %r'
+                        % record, fails)
                 tokens = record.get('tokens') or {}
                 _assert(isinstance(tokens.get('in'), int) and isinstance(tokens.get('out'), int),
                         'an attempt record has no token counters: %r' % record, fails)
                 _assert(isinstance(record.get('seconds'), (int, float)) and record['seconds'] >= 0,
                         'an attempt record has no measured seconds: %r' % record, fails)
+            probe = dict(tasks[0])
+            probe_digest = task_sha256(probe)
+            for field, value in (('acceptance', ['python', '-c', 'pass']), ('targets', ['docs/elsewhere.md']),
+                                 ('statement', 'a different statement')):
+                _assert(task_sha256(dict(probe, **{field: value})) != probe_digest,
+                        'the task definition digest ignores %s' % field, fails)
             file_by = {row['harness']: row for row in file_rows}
             _assert(set(file_by) == set(by), 'the report from the file names %r, the run %r'
                     % (sorted(file_by), sorted(by)), fails)
@@ -2839,17 +2909,18 @@ def selftest(root):
             _assert(skip == {(resume_name, resume_tasks[0]['id'], resume_tasks[0]['seed'])},
                     'the truncated file names %r as already measured, not the one attempt it kept' % skip, fails)
             # What `--run --results <path>` decides from the path, before it loads a model.
-            state_meta, state_records, state_skip = resume_state(resume_path, 'stub-model', 100000, 2.0, 6.0)
+            state_meta, state_records, state_skip = resume_state(resume_path, 'stub-model', 100000, 2.0, 6.0,
+                                                                 root)
             _assert(state_meta is not None and state_skip == skip
                     and len(state_records) == len(truncated_records),
                     'the run\'s own resume decision did not read the truncated file it was given', fails)
             try:
-                resume_state(resume_path, 'stub-model', 32768, 2.0, 6.0)
+                resume_state(resume_path, 'stub-model', 32768, 2.0, 6.0, root)
                 fails.append('a resume at a different context was accepted')
             except SystemExit:
                 pass
-            _assert(resume_state(os.path.join(td, 'no-such-file.jsonl'), 'stub-model', 100000, 2.0, 6.0)
-                    == (None, [], set()),
+            _assert(resume_state(os.path.join(td, 'no-such-file.jsonl'), 'stub-model', 100000, 2.0, 6.0,
+                                 root) == (None, [], set()),
                     'a path with no results file was read as a resume, so a fresh run would append', fails)
             # A real rerun gets its own scratch, as `run()` gives it, so this one does too.
             resume_scratch2 = os.path.join(td, 'resume-runs-2')
@@ -2891,6 +2962,101 @@ def selftest(root):
                     'the report from the resumed file counts first_run/attempted %r/%r, not 2/2'
                     % (resume_rows[0]['first_run'], resume_rows[0]['attempted']), fails)
 
+            # A cell is skipped only when the seed file it would run and the task definition it would measure both
+            # match what is recorded. A corrected seed re-runs the cell and names `seed`; a changed acceptance
+            # re-runs it and names `task definition`; the other, unchanged cell is still skipped.
+            changed_task_spec = resume_tasks[0]
+            unchanged_cell = (resume_name, resume_tasks[1]['id'], resume_tasks[1]['seed'])
+            seed_file = os.path.join(root, 'tasks', changed_task_spec['id'], changed_task_spec['seed'])
+            with open(seed_file, 'rb') as fh:
+                seed_original = fh.read()
+            seed_changed_path = os.path.join(td, 'resume-seed-changed.jsonl')
+            shutil.copyfile(resume_path, seed_changed_path)
+            seed_changed_scratch = os.path.join(td, 'resume-seed-changed-runs')
+            os.makedirs(seed_changed_scratch)
+            try:
+                with open(seed_file, 'ab') as fh:
+                    fh.write(b'\n# corrected after the first run\n')
+                console = io.StringIO()
+                with contextlib.redirect_stdout(console):
+                    _, _, seed_skip = resume_state(seed_changed_path, 'stub-model', 100000, 2.0, 6.0, root)
+                    seed_results = Results(seed_changed_path, append=True)
+                    run_matrix(root, resume_tasks,
+                               [StubHarness(resume_name, 'fix', seed_changed_scratch, 'stub-model', server)],
+                               server, seed_changed_scratch, timeout=120, transcripts=transcripts,
+                               results=seed_results, ctx=100000, skip_pairs=seed_skip)
+                    seed_results.end()
+                    seed_results.close()
+                seed_said = console.getvalue()
+                _assert(seed_skip == {unchanged_cell},
+                        'a changed seed file still left %r in the skip set, not only the unchanged cell'
+                        % (seed_skip,), fails)
+                _assert('re-run: proof failed - seed digest differs' in seed_said,
+                        'a changed seed file did not log the seed proof failure: %r' % seed_said[-500:], fails)
+                _assert(seed_said.count('skipped (already measured)') == 1,
+                        'the seed-changed resume announced %d skips for 1 unchanged cell: %r'
+                        % (seed_said.count('skipped (already measured)'), seed_said[-500:]), fails)
+                _assert(os.path.isdir(os.path.join(seed_changed_scratch, resume_name, changed_task_spec['id'])),
+                        'the cell whose seed changed was not run on the resume', fails)
+                _assert(not os.path.exists(os.path.join(seed_changed_scratch, resume_name,
+                                                        resume_tasks[1]['id'])),
+                        'the unchanged cell was copied and driven again on the seed-changed resume', fails)
+                _, seed_records = load_results(seed_changed_path)
+                seed_attempts = [r for r in seed_records if r['kind'] == 'attempt']
+                last_seed_attempt = seed_attempts[-1]
+                _assert((last_seed_attempt['task'], last_seed_attempt.get('seed_sha256'))
+                        == (changed_task_spec['id'], file_sha256(seed_file)),
+                        'the re-run attempt does not carry the corrected seed digest: %r'
+                        % {k: last_seed_attempt.get(k) for k in ('task', 'seed_sha256')}, fails)
+            finally:
+                with open(seed_file, 'wb') as fh:
+                    fh.write(seed_original)
+
+            task_json = os.path.join(root, 'tasks', changed_task_spec['id'], 'task.json')
+            with open(task_json, 'rb') as fh:
+                task_original = fh.read()
+            task_changed_path = os.path.join(td, 'resume-task-changed.jsonl')
+            shutil.copyfile(resume_path, task_changed_path)
+            task_changed_scratch = os.path.join(td, 'resume-task-changed-runs')
+            os.makedirs(task_changed_scratch)
+            try:
+                changed_definition = json.loads(task_original.decode('utf-8'))
+                changed_definition['acceptance'] = ['python', '-c', 'import sys; sys.exit(0)']
+                with open(task_json, 'w', encoding='utf-8', newline='\n') as fh:
+                    json.dump(changed_definition, fh, indent=2)
+                current_tasks = load_tasks(root)
+                current_changed = [t for t in current_tasks if t['id'] == changed_task_spec['id']][0]
+                current_unchanged = [t for t in current_tasks if t['id'] == resume_tasks[1]['id']][0]
+                console = io.StringIO()
+                with contextlib.redirect_stdout(console):
+                    _, _, definition_skip = resume_state(task_changed_path, 'stub-model', 100000, 2.0, 6.0,
+                                                         root)
+                    definition_results = Results(task_changed_path, append=True)
+                    run_matrix(root, [current_changed, current_unchanged],
+                               [StubHarness(resume_name, 'fix', task_changed_scratch, 'stub-model', server)],
+                               server, task_changed_scratch, timeout=120, transcripts=transcripts,
+                               results=definition_results, ctx=100000, skip_pairs=definition_skip)
+                    definition_results.end()
+                    definition_results.close()
+                definition_said = console.getvalue()
+                _assert(definition_skip == {unchanged_cell},
+                        'a changed acceptance still left %r in the skip set, not only the unchanged cell'
+                        % (definition_skip,), fails)
+                _assert('re-run: proof failed - task definition digest differs' in definition_said,
+                        'a changed acceptance did not log the task definition proof failure: %r'
+                        % definition_said[-500:], fails)
+                _assert(definition_said.count('skipped (already measured)') == 1,
+                        'the task-definition-changed resume announced %d skips for 1 unchanged cell: %r'
+                        % (definition_said.count('skipped (already measured)'), definition_said[-500:]), fails)
+                _assert(os.path.isdir(os.path.join(task_changed_scratch, resume_name, current_changed['id'])),
+                        'the cell whose acceptance changed was not run on the resume', fails)
+                _assert(not os.path.exists(os.path.join(task_changed_scratch, resume_name,
+                                                        current_unchanged['id'])),
+                        'the unchanged cell was copied and driven again on the task-changed resume', fails)
+            finally:
+                with open(task_json, 'wb') as fh:
+                    fh.write(task_original)
+
             # A cell whose only attempt is `refused:` was never measured, so a resumed run retries it - and the
             # report counts that cell once, from the latest generation rather than the refusal plus the retry.
             refused_file = os.path.join(td, 'resume-refused.jsonl')
@@ -2907,8 +3073,9 @@ def selftest(root):
             refused_seed.write({'kind': 'harness', 'harness': refused_name, 'version': 'stub (fix)',
                                 'unavailable': None})
             refused_seed.attempt(harness=refused_name, task=refused_task['id'], seed=refused_task['seed'],
-                                 seed_sha256=refused_seed_sha, session=1, prompt_tokens=10,
-                                 tokenizer='tokenizer', outcome='refused: prompt 10 > ctx 8',
+                                 seed_sha256=refused_seed_sha, task_sha256=task_sha256(refused_task), session=1,
+                                 prompt_tokens=10, tokenizer='tokenizer',
+                                 outcome='refused: prompt 10 > ctx 8',
                                  tokens={'in': 0, 'out': 0}, seconds=0.0, changed=False, acceptance_rc=None)
             refused_seed.close()
             refused_meta, refused_records = load_results(refused_file)
@@ -3781,7 +3948,8 @@ def run(root, model_path, port, names, threads, ctx, timeout, price_in, price_ou
     # made from the file, before the model loads, so a mismatched run costs nothing. Measured 2026-12-05/06: this
     # tool truncated the file with mode `w` on a second --run, and a run killed at cell 40 of 48 could not resume
     # without either losing the 40 or hand-editing the file.
-    resumed_meta, resumed_records, skip_pairs = resume_state(results_path, model_path, ctx, price_in, price_out)
+    resumed_meta, resumed_records, skip_pairs = resume_state(results_path, model_path, ctx, price_in, price_out,
+                                                             root)
     if resumed_meta is not None:
         cells = len(names) * len(tasks)
         skipped = sum(1 for n in names for t in tasks if (n, t['id'], t['seed']) in skip_pairs)

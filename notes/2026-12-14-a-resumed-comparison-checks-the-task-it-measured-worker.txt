@@ -5,8 +5,25 @@ Started: 2026-12-14 18:35
 
 ## What this turn changed
 
+- tools/harness-compare.py: added task_sha256() over (acceptance, targets, statement); wrote it on every attempt
+  record run_matrix() emits; added completed_cells() carrying recorded seed_sha256/task_sha256; resume_state()
+  now takes root and skips a (harness, task, seed) cell only when the current seed file and task definition digests
+  both match, otherwise printing `re-run: proof failed - seed digest differs` / `task definition digest differs`
+  and leaving the cell to re-run; run() passes root. Selftest adds both proof cases plus a digest-coverage check.
+- docs/evidence/a-resumed-comparison-checks-the-task-it-measured.md: change description and evidence.
+
 ## What was measured
+
+- python tools/harness-compare.py --selftest -> selftest ok, EXIT=0 (186.29 s) on the edited tree. An earlier run
+  failed from a local `cell` assignment shadowing the report helper cell(); removed, rerun green.
+- Legacy docs/HARNESS-COMPARE-2026-12-06.results.jsonl through new resume_state: 48 completed cells, 0 skipped,
+  48 re-run lines (all name task definition; seed digests also differ from 2026-12-06).
 
 ## Not done, and why
 
+- No real model loaded; run() not driven through llama-server (selftest exercises resume_state and run_matrix).
+
 ## What is now fragile
+
+- Legacy results files with no task_sha256 re-run every cell (announced as task definition digest differs).
+- resume_state requires root now; any external caller using the old five-argument signature must pass it.
