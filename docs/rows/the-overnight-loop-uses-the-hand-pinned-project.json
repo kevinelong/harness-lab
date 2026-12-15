@@ -1,7 +1,7 @@
 {
     "id": "the-overnight-loop-uses-the-hand-pinned-project",
     "title": "The overnight loop takes the pinned project before the longest queue",
-    "acceptance": "powershell -NoProfile -File tools/test-overnight.ps1 must exit 0: with a stand-in fleet-round and stand-in plan-status, tools/overnight.ps1 -Once with logs/fleet-round-next.txt naming project A while project B has more pending rows runs A and deletes the pin once the round starts; with no pin it picks B; a launch that only skips (gated) leaves the pin in place",
+    "acceptance": "powershell -NoProfile -File tools/gate-overnight-pin.ps1 must exit 0: with a stand-in fleet-round and stand-in plan-status, tools/overnight.ps1 -Once with logs/fleet-round-next.txt naming project A while project B has more pending rows runs A and deletes the pin once the round starts; with no pin it picks B; a launch that only skips (gated) leaves the pin in place",
     "note": "Measured 2026-12-14 00:40-00:55. overnight.ps1 picks the project with the most pending rows and never reads logs/fleet-round-next.txt, which LOOP-MANAGEMENT.md describes as the way to put one project ahead of the rotation. Because overnight passes -Only to fleet-round, fleet-round's own pin handling is skipped too. fc's pending row the-pong-pin-names-what-moved (position 28, unblocks c2-4's blocked red main) sits behind lumen's 15 pending rows, so the most-pending-first loop will not reach it until lumen drains - the pin is the existing documented lever for exactly this and the overnight loop ignores it. overnight.ps1 reads the pin first, names the pinned project in its log, passes it via -Only, and removes the file only when a round starts (a gated skip or a check keeps it).",
     "files": [
         "tools/overnight.ps1",
