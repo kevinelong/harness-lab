@@ -1,0 +1,12 @@
+# The harness comparison gives an arm no path to a reference fix, and discloses the runs that predate the fix - the-comparison-copy-holds-no-reference-fix
+
+Task: the-comparison-copy-holds-no-reference-fix
+Started: 2026-12-14 19:52
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
