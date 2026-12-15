@@ -5,8 +5,28 @@ Started: 2026-12-14 18:03
 
 ## What this turn changed
 
+- `tools/harness-compare.py`: every `first_run`/`assisted` table cell now prints the exact Clopper-Pearson 95%
+  interval and its task count (`12/12 (95% CI 0.735-1.000, n=12)`); `comparison_pair` computes the 95%
+  difference interval `[L_a - U_b, U_a - L_b]`; `ranking` ranks only pairs whose difference interval excludes
+  zero and reports `not separated` when it includes zero; `ranking_lines` prints the difference interval beside
+  the lead and lists overlapping pairs under `Not ranked`. Selftest fixtures updated for the 12-task interval
+  gate (12/12 vs 6/12 not separated, 12/12 vs 0/12 separated).
+- `docs/evidence/every-score-in-the-comparison-carries-an-interval.md`: evidence record.
+
 ## What was measured
+
+- `python tools/harness-compare.py --selftest` exit 0, 174.42 s, 12 tasks x 5 stub harnesses.
+- `python tools/harness-compare.py --report docs/HARNESS-COMPARE-2026-12-06e.results.jsonl --out <temp>/r.md`:
+  plain 6/12 (95% CI 0.211-0.789, n=12), claude 12/12 (95% CI 0.735-1.000, n=12), difference -0.054 to 0.789
+  includes zero, report says `not separated` and refuses the ranking (exit 1).
+- Stub counts: 12/12 vs 6/12 difference -0.0537 to 0.7891 (includes zero); 12/12 vs 0/12 0.4707 to 1.0000
+  (excludes zero).
 
 ## Not done, and why
 
+Nothing outstanding; the report keeps its existing exit-1 contract for a refused ranking.
+
 ## What is now fragile
+
+`ranking()` still compares absolute `first_run` counts across pairs whose common-task denominators can differ
+(pre-existing behavior); the interval is computed per pair on its own common task count.
