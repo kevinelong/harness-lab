@@ -109,3 +109,22 @@ Dated, appended rather than woven into the rows above, so a row's original readi
   second in-window item (*"GPT-6.3 Astra is a beast at video creation and 3D modeling"*, 22:16Z) is a
   model-capability link post. Row's answer **no instrument** for the third scan running.
   `HARNESS-NEWS-2026-12-14.md` §8.
+- **2026-12-15 — Armin Ronacher: read, moved (newest post 2026-12-13), and it answers the row's question with
+  oracles.** *"A Language For Nobody"* (**2026-12-13**): agents now *build* languages for agents, and it works
+  *"because there are plenty of oracles around"* — the language is hillclimbed while it builds reimplementations
+  (`fd`, `du`, `jq`, `awk`) against the Rust originals and their tests. The checkability rule: *"an excellent
+  test suite is all you need for a reimplementation ... you can have an agent build a really good test suite
+  against almost any tool that exists."* Numbers beside it: Astral's `Ohm` fork *"compiles more than twice as
+  fast and uses about half the disk space"*, Kit Langton's `Blood` *"now supposedly has 35k commits"*, Codex
+  wrote a CPython bytecode compiler in Rust matching the top 10,000 PyPI packages, and Astra *"comes out on top
+  of SlopCodeBench"* while its code *"looks repulsive"*. (Also "Debugging Routers", 2026-12-12 — not a harness
+  claim.) Applies here as the known-good-oracle rule for our own checks. `HARNESS-NEWS-2026-12-15.md` §8.
+- **2026-12-15 — Teresa Torres: read, moved in window, with two experiment-design questions and no measurement.**
+  *"2026 Retro: AI Experiments"* podcast with Petra Wille (**2026-12-15T14:00Z**, 21 min) is a retro of their own
+  experiments: **name the goal of each experiment up front** — learning and playing with the tech *"is a very
+  different experiment from chasing efficiency gains, with different outcomes"* — and **"treat the build like a
+  PM, not a frustrated consumer"**, because an under-specced road-trip app *"cost a week of iteration because
+  Claude had to guess at decisions a real spec would have made"*. Also: tiny **project-scoped skills** (commit,
+  backlog, hygiene, version bump, release log) across 10+ live AI products, and *"model upgrades aren't just a
+  prompt swap"*. No control, no numbers; the row's cheap-assumption question is answered by the first two
+  claims only. `HARNESS-NEWS-2026-12-15.md` §8.
