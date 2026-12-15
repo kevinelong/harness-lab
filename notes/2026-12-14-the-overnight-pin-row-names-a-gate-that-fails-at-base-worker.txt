@@ -1,0 +1,12 @@
+# The overnight pin row names a gate that exists and fails at base instead of a test file absent from trunk - the-overnight-pin-row-names-a-gate-that-fails-at-base
+
+Task: the-overnight-pin-row-names-a-gate-that-fails-at-base
+Started: 2026-12-14 22:32
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
