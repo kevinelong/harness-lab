@@ -79,6 +79,27 @@ the file alone, as `--report` is specified to do.
 `cost_usd` per solved task is deliberately not added: the local tariff is $0.00 per 1M tokens, so it would be a
 column of zeros - the market row's note says time and tokens are the local currency.
 
+### Re-verification at 2026-12-14
+
+The row was reset pending by the manager after the 15:26 round's gate failed to start (Q52, a quoting bug in
+`tools/rounds.ps1`, fixed in `9e7df28`). The feature itself landed 2026-12-07 in `b1ebf40`, merged in `2088f03`,
+and is an ancestor of this branch's HEAD.
+
+- `python tools/harness-compare.py --report docs/HARNESS-COMPARE-2026-12-06e.results.jsonl --out <temp>/06e.md`:
+  exit 0. Header `| harness | version | attempted | first_run | assisted | minutes | min/solved task | cost_usd |
+  tokens in/out | tokens/solved task |`; plain `0.43` min/solved and `1148` tokens/solved; claude `11.46`
+  min/solved and `569` tokens/solved.
+- `python tools/harness-compare.py --selftest`: ran 149.06 s, exit 1. The only FAIL lines are `stub-first:
+  first_run/assisted 6/6, expected 12/12`, `stub-late: 0/6, expected 0/12` and `stub-timed: 6/6, expected 12/12`.
+  Six of the twelve tasks (`rows-gate-*` x4, `tasks-gate-*` x2) use `python tools/check-task-set.py --root .` as
+  acceptance, and that command is currently red in this tree on pre-existing malformed `docs/rows` specs
+  (`budget` null, missing `status`/`position`), independent of this row. None of the per-solved assertions failed.
+- An independent two-arm stub file driven through `load_results`, `rows_from_results` and `render_report`:
+  `arm-once` solved 1, 2.0 min, 2.0 min/solved, 1500 tokens/solved; `arm-second` solved 1, 4.0 min, 4.0
+  min/solved, 1400 tokens/solved (failed first session and second-session pass both counted); the header names
+  both units.
+- Project gate `python tools/check-docs.py --root . && python tools/check-claims.py --root .`: exit 0.
+
 ## Limitations
 
 - The ratio is time over the sessions this tool started, not the arm's process time outside them; it inherits the
