@@ -226,3 +226,54 @@ Brief: `logs/manager-brief-20261215-144441.md`. Contract, LOOP-MANAGEMENT, STATE
   `git merge-tree --write-tree` in first-circle (exit 1); `run-plan.ps1 -Preflight -DryRun` on first-circle;
   overnight log tail; `wsl --list --running`.
 - Nothing merged, no round started by this cycle, no overnight relaunch, nothing published or deleted.
+
+## Manager cycle 15:14 (appended; date file under 60 KB)
+
+Brief: `logs/manager-brief-20261215-151444.md`. Contract, LOOP-MANAGEMENT, STATE-2026-12-15 read.
+
+### Measured
+- Host: free physical 35.3 GiB, commit headroom 22.5 GiB (gates >=6 / >=4); no `logs/run-plan.pid`; manager lock
+  `logs/manager.pid` 24332 = this cycle. WSL not running. Overnight log: 14:44, 14:59, 15:14 ticks each ran first-circle
+  and logged `round: first-circle exit 0 in N s, pending X -> X` (short rounds, refusals).
+- **Cause of those short rounds found:** `logs/fleet-round.lock` (mtime 10:29) held `8004`; pid 8004 is Firefox since
+  10:32:58. `fleet-round.ps1` tested liveness by `Get-Process -Id <pid>` on the file's bytes, so the reused pid made
+  every launch since 10:44 print "another runner holds fleet-round.lock (pid 8004) - this launch does nothing" and
+  exit 0 in 2 s (~85 s of overnight wait each tick), while first-circle accumulated 6 pending rows.
+- Held PRs: first-circle **#6** `needs-human` `CONFLICTING`/`DIRTY` (body Gate exit 0 and Acceptance exit 0; version
+  0.6.1 -> 0.7.0 on all four surfaces, but `git merge-tree main plan/m5b-pseudo-3d-shaded-art` exit 1, conflicts in
+  Cargo.toml/Cargo.lock, and trunk is now 0.6.2 - not mergeable, not closed; Q63 filed); **#1** `needs-human`
+  `CONFLICTING`/`DIRTY` (Q31); lumen **#1/#2** unlabelled `CONFLICTING`, `Acceptance result: not run` (Q34, report
+  only). Nothing merged.
+- Ledgers: first-circle `pending 6 | running 0 | done 7 | blocked 1 of 14` (head `m5c-scroll-bound-entities`;
+  preflight `-Main main -Preflight -DryRun`: all 6 pending rows `unclassified` because `scripts/gate-*.ps1` are absent
+  at base `1299fb0` - the project's normal new-gate row shape, not a bounce); every other queue pending 0 (lumen
+  14/1, fc 29/1 prose, harness-lab 55/1 Q59 kept tree, zimage-native 1/1, local-llm-lab 16/0, iimage 227/0).
+  `fleet-round -DecisionOnly -Only first-circle` -> `skip=false`.
+
+### Fixed
+- **`tools/fleet-round.ps1` stale-lock check (checker/infrastructure defect, proven above).** New `Test-LockHeld`
+  probes whether the lock file can be opened for write (hold opens FileShare.Read, so a live holder refuses it; an
+  exited holder leaves bytes the probe opens). On IOException the script now refuses by name only when the handle is
+  actually held; otherwise it removes the stale file and retries `CreateNew`. PID reuse can no longer wedge the fleet.
+- **`tools/test-fleet-round.ps1` two new cases:** (a) stale lock naming a live unrelated pid still launches rounds;
+  (b) lock held open with FileShare.Read is refused, names the holder, launches nothing. Result: **18/18 checks pass**
+  (11.9 s), including the two new ones.
+- Verified against the real file: `fleet-round.ps1 -Only first-circle -CheckOnly -Minutes 45` printed
+  `start: free=35.26 GiB commit_headroom=22.45 GiB ...` and `check only: the gates passed and the next launch would
+  run first-circle`, exit 0 (it replaced the stale lock with its own pid, now dead; the next launch clears it).
+- Commits: fix+test and notes in harness-lab, pushed. `docs/QUESTIONS-2026-12-15.md` created with Q63.
+
+### Left for Kevin / why
+- first-circle #6 (CONFLICTING, stale 0.6.1 -> 0.7.0 vs trunk 0.6.2; redo from main, Q63) and #1 (Q31); lumen #1/#2
+  (Q34).
+- lumen 14 blocked rows (Q49/Q54), harness-lab Q59 kept tree, fc `aa-6` prose, zimage-native `port-gaps`.
+- Nothing else queued: first-circle has 6 pending rows (one claimable once the lock fix is live); no other blocker is
+  a proven checker defect.
+
+### Checks run after last edit
+- `powershell -NoProfile -ExecutionPolicy Bypass -File tools/test-fleet-round.ps1`: 18/18, failed 0, exit 0.
+- `fleet-round.ps1 -Only first-circle -CheckOnly -Minutes 45`: gates passed, would run first-circle, exit 0.
+- `plan-status.ps1` for 15 repos; `gh pr view` and `git merge-tree` for first-circle #6/#1; `run-plan.ps1 -Preflight
+  -DryRun` on first-circle; `fleet-round.ps1 -DecisionOnly -Only first-circle` = skip=false.
+- Nothing merged, no round started, no overnight relaunch, nothing published or deleted except the stale lock file
+  through its own code path (leave of the lock file is unchanged: the script always leaves its pid there).
