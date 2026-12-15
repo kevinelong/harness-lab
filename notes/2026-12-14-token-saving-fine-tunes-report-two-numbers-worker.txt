@@ -10,3 +10,11 @@ Started: 2026-12-14 15:55
 ## Not done, and why
 
 ## What is now fragile
+
+- Instrument already on trunk (a85de03, 2026-12-04); row re-served pending, no code change made.
+- Re-ran acceptance on 2026-12-14: `python instruments/tokens_vs_accuracy.py --selftest` exit 0
+  (facts 15/25 kept 0.60, paper 346/550 kept 0.63, stub-endpoint usage 137 tokens).
+- CLI run via second process against a local OpenAI-compatible stub (facts,pdf, seeds 2) exit 0;
+  printed tokens/reply, token source, kept, grounded and numeric_ok side by side.
+- `python tools/check-docs.py --root .` exit 0 (210 md); `tools/check-claims.py --root .` exit 0.
+- No model loaded: served run remains Lane C. Diff is evidence + turn note only.

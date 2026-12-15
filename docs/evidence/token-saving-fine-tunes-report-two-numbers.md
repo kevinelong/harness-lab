@@ -109,3 +109,68 @@ Limits: grounding is a discriminator, not truth (a fact naming a real entity can
 comparison should pass `--corpus`. Token counts are the engine's own `usage` when it reports them, and
 across engines those tokenisers differ - compare models on the same engine, or read the `token source`
 column first.
+
+## Re-verified 2026-12-14
+
+The instrument is already on trunk at `a85de03` (2026-12-04); the row was re-served pending and no
+instrument edit was needed. Checked on branch `plan/token-saving-fine-tunes-report-two-numbers`
+at `6233291`.
+
+Command: `python instruments/tokens_vs_accuracy.py --selftest`
+
+```
+tokens_vs_accuracy: offline checks passed
+STUB ENGINE (offline canned replies; not a model verdict)
+corpus: embedded sample (1 page, not the pinned knowledge_deep corpus)
+form   tokens/reply  token source     written  requested  kept  grounded  numeric_ok
+------------------------------------------------------------------------------------
+facts  188           approx(chars/4)  15       25         0.60  1.00      1.00
+paper  524           approx(chars/4)  346      550        0.63  1.00      -
+facts: 15 listed, 6 with a figure, 0 ungrounded (of 15 listed)
+paper: 2 papers, 2 on subject, 1 distinct topics, mean 346 words, 524 tokens
+
+STUB HTTP ENDPOINT (real request path, canned content; not a model verdict)
+corpus: embedded sample (1 page, not the pinned knowledge_deep corpus)
+form   tokens/reply  token source     written  requested  kept  grounded  numeric_ok
+------------------------------------------------------------------------------------
+facts  137           usage            15       25         0.60  1.00      1.00
+paper  524           approx(chars/4)  346      550        0.63  1.00      -
+facts: 15 listed, 6 with a figure, 0 ungrounded (of 15 listed)
+paper: 1 papers, 1 on subject, 1 distinct topics, mean 346 words, 524 tokens
+selftest ok
+EXIT=0
+```
+
+CLI run in a second process against a local OpenAI-compatible stub endpoint (real HTTP request
+path, canned content; not a model verdict). `pdf` is passed to prove the alias:
+
+Command: `python instruments/tokens_vs_accuracy.py --url http://127.0.0.1:<port> --model stub-engine --forms facts,pdf --seeds 2`
+
+```
+SERVED MODEL: stub-engine at http://127.0.0.1:49685
+corpus: embedded sample (1 page, not the pinned knowledge_deep corpus)
+form   tokens/reply  token source     written  requested  kept  grounded  numeric_ok
+------------------------------------------------------------------------------------
+facts  137           usage            15       25         0.60  1.00      1.00
+paper  524           approx(chars/4)  346      550        0.63  1.00      -
+facts: 15 listed, 6 with a figure, 0 ungrounded (of 15 listed)
+paper: 2 papers, 2 on subject, 1 distinct topics, mean 346 words, 524 tokens
+sampling: temperature=0 seed=20261009 max_tokens=1024
+CLI EXIT=0
+```
+
+Command: `python tools/check-docs.py --root .`
+
+```
+check-docs: 210 markdown file(s) under C:\Users\kevin\harness-lab-work\token-saving-fine-tunes-report-two-numbers
+check-docs: ok
+EXIT=0
+```
+
+Also run: `python tools/check-claims.py --root .` -> `check-claims: 25 marked claim(s)`,
+`check-claims: ok`, exit 0.
+
+The served-model run against a real weights-loaded engine stays Lane C: no model was loaded in
+this worktree. Command for that run is the one recorded above (llama-server `--url`, `--model`,
+`--corpus` pinned knowledge_deep JSON, `--forms facts,paper --seeds 3`). Until then every number
+about the fine-tune claim stays `UNVERIFIED`.
