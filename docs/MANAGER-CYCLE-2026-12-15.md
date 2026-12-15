@@ -136,3 +136,44 @@ Brief: `logs/manager-brief-20261215-012939.md`. Contract, LOOP-MANAGEMENT, STATE
 - `powershell -NoProfile -File scripts/gate-preflight.ps1` in plan-loop: 9/9 PASS, exit 0.
 - `plan-status.ps1` for 14 repos; `gh pr view` on first-circle #1 and lumen #1/#2.
 - Nothing merged, no round started, no overnight relaunch, nothing published or deleted.
+
+## Manager cycle 12:29 (appended; date file under 60 KB)
+
+Brief: `logs/manager-brief-20261215-122949.md`. Contract, LOOP-MANAGEMENT, STATE-2026-12-15 read.
+
+### Measured
+- Host: free physical 38.80 GiB, commit headroom 25.75 GiB (gates >=6 / >=4); no `logs/run-plan.pid`; manager lock
+  `logs/manager.pid` 44888 = this cycle. WSL not running. Overnight log: every tick 10:29-12:29 `begin` then `stop: no
+  project in scope has a pending row`, 0 rounds, 0 projects touched - ticking and idle, as expected.
+- Held PRs unchanged, not mergeable: first-circle **#1** `needs-human` `CONFLICTING` (body has Gate exit 0 and
+  Acceptance exit 0, but 0.4.0 -> 0.5.0 against a 0.6.x trunk, Q31); lumen **#1** `plan/0006-lattice` and **#2**
+  `plan/0007-retro` unlabelled `CONFLICTING`, 0.63.0 -> 0.64.0, `Acceptance result: not run` (Q34). A CONFLICTING PR is
+  reported, not merged; none touched.
+- Ledgers via plan-status.ps1: all queues dry (pending 0, running 0) - iimage 227/0/0, first-circle 7/0/0,
+  rust_lessons 2/0/0, sim 1/0/0, tile-lab 2/0/0, model-pack-safety 8/0/0, local-video-models 1/0/0,
+  local-voice-models 1/0/0, kevin-long-resume-project 3/0/0, freecad-keeper 3/0/0; lumen `pending 0 | done 14 |
+  blocked 14 of 28`; fc `pending 0 | done 29 | blocked 1 of 30`; local-llm-lab now `pending 0 | done 16 | blocked 0 of
+  16` (its six blocked rows were closed since 01:29, rows committed `c2c731c`, `cc06b45`); harness-lab `pending 0 |
+  done 55 | blocked 1 of 56`; zimage-native path still not a checkout on disk.
+- Blocked rows re-read: lumen 0006/0007 await a person's PR merge; 0015/0018/0019..0028 are Q49/Q54 prose or existing-
+  gate-baseline shapes (0019-vfd's gate needs an unbuilt binary); fc `aa-6` prose acceptance (unclassified, Q54 shape);
+  harness-lab `the-overnight-loop-uses-the-hand-pinned-project` waits only on Q59's kept tree (`M tools/overnight.ps1`,
+  `?? tools/test-overnight.ps1`, aeaf03e). No checker defect proven this cycle.
+- lumen | origin/main = a804f3f = local main; branch `plan/0025-seek-ring-flush` (`dbe87f0`) still on the remote only,
+  not on main, row blocked - untouched (driver's/person's call).
+
+### Decided
+- Nothing merged, fixed, reset or queued: no mergeable held PR, no proven checker defect, no pending row to preflight
+  (all four maintenance preflight-bounce projects have pending 0), and no fresh row in the record whose acceptance
+  names a command that fails at base without authoring a new gate first (the Q49/Q54/Q59/aa-6 blocks stand as before).
+- No `--say` steering added: the open items are already recorded as Q31/Q34/Q49/Q54/Q59 and in the blocked-row notes.
+
+### Left for Kevin / why
+- first-circle #1 (CONFLICTING, stale 0.4.0 -> 0.5.0, Q31); lumen #1/#2 (CONFLICTING, acceptance not run, Q34).
+- lumen 14 blocked rows (Q49/Q54; 0019-vfd needs a built binary in its gate), local-llm-lab clear, harness-lab Q59 kept
+  tree, fc `aa-6` prose, zimage-native no checkout on disk, lumen `plan/0025-seek-ring-flush` branch not on main.
+
+### Checks run after last edit
+- `plan-status.ps1` for 14 repos (ledgers above); `gh pr list` bodies/labels/mergeable for first-circle and lumen.
+- Host memory measured via Win32_OperatingSystem; `logs/overnight-20261215.log` tail read; `wsl --list --running` empty.
+- Nothing merged, no round started, no overnight relaunch, nothing published or deleted.
