@@ -5,8 +5,31 @@ Started: 2026-12-14 15:46
 
 ## What this turn changed
 
+- Re-ran the row's acceptance against the machine as it stands: check-packs preflight PASS, then llama-bench on
+  Inkling 2 Mini. `D:/build/llamacpp-b13000` is gone; the only engine tree on disk is `D:/build/llamacpp-b12611`
+  (build `690b87d88 (12611)`).
+- `docs/evidence/the-loop-transformer-costs-latency.md`: appended section 8 with today's preflight output, gates,
+  command, verbatim bench output, and the non-comparability note.
+- `docs/MARKET-SWEEP-2026-12-04.md`: "Reproduced since" line now includes the 2026-12-14 re-run.
+- This note.
+
 ## What was measured
+
+- `check-packs.ps1 -Path D:/models/inkling-2-mini`: PASS both files, EXIT=0 (`packs=2 passed=2 refused=0`).
+- Gates: 41,212 MiB free physical, 73,683 MiB commit headroom, no llama process alive, GPU 3,010/12,227 MiB
+  used by desktop apps at 2 % utilisation, 34 C.
+- `llama-bench -m Inkling-2-Mini-UD-IQ2_XXS.gguf -ngl 99 -t 16 -fa on -p 512 -n 128` on b12611, backend CUDA:
+  `pp512` 1274.13 ± 9.87 tok/s, `tg128` 68.97 ± 0.98 tok/s, 18.2 s wall incl. load.
+- Lower than the 2026-12-04 b13000 record (100.79 tg128, ~2484 pp512) by 31.6 % / 48.7 %; confounded by engine
+  build and by 3,010 MiB of desktop VRAM use vs 1,324 MiB then. Recorded, not attributed.
 
 ## Not done, and why
 
+- The loop's own increment still is not isolated: no run with the middle 12 layers executed once exists.
+- The Dec 4 vs Dec 14 difference is not split between engine build and VRAM pressure; b13000 is gone, so that
+  needs a free card or the old binary restored.
+
 ## What is now fragile
+
+- The Dec 4 rate (100.8 tok/s) is reproducible only on the old b13000 binary, which is no longer on disk.
+- Any rate measured while desktop apps hold ~3 GiB VRAM must state that control beside the number.
