@@ -1,0 +1,12 @@
+# A ranking is computed on the tasks both arms scored, and says how many that is - a-ranking-compares-the-tasks-both-arms-scored
+
+Task: a-ranking-compares-the-tasks-both-arms-scored
+Started: 2026-12-14 17:37
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
