@@ -134,3 +134,24 @@ selftest measures above (`sessions 1`, `first_run 1`).
   hash an attempt already carries is not compared by the skip rule.
 - **`--prune-scratch` on a resumed run** replaces the recorded `scratch` with `None` (the `meta` record's existing
   semantics). The first run's scratch is not deleted, but the file no longer names it.
+
+## Re-verified on the current tree (2026-12-14)
+
+The implementation is already on `master` (merged at 7a40144f3); the row was re-dispatched from the split-row queue
+with status pending. Nothing in the code needed changing. The acceptance was re-run on the current tree, which has
+since gained the ranking, per-solved and corrections rows:
+
+```
+$ python tools/harness-compare.py --selftest
+...
+harness-compare: selftest ok (12 task(s) x 5 stub harnesses, a silent one refused, an incomplete row refused,
+every attempt on disk, an oversized prompt refused, a smaller configured context named on its row and beside the
+refusals while the served size is not, --report from the file alone, a resumed file skips what it measured and
+retries a refusal, ...)
+EXIT=0, 178.45 s
+```
+
+The resume assertions - truncated file read as partial, `completed_pairs` naming the one kept cell, `resume_state`
+refusing a different `ctx` and returning `(None, [], set())` for a fresh path, `skipped (already measured)` printed
+once with no scratch copy for the skipped cell, the refused-only cell retried to `passed` and counted once
+(`sessions 1`, `first_run 1`), and a fresh path truncating a stale line to a complete file - all pass unchanged.
