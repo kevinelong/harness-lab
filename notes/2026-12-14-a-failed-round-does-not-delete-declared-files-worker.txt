@@ -5,8 +5,25 @@ Started: 2026-12-14 16:40
 
 ## What this turn changed
 
+Nothing in tools/run-plan-fixture/: the row's fixture (Test-FailedRoundKeepsFiles.ps1, README.md) already landed in
+ea1028f (2026-12-04) and still matches the acceptance. Only evidence appended for today's re-verification.
+
 ## What was measured
+
+- powershell -NoProfile -ExecutionPolicy Bypass -File tools/run-plan-fixture/Test-FailedRoundKeepsFiles.ps1:
+  11 checks, 0 failed, exit 0, 5.64 s. Driver resolved from devloop.json = C:\Users\kevin\plan-loop\scripts\run-plan.ps1
+  (11dc9f2). Round stopped at 'stopped before starting: the working tree is not clean'; declared
+  scripts/check-packs.ps1 still exists with the same SHA256 (B9E5E819...), git status clean for it, whole main tree
+  status unchanged ( M README.md), no session and no task tree; negative control caught both delete and edit.
+- python tools/check-docs.py --root . -> exit 0 (210 markdown files).
 
 ## Not done, and why
 
+- The step that deleted scripts/check-packs.ps1 on model-pack-safety on 2026-12-04 remains unidentified; the test
+  pins the invariant on the pre-start refusal path rather than reproducing the deletion.
+
 ## What is now fragile
+
+- The test runs one real round through devloop.json's runner; if plan-loop's run-plan.ps1 changes its refusal line
+  ('stopped before starting: the working tree is not clean') or its directory layout, update the fixture's stop-line
+  match.

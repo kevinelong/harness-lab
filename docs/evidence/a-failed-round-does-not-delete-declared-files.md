@@ -83,3 +83,32 @@ unexplained by the logs, exactly as the row's note says. What it does is make th
 pre-start refusal path: if a future round deletes a declared file, `Test-FailedRoundKeepsFiles.ps1` fails and names the
 path, the hash comparison, or the `git status` line that changed. The test's negative control shows both halves of
 that assertion - a deletion and an edit - actually fail when the file is touched.
+
+## Re-verification (2026-12-14)
+
+Re-run on branch `plan/a-failed-round-does-not-delete-declared-files` (tree `326eaef`, no change to
+`tools/run-plan-fixture/` this turn):
+
+```
+$ powershell -NoProfile -ExecutionPolicy Bypass -File tools/run-plan-fixture/Test-FailedRoundKeepsFiles.ps1
+fixture: C:\Users\kevin\AppData\Local\Temp\harness-failed-round-20261214-164104
+driver:  C:\Users\kevin\plan-loop\scripts\run-plan.ps1
+row:     a-fixture-row-declares-check-packs declares scripts/check-packs.ps1
+ok: the round says it stopped before starting at the cleanliness gate
+ok: no session was started
+ok: no task tree was created
+ok: the declared file still exists in the main tree
+ok: the declared file is byte-identical = B9E5E8196778846FB489176AB2667B2E85C6E326FD97A983621EF9AA042E4B38
+ok: git status is clean for the declared file =
+ok: the declared-file checker finds no problem after the round
+ok: the round left the main tree exactly as it found it =  M README.md
+ok: the checker reports a deleted declared file
+ok: the checker reports an edited declared file
+ok: the fixture is restored after the negative control =  M README.md
+round: exit 0; log C:\Users\kevin\AppData\Local\Temp\harness-failed-round-20261214-164104\repo\logs\plan-20261214-164106-a-fixture-row-declares-check-packs.log
+checks: 11; failed: 0
+```
+
+Exit 0, 5.64 s. The driver was resolved from this repository's `devloop.json` (`runner` =
+`C:\Users\kevin\plan-loop\scripts\run-plan.ps1`, plan-loop `11dc9f2`), the fleet's current driver rather than the
+`iimage` copy the 2026-12-04 run used. `python tools/check-docs.py --root .` exits 0 (210 markdown files).
