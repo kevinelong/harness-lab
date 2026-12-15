@@ -380,3 +380,14 @@ known subcommand; it never kept a flag's value (the PowerShell branch has kept a
 Fixed by keeping one value after a flag (value charset, prose stop-words, same as the PowerShell branch); two checks in
 scripts/test-plan-dispatch.ps1; verified standalone against the lifted AST functions and both real lumen acceptances
 (extract `cargo test -p lumen-cli`). Commit ac80b72 on plan-loop master. Full dispatch suite (350 s) not run this cycle.
+
+## Q58 - lumen's and local-llm-lab's whole pending queues are refused/released at base (measured 18:35)
+
+Preflight with the Q57 extractor fix at base origin/main a804f3f measured all 8 lumen pending rows refused:
+`cargo test -p lumen-cli` / `scripts/gates.ps1` extract and pass at base (logs preflight-20261214-183058..183525).
+All 3 local-llm-lab pending rows: a-35b-moe released (check-packs.ps1 -Path MissingArgument), the-50kb and
+the-cpu-only-baseline refused (exit 0 at base d2ff2b4, logs 183540..183546). Blocked all 11 in the store (reversible;
+lumen pending 0 | blocked 15 of 28, local-llm-lab pending 0 | blocked 6 of 16) so neither queue bounces; no repair row
+queued (Q49/Q54: no existing command in either repo fails at base). For Kevin: lumen acceptances name whole-crate
+gates that pass at base until the new test/flag exists, so these rows need either a preflight allowance for feature
+rows or acceptances rewritten to name an unimplemented CLI form. Also Q57's full dispatch suite (350 s) still not run.
