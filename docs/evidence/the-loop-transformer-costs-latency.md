@@ -141,3 +141,48 @@ not lowered: both numbers (`pp512` and `tg128`) still have to exist in a committ
 - The pack's chat template passed the preflight hash check, but nothing here exercised generation, so template
   behaviour on this arch is untested. The sibling row (`the-resident-size-is-read-from-the-loader`) covers the
   loader's buffer size; this row does not.
+
+## 8. Re-run on the current engine, 2026-12-14
+
+`D:/build/llamacpp-b13000/` no longer exists (`D:/build/llamacpp-*` lists only `b12611`), so the acceptance was
+re-run against the engine that is on the machine today. Preflight first, verbatim (`EXIT=0`):
+
+```
+$ powershell -NoProfile -File C:/Users/kevin/model-pack-safety/scripts/check-packs.ps1 -Path D:/models/inkling-2-mini
+PASS Inkling-2-Mini-UD-IQ2_XXS.gguf tensor-end=8486237632 file-size=8486237632 padding=0 template-sha256=53a9035f3255945704b5857657cfb00c1165090c0641c4f782a0cbf268cc16dc
+PASS mmproj-F16.gguf tensor-end=639348160 file-size=639348160 padding=0 template-sha256=none warning=no-chat-template
+SUMMARY packs=2 passed=2 refused=0 warnings=1 | warnings: mmproj-F16.gguf (no-chat-template)
+EXIT=0
+```
+
+Gates immediately before the load: free physical **41,212 MiB** (>= 9 GiB), commit headroom **73,683 MiB**
+(>= 8 GiB), no `llama-bench`/`llama-server`/`llama-cli` process alive, GPU **3,010 MiB of 12,227 MiB** in use by
+desktop applications at 2 % utilisation and 34 C. `b12611` spells flash attention as `-fa on` (the table prints
+`fa = 1`). Command and verbatim output:
+
+```
+$ D:/build/llamacpp-b12611/llama-bench.exe -m D:/models/inkling-2-mini/Inkling-2-Mini-UD-IQ2_XXS.gguf \
+    -ngl 99 -t 16 -fa on -p 512 -n 128
+ggml_cuda_init: found 1 CUDA devices (Total VRAM: 12199 MiB):
+  Device 0: NVIDIA GeForce RTX 5070, compute capability 12.0, VMM: yes, VRAM: 12199 MiB
+load_backend: loaded CUDA backend from D:\build\llamacpp-b12611\ggml-cuda.dll
+load_backend: loaded RPC backend from D:\build\llamacpp-b12611\ggml-rpc.dll
+load_backend: loaded CPU backend from D:\build\llamacpp-b12611\ggml-cpu-alderlake.dll
+| model                          |       size |     params | backend    | ngl | threads |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ------: | --: | --------------: | -------------------: |
+| inkling2_loop ?B IQ2_XXS - 2.0625 bpw |   7.89 GiB |    26.07 B | CUDA       |  99 |      16 |   1 |           pp512 |       1274.13 ± 9.87 |
+| inkling2_loop ?B IQ2_XXS - 2.0625 bpw |   7.89 GiB |    26.07 B | CUDA       |  99 |      16 |   1 |           tg128 |         68.97 ± 0.98 |
+
+build: 690b87d88 (12611)
+```
+
+Both numbers are in the output: **`tg128` 68.97 ± 0.98 tok/s**, **`pp512` 1274.13 ± 9.87 tok/s**, on
+`backend = CUDA` (`ngl 99`, `t 16`, `fa 1`), 18.2 s wall clock including model load (16:23:12-16:23:30 local).
+The engine log is kept at `D:/build/llamacpp-b12611/bench-ngl99-20261214.log`.
+
+**This run does not replace the 2026-12-04 numbers**: it is 31.6 % lower on `tg128` (68.97 vs 100.79) and 48.7 %
+lower on `pp512` (1274 vs ~2484), with two confounded changes - the engine build (`690b87d88 (12611)` vs
+`8b8de44c2 (13000)`) and the card's VRAM state (3,010 MiB used by desktop apps vs 1,324 MiB on 2026-12-04, on a
+12,227 MiB card where the loaded model needs ~7.8 GiB). Neither cause is isolated here, so the difference is
+recorded rather than attributed. The 2026-12-04 clean vector remains the headline rate; the current engine still
+prints both lines and decodes at a measured ~69 tok/s.

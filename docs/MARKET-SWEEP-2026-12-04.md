@@ -46,5 +46,5 @@ The build tree moved; the loader's number did not.
 
 Every number above is `UNVERIFIED` until one of our own runs reproduces it. Two of the four rows are scoring-only and can run tonight; the other two are Lane C because they load a model on the card, and the machine's rule keeps them out of the workers' way.
 
-Reproduced since: item 1 (decode rate, `tg128` 100.79 tok/s n=3) and item 4 (loader buffer 8,081.68 MiB, 2026-12-04 and
+Reproduced since: item 1 (decode rate, `tg128` 100.79 tok/s n=3, 2026-12-04; re-run 2026-12-14 on the current engine `b12611` with desktop apps holding 3,010 MiB VRAM gave `tg128` 68.97 ± 0.98 tok/s and `pp512` 1274.13 ± 9.87 tok/s - build and VRAM confounded, so not a replacement) and item 4 (loader buffer 8,081.68 MiB, 2026-12-04 and
 again 2026-12-14). Items 2-3 still stand as `UNVERIFIED`.
