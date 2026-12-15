@@ -177,3 +177,52 @@ Brief: `logs/manager-brief-20261215-122949.md`. Contract, LOOP-MANAGEMENT, STATE
 - `plan-status.ps1` for 14 repos (ledgers above); `gh pr list` bodies/labels/mergeable for first-circle and lumen.
 - Host memory measured via Win32_OperatingSystem; `logs/overnight-20261215.log` tail read; `wsl --list --running` empty.
 - Nothing merged, no round started, no overnight relaunch, nothing published or deleted.
+
+## Manager cycle 14:45 (appended; date file under 60 KB)
+
+Brief: `logs/manager-brief-20261215-144441.md`. Contract, LOOP-MANAGEMENT, STATE-2026-12-15 read.
+
+### Measured
+- Host: free physical 36.5 GiB, commit headroom 24.1 GiB (gates >=6 / >=4); WSL not running. Overnight log: 14:29
+  idle; 14:44:11 tick ran first-circle and logged `round: first-circle exit 0 in 1 s, pending 3 -> 3` (short round,
+  not a stall) - because a person's manual driver was live and holding the claim (below).
+- Held PRs unchanged, not mergeable: first-circle **#1** `needs-human` `CONFLICTING` `DIRTY` (body has Gate exit 0
+  and Acceptance exit 0, but 0.4.0 -> 0.5.0 against trunk 0.6.1, Q31; `git merge-tree main plan/m2-aim-missiles`
+  exit 1 = real conflicts in Cargo.toml/Cargo.lock). lumen **#1** `plan/0006-lattice` and **#2** `plan/0007-retro`
+  unlabelled `CONFLICTING` `DIRTY`, 0.63.0 -> 0.64.0, `Acceptance result: not run` (Q34) - report only. None touched.
+- Ledgers via plan-status.ps1: iimage 227/0/0, rust_lessons 2/0/0, fc 29/0/1, sim 1/0/0, tile-lab 2/0/0,
+  model-pack-safety 8/0/0, local-video-models 1/0/0, local-voice-models 1/0/0, local-llm-lab 16/0/0,
+  harness-lab 55/0/1, kevin-long-resume-project 3/0/0, freecad-keeper 3/0/0, lumen `pending 0 | done 14 |
+  blocked 14 of 28`, zimage-native `pending 0 | done 1 | blocked 1 of 2`.
+- **first-circle is the only queue with work**: `pending 4 | running 1 | done 7 | blocked 0 of 12`. Between 14:43 and
+  14:45 a person/session queued the M6 boss, M7 UI overlays, M8 audio, M9 relics rows (`2630c51`), added
+  `m5b-pseudo-3d-shaded-art` (`66fde30`, "User review 2026-12-15"), and started a manual round at 14:45:20
+  (`run-plan.ps1 -Repo first-circle -Max 4 -Minutes 90 -Main main -Test "powershell -NoProfile -File
+  scripts/gates.ps1"`, pid 60804, `run-plan.pid` live, claim `m5b-pseudo-3d-shaded-art`). Left untouched.
+- Blocked rows re-read: lumen 0006/0007 await PR merges; 0015/0018/0019..0028 are Q49/Q54 prose/existing-gate shapes
+  (0019-vfd's gate needs an unbuilt binary); fc `aa-6` prose acceptance; harness-lab `the-overnight-loop-...` is
+  Q59's kept tree with a base-failing repair gate already landed (`6034411`); zimage-native `port-gaps` is prose and
+  its work already landed. No checker defect proven this cycle.
+- Preflight `first-circle -Main main -Preflight -DryRun`: all 4 pending rows `unclassified` because `scripts/gate-m6..m9.ps1`
+  do not exist at base - the project's normal new-gate row shape (m1..m5b are built the same way and m2 landed via
+  PR #1 with its gate from the branch), not a bounce; not blocked.
+- Observed, not the loop: two first-circle m7 rounds at 14:43:16/14:44:00 ended `tasks=0` with the plan log only
+  two lines, and `driver-20261215-144345.err.log` holds `Cannot bind argument to parameter 'LiteralPath' because it
+  is an empty string` (a run-plan.ps1 with empty -Repo from a manual background launch). Cause not established;
+  the person's later manual round runs fine. No action taken (do not edit plan-loop under a live driver).
+
+### Decided
+- Nothing merged, fixed, reset, queued or steered: no mergeable held PR, no proven checker defect, no queue needing a
+  repair row, and first-circle is under a person's live round.
+- `docs/QUESTIONS-2026-12-15.md` not created: no new question; the open items stand in Q31/Q34/Q49/Q54/Q59/Q61.
+
+### Left for Kevin / why
+- first-circle #1 (CONFLICTING, stale 0.4.0 -> 0.5.0, Q31); lumen #1/#2 (CONFLICTING, acceptance not run, Q34).
+- lumen 14 blocked rows (Q49/Q54), fc `aa-6` prose, harness-lab Q59 kept tree, zimage-native `port-gaps`.
+- first-circle m5b/M6-M9 queued and a manual round running (pid 60804) - a person's to finish.
+
+### Checks run after last edit
+- `plan-status.ps1` for 15 repos; `gh pr view` bodies/labels/mergeable for first-circle #1, lumen #1/#2;
+  `git merge-tree --write-tree` in first-circle (exit 1); `run-plan.ps1 -Preflight -DryRun` on first-circle;
+  overnight log tail; `wsl --list --running`.
+- Nothing merged, no round started by this cycle, no overnight relaunch, nothing published or deleted.
