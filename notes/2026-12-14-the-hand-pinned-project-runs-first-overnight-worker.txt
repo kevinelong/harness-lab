@@ -1,0 +1,12 @@
+# The overnight loop takes the hand-pinned project before the longest queue - the-hand-pinned-project-runs-first-overnight
+
+Task: the-hand-pinned-project-runs-first-overnight
+Started: 2026-12-14 23:44
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
