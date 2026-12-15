@@ -5,8 +5,36 @@ Started: 2026-12-14 18:50
 
 ## What this turn changed
 
+- tools/harness-compare.py:
+  - run_matrix() writes `version` on every attempt record (all three attempt paths);
+  - resume_state(..., current_versions=None) compares each requested harness's current version with every
+    version recorded for it (harness and attempt records) and on mismatch stops before loading the model,
+    naming harness, both versions and telling the reader to pass a new --results path; same-version resume
+    returns the same skip set;
+  - harness_versions(names) probes each real arm's version() in a throwaway scratch without prepare()/server;
+    run() passes it to resume_state only when the results file exists and is non-empty;
+  - rows_from_results() sets the arm row's version from the attempts' recorded versions (legacy fallback to
+    the harness record) and keeps `versions`;
+  - report_from_results() raises SystemExit naming harness and versions when one harness's attempts span more
+    than one version, before writing any report;
+  - selftest adds same-version resume, recorded version mismatch refusal, mixed-version --report refusal
+    (function and CLI), per-attempt version on the arm row, and attempt-record version assertions.
+- docs/evidence/a-resumed-comparison-refuses-a-second-batch.md: change description and evidence.
+
 ## What was measured
+
+- python tools/harness-compare.py --selftest -> selftest ok, EXIT=0 (201.92 s) after the last edit. An earlier
+  run failed with TypeError: not enough arguments for format string in the new mixed-version SystemExit message
+  (three placeholders, two args); fixed the message, rerun green.
+- harness_versions(['plain']) -> {'plain': 'plain arm (one minimal session loop, no tools)'}.
 
 ## Not done, and why
 
+- No real model loaded; run() not driven end to end through llama-server (selftest exercises resume_state,
+  run_matrix and report_from_results; harness_versions checked directly on plain).
+
 ## What is now fragile
+
+- A harness record with no version counts as 'not recorded' and is refused against a real current version.
+- Legacy attempts without per-attempt `version` fall back to the harness record for the arm row; a legacy file
+  resumes only when the recorded harness version matches the current one.
