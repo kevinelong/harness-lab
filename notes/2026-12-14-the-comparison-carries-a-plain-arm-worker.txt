@@ -5,8 +5,34 @@ Started: 2026-12-14 19:39
 
 ## What this turn changed
 
+The plain arm and ranking gate were already on master (merged at 21df3a0 / b539592, re-verified here).
+tools/harness-compare.py:
+- Corrected the stale "no second session" description of the plain arm in the module docstring,
+  PlainHarness's docstring and render_report's **Plain arm** line. The plain arm now has max_sessions=2
+  (added by row the-control-can-pass-a-task-with-a-second-response, commit 7ffd841): chat completions with
+  whole-file blocks, no tools and no skill pack, and a second session handed the gate's own output only when
+  the first response changed files and the gate still failed. The report still names the arm as "one minimal
+  session loop" and as the control.
+- selftest asserts the report contains "no second session" nowhere, so the false claim cannot return.
+
+docs/evidence/the-comparison-carries-a-plain-arm.md: rewritten to match the current tree (interval ranking
+gate, second attempt, exact commands and 2026-12-14 measurements).
+
 ## What was measured
+
+- `python tools/harness-compare.py --selftest` exit 0 in 166.86 s over 12 real tasks (5 stub harnesses plus
+  plain); proves plain loop/row, tie refusal naming 1/1 vs 1/1, and 12/12 vs 0/12 ranked.
+- `python tools/harness-compare.py --preflight --harnesses plain` exit 0 (36.7 GiB free, 29.8 GiB commit
+  headroom, 0 workers, 0 inference).
+- `--report docs/HARNESS-COMPARE-2026-12-05.results.jsonl` exit 0, carries ## Ranking refused (no plain arm).
+- No model loaded.
 
 ## Not done, and why
 
+- No real `--run --harnesses plain`: the acceptance is the tool's behaviour, proven in --selftest, and the
+  lab's memory gates apply to a real run.
+
 ## What is now fragile
+
+- The interval gate refuses a one-task lead on small denominators as not separated; intentional from the
+  interval row, stricter than the original one-task margin.
