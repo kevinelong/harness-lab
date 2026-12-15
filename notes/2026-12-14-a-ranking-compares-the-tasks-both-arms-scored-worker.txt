@@ -5,8 +5,30 @@ Started: 2026-12-14 17:37
 
 ## What this turn changed
 
+- tools/harness-compare.py: ranking compares each pair (contender vs plain) only over cells both arms attempted
+  and scored, via scored_tasks/score_over/comparison_pair; prints the common task count beside the pair; drops
+  pairs with fewer than half the set as "too few common tasks"; per-task table renders refused/never-attempted
+  cells as "not scored"; removed _score_text; added selftest fixtures for 7/9 vs 7/12 on 9 common tasks and
+  5-of-12 dropped.
+- docs/evidence/a-ranking-compares-the-tasks-both-arms-scored.md: documented change, selftest, 06f --report
+  regeneration and 5-of-12 CLI fixture.
+
 ## What was measured
+
+- python tools/harness-compare.py --selftest -> exit 0, 174.9 s (first run failed one fixture assertion typo,
+  fixed test only, rerun green).
+- python tools/harness-compare.py --report docs/HARNESS-COMPARE-2026-12-06f.results.jsonl -> exit 0; omp 12/12
+  over 12 common, codex 7/9 over 9 common (plain 5/9 on those), opencode 6/12 over 12 common; codex refused cells
+  render "not scored".
+- CLI --report on throwaway 12-task fixture with 5 common tasks -> exit 1 with
+  "too few common tasks (5 of 12, fewer than half the set)" and "## Ranking refused" (no ranking).
 
 ## Not done, and why
 
+- No real harness/model run: this row changes report/ranking logic and the selftest plus the frozen 06f results
+  file prove it without loading a model.
+
 ## What is now fragile
+
+- Historical reports already committed keep the old per-arm denominators; only new --report output carries the
+  common-task ranking. Noted in the evidence file.

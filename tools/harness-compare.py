@@ -1950,11 +1950,31 @@ def cell(row, col, total_tasks):
     return '$%.4f' % value
 
 
-def _score_text(row, total_tasks):
-    attempted = row.get('attempted')
-    if attempted is None:
-        attempted = total_tasks
-    return str(row['first_run']) if attempted is None else '%d/%d' % (row['first_run'], attempted)
+def scored_tasks(row):
+    """The task ids this row attempted and scored: a refused prompt and a cell never run are not scores."""
+    return {tid for tid, verdict in (row.get('per_task') or {}).items()
+            if verdict is not None and verdict != 'not run' and not str(verdict).startswith('refused:')}
+
+
+def score_over(row, task_ids):
+    """(first_run, assisted) on `task_ids` only: a rate over a common set, not the arm's own denominator."""
+    per = row.get('per_task') or {}
+    first = sum(1 for tid in task_ids if per.get(tid) == 'first_run')
+    assisted = sum(1 for tid in task_ids if per.get(tid) in ('first_run', 'assisted'))
+    return first, assisted
+
+
+def comparison_pair(plain, row, total_tasks):
+    """One contender against the control over the tasks both attempted and scored."""
+    common = sorted(scored_tasks(plain) & scored_tasks(row))
+    first, assisted = score_over(row, common)
+    plain_first, plain_assisted = score_over(plain, common)
+    too_few = total_tasks is not None and len(common) * 2 < total_tasks
+    return {'harness': row['harness'], 'row': row, 'common': len(common), 'tasks': common,
+            'first_run': first, 'assisted': assisted,
+            'plain_first_run': plain_first, 'plain_assisted': plain_assisted,
+            'lead': first - plain_first, 'minutes': row.get('minutes') or 0.0,
+            'too_few': too_few, 'reason': ''}
 
 
 def ranking(rows, total_tasks=None):
@@ -1966,46 +1986,83 @@ def ranking(rows, total_tasks=None):
     `first_run` is at least RANK_MARGIN task(s) above the control's, and names both numbers when it refuses. A
     run with no plain arm (every run before this row) is refused for the same reason: there is no control to
     clear.
+
+    Measured 2026-12-06f: codex scored 7/9 first_run and plain 7/12, so each pair is ranked only over the cells
+    both arms attempted and scored, with that count stated. A pair whose common tasks are fewer than half the
+    task set is dropped as `too few common tasks` rather than ranked on a denominator that hides what it missed.
     """
     live = [row for row in rows if not row.get('unavailable')]
     plain = next((row for row in live if row['harness'] == PLAIN_NAME), None)
     contenders = [row for row in live if row['harness'] != PLAIN_NAME]
     if plain is None:
-        return {'status': 'refused', 'plain': None, 'best': None,
+        return {'status': 'refused', 'plain': None, 'best': None, 'ranked': [], 'dropped': [], 'pairs': [],
                 'reason': 'This run has no `plain` arm, so there is no control number to clear; add `plain` to '
                           '--harnesses and score it first'}
     if not contenders:
-        return {'status': 'refused', 'plain': plain, 'best': None,
+        return {'status': 'refused', 'plain': plain, 'best': None, 'ranked': [], 'dropped': [], 'pairs': [],
                 'reason': 'The run holds only the plain arm, so there is no harness to rank against it'}
-    best = max(contenders, key=lambda row: (row['first_run'], row['assisted'], -row['minutes']))
-    if best['first_run'] < plain['first_run'] + RANK_MARGIN:
-        return {'status': 'refused', 'plain': plain, 'best': best,
-                'reason': 'The best harness, `%s`, scored %s first_run against the plain arm\'s %s: a comparison '
-                          'must clear the plain arm by at least %d task(s), so these results do not rank the '
-                          'harnesses'
-                          % (best['harness'], _score_text(best, total_tasks),
-                             _score_text(plain, total_tasks), RANK_MARGIN)}
-    ranked = sorted(contenders, key=lambda row: (-row['first_run'], -row['assisted'], row['minutes']))
-    return {'status': 'ranked', 'plain': plain, 'best': best, 'ranked': ranked, 'reason': ''}
+    pairs = [comparison_pair(plain, row, total_tasks) for row in contenders]
+    half = '?' if total_tasks is None else str(total_tasks)
+    for pair in pairs:
+        if pair['too_few']:
+            pair['reason'] = ('too few common tasks (%d of %s, fewer than half the set)'
+                              % (pair['common'], half))
+    eligible = [pair for pair in pairs if not pair['too_few']]
+    dropped = [pair for pair in pairs if pair['too_few']]
+    if not eligible:
+        best = max(dropped, key=lambda pair: (pair['first_run'], pair['assisted'], -pair['minutes']))
+        return {'status': 'refused', 'plain': plain, 'best': best, 'ranked': [], 'dropped': dropped,
+                'pairs': pairs,
+                'reason': 'No harness shares enough scored tasks with the plain arm to rank: '
+                          + '; '.join('`%s` - %s' % (pair['harness'], pair['reason']) for pair in dropped)}
+    best = max(eligible, key=lambda pair: (pair['first_run'], pair['assisted'], -pair['minutes']))
+    if best['first_run'] < best['plain_first_run'] + RANK_MARGIN:
+        for pair in eligible:
+            pair['reason'] = ('`%s`, scored %d/%d first_run against the plain arm\'s %d/%d over %d common '
+                              'task(s) - a comparison must clear the plain arm by at least %d task(s)'
+                              % (pair['harness'], pair['first_run'], pair['common'],
+                                 pair['plain_first_run'], pair['common'], pair['common'], RANK_MARGIN))
+        return {'status': 'refused', 'plain': plain, 'best': best, 'ranked': [], 'dropped': dropped,
+                'pairs': pairs,
+                'reason': 'The best harness, `%s`, scored %d/%d first_run against the plain arm\'s %d/%d over '
+                          '%d common task(s): a comparison must clear the plain arm by at least %d task(s), so '
+                          'these results do not rank the harnesses'
+                          % (best['harness'], best['first_run'], best['common'],
+                             best['plain_first_run'], best['common'], best['common'], RANK_MARGIN)}
+    ranked = sorted(eligible, key=lambda pair: (-pair['first_run'], -pair['assisted'], pair['minutes']))
+    return {'status': 'ranked', 'plain': plain, 'best': best, 'ranked': ranked, 'dropped': dropped,
+            'pairs': pairs, 'reason': ''}
 
 
 def ranking_lines(rows, total_tasks):
     """The report's ranking section, or the refusal that replaces it. Never both."""
     decision = ranking(rows, total_tasks)
     if decision['status'] == 'refused':
-        return ['## Ranking refused', '', '**No ranking is presented.** %s.' % decision['reason']]
-    plain = decision['plain']
+        lines = ['## Ranking refused', '', '**No ranking is presented.** %s.' % decision['reason']]
+        best = decision.get('best')
+        if best is not None and not best.get('too_few'):
+            for pair in decision.get('dropped') or []:
+                lines.append('')
+                lines.append('- `%s` - %s' % (pair['harness'], pair['reason']))
+        return lines
     best = decision['best']
     lines = ['## Ranking', '',
-             '`%s` scores %s first_run against the plain arm\'s %s - a lead of %d task(s), the margin this report '
-             'requires. The plain arm is the control and is not ranked.'
-             % (best['harness'], _score_text(best, total_tasks), _score_text(plain, total_tasks),
-                best['first_run'] - plain['first_run']), '']
-    for index, row in enumerate(decision['ranked'], 1):
-        lines.append('%d. `%s` - first_run %s, assisted %s, %s min, %s'
-                     % (index, row['harness'], cell(row, 'first_run', total_tasks),
-                        cell(row, 'assisted', total_tasks), cell(row, 'minutes', total_tasks),
+             '`%s` scores %d/%d first_run against the plain arm\'s %d/%d over %d common task(s) - a lead of %d '
+             'task(s), the margin this report requires. The plain arm is the control and is not ranked.'
+             % (best['harness'], best['first_run'], best['common'],
+                best['plain_first_run'], best['common'], best['common'], best['lead']), '']
+    for index, pair in enumerate(decision['ranked'], 1):
+        row = pair['row']
+        lines.append('%d. `%s` - first_run %d/%d over %d common task(s), assisted %d/%d, %s min, %s'
+                     % (index, pair['harness'], pair['first_run'], pair['common'], pair['common'],
+                        pair['assisted'], pair['common'], cell(row, 'minutes', total_tasks),
                         cell(row, 'cost_usd', total_tasks)))
+    dropped = decision.get('dropped') or []
+    if dropped:
+        lines.append('')
+        lines.append('Not ranked:')
+        for pair in dropped:
+            lines.append('- `%s` - %s' % (pair['harness'], pair['reason']))
     return lines
 
 
@@ -2099,7 +2156,11 @@ def render_report(meta, rows, tasks, price_in, price_out):
             if row.get('unavailable'):
                 cells.append('unavailable')
             else:
-                cells.append(row['per_task'].get(task['id'], 'not run'))
+                verdict = row['per_task'].get(task['id'], 'not run')
+                if verdict == 'not run' or str(verdict).startswith('refused:'):
+                    cells.append('not scored')
+                else:
+                    cells.append(verdict)
         lines.append('| %s | %s |' % (task['id'], ' | '.join(cells)))
     lines.append('')
     refused = [(row['harness'], tid, verdict) for row in rows
@@ -3098,6 +3159,131 @@ def selftest(root):
                     'the ranking does not state the margin over the plain arm', fails)
             _assert('1. `stub-best`' in clear_text and '2. `stub-second`' in clear_text,
                     'the ranking is not presented in order', fails)
+
+            # A pair is ranked over the tasks both arms attempted and scored, and says how many that is.
+            # Measured 2026-12-06f: codex 7/9 against plain 7/12 ranked on two different denominators. The stub
+            # below stands at 7/9 against a plain 7/12, sharing 9 scored tasks - and plain's 7 passes include 2
+            # outside that common set, so on the shared tasks it is 5/9 against 7/9. A third arm shares only 5
+            # scored tasks of 12 and must be dropped as `too few common tasks`, not ranked.
+            def write_task_comparison(path, arms):
+                cmp_tasks = [t['id'] for t in tasks]
+                rmeta = dict(meta, tasks=cmp_tasks, harnesses=[name for name, _ in arms], scratch=scratch)
+                out = Results(path)
+                write_run_header(out, rmeta)
+                for name, outcomes in arms:
+                    out.write({'kind': 'harness', 'harness': name,
+                               'version': 'stub plain arm' if name == PLAIN_NAME else 'stub (fix)',
+                               'unavailable': None})
+                    for task in tasks:
+                        value = outcomes.get(task['id'])
+                        if value is None:
+                            continue
+                        if value == 'refused':
+                            out.attempt(harness=name, task=task['id'], seed=task['seed'],
+                                        seed_sha256='0' * 64, session=1, prompt_tokens=10,
+                                        tokenizer='tokenizer', outcome='refused: prompt 10 > ctx 8',
+                                        tokens={'in': 0, 'out': 0}, seconds=0.0, changed=False,
+                                        acceptance_rc=None)
+                        else:
+                            passed = value == 'passed'
+                            out.attempt(harness=name, task=task['id'], seed=task['seed'],
+                                        seed_sha256='0' * 64, session=1, prompt_tokens=10,
+                                        tokenizer='tokenizer', outcome='passed' if passed else 'failed',
+                                        tokens={'in': 10, 'out': 5}, seconds=0.1, changed=True,
+                                        acceptance_rc=0 if passed else 1)
+                out.end()
+                out.close()
+                return path
+
+            ids = [t['id'] for t in tasks]
+            common9 = ids[3:]
+            plain_outcomes = {ids[0]: 'passed', ids[1]: 'passed', ids[2]: 'failed'}
+            for tid in common9[:5]:
+                plain_outcomes[tid] = 'passed'
+            for tid in common9[5:]:
+                plain_outcomes[tid] = 'failed'
+            best_outcomes = {tid: 'passed' for tid in common9[:7]}
+            for tid in common9[7:]:
+                best_outcomes[tid] = 'failed'
+            small_outcomes = {tid: 'passed' for tid in ids[:5]}
+            small_outcomes[ids[5]] = 'refused'
+            common_path = write_task_comparison(
+                os.path.join(td, 'ranking-common.jsonl'),
+                [(PLAIN_NAME, plain_outcomes), ('stub-nine', best_outcomes), ('stub-small', small_outcomes)])
+            common_meta, common_records = load_results(common_path)
+            common_rows, common_tasks = rows_from_results(common_meta, common_records)
+            _assert(len(common_tasks) == 12, 'the common-task fixture holds %d tasks, not 12'
+                    % len(common_tasks), fails)
+            common_by = {row['harness']: row for row in common_rows}
+            _assert(common_by[PLAIN_NAME]['first_run'] == 7
+                    and common_by['stub-nine']['first_run'] == 7
+                    and common_by['stub-nine']['attempted'] == 9,
+                    'the fixture arms read plain %r/%r and stub-nine %r/%r, not 7/12 and 7/9'
+                    % (common_by[PLAIN_NAME]['first_run'], common_by[PLAIN_NAME]['attempted'],
+                       common_by['stub-nine']['first_run'], common_by['stub-nine']['attempted']), fails)
+            common_decision = ranking(common_rows, len(common_tasks))
+            _assert(common_decision['status'] == 'ranked',
+                    '7/9 against 7/12 on 9 common tasks was not ranked: %r' % common_decision, fails)
+            _assert([pair['harness'] for pair in common_decision['ranked']] == ['stub-nine'],
+                    'the ranked pairs are %r, not only stub-nine'
+                    % [pair['harness'] for pair in common_decision['ranked']], fails)
+            top = common_decision['ranked'][0]
+            _assert(top['common'] == 9 and top['first_run'] == 7 and top['plain_first_run'] == 5,
+                    'the pair was not scored on the 9 common tasks (common=%r first=%r plain=%r)'
+                    % (top['common'], top['first_run'], top['plain_first_run']), fails)
+            _assert([pair['harness'] for pair in common_decision['dropped']] == ['stub-small']
+                    and 'too few common tasks' in common_decision['dropped'][0]['reason'],
+                    'the pair with 5 common tasks was not dropped as too few common tasks: %r'
+                    % common_decision['dropped'], fails)
+            _, _, _, common_problems, common_out = report_from_results(
+                common_path, os.path.join(td, 'ranking-common.md'))
+            with open(common_out, encoding='utf-8') as fh:
+                common_text = fh.read()
+            _assert(any(row['harness'] == 'stub-small' for row in common_rows), 'fixture lost the small arm', fails)
+            _assert('\n## Ranking\n' in common_text and 'over 9 common task(s)' in common_text,
+                    'the report does not print the 9 common tasks beside the pair', fails)
+            _assert('first_run 7/9 over 9 common task(s)' in common_text,
+                    'the ranked pair does not show its rate over the common tasks', fails)
+            _assert('too few common tasks' in common_text and '5 of 12' in common_text,
+                    'the dropped pair is not reported as too few common tasks (5 of 12)', fails)
+            small_task = ids[5]
+            small_line = next((line for line in common_text.splitlines()
+                               if line.startswith('| %s |' % small_task)), '')
+            _assert(small_line.rstrip().endswith('| not scored |'),
+                    'a refused cell is not marked `not scored` in the per-task table: %r' % small_line, fails)
+            never_task = ids[6]
+            never_line = next((line for line in common_text.splitlines()
+                               if line.startswith('| %s |' % never_task)), '')
+            _assert(never_line.rstrip().endswith('| not scored |'),
+                    'a cell never attempted is not marked `not scored` in the per-task table: %r'
+                    % never_line, fails)
+            _assert(not any('stub-small' in p for p in common_problems),
+                    'stub-small was reported as a ranked problem: %r' % common_problems, fails)
+
+            # The same 5 common tasks of 12 alone with the plain arm: no pair is ranked and the report says why.
+            small_path = write_task_comparison(
+                os.path.join(td, 'ranking-too-few.jsonl'),
+                [(PLAIN_NAME, plain_outcomes), ('stub-small', small_outcomes)])
+            small_meta, small_records = load_results(small_path)
+            small_rows, small_tasks = rows_from_results(small_meta, small_records)
+            small_decision = ranking(small_rows, len(small_tasks))
+            _assert(small_decision['status'] == 'refused' and small_decision['ranked'] == [],
+                    'a pair with 5 common tasks out of 12 was ranked: %r' % small_decision, fails)
+            _assert('too few common tasks' in small_decision['reason']
+                    and '5 of 12' in small_decision['reason'],
+                    'the refusal does not say too few common tasks (5 of 12): %r'
+                    % small_decision['reason'], fails)
+            _, _, _, small_problems, small_out = report_from_results(
+                small_path, os.path.join(td, 'ranking-too-few.md'))
+            with open(small_out, encoding='utf-8') as fh:
+                small_text = fh.read()
+            _assert('\n## Ranking refused\n' in small_text and '\n## Ranking\n' not in small_text,
+                    'the too-few report presents a ranking', fails)
+            _assert('too few common tasks' in small_text and '5 of 12' in small_text,
+                    'the too-few report does not say too few common tasks (5 of 12)', fails)
+            _assert(any(p.startswith('ranking refused') and 'too few common tasks' in p
+                        for p in small_problems),
+                    '--report did not flag the dropped pair as a refused ranking: %r' % small_problems, fails)
 
             # A correction lives in the report a reader opens, not only in a note beside it. Market 2026-12-07
             # (g-harness-evals keeps `Corrected <date>:` inside its rankings). The same results file is rendered
