@@ -1,0 +1,12 @@
+# Four harnesses drive one local model over the 12-task seeded set, scored by first-run pass, assisted pass, minutes and cost - the-harnesses-are-compared-on-our-tasks
+
+Task: the-harnesses-are-compared-on-our-tasks
+Started: 2026-12-14 16:47
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
