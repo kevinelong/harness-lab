@@ -1,0 +1,14 @@
+{
+  "id": "the-overnight-pin-row-names-a-gate-that-fails-at-base",
+  "title": "The overnight pin row names a gate that exists and fails at base instead of a test file absent from trunk",
+  "acceptance": "powershell -NoProfile -File tools/gate-overnight-pin-row.ps1 must exit 0: docs/rows/the-overnight-loop-uses-the-hand-pinned-project.json carries an acceptance that starts with powershell -NoProfile -File tools/gate-overnight-pin.ps1, names no tools/test-overnight.ps1 command, and still names the fleet-round-next.txt requirement. The gate tools/gate-overnight-pin.ps1 is authored at base and fails at base (overnight.ps1 ignores the pin); the repair edits only the row file.",
+  "note": "Queued by manager cycle 22:29, 2026-12-14, after preflight at 21:30 measured the head row unclassified at base 089ea8a (tools/test-overnight.ps1 is not at base, Q61) and the round at 22:29 bounced on its kept tree (Q59). The manager authored tools/gate-overnight-pin.ps1 on trunk: the same three scenario checks the kept tree's test made, with the PowerShell one-element-array unrolling fixed (@(...) outside the if branch, so $calls.Count is 1), failing at base because tools/overnight.ps1 ignores logs/fleet-round-next.txt and passing against the kept tree's implementation (6/6). The repair edits only the row's acceptance; it does not clear the kept tree (Q59, Kevin's).",
+  "files": [
+    "docs\\rows\\the-overnight-loop-uses-the-hand-pinned-project.json"
+  ],
+  "kind": "fix",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager",
+  "depends_on": []
+}
