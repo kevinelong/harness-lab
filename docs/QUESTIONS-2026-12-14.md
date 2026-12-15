@@ -438,3 +438,16 @@ still refused every round by its kept tree `C:/Users/kevin/harness-lab-work/the-
 Blocking the row and queueing a repair row was left undone this cycle: the queue has no second pending row and no
 existing base-failing command to name. Kevin: clear the kept tree, and decide whether the kept test is completed
 (or committed to trunk as the base-failing check) before re-claiming the row.
+
+## Q62 - the harness-lab kept tree's pin implementation works; its test is broken by a PS unroll (measured 22:31)
+
+`C:/Users/kevin/harness-lab-work/the-overnight-loop-uses-the-hand-pinned-project/tools/test-overnight.ps1` reports
+3 of 6 checks failing, but the failures are in the test, not in the diff (`M tools/overnight.ps1`, +27 lines, which
+reads the pin, names it in the log, deletes it only when a round starts). Each `$calls = if (...) { @(...) }` assignment
+unrolls a one-element array to a scalar PSCustomObject, so `.Count` is empty and `-eq 1` is false. With `@()` outside
+the if, the same implementation passes 6/6 (`tools/gate-overnight-pin.ps1` against a temp copy, measured 22:31).
+Manager choice: kept the kept tree untouched (Q59 stays Kevin's); authored `tools/gate-overnight-pin.ps1` on trunk
+(fails at base 4/6, passes 6/6 against the kept implementation), blocked the head row with the Q61 verdict, and queued
+the repair row `the-overnight-pin-row-names-a-gate-that-fails-at-base` (preflight 22:31 `released`, log
+`preflight-20261214-223159-...`). For Kevin: clearing the kept tree (`git worktree remove --force` + `branch -D`) is
+still the only way the rows-id can be claimed again; the repair row only rewrites that row's acceptance.
