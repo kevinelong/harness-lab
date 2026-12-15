@@ -842,7 +842,14 @@ foreach ($p in $projects) {
     $roundStarted = Get-Date
     $roundLines = New-Object System.Collections.Generic.List[string]
     try {
-        & powershell -NoProfile -ExecutionPolicy Bypass -Command "& '$runner' -Repo '$path' -Main '$branch' -Max $Max -Minutes $Minutes -Test '$test'$storeArg$ompArg$capArg" 2>&1 | ForEach-Object {
+        # The command string goes to the child as -EncodedCommand (base64 UTF-16LE). Measured 2026-12-14 16:05: with
+        # `-Command "... -Test '$test'..."` the invoking PowerShell 5.1 native-argument quoting stripped the double
+        # quotes from a test command like `cmd /c "a && b"`, leaving `cmd /c a && b`, which the driver's gate wrapper
+        # (PowerShell 5.1) then refused as a parse error: every harness-lab gate read "the command never started - no
+        # marker was written" and three rounds were blocked falsely (Q52). EncodedCommand carries the string verbatim.
+        $inner = "& '$runner' -Repo '$path' -Main '$branch' -Max $Max -Minutes $Minutes -Test '$($test.Replace("'", "''"))'$storeArg$ompArg$capArg"
+        $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($inner))
+        & powershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand $encoded 2>&1 | ForEach-Object {
             $roundLine = "$_"
             $roundLines.Add($roundLine)
             Write-Output $roundLine

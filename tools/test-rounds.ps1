@@ -31,11 +31,12 @@ param(
     [int]$MaxPending = 0
 )
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
+[System.IO.File]::WriteAllText((Join-Path $here 'seen-test.txt'), "$Test")
 Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $here 'round-output.txt')
 exit 0
 '@
 
-function New-Fixture([string]$DirName, [string]$OutputText) {
+function New-Fixture([string]$DirName, [string]$OutputText, [string]$TestCommand = 'cmd /c exit 0') {
     $repo = Join-Path $root $DirName
     New-Item -ItemType Directory -Force -Path (Join-Path $repo 'docs') | Out-Null
     [System.IO.File]::WriteAllText((Join-Path $repo 'docs\PLAN.json'), (@{ tasks = @(
@@ -46,7 +47,7 @@ function New-Fixture([string]$DirName, [string]$OutputText) {
     $stub = Join-Path $repo 'stub-runner.ps1'
     [System.IO.File]::WriteAllText($stub, $stubBody)
     $registry = Join-Path $repo 'registry.json'
-    [System.IO.File]::WriteAllText($registry, (@{ runner = $stub; projects = @(@{ name = 'fixture'; path = $repo; test = 'cmd /c exit 0'; branch = 'master' }) } | ConvertTo-Json -Depth 6))
+    [System.IO.File]::WriteAllText($registry, (@{ runner = $stub; projects = @(@{ name = 'fixture'; path = $repo; test = $TestCommand; branch = 'master' }) } | ConvertTo-Json -Depth 6))
     $previous = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     try {
@@ -138,6 +139,18 @@ try {
     if ((Get-RefusedCount $run3.text) -lt 1) {
         $failures += 'case 3: the summary refused count is not at least 1'
     }
+
+    # --- case 4: a test command carrying double quotes reaches the runner verbatim (Q52) ---------------------------
+    $quoted = 'cmd /c "python tools/check-docs.py --root . && python tools/check-claims.py --root ."'
+    $four = New-Fixture 'quoted-test' $stoppedBefore $quoted
+    $run4 = Invoke-Rounds $four
+    $transcript += @('case 4 (quoted test command):', $run4.text)
+    $seenPath = Join-Path $four.repo 'seen-test.txt'
+    $seen = if (Test-Path -LiteralPath $seenPath) { Get-Content -Raw -Encoding UTF8 -LiteralPath $seenPath } else { $null }
+    $transcript += @("case 4 seen-test: [$seen]")
+    if ($seen -ne $quoted) {
+        $failures += ("case 4: the runner received Test=[{0}] instead of [{1}]" -f $seen, $quoted)
+    }
 } finally {
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
 }
@@ -147,5 +160,5 @@ if ($failures.Count) {
     foreach ($f in $failures) { Write-Host ("test-rounds: FAIL {0}" -f $f) }
     exit 1
 }
-Write-Host 'test-rounds: PASS - a refused merge and a stopped-before-starting round with done=0 are named refused, add to the refused count and fail the pass; a done=1 round still prints ran'
+Write-Host 'test-rounds: PASS - a refused merge and a stopped-before-starting round with done=0 are named refused, add to the refused count and fail the pass; a done=1 round still prints ran; a test command with double quotes reaches the runner verbatim'
 exit 0
