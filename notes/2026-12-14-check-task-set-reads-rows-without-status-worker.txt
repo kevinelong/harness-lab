@@ -1,0 +1,12 @@
+# The row gate accepts a split-repo row whose status, position and budget live outside the file - check-task-set-reads-rows-without-status
+
+Task: check-task-set-reads-rows-without-status
+Started: 2026-12-14 17:06
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
