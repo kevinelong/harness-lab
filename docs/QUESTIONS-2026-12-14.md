@@ -335,3 +335,28 @@ printed `tests_ok=True`. Cause: `tools/rounds.ps1` ran the nested runner with `&
 Fixed by starting the child with `System.Diagnostics.Process` (raw redirected stdout/stderr, async stderr drain) and
 discarding CLIXML stderr. `tools/test-rounds.ps1` case 5 writes 13 KB of malformed CLIXML to stderr; rounds.ps1 now
 reports `ran - fixture: round finished, exit 0` (PASS, 8.4 s).
+
+## Q54 - lumen's 15:50 row-spec repair made acceptances runnable but not failing-at-base (measured 17:00)
+
+Commit a804f3f (the-row-specs-say-what-a-machine-runs, 15:50) prepended a command to every lumen row's acceptance
+and mapped sizes to small|medium|long (`scripts/check-row-specs.ps1` now exits 0). Preflight at base a804f3f
+(`run-plan.ps1 -Repo C:/Users/kevin/lumen -Main main -Preflight -DryRun`) shows the queue still bounces: head
+`0019-vfd` unclassified - `scripts/gate-grid.ps1` exits 1 because `target/release/lumen.exe` is not built in the clean
+worktree (only `gates.ps1` runs gate-cargo first), and the classifier printed `the command could not be found:
+powershell`; next `0020-resampler-docs` refused - `scripts/gates.ps1` exits 0 at base (2m+). Every pending row's
+leading command is `cargo test -p lumen-cli`, `cargo test -p lumen-core`, `scripts/gates.ps1` or `gate-grid.ps1`, all
+green or unbuilt at base; none fails at base. No repair row queued: as Q49, no existing lumen command fails at base,
+so a repair row cannot pass preflight itself. For Kevin: add a preflight allowance for feature rows (a new test or
+flag named in the acceptance) or rewrite acceptances to name an unimplemented command. Manager choice this cycle:
+blocked `0019-vfd` in the store (reversible) with the measured verdict; left `0020-resampler-docs` for the next
+reader because a branch exists for it (Q55).
+
+## Q55 - lumen's main checkout is on plan/0025-seek-ring-flush; manager.py steering would push there (observed 17:02)
+
+lumen's primary checkout HEAD is `plan/0025-seek-ring-flush` (dbe87f0, 16:37), not `main` (a804f3f). Reflog shows
+main -> plan/0020-resampler-docs (93676f8, 16:03) -> plan/0025-seek-ring-flush (dbe87f0, 16:37); both branches are on
+origin, the store still has 0020 and 0025 pending, and no lumen run-plan/round log exists after 14:28. A person's
+session appears to be working lumen rows by hand in the primary checkout. `tools/manager.py` `commit_path` commits on
+HEAD and `push_trunk` pushes HEAD, so `--say lumen` now would commit a review file onto `plan/0025-seek-ring-flush`.
+Manager choice: no manager.py write to lumen; no checkout or branch touched; store write only. For Kevin: confirm
+whether those branches are hand work to finish/merge, and whether the checkout should be returned to main.
