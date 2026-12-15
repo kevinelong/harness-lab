@@ -1,0 +1,12 @@
+# Steering reaches the manager as two typed verbs - comment and queue - audited, idempotent, and refused while a round is live - the-manager-steers-in-typed-verbs
+
+Task: the-manager-steers-in-typed-verbs
+Started: 2026-12-14 20:50
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
