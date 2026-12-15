@@ -427,3 +427,14 @@ could name a scratch root; not fixed this cycle.
 asserts the logged worktree path is outside TEMP (8/8 checks pass, 2.14 s). Re-ran iimage preflight: the press-queue
 row is now `released` in 2.7 s (`src/press_queue.rs` absent at base), and the row was reset pending after its repair
 row landed (1d2520c, 0.237.1).
+
+## Q61 - harness-lab head row preflight is unclassified; its kept tree still blocks (measured 2026-12-14 21:30)
+
+`run-plan.ps1 -Repo C:/Users/kevin/harness-lab -Preflight -DryRun` at base 089ea8a:
+`the-overnight-loop-uses-the-hand-pinned-project unclassified - the command could not be found:
+tools/test-overnight.ps1 is not at 089ea8a73f5bf50977ea099a0bc8c07f8421b446`. The head row (position 52) is also
+still refused every round by its kept tree `C:/Users/kevin/harness-lab-work/the-overnight-loop-uses-the-hand-pinned-project`
+(Q59: `M tools/overnight.ps1`, `?? tools/test-overnight.ps1`; the kept test reports 3 of 6 checks failing, 19:37).
+Blocking the row and queueing a repair row was left undone this cycle: the queue has no second pending row and no
+existing base-failing command to name. Kevin: clear the kept tree, and decide whether the kept test is completed
+(or committed to trunk as the base-failing check) before re-claiming the row.
