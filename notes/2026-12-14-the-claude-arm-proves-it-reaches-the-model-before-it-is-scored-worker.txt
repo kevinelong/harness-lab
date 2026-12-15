@@ -5,8 +5,31 @@ Started: 2026-12-14 19:20
 
 ## What this turn changed
 
+- tools/harness-compare.py: Harness.log_tail()/log_label (base empty), ClaudeHarness reads the last 800 chars of
+  bridge.log, and canary() appends " - last lines of its bridge log:\n<tail>" to the unavailable reason when the
+  session moved zero server tokens. SilentStubHarness writes a session.log line and the selftest asserts the
+  refusal quotes it (every harness class declared there stays on the shared contract).
+- docs/evidence/the-claude-arm-proves-it-reaches-the-model-before-it-is-scored.md written; row note updated.
+
 ## What was measured
+
+- python tools/harness-compare.py --selftest: ok, exit 0, 187.35 s (zero-token stub refused with its log tail).
+- python tools/claude-bridge.py --selftest: ok, exit 0, 2.97 s.
+- python tools/harness-compare.py --run --harnesses claude --tasks docs-gate-empty-document --ctx 65536
+  --timeout 900: rc=0, 362.70 s, canary ok (525 prompt token(s), 32.9 s), row 1/1 first_run in 4.83 min,
+  547/18 tokens, scratch bridge.log 10 POST /v1/messages lines to Qwen3-Coder-30B-A3B-Instruct.i1-IQ4_XS.
+- 06c results.jsonl jq check: 12 claude attempts, 10 first_run, 5649/1365 tokens; --report from that file alone
+  renders the claude row 12/12 attempted, 10/12 first_run, 5649/1365 with today's code.
+- check-docs and check-claims ok, exit 0.
 
 ## Not done, and why
 
+- The 12-task plain,claude acceptance run was not repeated today: the claude arm runs at its 1200 s floor and
+  06c took 121.98 min for claude alone, over this row's 60-minute budget. The committed 06c report/results pair is
+  the 12/12 acceptance record; today's single-task run re-proved the route and canary on the current tree.
+
 ## What is now fragile
+
+- The quoted log tail is capped at 800 chars; a chatty bridge can push the failing line out, and the full log is
+  kept in the run's scratch directory named in the report.
+- A canary session that hangs to its 180 s cap leaves a mid-stream last line in the bridge log, not an error.
