@@ -662,10 +662,10 @@ class StubModelHandler(BaseHTTPRequestHandler):
 class StubServer(Server):
     """A model server for --selftest and --smoke: same two endpoints the real one exposes, no weights."""
 
-    def __init__(self, port=0):
+    def __init__(self, port=0, handler=None):
         super().__init__('http://127.0.0.1:0', 0, 'stub-model', 'selftest-build (no weights)',
                          model_info='<stub-model>')
-        self.httpd = ThreadingHTTPServer(('127.0.0.1', port), StubModelHandler)
+        self.httpd = ThreadingHTTPServer(('127.0.0.1', port), handler or StubModelHandler)
         self.httpd.counter = {'prompt': 0, 'predicted': 0}
         self.httpd.count_request = self._count_request
         self.port = self.httpd.server_address[1]
@@ -2870,46 +2870,154 @@ def selftest(root):
             _assert('docs/SUBSTRATES.md' in two,
                     'the plain arm second attempt does not show the file it must change', fails)
 
-            assist_script = os.path.join(td, 'plain-assist.py')
-            with open(assist_script, 'w', encoding='utf-8', newline='\n') as fh:
-                fh.write("import json, os, subprocess, sys, urllib.request\n"
-                         "copy, td = os.environ['STUB_COPY'], os.environ['STUB_TASK_DIR']\n"
-                         "session = os.environ.get('STUB_SESSION')\n"
-                         "if session not in ('1', '2'):\n"
-                         "    body = json.dumps({'model': 'stub-model', 'messages': [{'role': 'user', "
-                         "'content': 'canary'}]}).encode()\n"
-                         "    req = urllib.request.Request(os.environ.get('STUB_BASE') or os.environ['PLAIN_BASE'] + '/chat/completions', data=body,"
-                         " headers={'Content-Type': 'application/json'})\n"
-                         "    urllib.request.urlopen(req, timeout=60).read()\n"
-                         "    sys.exit(0)\n"
-                         "task = json.load(open(os.path.join(td, 'task.json'), encoding='utf-8'))\n"
-                         "if os.environ.get('STUB_SESSION') == '1':\n"
-                         "    for t in task.get('targets') or []:\n"
-                         "        p = os.path.join(copy, *[x for x in t.replace(os.sep, '/').split('/') if x])\n"
-                         "        if os.path.isfile(p):\n"
-                         "            open(p, 'a', encoding='utf-8').write(chr(10))\n"
-                         "else:\n"
-                         "    sys.exit(subprocess.run([sys.executable, os.path.join(td, 'fix.py'), copy]).returncode)\n")
+            # Both directions through the control's own reply path (chat completion -> <file> block -> disk), not
+            # a helper script that edits the copy itself: a stub model whose second reply carries the reference fix
+            # as a <file> block must make the plain arm reach `assisted`, and one whose second reply is still wrong
+            # must leave the cell `failed` with both edits recorded as applied - so a control scoring 0 is
+            # distinguishable from a control whose file-block plumbing never applies an edit at all.
+            plain_rel = 'docs/SUBSTRATES.md'
+            with open(os.path.join(probe_copy, plain_rel), encoding='utf-8') as fh:
+                seeded_doc = fh.read()
+            fixed_copy = os.path.join(td, 'plain-fixed-repo')
+            shutil.copytree(probe_copy, fixed_copy)
+            fix_rc, fix_out, _ = run_argv(
+                [sys.executable, os.path.join('tasks', probe_task['id'], 'fix.py'), fixed_copy], fixed_copy)
+            _assert(fix_rc == 0, 'the reference fix did not run on the probe copy: %r' % fix_out, fails)
+            with open(os.path.join(fixed_copy, plain_rel), encoding='utf-8') as fh:
+                fixed_doc = fh.read()
 
-            class FixesOnlySecond(PlainHarness):
-                def argv(self, prompt, cwd):
-                    return [sys.executable, assist_script, prompt]
+            def file_block(text):
+                return '<file path="%s">\n%s\n</file>' % (plain_rel, text.rstrip('\n'))
 
-            assist_results = Results(os.path.join(td, 'assist.jsonl'))
-            write_run_header(assist_results, dict(meta, tasks=[probe_task['id']], harnesses=['plain-assist'],
-                                                  ctx=100000, scratch=scratch))
-            assist_rows, _ = run_matrix(root, [probe_task],
-                                        [FixesOnlySecond('plain-assist', scratch, 'stub-model', server)],
-                                        server, scratch, timeout=120, transcripts=transcripts,
-                                        results=assist_results, ctx=100000)
-            assist_results.end()
-            assist_results.close()
+            wrong_first = seeded_doc.rstrip('\n') + '\n<!-- first reply: edited, conflict markers still present -->'
+            wrong_second = seeded_doc.rstrip('\n') + '\n<!-- second reply: edited, still wrong -->'
+
+            def scripted_plain_server(second_reply):
+                seen_prompts = []
+
+                class Handler(StubModelHandler):
+                    def do_POST(self):
+                        if not self.path.endswith('/chat/completions'):
+                            return super().do_POST()
+                        length = int(self.headers.get('Content-Length') or 0)
+                        raw = self.rfile.read(length) if length else b''
+                        body = body_from(raw)
+                        self.server.count_request()
+                        prompt_text = '\n'.join(str(m.get('content') or '')
+                                                for m in body.get('messages') or [])
+                        seen_prompts.append(prompt_text)
+                        if 'Reply with the single word READY' in prompt_text:
+                            reply = 'READY'
+                        elif 'Your previous attempt failed' in prompt_text:
+                            reply = second_reply
+                        else:
+                            reply = file_block(wrong_first)
+                        self._json(200, {'id': 'stub', 'object': 'chat.completion', 'model': 'stub-model',
+                                         'choices': [{'index': 0, 'finish_reason': 'stop',
+                                                      'message': {'role': 'assistant', 'content': reply}}],
+                                         'usage': {'prompt_tokens': 20, 'completion_tokens': 5,
+                                                   'total_tokens': 25}})
+
+                return StubServer(handler=Handler), seen_prompts
+
+            # Direction 1: the first reply changes the file and leaves the gate red; the second carries the
+            # reference fix as a file block, so the real plain arm must apply it and score `assisted`.
+            assist_server, assist_seen = scripted_plain_server(file_block(fixed_doc))
+            assist_scratch = os.path.join(td, 'plain-assist-runs')
+            os.makedirs(assist_scratch)
+            assist_path = os.path.join(td, 'plain-assist.jsonl')
+            try:
+                assist_results = Results(assist_path)
+                write_run_header(assist_results, dict(
+                    meta, tasks=[probe_task['id']], harnesses=[PLAIN_NAME],
+                    model=assist_server.model, model_info=assist_server.model_info,
+                    build=assist_server.build, port=assist_server.port, base_url=assist_server.base_url,
+                    ctx=100000, scratch=assist_scratch))
+                assist_rows, _ = run_matrix(
+                    root, [probe_task],
+                    [PlainHarness(PLAIN_NAME, assist_scratch, 'stub-model', assist_server)],
+                    assist_server, assist_scratch, timeout=120, transcripts=transcripts,
+                    results=assist_results, ctx=100000)
+                assist_results.end()
+                assist_results.close()
+            finally:
+                assist_server.close()
             verdict2 = assist_rows[0]['per_task'].get(probe_task['id'])
             _assert(verdict2 == 'assisted',
-                    'a control that fixes only on its second attempt scored %r (unavailable=%r), not `assisted`'
-                    % (verdict2, assist_rows[0]['unavailable']), fails)
-            _assert(assist_rows[0]['assisted'] == 1,
-                    'the assisted session was not counted (%r)' % (assist_rows[0]['assisted'],), fails)
+                    'a control whose second reply carries the reference fix scored %r (unavailable=%r), '
+                    'not `assisted`' % (verdict2, assist_rows[0]['unavailable']), fails)
+            _assert(assist_rows[0]['first_run'] == 0 and assist_rows[0]['assisted'] == 1,
+                    'the assisted session was not counted as first_run/assisted 0/1: %r/%r'
+                    % (assist_rows[0]['first_run'], assist_rows[0]['assisted']), fails)
+            _assert(len(assist_seen) == 3 and 'The acceptance command printed:' in assist_seen[-1]
+                    and 'Your previous attempt failed' in assist_seen[-1],
+                    'the plain arm second request did not carry the failing gate output: %r'
+                    % (assist_seen[-1][-200:] if assist_seen else None,), fails)
+            _, assist_file_rows, _, assist_problems, assist_report = report_from_results(
+                assist_path, os.path.join(td, 'plain-assist.md'))
+            with open(assist_report, encoding='utf-8') as fh:
+                assist_text = fh.read()
+            assist_line = next((line for line in assist_text.splitlines()
+                                if line.startswith('| %s |' % PLAIN_NAME)), '')
+            assist_cells = [c.strip() for c in assist_line.strip().strip('|').split('|')]
+            _assert(len(assist_cells) > 4 and assist_cells[3].startswith('0/1 (95% CI ')
+                    and assist_cells[4].startswith('1/1 (95% CI '),
+                    'the report does not show the plain arm\'s assisted count beside first_run (0/1, 1/1): %r'
+                    % assist_line, fails)
+            _assert(assist_problems == [],
+                    'the plain arm assisted file was reported incomplete: %r' % assist_problems, fails)
+
+            # Direction 2: the second reply is still wrong. The cell must stay `failed`, both attempts must be in
+            # the results file, and both must record an applied edit (`changed`), so the zero is about the model's
+            # edit and not about plumbing that never wrote a file.
+            wrong_server, wrong_seen = scripted_plain_server(file_block(wrong_second))
+            wrong_scratch = os.path.join(td, 'plain-wrong-runs')
+            os.makedirs(wrong_scratch)
+            wrong_path = os.path.join(td, 'plain-wrong.jsonl')
+            try:
+                wrong_results = Results(wrong_path)
+                write_run_header(wrong_results, dict(
+                    meta, tasks=[probe_task['id']], harnesses=[PLAIN_NAME],
+                    model=wrong_server.model, model_info=wrong_server.model_info,
+                    build=wrong_server.build, port=wrong_server.port, base_url=wrong_server.base_url,
+                    ctx=100000, scratch=wrong_scratch))
+                wrong_rows, _ = run_matrix(
+                    root, [probe_task],
+                    [PlainHarness(PLAIN_NAME, wrong_scratch, 'stub-model', wrong_server)],
+                    wrong_server, wrong_scratch, timeout=120, transcripts=transcripts,
+                    results=wrong_results, ctx=100000)
+                wrong_results.end()
+                wrong_results.close()
+            finally:
+                wrong_server.close()
+            wrong_verdict = wrong_rows[0]['per_task'].get(probe_task['id'])
+            _assert(wrong_verdict == 'failed',
+                    'a control whose second reply is still wrong scored %r, not `failed`' % wrong_verdict, fails)
+            _assert(wrong_rows[0]['first_run'] == 0 and wrong_rows[0]['assisted'] == 0,
+                    'a control whose second reply is still wrong was counted as %r/%r'
+                    % (wrong_rows[0]['first_run'], wrong_rows[0]['assisted']), fails)
+            _assert(len(wrong_seen) == 3 and 'The acceptance command printed:' in wrong_seen[-1],
+                    'the plain arm second request for the wrong-reply case did not carry the gate output: %r'
+                    % (wrong_seen[-1][-200:] if wrong_seen else None,), fails)
+            wrong_loaded, wrong_records = load_results(wrong_path)
+            wrong_attempts = [r for r in wrong_records if r['kind'] == 'attempt']
+            _assert([(r.get('session'), r.get('outcome'), r.get('changed')) for r in wrong_attempts]
+                    == [(1, 'failed', True), (2, 'failed', True)],
+                    'a control whose second reply was still wrong did not record two applied failed attempts: %r'
+                    % [(r.get('session'), r.get('outcome'), r.get('changed')) for r in wrong_attempts], fails)
+            _, wrong_file_rows, _, wrong_problems, wrong_report = report_from_results(
+                wrong_path, os.path.join(td, 'plain-wrong.md'))
+            with open(wrong_report, encoding='utf-8') as fh:
+                wrong_text = fh.read()
+            wrong_line = next((line for line in wrong_text.splitlines()
+                               if line.startswith('| %s |' % PLAIN_NAME)), '')
+            wrong_cells = [c.strip() for c in wrong_line.strip().strip('|').split('|')]
+            _assert(len(wrong_cells) > 4 and wrong_cells[3].startswith('0/1 (95% CI ')
+                    and wrong_cells[4].startswith('0/1 (95% CI '),
+                    'the report of a failed plain cell does not show 0/1 first_run and 0/1 assisted: %r'
+                    % wrong_line, fails)
+            _assert(wrong_problems == [],
+                    'the plain arm wrong-reply file was reported incomplete: %r' % wrong_problems, fails)
 
             # --report alone: a complete results file renders a complete report and exits 0.
             cli_path = os.path.join(td, 'cli.jsonl')
@@ -3964,11 +4072,13 @@ def selftest(root):
         print('harness-compare: selftest FAILED')
         return 1
     print('harness-compare: selftest ok (%d task(s) x %d stub harnesses, a silent one refused, an incomplete row '
-          'refused, every attempt on disk, an oversized prompt refused, a smaller configured context named on its '
-          'row and beside the refusals while the served size is not, --report from the file alone, a resumed '
-          'file skips what it measured and retries a refusal, the plain arm driven through one session and its '
-          'file blocks applied, a first prompt built only after the copy and its seed exist, a control fixing only on '
-          'its second attempt scored assisted, time and tokens per solved task on a stub file with a first-session '
+         'refused, every attempt on disk, an oversized prompt refused, a smaller configured context named on its '
+         'row and beside the refusals while the served size is not, --report from the file alone, a resumed '
+         'file skips what it measured and retries a refusal, the plain arm driven through one session and its '
+         'file blocks applied, a first prompt built only after the copy and its seed exist, a control whose second '
+         'reply carries the reference fix scored assisted while one whose second reply stays wrong stayed failed '
+         'with both edits applied and the assisted count shown beside first_run, time and tokens per solved task '
+         'on a stub file with a first-session '
           'and a second-session solve, a tie and overlapping intervals ranking nothing, a separated interval '
           'ranked, a correction '
           'appended after its report was first written rendered in it while an uncorrected file prints no such '
