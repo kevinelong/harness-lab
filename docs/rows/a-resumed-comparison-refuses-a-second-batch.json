@@ -1,0 +1,15 @@
+{
+  "id": "a-resumed-comparison-refuses-a-second-batch",
+  "title": "A resumed comparison refuses to pool attempts measured by two versions of the same harness",
+  "acceptance": "A resumed `tools/harness-compare.py --run` compares every harness's current version with the version recorded in the results file for that harness and, on a mismatch, stops with a message naming the harness and both versions and telling the reader to pass a new `--results` path; a same-version resume still appends and skips as before. The report's arm rows carry the version each attempt was measured under, and `--report` refuses to print a comparison whose attempts for one harness span more than one version, naming the versions. `--selftest` proves the refusal on a recorded version mismatch and proves a same-version resume still completes.",
+  "note": "Market 2026-12-14: EveryInc/compound-engineering-plugin v3.40.0 (PR #2160 merged 2026-12-13T08:31:21Z, 391045f7f733, https://github.com/EveryInc/compound-engineering-plugin/pull/2160) states the rule for eval arms: compare only arms from one batch, because drift in host CLIs and models between batches can look like a gain or regression neither skill caused; resuming an output directory that still holds cells from an earlier batch is one of the two documented ways to break it. We share that shape. resume_state (tools/harness-compare.py:1513-1538) checks schema, model, ctx and tariff but never compares the per-harness version records (:1770 writes it; :1620 reads the last one) with the version the resumed run is about to use. When the same harness name is resumed after an upgrade, old and new attempts stay in one row and rows_from_results (:1609-1611, :1620) attributes the whole row to the last version record; the report has no batch column. We also already refuse a model, context or tariff change for the same reason, so the check for a harness version change is the missing half of the rule we printed.",
+  "files": [
+    "tools/harness-compare.py",
+    "docs/evidence/a-resumed-comparison-refuses-a-second-batch.md"
+  ],
+  "kind": "none",
+  "size": "medium",
+  "budget": 35,
+  "origin": "market",
+  "status": "pending"
+}

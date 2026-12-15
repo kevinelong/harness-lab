@@ -1,0 +1,15 @@
+{
+  "id": "a-resumed-comparison-checks-the-task-it-measured",
+  "title": "A resumed comparison skips a measured cell only when the task it would run is the task that was measured",
+  "acceptance": "Every attempt record written by `tools/harness-compare.py --run` carries a digest of the task definition (acceptance, targets, statement) beside its `seed_sha256`; `resume_state` skips a `(harness, task, seed)` cell only when both the recorded seed digest and the recorded task digest match the current tree, and otherwise re-runs the cell, announcing the mismatch and naming the failed proof (`seed` or `task definition`) instead of `skipped (already measured)`. `--selftest` proves both: a results file whose seed file changed re-runs the cell and logs `seed`, a results file whose task acceptance changed re-runs it and logs `task definition`, and an unchanged task is still skipped.",
+  "note": "Market 2026-12-14: no-mistakes v1.106.1 (PR #1861 merged 2026-12-13T22:30:54Z, 355181372f24, https://github.com/kunchenguid/no-mistakes/pull/1861) adds opt-in `rerun_resume` behind a same-SHA fence: head, base, configuration and the carried Test's evidence digest must all match or the rerun validates from step 1 and the daemon log names the failed proof. Ours has the idempotency key but not the proof. tools/harness-compare.py already records seed_sha256 on every attempt (:1811, :1833, :1839) and computes the current file digest at :1789, yet the skip at :1785 uses skip_pairs built by completed_pairs (:1497-1509) from `(harness, task, seed)` alone, and resume_state (:1513-1538) compares only schema, model, ctx and tariff. Neither the recorded seed_sha256 nor the task definition (acceptance, targets, statement) is checked, so correcting a task's seed or acceptance leaves a stale measurement announced as `skipped (already measured)` - a result for a task that no longer exists.",
+  "files": [
+    "tools/harness-compare.py",
+    "docs/evidence/a-resumed-comparison-checks-the-task-it-measured.md"
+  ],
+  "kind": "none",
+  "size": "medium",
+  "budget": 35,
+  "origin": "market",
+  "status": "pending"
+}

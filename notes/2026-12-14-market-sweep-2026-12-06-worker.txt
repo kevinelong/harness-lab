@@ -5,8 +5,35 @@ Started: 2026-12-14 18:17
 
 ## What this turn changed
 
+- `docs/market/2026-12-14.md` - second sweep pass, five candidates fetched 2026-12-14 from the GitHub API
+  (amd/gaia #10014, no-mistakes #1861, compound-engineering-plugin #2160, vercel-labs/skills v1.11.0 #3047,
+  gstack-evals #570), each with product, version, date, link and a verdict checked against code today.
+- Four new `origin: market` rows, smallest first:
+  - `a-harvest-that-cannot-fetch-keeps-the-video-for-retry` (vercel-labs/skills v1.11.0 #3047);
+  - `the-comparison-copy-holds-no-reference-fix` (amd/gaia #10014);
+  - `a-resumed-comparison-checks-the-task-it-measured` (no-mistakes #1861);
+  - `a-resumed-comparison-refuses-a-second-batch` (compound-engineering-plugin #2160).
+- `docs/evidence/market-sweep-2026-12-06.md` section 6 - fetch table, surface checks with lines, commands.
+
 ## What was measured
+
+- `python tools/check-task-set.py --root .` -> 50 rows before, 54 after, `ok`, exit 0.
+- `python tools/check-docs.py --root .` -> 216+ markdown files, `ok`, exit 0.
+- Copy exposure measured with the script's own skip list: 348 files carried, 36 under `tasks/` including
+  12 `fix.py`, first `tasks/` path at sorted index 257 of the plain arm's 400 listed.
+- Resume skip checked by reading `resume_state`/`completed_pairs`/`skip_pairs`: no seed or task digest compare,
+  no harness-version compare.
+- harvest.py checked: failed caption fetch returns None like a captionless video, manifest records it, exit 0.
+- The 2026-12-06 sweep file and its three rows remain in place and still satisfy the acceptance's first half.
 
 ## Not done, and why
 
+- The four new rows are filed, not implemented - the sweep's job is candidates with a source.
+- No model, benchmark or third-party code ran.
+
 ## What is now fragile
+
+- Line numbers in the new sweep and rows were read 2026-12-14 and move with each edit to
+  `tools/harness-compare.py` and `tools/watch-later-harvest/harvest.py`.
+- Replying on PR merge dates means "version" is the latest release at fetch time; a later release may contain
+  the cited PR without changing its shape.

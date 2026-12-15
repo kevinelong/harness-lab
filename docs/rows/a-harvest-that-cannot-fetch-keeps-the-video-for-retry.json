@@ -1,0 +1,15 @@
+{
+  "id": "a-harvest-that-cannot-fetch-keeps-the-video-for-retry",
+  "title": "A harvest that cannot fetch a video's captions exits non-zero and leaves it to be retried, not marked done",
+  "acceptance": "`tools/watch-later-harvest/harvest.py` distinguishes a caption fetch that failed (`yt-dlp` non-zero or missing output on an existing video) from a video that genuinely has no captions: a failed fetch prints which video failed, leaves the video out of `manifest.json` so the next run's diff lists it as new again, and exits non-zero; a genuinely captionless video is still recorded known and exits 0. A `--selftest` uses a stub yt-dlp to prove both paths, including that a second run after a failure retries the same video and that a successful retry exits 0.",
+  "note": "Market 2026-12-14: vercel-labs/skills v1.11.0 (released 2026-12-14T05:32:03Z, https://github.com/vercel-labs/skills/releases/tag/v1.11.0) ships `fix(update): exit 1 when a global source cannot be fetched (#3047)` (PR merged 2026-12-14T05:20:15Z, a6ddbabd9bda): a failed global fetch is a failed update, not a quiet success. We share the bug shape one layer down. In tools/watch-later-harvest/harvest.py, fetch() (:200-213) returns None both when yt-dlp fails (SystemExit raised at :83 on non-zero exit) and when the video genuinely has no subtitles; main() (:298-300) prints 'no captions' and continues, then unconditionally writes the video into the manifest (:321-322) and exits 0. A single HTTP 429 or network error therefore marks the video known, excludes it from every later run's new-video diff (:286), and loses its transcript silently. The comments half already distinguishes unavailable from cached (:306-315); the transcript half does not distinguish a failure from an absence.",
+  "files": [
+    "tools/watch-later-harvest/harvest.py",
+    "docs/evidence/a-harvest-that-cannot-fetch-keeps-the-video-for-retry.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 25,
+  "origin": "market",
+  "status": "pending"
+}
