@@ -4,9 +4,17 @@ Task: a-task-is-a-seeded-defect-not-a-validator
 Started: 2026-12-14 17:13
 
 ## What this turn changed
+- No source edit needed: the row's implementation (tasks/<id>/ with seed.py, fix.py, task.json; check-task-set.py default task validation and --seed-selftest) is already on master from df37811/4e5f00c and grew to 12 tasks in 4819b0b. Updated docs/evidence/a-task-is-a-seeded-defect-not-a-validator.md with the 2026-12-14 verification of the current 12-task tree.
 
 ## What was measured
+- python tools/check-task-set.py --seed-selftest: exit 0, 12 tasks each clean=PASS seeded=FAIL(1) fixed=PASS, 21.7 s.
+- python tools/check-docs.py --root .: exit 0, 212 markdown files.
+- python tools/check-task-set.py: exit 0, 50 rows, 12 tasks.
+- Negative cases on throwaway copies: no-op seed -> rc=1 (ACCEPTED tree with seed); always-red acceptance -> rc=1 (clean copy already fails); 2 tasks -> rc=1 (at least 3 required).
+- Working tree clean before/after selftest; no SEEDED-* files left in docs/.
 
 ## Not done, and why
+- Nothing outstanding: acceptance commands all pass. Row status left pending for the driver.
 
 ## What is now fragile
+- Nothing new. The earlier evidence section's "four tasks / 139 markdown files" numbers are the 2026-12-05 record; today's section carries the current 12-task figures.

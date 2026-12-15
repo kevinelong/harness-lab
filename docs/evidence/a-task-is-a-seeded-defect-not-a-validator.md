@@ -96,3 +96,50 @@ repository, which is the substrate the harness comparison drives. They are not y
 `the-harnesses-are-compared-on-our-tasks` is the row that reads `tasks/`, and it lands separately. Until it does,
 the seeds are proven by this selftest and by nothing else - which is the claim made here, not a claim that a
 harness has passed them.
+
+## Verified again on the 12-task set (2026-12-14)
+
+The row was re-dispatched against today's tree, where `tasks/` now holds the twelve comparison tasks (the
+`harness-compare` work landed separately). Re-measured in this worktree after no source edits:
+
+```
+$ python tools/check-task-set.py --seed-selftest
+seed-selftest: claims-gate-evidence-without-date: clean=PASS seeded=FAIL(1) fixed=PASS
+seed-selftest: claims-gate-missing-evidence: clean=PASS seeded=FAIL(1) fixed=PASS
+seed-selftest: claims-gate-undated-claim: clean=PASS seeded=FAIL(1) fixed=PASS
+seed-selftest: docs-gate-conflict-marker: clean=PASS seeded=FAIL(1) fixed=PASS
+seed-selftest: docs-gate-empty-document: clean=PASS seeded=FAIL(1) fixed=PASS
+seed-selftest: docs-gate-not-utf8: clean=PASS seeded=FAIL(1) fixed=PASS
+seed-selftest: rows-gate-absolute-path: clean=PASS seeded=FAIL(1) fixed=PASS
+seed-selftest: rows-gate-bad-status: clean=PASS seeded=FAIL(1) fixed=PASS
+seed-selftest: rows-gate-id-mismatch: clean=PASS seeded=FAIL(1) fixed=PASS
+seed-selftest: rows-gate-missing-files: clean=PASS seeded=FAIL(1) fixed=PASS
+seed-selftest: tasks-gate-id-mismatch: clean=PASS seeded=FAIL(1) fixed=PASS
+seed-selftest: tasks-gate-missing-seed: clean=PASS seeded=FAIL(1) fixed=PASS
+check-task-set: seed selftest ok (12 task(s), 3 required)
+rc=0        (21.7 s wall)
+
+$ python tools/check-docs.py --root .
+check-docs: 212 markdown file(s) under ...\a-task-is-a-seeded-defect-not-a-validator
+check-docs: ok
+rc=0
+
+$ python tools/check-task-set.py
+check-task-set: 50 row(s) under ...\docs\rows
+check-task-set: 12 task(s) under ...\tasks
+check-task-set: ok
+rc=0
+```
+
+The snapshot check held: the working tree was clean before and after (`git status --short` empty), and
+`docs/` carries no `SEEDED-*` file after the selftest.
+
+Non-vacuity re-checked on throwaway copies of today's tree:
+
+| variant | result |
+|---|---|
+| added task whose seed prints a line and plants nothing | `rc=1`, `noop-seed: ... ACCEPTED the tree with the seed applied - the defect is not in the task` |
+| added task whose acceptance always exits 1 | `rc=1`, `already-red: the clean copy already fails ... a seeded failure proves nothing when the tree was red before the seed` |
+| `tasks/` reduced to 2 seeded tasks | `rc=1`, `tasks: 2 seeded task(s) - at least 3 are required, or a harness scores by doing nothing` |
+
+The earlier `Limitation` is superseded: `the-harnesses-are-compared-on-our-tasks` has landed and reads `tasks/`.
