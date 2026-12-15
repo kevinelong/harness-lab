@@ -73,10 +73,20 @@ def run(cmd, **kw):
     return subprocess.run(cmd, capture_output=True, text=True, **kw)
 
 
+def ytdlp_prefix():
+    """The yt-dlp command prefix. A .py path (selftest stub) runs under this interpreter."""
+    override = os.environ.get('HARVEST_YTDLP')
+    if not override:
+        return ['yt-dlp']
+    if override.lower().endswith('.py'):
+        return [sys.executable, override]
+    return [override]
+
+
 def yt(args, cookies):
     # Pacing: YouTube answered HTTP 429 on the second video of a run (2026-12-05). One request per 1.5 s with a
     # retry backoff is slower and finishes, which is the trade a nightly job wants.
-    cmd = ['yt-dlp', '--no-warnings', '--sleep-requests', '1.5', '--retry-sleep', '5'] + cookies + args
+    cmd = ytdlp_prefix() + ['--no-warnings', '--sleep-requests', '1.5', '--retry-sleep', '5'] + cookies + args
     p = run(cmd)
     if p.returncode != 0:
         sys.stderr.write(p.stderr[-800:] + '\n')
@@ -198,19 +208,30 @@ def load_cached_comments(vid, state=None):
 
 
 def fetch(cookies, vid, title, workdir):
+    """Fetch one video's captions: ('ok', (safe, text)), ('nocaptions', None) or ('failed', reason).
+
+    A video that genuinely has no captions exits 0 with the video id printed and writes no VTT, which is
+    recorded known. A non-zero exit, or exit 0 with neither output nor printed id, is a failed fetch and
+    must not be recorded known (market 2026-12-14: a failed fetch is a failure, not a quiet success).
+    """
     safe = safe_name(title)
+    for stale in glob.glob(os.path.join(workdir, vid + '*.vtt')):
+        os.remove(stale)
     # No --convert-subs: that needs ffmpeg, which this Windows yt-dlp cannot find (measured 2026-12-04), and the
     # VTT parse below is already what the lab's transcripts use.
     try:
-        yt(['--skip-download', '--ignore-no-formats-error', '--write-subs', '--write-auto-subs', '--sub-langs', 'en.*',
-            '-o', os.path.join(workdir, '%(id)s.%(ext)s'),
-            'https://www.youtube.com/watch?v=' + vid], cookies)
+        out = yt(['--skip-download', '--ignore-no-formats-error', '--write-subs', '--write-auto-subs',
+                  '--no-simulate', '--print', '%(id)s', '--sub-langs', 'en.*',
+                  '-o', os.path.join(workdir, '%(id)s.%(ext)s'),
+                  'https://www.youtube.com/watch?v=' + vid], cookies)
     except SystemExit:
-        return None
+        return 'failed', 'yt-dlp exited non-zero'
     vtt = sorted(glob.glob(os.path.join(workdir, vid + '*.vtt')))
-    if not vtt:
-        return None
-    return safe, vtt_to_text(vtt[0])
+    if vtt:
+        return 'ok', (safe, vtt_to_text(vtt[0]))
+    if not out.strip():
+        return 'failed', 'yt-dlp exited 0 but wrote no output'
+    return 'nocaptions', None
 
 
 def comments_arg(v):
@@ -223,6 +244,123 @@ def comments_arg(v):
     if s.isdigit():
         return s
     raise argparse.ArgumentTypeError("--comments takes 'all' or a non-negative integer, got %r" % v)
+
+
+SELFTEST_STUB = r'''import json, os, sys
+args = sys.argv[1:]
+cfg = json.load(open(os.environ['HARVEST_STUB_CONFIG'], encoding='utf-8'))
+log = os.environ.get('HARVEST_STUB_LOG')
+if log:
+    with open(log, 'a', encoding='utf-8') as f:
+        f.write(json.dumps(args) + '\n')
+video = None
+for x in args:
+    if 'watch?v=' in x:
+        video = x.rsplit('=', 1)[1]
+if '--flat-playlist' in args:
+    for i, row in enumerate(cfg['playlist'], 1):
+        print('%d|%s|%s' % (i, row['id'], row['title']))
+    sys.exit(0)
+if video is None:
+    sys.exit(2)
+if '%(upload_date)s|%(duration)s' in args:
+    print('20260101|60')
+    sys.exit(0)
+if '--write-subs' in args:
+    mode = cfg['videos'].get(video, 'ok')
+    if mode == 'fail':
+        sys.stderr.write('ERROR: HTTP 429 Too Many Requests\n')
+        sys.exit(1)
+    if mode == 'missing':
+        sys.exit(0)
+    if mode == 'nocaps':
+        print(video)
+        sys.exit(0)
+    out = None
+    for i, x in enumerate(args):
+        if x == '-o' and i + 1 < len(args):
+            out = os.path.dirname(args[i + 1])
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, video + '.en.vtt'), 'w', encoding='utf-8') as f:
+        f.write('WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nhello from %s\n' % video)
+    print(video)
+    sys.exit(0)
+sys.exit(0)
+'''
+
+
+def selftest():
+    """Prove both caption paths with a stub yt-dlp: failure exits non-zero and is retried; captionless is known."""
+    import shutil
+    import tempfile
+
+    def check(cond, msg):
+        if not cond:
+            raise SystemExit('selftest failed: ' + msg)
+
+    tmp = tempfile.mkdtemp(prefix='harvest-selftest-')
+    try:
+        stub = os.path.join(tmp, 'stub_ytdlp.py')
+        open(stub, 'w', encoding='utf-8').write(SELFTEST_STUB)
+        state = os.path.join(tmp, 'state')
+        zipdir = os.path.join(tmp, 'downloads')
+        os.makedirs(zipdir, exist_ok=True)
+        cfg_path = os.path.join(tmp, 'stub.json')
+        log_path = os.path.join(tmp, 'calls.jsonl')
+        cookies = os.path.join(tmp, 'cookies.txt')
+        open(cookies, 'w').close()
+        a_id, b_id, c_id, d_id, e_id = ('aaaaaaaaaaa', 'bbbbbbbbbbb', 'ccccccccccc',
+                                        'ddddddddddd', 'eeeeeeeeeee')
+
+        def write_cfg(playlist, videos):
+            with open(cfg_path, 'w', encoding='utf-8') as f:
+                json.dump({'playlist': playlist, 'videos': videos}, f)
+
+        def run_harvest():
+            env = dict(os.environ, HARVEST_YTDLP=stub, HARVEST_STUB_CONFIG=cfg_path, HARVEST_STUB_LOG=log_path)
+            return subprocess.run(
+                [sys.executable, os.path.abspath(__file__),
+                 '--state', state, '--zip-dir', zipdir, '--cookies-file', cookies,
+                 '--lister', 'ytdlp', '--comments', '0', '--limit', '10'],
+                capture_output=True, text=True, env=env)
+
+        playlist = [
+            {'id': a_id, 'title': 'Good Captions'},
+            {'id': b_id, 'title': 'Rate Limited'},
+            {'id': c_id, 'title': 'Genuinely Captionless'},
+            {'id': d_id, 'title': 'Silent Success'},
+        ]
+        write_cfg(playlist, {a_id: 'ok', b_id: 'fail', c_id: 'nocaps', d_id: 'missing'})
+        p1 = run_harvest()
+        man = json.load(open(os.path.join(state, 'manifest.json'), encoding='utf-8'))['videos']
+        check(p1.returncode != 0, 'run 1 must exit non-zero when a caption fetch fails, got %d' % p1.returncode)
+        check(a_id in man and c_id in man, 'successful and captionless videos must be recorded known: %r' % sorted(man))
+        check(b_id not in man and d_id not in man, 'failed videos must be left out of the manifest: %r' % sorted(man))
+        check(b_id in p1.stdout and d_id in p1.stdout, 'run 1 must name each failed video: %r' % p1.stdout)
+        print('--- run 1 (exit %d) ---' % p1.returncode)
+        print(p1.stdout.rstrip())
+
+        playlist2 = playlist + [{'id': e_id, 'title': 'Also Captionless'}]
+        write_cfg(playlist2, {a_id: 'ok', b_id: 'ok', c_id: 'nocaps', d_id: 'ok', e_id: 'nocaps'})
+
+        def fetch_calls(vid):
+            return sum(1 for line in open(log_path, encoding='utf-8')
+                       if 'watch?v=' + vid in line and '--write-subs' in line)
+
+        before = fetch_calls(b_id)
+        p2 = run_harvest()
+        man = json.load(open(os.path.join(state, 'manifest.json'), encoding='utf-8'))['videos']
+        check(p2.returncode == 0, 'run 2 must exit 0 after a successful retry, got %d\n%s%s' % (p2.returncode, p2.stdout, p2.stderr))
+        check(set(man) == {a_id, b_id, c_id, d_id, e_id}, 'run 2 manifest must hold all five videos: %r' % sorted(man))
+        new_lines = '\n'.join(l for l in p2.stdout.splitlines() if l.startswith('  NEW'))
+        check(all(x in new_lines for x in (b_id, d_id, e_id)), 'run 2 must list failed and new videos as NEW: %r' % new_lines)
+        check(a_id not in new_lines and c_id not in new_lines, 'known videos must not be listed as NEW: %r' % new_lines)
+        check(fetch_calls(b_id) == before + 1, 'run 2 must retry the previously failed video exactly once')
+        print('--- run 2 (exit %d) ---' % p2.returncode)
+        print(p2.stdout.rstrip())
+        print('selftest: ok (failed fetch exits non-zero and retries; captionless recorded known, exit 0)')
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def main():
@@ -240,7 +378,13 @@ def main():
                          "useful outlier is exactly what a like-sorted head throws away")
     ap.add_argument('--zip-dir', default=os.path.join(os.path.expanduser('~'), 'Downloads'))
     ap.add_argument('--state', default='', help='state directory (default %%LOCALAPPDATA%%\\omp\\watch-later)')
+    ap.add_argument('--selftest', action='store_true',
+                    help='run the built-in stub yt-dlp self-test (failure, captionless, retry) and exit')
     a = ap.parse_args()
+
+    if a.selftest:
+        selftest()
+        return
 
     if a.since:
         if not a.list_only:
@@ -292,14 +436,19 @@ def main():
     os.makedirs(work, exist_ok=True)
     got = []
     got_comments = []
+    failures = []
     comments_on = str(a.comments).strip().lower() not in ('', '0', 'off', 'none')
     for it in new:
         m = meta(cookies, it['id'])
-        res = fetch(cookies, it['id'], it['title'], work)
-        if not res:
+        kind, payload = fetch(cookies, it['id'], it['title'], work)
+        if kind == 'failed':
+            failures.append((it['id'], it['title']))
+            print('  FAILED captions: %s %s: %s' % (it['id'], it['title'][:60], payload))
+            continue
+        if kind == 'nocaptions':
             print('  no captions: %s %s' % (it['id'], it['title'][:60]))
         else:
-            safe, text = res
+            safe, text = payload
             got.append({'id': it['id'], 'title': it['title'], 'safe': safe, 'text': text, **m})
         if comments_on:
             c = fetch_comments(cookies, it['id'], work, a.comments)
@@ -340,27 +489,31 @@ def main():
     json.dump(manifest, open(man_path, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
     if not got and not got_comments:
         print('nothing to zip')
-        return
-
-    zpath = os.path.join(a.zip_dir, 'watch-later-transcripts-%s.zip' % today)
-    with zipfile.ZipFile(zpath, 'w', zipfile.ZIP_DEFLATED) as z:
-        rows = ['| id | title | uploaded | words |', '|---|---|---|---|']
-        for g in got:
-            name = '%s [%s].txt' % (g['safe'], g['id'])
-            z.writestr('transcripts/' + name, g['text'])
-            rows.append('| %s | %s | %s | %d |' % (g['id'], g['title'], g.get('upload_date', ''), len(g['text'].split())))
-        mani = ['# Watch Later transcripts - %s' % today, '',
-                'Read from the playlist in **date-added order** (`--playlist-items 1-%d`), diffed against the manifest at' % a.limit,
-                '`%s`.' % man_path, '', *rows, '',
-                'Manifest records every video ever harvested, with the date it was first seen.']
+    else:
+        zpath = os.path.join(a.zip_dir, 'watch-later-transcripts-%s.zip' % today)
+        with zipfile.ZipFile(zpath, 'w', zipfile.ZIP_DEFLATED) as z:
+            rows = ['| id | title | uploaded | words |', '|---|---|---|---|']
+            for g in got:
+                name = '%s [%s].txt' % (g['safe'], g['id'])
+                z.writestr('transcripts/' + name, g['text'])
+                rows.append('| %s | %s | %s | %d |' % (g['id'], g['title'], g.get('upload_date', ''), len(g['text'].split())))
+            mani = ['# Watch Later transcripts - %s' % today, '',
+                    'Read from the playlist in **date-added order** (`--playlist-items 1-%d`), diffed against the manifest at' % a.limit,
+                    '`%s`.' % man_path, '', *rows, '',
+                    'Manifest records every video ever harvested, with the date it was first seen.']
+            for c in got_comments:
+                z.writestr('comments/%s [%s].jsonl' % (c['title'], c['id']), c['jsonl'])
+                z.writestr('comments/%s [%s].comments.md' % (c['title'], c['id']), c['md'])
+            z.writestr('MANIFEST.md', '\n'.join(mani) + '\n')
         for c in got_comments:
-            z.writestr('comments/%s [%s].jsonl' % (c['title'], c['id']), c['jsonl'])
-            z.writestr('comments/%s [%s].comments.md' % (c['title'], c['id']), c['md'])
-        z.writestr('MANIFEST.md', '\n'.join(mani) + '\n')
-    for c in got_comments:
-        videos[c['id']]['comments_bundled'] = True
-    json.dump(manifest, open(man_path, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
-    print('zip: %s (%d transcripts, %d with comments)' % (zpath, len(got), len(got_comments)))
+            videos[c['id']]['comments_bundled'] = True
+        json.dump(manifest, open(man_path, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
+        print('zip: %s (%d transcripts, %d with comments)' % (zpath, len(got), len(got_comments)))
+
+    if failures:
+        sys.stderr.write('harvest: %d video(s) failed to fetch captions and were left out of the manifest to retry: %s\n'
+                         % (len(failures), ', '.join(vid for vid, _ in failures)))
+        sys.exit(1)
 
 
 if __name__ == '__main__':
