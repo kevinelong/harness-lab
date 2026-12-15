@@ -369,3 +369,14 @@ ONE object, so `@($raw | ConvertFrom-Json)` yields a 1-element array whose singl
 enumeration then returned arrays for `number`/`title` and labels/headRefName were mixed across both PRs. Fixed in
 `tools/manager-loop.ps1` (`ForEach-Object { $_ }` unwrap); `tools/test-manager-loop.ps1` case 4 (two plan PRs ->
 review=2) passes, 12/12 checks, 3.3 s. Brief now lists both PRs.
+
+## Q57 - plan-loop acceptance extractor dropped a runner flag's value (fixed 18:10)
+
+Measured 2026-12-14 18:02 (lumen preflight, base a804f3f): `cargo test -p lumen-cli and with the scan cache...` was
+extracted as `cargo test -p`; cargo exited 101 with `"--package <SPEC>" requires a SPEC format value`, so
+0022-scan-cache-peak and 0023-pixels-right-seek were classified unclassified instead of measuring the suite. Cause:
+`Get-AcceptanceCommandAt` in plan-loop/scripts/run-plan.ps1 keeps a token only if it is a flag, path, filename, number or
+known subcommand; it never kept a flag's value (the PowerShell branch has kept a flag + one value since 2026-12-03).
+Fixed by keeping one value after a flag (value charset, prose stop-words, same as the PowerShell branch); two checks in
+scripts/test-plan-dispatch.ps1; verified standalone against the lifted AST functions and both real lumen acceptances
+(extract `cargo test -p lumen-cli`). Commit ac80b72 on plan-loop master. Full dispatch suite (350 s) not run this cycle.
