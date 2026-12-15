@@ -44,6 +44,24 @@ if (-not $DecisionOnly) {
     # The holder opens the lock with FileShare.Read so its pid can be read while it lives. A holder that opened with
     # FileShare.None (the pre-fix protocol) cannot be read through the filesystem at all, so Restart Manager is asked
     # which process has the file open. Either way a live holder is named and this launch exits 0 without touching the log.
+    # Whether a holder is alive is the OS's answer - can the file be opened for write? - not a pid lookup. The holder
+    # opens the lock for writing with FileShare.Read, so an open holder refuses the write probe; a file whose holder
+    # exited keeps its bytes but the probe opens it. Measured 2026-12-15: logs/fleet-round.lock still named pid 8004
+    # from the 10:29 round, and by 10:32 that pid was Firefox - every scheduled tick from 10:44 to 15:14 then exited
+    # 0 in 2 s naming "another runner holds fleet-round.lock (pid 8004)" while no round ran.
+    function Test-LockHeld([string]$LockPath) {
+        if (-not (Test-Path -LiteralPath $LockPath)) { return $false }
+        $probe = $null
+        try {
+            $probe = [System.IO.File]::Open($LockPath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Write, [System.IO.FileShare]::ReadWrite)
+            return $false
+        } catch {
+            return $true
+        } finally {
+            if ($probe) { $probe.Dispose() }
+        }
+    }
+
     function Get-LockHolderPid([string]$LockPath) {
         if (-not (Test-Path -LiteralPath $LockPath)) { return 0 }
         $text = $null
@@ -107,9 +125,13 @@ public static class FleetRoundLockHolder {
             $lockHandle = [System.IO.File]::Open($lockPath, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write, [System.IO.FileShare]::Read)
             break
         } catch [System.IO.IOException] {
-            $holder = Get-LockHolderPid $lockPath
-            if ($holder -gt 0) {
-                Write-Output ('fleet-round: another runner holds {0} (pid {1}) - this launch does nothing' -f (Split-Path -Leaf $lockPath), $holder)
+            if (Test-LockHeld $lockPath) {
+                $holder = Get-LockHolderPid $lockPath
+                if ($holder -gt 0) {
+                    Write-Output ('fleet-round: another runner holds {0} (pid {1}) - this launch does nothing' -f (Split-Path -Leaf $lockPath), $holder)
+                } else {
+                    Write-Output ('fleet-round: another runner holds {0} - this launch does nothing' -f (Split-Path -Leaf $lockPath))
+                }
                 exit 0
             }
             Remove-Item -LiteralPath $lockPath -ErrorAction SilentlyContinue

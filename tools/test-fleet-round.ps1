@@ -177,6 +177,29 @@ $record = [pscustomobject]@{ Max = $Max; MaxPending = $MaxPending; Only = @($Onl
         Assert-Check 'fleet-round defaults -Minutes to 60 for rounds' ($got.Minutes -eq 60) ("args: {0}" -f (Get-Content -Raw -LiteralPath $argsPath))
     }
 
+    # 8. A leftover lock file naming a live pid that is NOT holding it must not refuse the launch. Measured
+    # 2026-12-15: logs/fleet-round.lock still named pid 8004 from the 10:29 round, which by 10:32 was Firefox,
+    # so every scheduled tick from 10:44 to 15:14 exited 0 in 2 s and no round ran. A lock actually held open by a
+    # live runner is still refused, by name, with no round launched.
+    $lockFile = Join-Path $launchHere 'logs\fleet-round.lock'
+    Remove-Item -LiteralPath $argsPath -ErrorAction SilentlyContinue
+    Write-Utf8 $lockFile "$PID"
+    $null = & powershell @launchArgs 2>&1
+    $staleCode = $LASTEXITCODE
+    Assert-Check 'stale lock naming a live unrelated pid still launches rounds' ($staleCode -eq 0 -and (Test-Path -LiteralPath $argsPath)) ("exit {0}; args file present: {1}" -f $staleCode, (Test-Path -LiteralPath $argsPath))
+    Remove-Item -LiteralPath $argsPath -ErrorAction SilentlyContinue
+    $held = [System.IO.File]::Open($lockFile, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write, [System.IO.FileShare]::Read)
+    try {
+        $heldBytes = [System.Text.Encoding]::UTF8.GetBytes("$PID")
+        $held.Write($heldBytes, 0, $heldBytes.Length)
+        $held.Flush()
+        $heldOut = & powershell @launchArgs 2>&1
+        $heldCode = $LASTEXITCODE
+    } finally { $held.Dispose() }
+    $heldText = ((@($heldOut) | ForEach-Object { "$_" }) -join ' | ')
+    Assert-Check 'held lock refuses the launch and names the holder' ($heldCode -eq 0 -and $heldText -match 'another runner holds fleet-round\.lock' -and -not (Test-Path -LiteralPath $argsPath)) ("exit {0}; {1}" -f $heldCode, $heldText)
+    Remove-Item -LiteralPath $lockFile -ErrorAction SilentlyContinue
+
     # 7. overnight.ps1 -Minutes 45 still hands the budget to fleet-round.
     $ovHere = Join-Path $root 'overnight'
     New-Item -ItemType Directory -Force -Path $ovHere | Out-Null
