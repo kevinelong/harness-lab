@@ -421,3 +421,9 @@ a landed branch from an untouched trunk. Blocked the row with that verdict and q
 (fails at base: `src/press_queue.rs` absent) and carries `scripts/gate-press-queue-row.ps1` (fails at base, passes
 repaired). Checker lead for plan-loop: preflight could cut its worktree outside `%TEMP%`, or a row's environment
 could name a scratch root; not fixed this cycle.
+
+**Fixed 21:00 (65dd5f1):** `Invoke-PreflightAcceptance` now cuts its throwaway worktree under
+`%LOCALAPPDATA%\plan-loop\preflight` (`PLAN_PREFLIGHT_ROOT` overrides) instead of `%TEMP%`; `scripts/gate-preflight.ps1`
+asserts the logged worktree path is outside TEMP (8/8 checks pass, 2.14 s). Re-ran iimage preflight: the press-queue
+row is now `released` in 2.7 s (`src/press_queue.rs` absent at base), and the row was reset pending after its repair
+row landed (1d2520c, 0.237.1).
