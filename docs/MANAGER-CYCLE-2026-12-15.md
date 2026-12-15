@@ -277,3 +277,50 @@ Brief: `logs/manager-brief-20261215-151444.md`. Contract, LOOP-MANAGEMENT, STATE
   -DryRun` on first-circle; `fleet-round.ps1 -DecisionOnly -Only first-circle` = skip=false.
 - Nothing merged, no round started, no overnight relaunch, nothing published or deleted except the stale lock file
   through its own code path (leave of the lock file is unchanged: the script always leaves its pid there).
+
+## Manager cycle 15:44 (appended; date file under 60 KB)
+
+Brief: `logs/manager-brief-20261215-154443.md`. Contract, LOOP-MANAGEMENT, STATE-2026-12-15, QUESTIONS-2026-12-15 read.
+
+### Measured
+- Host: free physical 34.36 GiB, commit headroom 51.45 GiB (gates >=6 / >=4). WSL not running. `logs/run-plan.pid`
+  absent at read, then present: scheduled `fleet-round.ps1 -Only first-circle -Max 1 -MaxPending 60 -Minutes 45`
+  (pid 22228, live, start 15:44:30) started a round **during this cycle** — `logs/fleet-round.lock` 22228 is a live
+  holder, so the 15:14 lock fix is working in production.
+- Held PRs: **0 mergeable.**
+  - first-circle **#1** `needs-human` `CONFLICTING`/`DIRTY`; body has `Gate result: exit 0` and `Acceptance result:
+    exit 0`, but `git merge-tree --write-tree main plan/m2-aim-missiles` exits 1 and the branch's 0.4.0 -> 0.5.0 bump
+    is stale against trunk 0.7.0 (Q31). CONFLICTING -> reported, not merged, not closed.
+  - lumen **#1/#2** unlabelled `CONFLICTING`, acceptance `not run` (Q34) — report only.
+  - first-circle **#6** was merged by a person at 2026-12-15T23:29:08Z (merge `3811933` + `d1e57ed`); trunk now
+    0.7.0 (Cargo.toml, README.md, version.py all agree). **Q63 is resolved**; nothing for this cycle to do.
+- Ledgers: first-circle `pending 5 | running 1 | done 8 | blocked 0 of 14` — `m5c-scroll-bound-entities` running
+  (driver pid 63304), so the queue is claimable. Every other queue: pending 0 (lumen 14/14 done 14 blocked, fc 29/29
+  done 1 blocked prose, harness-lab 55/55 done 1 blocked Q59 kept tree, zimage-native 1/1 done 1 blocked,
+  local-llm-lab 16/16 done, iimage 227/227 done).
+- The 15:25 round of `m5c` ended 15:38:48 exit 1: `tests: the branch weakened its tests - 8 test assertions were
+  deleted` (`src/main.rs`, the wave/respawn asserts). Kept branch `plan-stale/m5c-scroll-bound-entities-20261215-154435`
+  (`acc0b7f`) carries 52 asserts vs main's 29 but the 8 named lines were removed by the worker's edit; the driver
+  archived it and restarted the row fresh at 15:44:35. Read as the assert check working, not a checker defect.
+- `view-lacks-row` warning in first-circle: `docs/PLAN.json` lags the store for new rows `m10-scoring-and-rewards`,
+  `m11-scoring-and-rewards` (store is the record; the fleet planned from it and claimed m5c). Not a blocker; left
+  to the driver's merge-time view regeneration (a round is live on that repo).
+
+### Decided
+- No held PR merged (the one with green results is CONFLICTING + stale version; Q31).
+- No repair row queued: the head row was claimable and a live round holds it; every other queue is dry.
+- No checker defect proven among blocked rows (lumen 14 Q49/Q54 prose/refused/person, fc aa-6 prose, harness-lab Q59
+  kept tree, zimage-native port-gaps person action).
+- Took no action on first-circle's live round or tree; started no round; did not relaunch overnight.
+- Nothing merged, published, or deleted.
+
+### Left for Kevin / why
+- first-circle #1 (CONFLICTING, stale 0.4.0 -> 0.5.0, Q31); lumen #1/#2 (CONFLICTING, acceptance not run, Q34).
+- Blocked rows as above (prose/refused acceptances or person actions).
+- first-circle m5c round (live at 15:44, pid 22228) to finish/land on its own.
+
+### Checks run after last edit
+- `plan-status.ps1` (first-circle, lumen, fc, harness-lab, zimage-native, local-llm-lab, iimage); `gh pr list`/`gh pr
+  view` for first-circle (#1, #6) and lumen (#1, #2); `git merge-tree --write-tree main plan/m2-aim-missiles` exit 1;
+  `git show main:version.py` / Cargo.toml / README = 0.7.0; host free/commit measurement; `wsl --list --running`.
+- No code changes this cycle, so no build/test run was required.
