@@ -5,7 +5,16 @@
   "note": "Market 2026-12-14: amd/gaia v0.28.0 (PR #10014 merged 2026-12-13T11:54:11Z, f1c64883f546, https://github.com/amd/gaia/pull/10014) fixed the agent under test running inside the checkout holding the scenario files and corpus manifest; in one run it read the manifest and quoted the expected behaviour back. GAIA now stages a scratch folder outside the checkout with only the corpus documents, stops if staging would expose an answer, and discloses pre-fix baselines as slightly optimistic. We have the same defect, measured in our own instrument on 2026-12-13 and again today: SKIP_DIRS (tools/harness-compare.py:87-88) excludes no tasks/, copy_tree (:142-145) copies the whole tree minus SKIP_DIRS, and :1798 calls it for every harness and task, so the copy carries all 12 reference patches tasks/<id>/fix.py (348 files carried today, 36 under tasks/ including 12 fix.py; the first tasks path sits at sorted index 257 of the plain arm's LIST_LIMIT 400, :1041/:1059). Every arm runs with cwd set to that copy and the plain prompt prints the file names. Nothing in the tool or the published reports discloses the exposure.",
   "files": [
     "tools/harness-compare.py",
-    "docs/evidence/the-comparison-copy-holds-no-reference-fix.md"
+    "docs/evidence/the-comparison-copy-holds-no-reference-fix.md",
+    "docs/HARNESS-COMPARE-2026-12-05.md",
+    "docs/HARNESS-COMPARE-2026-12-05b.md",
+    "docs/HARNESS-COMPARE-2026-12-06.md",
+    "docs/HARNESS-COMPARE-2026-12-06-claude900.md",
+    "docs/HARNESS-COMPARE-2026-12-06b.md",
+    "docs/HARNESS-COMPARE-2026-12-06c.md",
+    "docs/HARNESS-COMPARE-2026-12-06d.md",
+    "docs/HARNESS-COMPARE-2026-12-06e.md",
+    "docs/HARNESS-COMPARE-2026-12-06f.md"
   ],
   "kind": "none",
   "size": "medium",
