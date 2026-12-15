@@ -5,8 +5,30 @@ Started: 2026-12-14 15:26
 
 ## What this turn changed
 
+Nothing in `tools/harness-compare.py`: the feature already landed 2026-12-07 in `b1ebf40` (merged `2088f03`),
+which is an ancestor of this branch. The manager reset the row pending after the 15:26 round's gate wrapper failed
+to start (Q52, `tools/rounds.ps1` quoting bug fixed in `9e7df28`). This turn re-verified the acceptance at HEAD and
+appended a dated re-verification section to `docs/evidence/the-comparison-reports-time-and-tokens-per-solved-task.md`.
+
 ## What was measured
+
+- `python tools/harness-compare.py --report docs/HARNESS-COMPARE-2026-12-06e.results.jsonl --out <temp>`: exit 0;
+  header carries `min/solved task` and `tokens/solved task`; plain 0.43 min / 1148 tokens per solved task, claude
+  11.46 min / 569 tokens per solved task.
+- `python tools/harness-compare.py --selftest`: 149.06 s, exit 1; only FAIL lines are `stub-first`/`stub-late`/
+  `stub-timed` 6/12 vs expected 12/12. Six tasks (`rows-gate-*` x4, `tasks-gate-*` x2) accept on
+  `python tools/check-task-set.py --root .`, which is red on pre-existing malformed `docs/rows` specs (`budget`
+  null, missing `status`/`position`). No per-solved assertion failed.
+- Independent two-arm stub file through `load_results` + `rows_from_results` + `render_report`: arm-once 2.0
+  min/solved and 1500 tokens/solved; arm-second 4.0 min/solved and 1400 tokens/solved; both units in the header.
+- `python tools/check-docs.py --root . && python tools/check-claims.py --root .`: exit 0.
 
 ## Not done, and why
 
+- Did not touch the six red `check-task-set` tasks or the malformed `docs/rows` specs: outside this row's
+  declared files and pre-existing.
+
 ## What is now fragile
+
+- `--selftest` exits 1 until `check-task-set` is green again on the tree's `docs/rows`; its per-solved assertions
+  are not the cause but a reader of the exit code alone will see red.
