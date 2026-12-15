@@ -1,0 +1,16 @@
+{
+  "id": "check-task-set-reads-rows-without-status",
+  "title": "The row gate accepts a split-repo row whose status, position and budget live outside the file",
+  "acceptance": "python tools/check-task-set.py must exit 0 on this repository's docs/rows, where rows queued in the split format carry no status, position or budget field (those live in logs/plan-state.db), while still refusing a row that carries a status outside pending/active/done/blocked, a non-int budget or position when present, an id that does not match its filename, an absolute or escaping declared path, an empty title/acceptance/files, or a missing id/title/acceptance/files key; python tools/check-task-set.py --seed-selftest must exit 0 over the 12 seeded tasks",
+  "note": "Measured 2026-12-14 while re-verifying the-harnesses-are-compared-on-our-tasks: check-task-set exits 1 on 15 of 49 rows (29 FAIL lines), e.g. docs/rows/the-tick-does-not-take-a-row-a-pull-request-holds.json: missing \"status\" and \"budget\" is None. Those rows were queued in the split format where status, position and budget live in logs/plan-state.db (git-ignored) rather than in the row file; check-task-set still requires them in the file. Consequence: 6 of the 12 seeded tasks use `python tools/check-task-set.py --root .` as acceptance, so `python tools/check-task-set.py --seed-selftest` reports their clean copy already red, and `python tools/harness-compare.py --selftest` scored 6/12 before its stub matrix was given a fixture row baseline. Still refused: any malformed or invalid field that is present, id/filename mismatch, absolute or climbing paths, and missing id/title/acceptance/files.",
+  "files": [
+    "tools/check-task-set.py",
+    "tools/check-task-set-fixture"
+  ],
+  "kind": "fix",
+  "size": "small",
+  "budget": 20,
+  "origin": "worker",
+  "status": "pending",
+  "position": 70
+}

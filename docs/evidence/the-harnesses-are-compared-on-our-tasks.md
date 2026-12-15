@@ -299,5 +299,50 @@ Two defects this run exposed, both fixed in `tools/harness-compare.py` (b887ed3)
 `--harnesses plain,claude --ctx 65536 --timeout 900` from 11:09 and kept a second 64k server resident; claude's
 canary then ran 186.8 s with no tokens and the traffic guard marked it unavailable. This session's own `cargo`
 builds for the iimage fix overlapped the same window. Finish by resuming the same results file on a quiet box:
-`--run --ctx 65536 --timeout 300 --results docs/HARNESS-COMPARE-2026-12-06b.results.jsonl` - the 60 measured cells
-are announced and skipped, and claude's 12 run.
+`--run --ctx 65536 --timeout 300 --results docs/HARNESS-COMPARE-2026-12-06b.results.jsonl` - the 60 measured cells are announced and skipped, and claude's 12 run.
+
+## Re-verification (2026-12-14)
+
+The acceptance was re-run on a fresh worktree of `master` at 70d6c44.
+
+`python tools/harness-compare.py --selftest` failed at first, scoring 6/12 for the stub harnesses that fix every
+task. The cause was not in this tool: `python tools/check-task-set.py --root .` exits 1 on 15 of the 49 rows under
+`docs/rows` (29 FAIL lines, e.g. `docs/rows/the-tick-does-not-take-a-row-a-pull-request-holds.json: missing "status"`
+and `"budget" is None, expected int`), because rows queued since 2026-12-13 use the split format where status,
+position and budget live in `logs/plan-state.db` (git-ignored). Six of the 12 seeded tasks use
+`python tools/check-task-set.py --root .` as their acceptance, so their clean copy was already red and
+`python tools/check-task-set.py --seed-selftest` failed the same six tasks before the change below.
+
+Fixed in `tools/harness-compare.py` (`selftest`, lines 2199-2221 and 3216): the stub matrix now runs against a
+fixture copy of the tree whose `docs/rows` holds one valid baseline row (`fixture-baseline.json`), so a red live row
+gate no longer masks the instrument's own result. `--run` still proves the live task set in preflight
+(`task_set_is_seeded` runs `check-task-set.py --seed-selftest` on the real root), and that refusal is unchanged.
+The pre-existing row-gate regression is recorded as row `check-task-set-reads-rows-without-status`.
+
+Measured after the change:
+
+```
+$ python tools/harness-compare.py --selftest
+harness-compare: selftest ok (12 task(s) x 5 stub harnesses, ...)
+rc=0        (185.2 s wall)
+
+$ python tools/check-docs.py --root .
+check-docs: 210 markdown file(s) under ...\the-harnesses-are-compared-on-our-tasks
+check-docs: ok
+rc=0
+
+$ python tools/check-claims.py --root .
+check-claims: 25 marked claim(s) under ...
+check-claims: ok
+rc=0
+```
+
+The fixture's row baseline was also checked directly with the task set's own proof (`check-task-set.py --seed-selftest`
+on a copy whose `docs/rows` holds only the baseline row): all 12 tasks report `clean=PASS seeded=FAIL(1) fixed=PASS`,
+exit 0, 21.9 s.
+
+The real-run half of the acceptance is carried by the existing reports, which were not overwritten:
+`docs/HARNESS-COMPARE-2026-12-05b.md` (51 attempts: omp, opencode, codex, claude) and
+`docs/HARNESS-COMPARE-2026-12-06f.md` (57 attempts: plain, omp, codex, opencode). Both name the fixed model
+(`Qwen3-Coder-30B-A3B-Instruct.i1-IQ4_XS.gguf`), its build (llama.cpp build 12611, commit 690b87d88) and the port it
+was served on (8099), and every harness row carries `first_run`, `assisted`, `minutes` and `cost_usd`.

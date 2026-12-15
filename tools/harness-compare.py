@@ -2198,10 +2198,26 @@ def _assert(cond, message, fails):
 
 def selftest(root):
     fails = []
+    original_root = root
     tasks = load_tasks(root)
     before = snapshot(root)
     wall_start = time.time()
     with tempfile.TemporaryDirectory(prefix='harness-compare-selftest-') as td:
+        # The stub matrix runs against a fixture copy of the tree whose docs/rows holds one valid baseline row.
+        # Live rows are written in the split form (status lives in logs/plan-state.db, not in the row file), so
+        # check-task-set is red on rows unrelated to any task and the rows-gate/tasks-gate tasks would start red -
+        # a baseline failure, not a harness verdict. `--run` still proves the live task set in preflight
+        # (task_set_is_seeded runs check-task-set --seed-selftest against the real root).
+        root = os.path.join(td, 'fixture-root')
+        copy_tree(original_root, root)
+        rows_dir = os.path.join(root, 'docs', 'rows')
+        shutil.rmtree(rows_dir)
+        os.makedirs(rows_dir)
+        with open(os.path.join(rows_dir, 'fixture-baseline.json'), 'w', encoding='utf-8', newline='\n') as fh:
+            json.dump({'id': 'fixture-baseline', 'title': 'A valid row the row gate can read',
+                       'acceptance': 'python tools/check-docs.py --root . must exit 0',
+                       'files': ['docs/LOCAL-HARNESS-LINEAGE.md'], 'status': 'pending',
+                       'budget': 5, 'position': 1}, fh, indent=2)
         scratch = os.path.join(td, 'runs')
         transcripts = os.path.join(td, 'transcripts')
         os.makedirs(scratch)
@@ -3197,6 +3213,7 @@ def selftest(root):
                 pass
         finally:
             server.close()
+    root = original_root
 
     # The report and its results are ONE artifact. Measured 2026-12-06: the report name was chosen independently of
     # an existing results file, so run "...-06c" wrote its report to "...-06b.md" and overwrote the previous run's report.

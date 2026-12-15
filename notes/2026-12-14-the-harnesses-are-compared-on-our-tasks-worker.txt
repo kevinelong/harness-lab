@@ -5,8 +5,32 @@ Started: 2026-12-14 16:47
 
 ## What this turn changed
 
+- tools/harness-compare.py (selftest): the stub matrix now runs against a fixture copy of the tree whose docs/rows
+  holds one valid baseline row (fixture-baseline.json), instead of the live docs/rows. --run preflight still runs
+  check-task-set.py --seed-selftest against the real root, unchanged.
+- docs/rows/check-task-set-reads-rows-without-status.json: filed the pre-existing regression this exposed as a
+  pending worker row (check-task-set requires status/budget/position in rows written in the split format).
+- docs/evidence/the-harnesses-are-compared-on-our-tasks.md: appended the 2026-12-14 re-verification section.
+
 ## What was measured
+
+- Before: python tools/harness-compare.py --selftest -> rc=1, stub-first/stub-timed scored 6/6 instead of 12/12;
+  root cause check-task-set.py --root . rc=1 on 15/49 rows (29 FAIL lines), 6 of 12 seeded tasks already red.
+- Fixture proof: check-task-set.py --seed-selftest on a copy with one baseline row -> all 12 tasks
+  clean=PASS seeded=FAIL(1) fixed=PASS, rc=0, 21.9 s.
+- After: python tools/harness-compare.py --selftest -> rc=0, 185.2 s.
+- python tools/check-docs.py --root . -> ok, 210 md, rc=0.
+- python tools/check-claims.py --root . -> ok, 25 claims, rc=0.
 
 ## Not done, and why
 
+- No new real-model run today; the acceptance's real-run artifact already exists from 2026-12-05b and 2026-12-06f
+  (the llama-server binary path tools/harness-compare.py names, D:/build/llamacpp-b12611/build-cuda/bin/llama-server.exe,
+  is not present on this box now). The reports were verified to name the model, build 12611 commit 690b87d88, port
+  8099, and carry first_run/assisted/minutes/cost_usd per harness.
+- check-task-set.py's own row-gate regression is outside this row's declared files; filed as a pending row instead.
+
 ## What is now fragile
+
+- --run preflight will refuse every real run until check-task-set-reads-rows-without-status lands, because 6 of 12
+  task baselines fail check-task-set on the live docs/rows. --selftest stays independent of that.
