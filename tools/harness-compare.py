@@ -4,9 +4,11 @@ minutes, cost.
 
 The plain arm (`--harnesses plain`) is the control: the same fixed model driven through one minimal session loop
 per task - a single chat completion asking for whole-file blocks, no tools, no skill pack, no second session - and
-scored on the same tasks into the same results file. The report presents no ranking unless the best harness's
-`first_run` is at least one task above the plain arm's (market 2026-12-06, gstack-evals #528): a harness and a
-skill pack that both sit at the task set's ceiling say nothing about the pack.
+scored on the same tasks into the same results file. Every published `first_run` and `assisted` rate carries a
+95% exact interval and the task count it came from, the lead carries a 95% interval for the difference against
+the plain arm, and a lead whose difference interval includes zero is reported as `not separated` instead of
+ranked (market 2026-12-07, garrytan/g-harness-evals): over 12 seeded tasks one task is 8.3 points, so a raw
+count gap is not a precise lead without an interval.
 
 Row `the-harnesses-are-compared-on-our-tasks`. Every number a harness row carries is measured here and nowhere else:
 
@@ -58,6 +60,7 @@ import ctypes
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import shutil
@@ -87,10 +90,11 @@ SKIP_SUFFIXES = ('.pyc', '.pyo')
 
 REQUIRED_COLUMNS = ('first_run', 'assisted', 'minutes', 'cost_usd')
 PLAIN_NAME = 'plain'
-# How far the best harness must clear the plain arm before the report may rank it. One task: equal scores are the
-# ceiling case the market row was shelved for, and a difference of one is the smallest evidence that the harness
-# did work the model alone did not.
-RANK_MARGIN = 1
+# Every published proportion carries an exact Clopper-Pearson 95% interval, and the difference interval is
+# [L_a - U_b, U_a - L_b] from the two arm intervals (coverage at least 95% by the union bound). A lead is ranked
+# only when that interval excludes zero. Measured 2026-12-14 on 12 stub tasks: 12/12 against 6/12 includes zero
+# (`not separated`); 12/12 against 0/12 excludes zero.
+CONFIDENCE = 0.95
 # Written by other tools between any two moments (the plan loop rewrites docs/PLAN.json; worker-dashboard writes
 # dashboard.html) and both are git-ignored. Measured 2026-12-05: the snapshot blamed the selftest for a PLAN.json
 # that the loop had rewritten at 16:05:09 while the selftest ran.
@@ -1923,6 +1927,82 @@ def price_rows(rows, price_in, price_out):
             row['cost_usd'] = (row['tokens_in'] / 1e6) * price_in + (row['tokens_out'] / 1e6) * price_out
 
 
+def _binom_pmf(k, n, p):
+    """P(X = k) for X ~ Binomial(n, p), computed in log space to stay finite for large n."""
+    if p <= 0.0:
+        return 1.0 if k == 0 else 0.0
+    if p >= 1.0:
+        return 1.0 if k == n else 0.0
+    log_term = (math.lgamma(n + 1) - math.lgamma(k + 1) - math.lgamma(n - k + 1)
+                + k * math.log(p) + (n - k) * math.log1p(-p))
+    return math.exp(log_term)
+
+
+def _binom_cdf(k, n, p):
+    """P(X <= k) for X ~ Binomial(n, p)."""
+    return sum(_binom_pmf(i, n, p) for i in range(0, k + 1))
+
+
+def _binom_sf(k, n, p):
+    """P(X >= k) for X ~ Binomial(n, p)."""
+    return sum(_binom_pmf(i, n, p) for i in range(k, n + 1))
+
+
+def proportion_interval(successes, total, confidence=CONFIDENCE):
+    """Exact Clopper-Pearson interval for successes/total, or (None, None) when total is 0."""
+    if total is None or total <= 0:
+        return None, None
+    k = max(0, min(int(successes), int(total)))
+    alpha = 1.0 - confidence
+    if k == 0:
+        lower = 0.0
+    else:
+        lo, hi = 0.0, 1.0
+        for _ in range(80):
+            mid = (lo + hi) / 2.0
+            if _binom_sf(k, total, mid) < alpha / 2.0:
+                lo = mid
+            else:
+                hi = mid
+        lower = (lo + hi) / 2.0
+    if k == total:
+        upper = 1.0
+    else:
+        lo, hi = 0.0, 1.0
+        for _ in range(80):
+            mid = (lo + hi) / 2.0
+            if _binom_cdf(k, total, mid) > alpha / 2.0:
+                lo = mid
+            else:
+                hi = mid
+        upper = (lo + hi) / 2.0
+    return lower, upper
+
+
+def difference_interval(first, first_total, second, second_total, confidence=CONFIDENCE):
+    """95% interval for p_first - p_second from the two exact arm intervals: [L_a - U_b, U_a - L_b]."""
+    lo_first, hi_first = proportion_interval(first, first_total, confidence)
+    lo_second, hi_second = proportion_interval(second, second_total, confidence)
+    if lo_first is None or lo_second is None:
+        return None, None
+    return lo_first - hi_second, hi_first - lo_second
+
+
+def rate_cell(successes, total):
+    """A count/proportion cell: `12/12`, its 95% interval, and the task count it came from."""
+    if total is None or total <= 0:
+        return '%s/%s (95%% CI n/a, n=%s)' % (successes, total if total is not None else '?',
+                                              total if total is not None else '?')
+    low, high = proportion_interval(successes, total)
+    return '%d/%d (95%% CI %.3f-%.3f, n=%d)' % (successes, total, low, high, total)
+
+
+def interval_cell(low, high):
+    if low is None or high is None:
+        return 'n/a'
+    return '%.3f to %.3f' % (low, high)
+
+
 def cell(row, col, total_tasks):
     if row.get('unavailable'):
         return 'unavailable'
@@ -1944,7 +2024,7 @@ def cell(row, col, total_tasks):
         total = row.get('attempted')
         if total is None:
             total = total_tasks
-        return '%d/%d' % (value, total)
+        return rate_cell(value, total)
     if col == 'minutes':
         return '%.2f' % value
     return '$%.4f' % value
@@ -1970,11 +2050,13 @@ def comparison_pair(plain, row, total_tasks):
     first, assisted = score_over(row, common)
     plain_first, plain_assisted = score_over(plain, common)
     too_few = total_tasks is not None and len(common) * 2 < total_tasks
+    low, high = difference_interval(first, len(common), plain_first, len(common))
     return {'harness': row['harness'], 'row': row, 'common': len(common), 'tasks': common,
             'first_run': first, 'assisted': assisted,
             'plain_first_run': plain_first, 'plain_assisted': plain_assisted,
-            'lead': first - plain_first, 'minutes': row.get('minutes') or 0.0,
-            'too_few': too_few, 'reason': ''}
+            'lead': first - plain_first, 'lead_low': low, 'lead_high': high,
+            'separated': low is not None and low > 0.0,
+            'minutes': row.get('minutes') or 0.0, 'too_few': too_few, 'reason': ''}
 
 
 def ranking(rows, total_tasks=None):
@@ -1982,10 +2064,10 @@ def ranking(rows, total_tasks=None):
 
     Market 2026-12-06 (gstack-evals #528): score the plain arm first and do not fund a comparison at the ceiling.
     A harness that ties the plain arm has demonstrated nothing the bare model did not; a skill pack at the same
-    score is the same non-result. The report therefore presents a ranking only when the best contender's
-    `first_run` is at least RANK_MARGIN task(s) above the control's, and names both numbers when it refuses. A
-    run with no plain arm (every run before this row) is refused for the same reason: there is no control to
-    clear.
+    score is the same non-result. The report therefore presents no ranking unless a harness's 95% interval for
+    the difference against the control excludes zero, and names both numbers and the interval when it refuses
+    or says `not separated`. A run with no plain arm (every run before this row) is refused for the same reason:
+    there is no control to clear.
 
     Measured 2026-12-06f: codex scored 7/9 first_run and plain 7/12, so each pair is ranked only over the cells
     both arms attempted and scored, with that count stated. A pair whose common tasks are fewer than half the
@@ -1995,11 +2077,13 @@ def ranking(rows, total_tasks=None):
     plain = next((row for row in live if row['harness'] == PLAIN_NAME), None)
     contenders = [row for row in live if row['harness'] != PLAIN_NAME]
     if plain is None:
-        return {'status': 'refused', 'plain': None, 'best': None, 'ranked': [], 'dropped': [], 'pairs': [],
+        return {'status': 'refused', 'plain': None, 'best': None, 'ranked': [], 'dropped': [],
+                'unseparated': [], 'pairs': [],
                 'reason': 'This run has no `plain` arm, so there is no control number to clear; add `plain` to '
                           '--harnesses and score it first'}
     if not contenders:
-        return {'status': 'refused', 'plain': plain, 'best': None, 'ranked': [], 'dropped': [], 'pairs': [],
+        return {'status': 'refused', 'plain': plain, 'best': None, 'ranked': [], 'dropped': [],
+                'unseparated': [], 'pairs': [],
                 'reason': 'The run holds only the plain arm, so there is no harness to rank against it'}
     pairs = [comparison_pair(plain, row, total_tasks) for row in contenders]
     half = '?' if total_tasks is None else str(total_tasks)
@@ -2012,26 +2096,45 @@ def ranking(rows, total_tasks=None):
     if not eligible:
         best = max(dropped, key=lambda pair: (pair['first_run'], pair['assisted'], -pair['minutes']))
         return {'status': 'refused', 'plain': plain, 'best': best, 'ranked': [], 'dropped': dropped,
-                'pairs': pairs,
+                'unseparated': [], 'pairs': pairs,
                 'reason': 'No harness shares enough scored tasks with the plain arm to rank: '
                           + '; '.join('`%s` - %s' % (pair['harness'], pair['reason']) for pair in dropped)}
-    best = max(eligible, key=lambda pair: (pair['first_run'], pair['assisted'], -pair['minutes']))
-    if best['first_run'] < best['plain_first_run'] + RANK_MARGIN:
-        for pair in eligible:
+    for pair in eligible:
+        if pair['separated']:
+            continue
+        if pair['lead_low'] is not None and pair['lead_low'] <= 0.0 <= pair['lead_high']:
             pair['reason'] = ('`%s`, scored %d/%d first_run against the plain arm\'s %d/%d over %d common '
-                              'task(s) - a comparison must clear the plain arm by at least %d task(s)'
+                              'task(s) - 95%% CI for the difference %s includes zero: not separated'
                               % (pair['harness'], pair['first_run'], pair['common'],
-                                 pair['plain_first_run'], pair['common'], pair['common'], RANK_MARGIN))
+                                 pair['plain_first_run'], pair['common'], pair['common'],
+                                 interval_cell(pair['lead_low'], pair['lead_high'])))
+        else:
+            pair['reason'] = ('`%s`, scored %d/%d first_run against the plain arm\'s %d/%d over %d common '
+                              'task(s) - 95%% CI for the difference %s lies below zero: behind the plain arm'
+                              % (pair['harness'], pair['first_run'], pair['common'],
+                                 pair['plain_first_run'], pair['common'], pair['common'],
+                                 interval_cell(pair['lead_low'], pair['lead_high'])))
+    unseparated = [pair for pair in eligible if not pair['separated']]
+    separated = [pair for pair in eligible if pair['separated']]
+    best = max(eligible, key=lambda pair: (pair['first_run'], pair['assisted'], -pair['minutes']))
+    if not separated:
+        includes_zero = (best['lead_low'] is not None and best['lead_low'] <= 0.0 <= best['lead_high'])
         return {'status': 'refused', 'plain': plain, 'best': best, 'ranked': [], 'dropped': dropped,
-                'pairs': pairs,
+                'unseparated': unseparated, 'pairs': pairs,
                 'reason': 'The best harness, `%s`, scored %d/%d first_run against the plain arm\'s %d/%d over '
-                          '%d common task(s): a comparison must clear the plain arm by at least %d task(s), so '
-                          'these results do not rank the harnesses'
+                          '%d common task(s) - a lead of %d task(s): 95%% CI for the difference %s; %s'
                           % (best['harness'], best['first_run'], best['common'],
-                             best['plain_first_run'], best['common'], best['common'], RANK_MARGIN)}
-    ranked = sorted(eligible, key=lambda pair: (-pair['first_run'], -pair['assisted'], pair['minutes']))
+                             best['plain_first_run'], best['common'], best['common'], best['lead'],
+                             interval_cell(best['lead_low'], best['lead_high']),
+                             'the interval includes zero, so they are not separated and these results do not '
+                             'rank the harnesses' if includes_zero else
+                             'the interval lies below zero, so the best harness is behind the plain arm and these '
+                             'results do not rank the harnesses')}
+    if not best['separated']:
+        best = max(separated, key=lambda pair: (pair['first_run'], pair['assisted'], -pair['minutes']))
+    ranked = sorted(separated, key=lambda pair: (-pair['first_run'], -pair['assisted'], pair['minutes']))
     return {'status': 'ranked', 'plain': plain, 'best': best, 'ranked': ranked, 'dropped': dropped,
-            'pairs': pairs, 'reason': ''}
+            'unseparated': unseparated, 'pairs': pairs, 'reason': ''}
 
 
 def ranking_lines(rows, total_tasks):
@@ -2039,29 +2142,29 @@ def ranking_lines(rows, total_tasks):
     decision = ranking(rows, total_tasks)
     if decision['status'] == 'refused':
         lines = ['## Ranking refused', '', '**No ranking is presented.** %s.' % decision['reason']]
-        best = decision.get('best')
-        if best is not None and not best.get('too_few'):
-            for pair in decision.get('dropped') or []:
-                lines.append('')
-                lines.append('- `%s` - %s' % (pair['harness'], pair['reason']))
+        for pair in (decision.get('dropped') or []) + (decision.get('unseparated') or []):
+            lines.append('')
+            lines.append('- `%s` - %s' % (pair['harness'], pair['reason']))
         return lines
     best = decision['best']
     lines = ['## Ranking', '',
-             '`%s` scores %d/%d first_run against the plain arm\'s %d/%d over %d common task(s) - a lead of %d '
-             'task(s), the margin this report requires. The plain arm is the control and is not ranked.'
-             % (best['harness'], best['first_run'], best['common'],
-                best['plain_first_run'], best['common'], best['common'], best['lead']), '']
+             '`%s` scores %s against the plain arm\'s %s over %d common task(s) - a lead of %d task(s), '
+             '95%% CI for the difference %s. The plain arm is the control and is not ranked.'
+             % (best['harness'], rate_cell(best['first_run'], best['common']),
+                rate_cell(best['plain_first_run'], best['common']), best['common'], best['lead'],
+                interval_cell(best['lead_low'], best['lead_high'])), '']
     for index, pair in enumerate(decision['ranked'], 1):
         row = pair['row']
-        lines.append('%d. `%s` - first_run %d/%d over %d common task(s), assisted %d/%d, %s min, %s'
-                     % (index, pair['harness'], pair['first_run'], pair['common'], pair['common'],
-                        pair['assisted'], pair['common'], cell(row, 'minutes', total_tasks),
-                        cell(row, 'cost_usd', total_tasks)))
+        lines.append('%d. `%s` - first_run %s over %d common task(s), assisted %s, %s min, %s'
+                     % (index, pair['harness'], rate_cell(pair['first_run'], pair['common']),
+                        pair['common'], rate_cell(pair['assisted'], pair['common']),
+                        cell(row, 'minutes', total_tasks), cell(row, 'cost_usd', total_tasks)))
     dropped = decision.get('dropped') or []
-    if dropped:
+    unseparated = decision.get('unseparated') or []
+    if dropped or unseparated:
         lines.append('')
         lines.append('Not ranked:')
-        for pair in dropped:
+        for pair in dropped + unseparated:
             lines.append('- `%s` - %s' % (pair['harness'], pair['reason']))
     return lines
 
@@ -2360,6 +2463,9 @@ def selftest(root):
             _assert('| harness | version | attempted | first_run | assisted | minutes | min/solved task | '
                     'cost_usd | tokens in/out | tokens/solved task |' in text,
                     'the report header lost a required column', fails)
+            _assert(('%d/%d (95%% CI ' % (len(tasks), len(tasks))) in text
+                    and ('n=%d)' % len(tasks)) in text,
+                    'the report table does not print a 95% interval and the task count beside each rate', fails)
 
             # The results file: one object per attempt with the fields the report is rebuilt from, and a report
             # rendered from that file alone that matches what the run measured.
@@ -2448,8 +2554,10 @@ def selftest(root):
             _assert(report_complete(partial) == [],
                     'a harness with one named refusal and one pass was called incomplete: %r'
                     % report_complete(partial), fails)
-            _assert(cell(partial[0], 'first_run', 2) == '1/1',
-                    'first_run is not shown over the attempts it made: %r' % cell(partial[0], 'first_run', 2), fails)
+            partial_cell = cell(partial[0], 'first_run', 2)
+            _assert(partial_cell.startswith('1/1 (95% CI ') and partial_cell.endswith(', n=1)'),
+                    'first_run is not shown over the attempts it made with its interval and n: %r'
+                    % partial_cell, fails)
 
             # A server 400 that names the context is the same refusal, read from the output the harness printed.
             rejected_scratch = os.path.join(td, 'rejected-runs')
@@ -3126,6 +3234,8 @@ def selftest(root):
                     in tie_decision['reason'],
                     'the refusal does not name the best harness and both numbers: %r'
                     % tie_decision['reason'], fails)
+            _assert('not separated' in tie_decision['reason'],
+                    'the tie refusal does not say not separated: %r' % tie_decision['reason'], fails)
             _, _, _, tie_problems, tie_out = report_from_results(
                 tie_path, os.path.join(td, 'ranking-tie.md'))
             with open(tie_out, encoding='utf-8') as fh:
@@ -3135,14 +3245,37 @@ def selftest(root):
             _assert('\n## Ranking refused\n' in tie_text and '\n## Ranking\n' not in tie_text,
                     'the tie report presents a ranking', fails)
 
-            clear_path = write_stub_comparison(os.path.join(td, 'ranking-clear.jsonl'),
-                                               [(PLAIN_NAME, False), ('stub-best', True),
-                                                ('stub-second', False)])
+            # Stub count fixtures for the interval gate, built from the 12-task set.
+            def write_count_comparison(path, specs):
+                rmeta = dict(meta, tasks=[t['id'] for t in tasks], harnesses=[name for name, _ in specs],
+                             scratch=scratch)
+                out = Results(path)
+                write_run_header(out, rmeta)
+                for name, passed_count in specs:
+                    out.write({'kind': 'harness', 'harness': name,
+                               'version': 'stub plain arm' if name == PLAIN_NAME else 'stub (fix)',
+                               'unavailable': None})
+                    for index, task in enumerate(tasks):
+                        passed = index < passed_count
+                        out.attempt(harness=name, task=task['id'], seed=task['seed'],
+                                    seed_sha256='0' * 64, session=1, prompt_tokens=10, tokenizer='tokenizer',
+                                    outcome='passed' if passed else 'failed', tokens={'in': 10, 'out': 5},
+                                    seconds=0.1, changed=passed, acceptance_rc=0 if passed else 1)
+                out.end()
+                out.close()
+                return path
+
+            _assert(len(tasks) == 12,
+                    'the interval selftest expects the 12-task set, found %d task(s)' % len(tasks), fails)
+            total = len(tasks)
+            clear_path = write_count_comparison(
+                os.path.join(td, 'ranking-clear.jsonl'),
+                [(PLAIN_NAME, 0), ('stub-best', total), ('stub-second', 8)])
             clear_meta, clear_records = load_results(clear_path)
             clear_rows, clear_tasks = rows_from_results(clear_meta, clear_records)
             clear_decision = ranking(clear_rows, len(clear_tasks))
             _assert(clear_decision['status'] == 'ranked',
-                    'a harness one task above the plain arm was refused: %r' % clear_decision, fails)
+                    'a harness whose difference interval excluded zero was refused: %r' % clear_decision, fails)
             _assert([row['harness'] for row in clear_decision['ranked']] == ['stub-best', 'stub-second'],
                     'the ranking is not ordered by first_run: %r'
                     % [row['harness'] for row in clear_decision['ranked']], fails)
@@ -3155,16 +3288,70 @@ def selftest(root):
                     fails)
             _assert('\n## Ranking\n' in clear_text and 'Ranking refused' not in clear_text,
                     'the clearing report does not present the ranking it earned', fails)
-            _assert('a lead of 1 task(s)' in clear_text,
+            _assert('a lead of %d task(s)' % total in clear_text,
                     'the ranking does not state the margin over the plain arm', fails)
+            _assert('95% CI for the difference' in clear_text,
+                    'the ranking does not state the interval for the difference', fails)
             _assert('1. `stub-best`' in clear_text and '2. `stub-second`' in clear_text,
                     'the ranking is not presented in order', fails)
 
+            # 12/12 against 6/12 of 12: the difference interval includes zero and the report says not separated.
+            unseparated_path = write_count_comparison(
+                os.path.join(td, 'ranking-unseparated.jsonl'),
+                [(PLAIN_NAME, total // 2), ('stub-best', total)])
+            unsep_meta, unsep_records = load_results(unseparated_path)
+            unsep_rows, unsep_tasks = rows_from_results(unsep_meta, unsep_records)
+            unsep_decision = ranking(unsep_rows, len(unsep_tasks))
+            _assert(unsep_decision['status'] == 'refused'
+                    and 'not separated' in unsep_decision['reason'],
+                    '12/12 against 6/12 of 12 was ranked or not called not separated: %r'
+                    % unsep_decision, fails)
+            unsep_best = unsep_decision['best']
+            _assert(unsep_best['lead_low'] is not None
+                    and unsep_best['lead_low'] <= 0.0 <= unsep_best['lead_high'],
+                    'the 12/12 vs 6/12 difference interval does not include zero: %r'
+                    % ((unsep_best.get('lead_low'), unsep_best.get('lead_high')),), fails)
+            _, _, _, _, unsep_out = report_from_results(
+                unseparated_path, os.path.join(td, 'ranking-unseparated.md'))
+            with open(unsep_out, encoding='utf-8') as fh:
+                unsep_text = fh.read()
+            _assert('\n## Ranking refused\n' in unsep_text
+                    and '\n## Ranking\n' not in unsep_text
+                    and 'not separated' in unsep_text,
+                    'the 12/12 vs 6/12 report does not say not separated instead of a rank', fails)
+            _assert('%d/%d (95%% CI ' % (total, total) in unsep_text
+                    and '%d/%d (95%% CI ' % (total // 2, total) in unsep_text,
+                    'the report table is missing the per-arm 95%% intervals for 12/12 and 6/12', fails)
+
+            # 12/12 against 0/12 of 12: the difference interval excludes zero and the report ranks.
+            separated_path = write_count_comparison(
+                os.path.join(td, 'ranking-separated.jsonl'),
+                [(PLAIN_NAME, 0), ('stub-best', total)])
+            sep_meta, sep_records = load_results(separated_path)
+            sep_rows, sep_tasks = rows_from_results(sep_meta, sep_records)
+            sep_decision = ranking(sep_rows, len(sep_tasks))
+            _assert(sep_decision['status'] == 'ranked',
+                    '12/12 against 0/12 of 12 was not ranked: %r' % sep_decision, fails)
+            sep_best = sep_decision['best']
+            _assert(sep_best['lead_low'] is not None and sep_best['lead_low'] > 0.0
+                    and sep_best['lead_high'] is not None and sep_best['lead_high'] > 0.0,
+                    'the 12/12 vs 0/12 difference interval does not exclude zero: %r'
+                    % ((sep_best.get('lead_low'), sep_best.get('lead_high')),), fails)
+            _, _, _, _, sep_out = report_from_results(
+                separated_path, os.path.join(td, 'ranking-separated.md'))
+            with open(sep_out, encoding='utf-8') as fh:
+                sep_text = fh.read()
+            _assert('\n## Ranking\n' in sep_text and 'not separated' not in sep_text,
+                    'the 12/12 vs 0/12 report does not present the separated ranking', fails)
+            _assert('95% CI for the difference' in sep_text,
+                    'the separated report is missing the 95% CI for the difference', fails)
+
             # A pair is ranked over the tasks both arms attempted and scored, and says how many that is.
             # Measured 2026-12-06f: codex 7/9 against plain 7/12 ranked on two different denominators. The stub
-            # below stands at 7/9 against a plain 7/12, sharing 9 scored tasks - and plain's 7 passes include 2
-            # outside that common set, so on the shared tasks it is 5/9 against 7/9. A third arm shares only 5
-            # scored tasks of 12 and must be dropped as `too few common tasks`, not ranked.
+            # below stands at 9/9 against a plain 2/12, sharing 9 scored tasks - plain's 2 passes are outside
+            # that common set, so on the shared tasks it is 0/9 against 9/9, a difference whose 95% interval
+            # excludes zero. A third arm shares only 5 scored tasks of 12 and must be dropped as `too few common
+            # tasks`, not ranked.
             def write_task_comparison(path, arms):
                 cmp_tasks = [t['id'] for t in tasks]
                 rmeta = dict(meta, tasks=cmp_tasks, harnesses=[name for name, _ in arms], scratch=scratch)
@@ -3198,13 +3385,9 @@ def selftest(root):
             ids = [t['id'] for t in tasks]
             common9 = ids[3:]
             plain_outcomes = {ids[0]: 'passed', ids[1]: 'passed', ids[2]: 'failed'}
-            for tid in common9[:5]:
-                plain_outcomes[tid] = 'passed'
-            for tid in common9[5:]:
+            for tid in common9:
                 plain_outcomes[tid] = 'failed'
-            best_outcomes = {tid: 'passed' for tid in common9[:7]}
-            for tid in common9[7:]:
-                best_outcomes[tid] = 'failed'
+            best_outcomes = {tid: 'passed' for tid in common9}
             small_outcomes = {tid: 'passed' for tid in ids[:5]}
             small_outcomes[ids[5]] = 'refused'
             common_path = write_task_comparison(
@@ -3215,20 +3398,20 @@ def selftest(root):
             _assert(len(common_tasks) == 12, 'the common-task fixture holds %d tasks, not 12'
                     % len(common_tasks), fails)
             common_by = {row['harness']: row for row in common_rows}
-            _assert(common_by[PLAIN_NAME]['first_run'] == 7
-                    and common_by['stub-nine']['first_run'] == 7
+            _assert(common_by[PLAIN_NAME]['first_run'] == 2
+                    and common_by['stub-nine']['first_run'] == 9
                     and common_by['stub-nine']['attempted'] == 9,
-                    'the fixture arms read plain %r/%r and stub-nine %r/%r, not 7/12 and 7/9'
+                    'the fixture arms read plain %r/%r and stub-nine %r/%r, not 2/12 and 9/9'
                     % (common_by[PLAIN_NAME]['first_run'], common_by[PLAIN_NAME]['attempted'],
                        common_by['stub-nine']['first_run'], common_by['stub-nine']['attempted']), fails)
             common_decision = ranking(common_rows, len(common_tasks))
             _assert(common_decision['status'] == 'ranked',
-                    '7/9 against 7/12 on 9 common tasks was not ranked: %r' % common_decision, fails)
+                    '9/9 against 0/9 on 9 common tasks was not ranked: %r' % common_decision, fails)
             _assert([pair['harness'] for pair in common_decision['ranked']] == ['stub-nine'],
                     'the ranked pairs are %r, not only stub-nine'
                     % [pair['harness'] for pair in common_decision['ranked']], fails)
             top = common_decision['ranked'][0]
-            _assert(top['common'] == 9 and top['first_run'] == 7 and top['plain_first_run'] == 5,
+            _assert(top['common'] == 9 and top['first_run'] == 9 and top['plain_first_run'] == 0,
                     'the pair was not scored on the 9 common tasks (common=%r first=%r plain=%r)'
                     % (top['common'], top['first_run'], top['plain_first_run']), fails)
             _assert([pair['harness'] for pair in common_decision['dropped']] == ['stub-small']
@@ -3242,8 +3425,10 @@ def selftest(root):
             _assert(any(row['harness'] == 'stub-small' for row in common_rows), 'fixture lost the small arm', fails)
             _assert('\n## Ranking\n' in common_text and 'over 9 common task(s)' in common_text,
                     'the report does not print the 9 common tasks beside the pair', fails)
-            _assert('first_run 7/9 over 9 common task(s)' in common_text,
+            _assert('first_run 9/9' in common_text and 'over 9 common task(s)' in common_text,
                     'the ranked pair does not show its rate over the common tasks', fails)
+            _assert('95% CI for the difference' in common_text,
+                    'the common-task ranking does not show the difference interval', fails)
             _assert('too few common tasks' in common_text and '5 of 12' in common_text,
                     'the dropped pair is not reported as too few common tasks (5 of 12)', fails)
             small_task = ids[5]
@@ -3432,7 +3617,8 @@ def selftest(root):
           'file skips what it measured and retries a refusal, the plain arm driven through one session and its '
           'file blocks applied, a first prompt built only after the copy and its seed exist, a control fixing only on '
           'its second attempt scored assisted, time and tokens per solved task on a stub file with a first-session '
-          'and a second-session solve, a tie with it ranking nothing, a one-task lead ranked, a correction '
+          'and a second-session solve, a tie and overlapping intervals ranking nothing, a separated interval '
+          'ranked, a correction '
           'appended after its report was first written rendered in it while an uncorrected file prints no such '
           'heading and an incomplete one is refused, a new run report '
           'name paired '
