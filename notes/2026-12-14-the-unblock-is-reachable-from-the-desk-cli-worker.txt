@@ -5,8 +5,28 @@ Started: 2026-12-14 15:39
 
 ## What this turn changed
 
+- `tools/manager.py`: added `--unblock <repo>` desk CLI verb using `--row` and `--text`, printing one JSON object and
+  exiting nonzero when `ok` is false.
+- A repeated CLI unblock on an already-pending row answers `ok: true, changed: false, status: pending` and writes
+  nothing; HTTP unblock behavior is unchanged.
+- `unblock()` now names the missing row in its error (`no such row: <id>`); the HTTP handler matches the prefix.
+- Selftest: added fixture row `a-cli-row` and three subprocess checks (first CLI unblock, repeat changed false, unknown
+  row nonzero exit naming the row). Desk count assertion updated 4 -> 5.
+- `docs/evidence/the-unblock-is-reachable-from-the-desk-cli.md`: recorded changes and selftest output.
+
 ## What was measured
+
+- `python tools/manager.py --selftest` after the final edit: exit 0, all cases PASS including the three new CLI cases.
+- CLI first call: `{"ok": true, "changed": true, "status": "pending", ...}` exit 0.
+- CLI repeat: `{"ok": true, "changed": false, "status": "pending", ...}` exit 0.
+- CLI unknown row: `{"ok": false, "error": "no such row: no-such-cli-row"}` exit 1.
 
 ## Not done, and why
 
+- No change to `docs/MANAGER-CYCLE.md` (outside this row's declared file).
+
 ## What is now fragile
+
+- The CLI treats any refused `status: pending` as idempotent success; a pending row that was never blocked also
+  answers `changed: false`, which is intentional but means the CLI cannot distinguish "already queued" from
+  "just queued".
