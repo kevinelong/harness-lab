@@ -46,3 +46,50 @@ Brief: `logs/manager-brief-20261215-002943.md`. Contract, LOOP-MANAGEMENT and ST
 - `run-plan.ps1 -Repo C:/Users/kevin/fc -Main main -Preflight -DryRun`: repair row `released`, 1.5 s.
 - `plan-status.ps1` for lumen and fc: ledgers above.
 - No merge, no round started, no overnight relaunch, nothing published or deleted.
+
+## Manager cycle 01:00 (appended; date file small)
+
+Brief: `logs/manager-brief-20261215-005940.md`. Contract, LOOP-MANAGEMENT, STATE-2026-12-15 and STATE-2026-12-14 tail read.
+
+### Measured
+- Host: free physical 36.95 GiB, commit headroom 29.80 GiB (gates: >=6 / >=4); no `logs/run-plan.pid`, no worker round;
+  manager lock `logs/manager.pid` = 64476 (this cycle). WSL idle.
+- Held PRs unchanged and not mergeable: first-circle **#1** `needs-human` `CONFLICTING` (gate exit 0 AND acceptance exit 0
+  - powershell -NoProfile -File scripts/gate-m2.ps1, but version 0.4.0 -> 0.5.0 against a 0.6.x trunk, Q31; a CONFLICTING
+  PR is reported, not merged); lumen **#1** `plan/0006-lattice` and **#2** `plan/0007-retro` unlabelled `CONFLICTING`,
+  0.63.0 -> 0.64.0, `Acceptance result: not run` (Q34) - report only, a person's merge call.
+- Ledgers this cycle: iimage `pending 0 | done 227 | blocked 0`; first-circle 0/7/0; rust_lessons 0/2/0; sim 0/1/0;
+  tile-lab 0/2/0; model-pack-safety 0/8/0; local-video-models 0/1/0; local-voice-models 0/1/0;
+  zimage-native (devloop path not a checkout on disk; last cycle `0/1/1`); lumen `pending 0 | running 0 | done 14 |
+  blocked 14 of 28`; fc `pending 1 | running 0 | done 28 | blocked 1 of 30`; local-llm-lab `pending 0 | done 10 |
+  blocked 6 of 16`; harness-lab `pending 0 | done 55 | blocked 1 of 56`.
+- fc repair row `the-export-guard-row-names-a-base-failing-gate` landed at `cd6aa46` (merge; runner `65dd5f10e`), so
+  fc's `c2-4-register-the-export-guard` acceptance now names `node tools/gate-sdk-export.mjs`.
+
+### Done
+- **fc `c2-4-register-the-export-guard` reset pending** (store `set --status pending`, note cites `cd6aa46`), reversible
+  bookkeeping promised by the 00:29 cycle. Preflight `-Repo C:/Users/kevin/fc -Main main -Preflight -DryRun`:
+  **`released`** - `gate-sdk-export: tools/checks.mjs has no sdk-export entry for node spec/sdk/export-test.mjs with
+  min 26 and needs chrome` (log 010016, 1.6 s). fc now has one claimable row: `pending 1 | running 0 | done 28 |
+  blocked 1 of 30`.
+- Deleted the untracked preflight log my preflight wrote in `fc/logs/` (created by this cycle).
+- **lumen `0025-seek-ring-flush` NOTE (observed, not recorded done):** its commit `dbe87f0` ("Row 0025: seek flushes
+  the device ring") sits on local branch `plan/0025-seek-ring-flush` and on `origin/plan/0025-seek-ring-flush`, but
+  **`origin/main` is still `a804f3f`** - the work is not landed, and the row is blocked in the store. Left untouched;
+  the driver (or a person) must land it if wanted. `git -C lumen branch --show-current` is the plan branch, not main
+  (Q55 still true).
+- No merge, no checker defect proven this cycle, no fresh row queued (no candidate in the record with a runnable
+  acceptance that fails at base; lumen/local-llm-lab blocks are Q49/Q54 acceptance/existing-gate shapes awaiting
+  Kevin's decision, harness-lab's block is Q59's kept tree, fc `aa-6` is prose).
+
+### Left for Kevin / why
+- first-circle #1 (CONFLICTING, stale 0.4.0 -> 0.5.0, Q31); lumen #1/#2 (CONFLICTING, acceptance not run, Q34).
+- lumen 14 blocked rows (Q49/Q54), local-llm-lab 6 (Q54/Q50/Q21), harness-lab 1 (Q59 kept tree), fc `aa-6` (prose).
+- lumen `plan/0025-seek-ring-flush` branch (`dbe87f0`) is pushed but not on main and the store says blocked.
+
+### Checks run
+- `plan-status.ps1` for 14 repos (ledgers above; zimage-native path not present on disk).
+- fc `plan-state.ts set ... --status pending` returned the row pending; preflight `-Main main -DryRun` `released`.
+- `gh pr view` on first-circle #1 and lumen #1/#2 (Gate/Acceptance/mergeable lines above); `git merge-base --is-ancestor`
+  and `git ls-remote` for lumen `dbe87f0`.
+- Nothing published, merged, started (no worker round, no overnight relaunch), or deleted except my own fc log file.
