@@ -1,0 +1,15 @@
+{
+  "id": "the-skill-description-check-flags-a-trigger-past-240-chars",
+  "title": "The skill description check flags a trigger clause past 240 characters",
+  "acceptance": "python tools/gate-skill-description-240.py must exit 0: a fixture SKILL.md whose description is under the 1024-character spec cap but whose trigger clause begins after character 240 makes tools/check-skills-spec.py exit non-zero with an error naming 240 and the trigger prefix; a short valid skill still exits 0 with no errors",
+  "note": "From HARNESS-NEWS-2026-12-16 item 1 (amd/gaia #10647): a harness truncated each skill list description to 240 characters and cut the 'Use when...' line that routed the skill. The spec's 1024 cap does not protect a 240-character consumer. Extend tools/check-skills-spec.py with a 240-character trigger-prefix check (fails when the trigger phrase starts at or after 240, or is absent from the first 240 chars) and keep the existing length rules; add the fixture gate tools/gate-skill-description-240.py, which is base-failing because the checker currently accepts the late trigger.",
+  "files": [
+    "tools/check-skills-spec.py",
+    "tools/gate-skill-description-240.py"
+  ],
+  "kind": "fix",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager",
+  "position": 71
+}
