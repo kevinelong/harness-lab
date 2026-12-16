@@ -668,3 +668,30 @@ Brief: `logs/manager-brief-20261215-214442.md`.
 - harness-lab: `plan-status.ps1` for first-circle, lumen, fc, harness-lab, zimage-native, local-llm-lab, iimage;
   `gh pr list`/`gh pr view` bodies+files+mergeable for first-circle #1/#8 and lumen #3/#4; `git fetch` lumen main
   `a9bb0bcea` and version surfaces; host free/commit; `wsl -l --running`; `logs/fleet-round.lock` + process cmdlines.
+
+## Manager cycle 22:14 (appended; date file under 60 KB)
+
+- **Measured.** `gh pr list` first-circle: #10 MERGEABLE/CLEAN (`needs-human`, plan/m6-boss-encounter), #8 and #1
+  CONFLICTING/DIRTY. lumen: #4 (`needs-human`) and #3 (unlabelled) CONFLICTING/DIRTY. Ledgers via `plan-status.ps1`:
+  first-circle `pending 0 | running 0 | done 10 | blocked 4 of 14`; lumen `27 | 3 of 30`; fc `29 | 1` (aa-6 prose);
+  harness-lab `55 | 1` (Q59 kept tree); zimage-native `1 | 1` (port-gaps prose, C:\Users\kevin\zimage\zimage-native);
+  iimage `227 | 0`; all others pending 0, blocked 0/historical. Host: free physical 31.47 GiB, commit headroom 20.57
+  GiB; no round live; WSL not running; scheduled tasks registered (fleet-round last tick 22:14:20 skipped, no pending
+  row). `logs/fleet-round.lock` held pid 26884, now dead - the fixed write-probe clears it at the next tick.
+- **Merged first-circle PR #10** (m6-boss-encounter). Checked: body shows `Gate result: exit 0` and `Acceptance result:
+  exit 0`; MERGEABLE/CLEAN; feature bump **0.9.0 -> 0.10.0** (minor for a feature) with Cargo.toml 0.10.0, Cargo.lock
+  `first-circle 0.10.0`, version.py `VERSION = "0.10.0"`, README `Version 0.10.0` agreeing; files touched are
+  Cargo.lock/Cargo.toml/README.md/docs/STATE.md/docs/evidence/notes/scripts/gate-m6.ps1/scripts/gates.ps1/src/boss.rs/
+  src/main.rs/version.py - no AGENTS.md, licence or visibility change. Safe because the driver's gate and acceptance
+  both passed in the worktree and main was 0.9.0 with a clean merge (0 conflicts). Merge commit `156e531cc`
+  "Merge PR #10: m6-boss-encounter"; `plan-status.ps1 -Finish m6-boss-encounter` recorded done at `156e531cc`
+  (status, commit, finished in one write). Ledger `pending 0 | running 0 | done 11 | blocked 3 of 14`.
+- **Not merged / left for Kevin.** first-circle #8 (CONFLICTING/DIRTY, 0.7.0 -> 0.8.0 vs trunk 0.10.0) and #1
+  (CONFLICTING, Q31); lumen #4 (needs-human, CONFLICTING/DIRTY, 0.74.10 -> 0.75.0 vs trunk 0.75.0) and #3 (unheld,
+  CONFLICTING/DIRTY) - report only; rows 0018/0019 stay blocked awaiting merge. No checker defect proven; no pending
+  row exists anywhere so no queue repair or preflight bounce; no fresh row queued (all blocked rows are person calls:
+  Q64/Q65/Q68 test-weakening class, Q59 kept tree, Q67 store-only m10/m11, fc aa-6 prose, zimage-native port-gaps).
+- **Checks run after last edit.** `plan-status.ps1 -Repo C:/Users/kevin/first-circle` before/after merge and `-Finish`;
+  `git log -1 origin/main`, `git show origin/plan/m6-boss-encounter:{Cargo.toml,Cargo.lock,version.py,README.md}`;
+  `gh pr view 10 --json body,files,mergeable`; fleet ledger sweep across 14 repos; memory/commit read; `wsl -l
+  --running`; schtasks query. Nothing published or deleted.
