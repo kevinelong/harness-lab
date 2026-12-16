@@ -1,0 +1,12 @@
+# The skill description check flags a trigger clause past 240 characters - the-skill-description-check-flags-a-trigger-past-240-chars
+
+Task: the-skill-description-check-flags-a-trigger-past-240-chars
+Started: 2026-12-16 13:14
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
