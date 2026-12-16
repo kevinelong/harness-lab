@@ -21,3 +21,23 @@ claim order moves on (`next: m7-title-pause-gameover-ui`); stored with the measu
 which assertions judge the new lifecycle (freeze them at the new expected values before the round, or name the
 assertions the row may replace) or re-plan the row. Separately, plan-loop 0.2.8 fixes the driver's blocked write
 failing on a double quote in the reason (PowerShell 5.1 mangling), which had left the row `running` between ticks.
+
+## Q65 - lumen 0027 blocked: the row's acceptance requires the behaviour change its own assertions forbid (measured 19:08)
+
+`0027-art-probe-every-frame` ran 18:59-19:08 and blocked on `the branch weakened its tests - 4 test assertions were
+deleted` in `crates/lumen-cli/src/main.rs`. The row's acceptance itself asks for `cover()` to be called once per track
+change, not once per frame, i.e. `art_cache_miss` must stop reporting a miss on later frames - the old test asserted
+`assert!(art_cache_miss(&mut dots, &mut rgba, 1));` with the comment "the cover probe is retried" and labelled the
+re-probe the bug. The worker changed the signature, inverted that assertion, added two later-frame checks plus a new
+`egui_art_probe` test, and was blocked by the weakening gate (same class as Q64 on first-circle m5c). Left blocked; the
+branch `plan/0027-art-probe-every-frame` (`27fb34c`) is untouched. A person must decide the policy: allow a row to name
+assertions it replaces, pre-seed the updated tests on trunk, or re-plan the row.
+
+## Q66 - preflight names powershell as the missing command when PowerShell wraps the "not recognized" term line (measured 19:16)
+
+lumen preflight 0018-chunky and 0019-vfd report `unclassified - the command could not be found: powershell`, while
+their logs show `gate-grid.ps1` failing on `target\release\lumen.exe is not recognized` (not built in the preflight
+worktree). The 0.2.7 regex `The term\s+'([^']+)'\s+is not recognized` misses because PowerShell wraps the message
+(`The term \r\n'...exe' is not \r\nrecognized`). Confirmed with the same regex on the log text: NO MATCH. Both stay
+`unclassified` (same verdict, misleading name). Not fixed this cycle: a plan-loop fix carries a test plus the 659 s
+dispatch suite; queued as a follow-up for a plan-loop cycle.

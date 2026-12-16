@@ -418,3 +418,52 @@ Brief: `logs/manager-brief-20261215-175944.md`. Contract, LOOP-MANAGEMENT, STATE
   (2.2 s); host free/commit measurement; `wsl -l --running`; fleet-round log/overnight log read.
 - No code changes this cycle, so no build/test run was required.
 
+
+## Manager cycle 19:14 (appended; date file under 60 KB)
+
+Brief: `logs/manager-brief-20261215-191445.md`. Contract, LOOP-MANAGEMENT, STATE-2026-12-15, QUESTIONS-2026-12-15 read.
+
+### Measured
+- Host: free physical 33.51 GiB, commit headroom 50.44 GiB (gates >=6 / >=4). WSL not running. No run-plan process live
+  from the manager's own lookup; first-circle round is live: fleet-round 19:14:34 claimed `m7-title-pause-gameover-ui`
+  (driver pid 58800 alive, started 19:14:37; worker omp started 19:14:41). Left untouched.
+- Held PRs: **0 mergeable.** first-circle #1 `needs-human` CONFLICTING/DIRTY (`plan/m2-aim-missiles`), Gate+Acceptance
+  exit 0 but stale 0.4.0 -> 0.5.0 vs trunk 0.7.0 (Q31) - reported only, not merged/closed. No other repository had open
+  PRs (lumen #1/#2 merged by a person earlier; lumen has none open).
+- Ledgers: first-circle `pending 4 | running 1 | done 8 | blocked 1 of 14`; lumen `pending 4 | running 0 | done 23 |
+  blocked 1 of 28` (`0027-art-probe-every-frame` blocked at 19:08 by the test-weakening gate - Q65); fc 29/1 (aa-6 prose);
+  harness-lab 55/1 (Q59 kept tree); local-llm-lab 16/0; iimage 227/0; zimage-native 1/1 port-gaps; all others pending 0.
+- **lumen head row 0028 refused:** preflight `-Main main -DryRun` at 19:16 (logs/preflight-20261215-191644-0028-...):
+  acceptance command `cargo test -p lumen-core` exits 0 at base, so the gate cannot tell fixed from unfixed. 0015-queue
+  also refused (same command); 0018/0019 unclassified (`powershell` misnamed, Q66 - gate-grid needs an unbuilt exe).
+
+### Fixed / queued (lumen, commit 6fff39b + eef64f6, pushed)
+- Authored `scripts/gate-flac-metadata.ps1` (base-failing gate for 0028: requires lumen-core test
+  `flac_metadata_log_supplies_tags_and_cover` to be present and pass; measured exit 1 at base, 0 tests matched) and
+  `scripts/gate-flac-row.ps1` (repair-row gate; exit 1 at base, exit 0 on a simulated edited 0028 row).
+- Queued repair row `the-flac-row-names-a-base-failing-gate` (fix, small, files
+  `docs\rows\0028-flac-metadata-log.json`) editing 0028's acceptance to open with the FLAC gate while keeping its cargo
+  test/FLAC prose and naming the test. Store synced (`added: 1`); preflight of the repair row **released** at 19:20
+  (`gate: the 0028 acceptance does not open with powershell ...`), 52.6 s.
+- Blocked `0028-flac-metadata-log` in the store with the measured preflight refusal in its note so claim order moves on.
+  A later cycle resets 0028 pending once the repair row lands.
+
+### Decided
+- No held PR merged (only one is CONFLICTING + stale version, Q31).
+- No checker-defect fix in plan-loop this cycle (Q66 needs a test + 659 s suite; budget 20 min).
+- Filed Q65 (lumen 0027 test-weakening contradiction), Q66 (preflight wrapped-term misnaming).
+- Left first-circle m7 round, its tree and branches untouched; started no round; did not relaunch overnight; nothing
+  published or deleted.
+
+### Left for Kevin / why
+- first-circle #1 (Q31); first-circle m5c (Q64) and lumen 0027 (Q65): rows whose acceptance contradicts protected tests.
+- lumen 0028 awaits the queued repair row; 0015 refused (needs a base-failing gate); 0018/0019 gate-grid needs a built
+  release binary in preflight/worktree.
+- Blocked rows elsewhere unchanged (prose/refused acceptances, Q59 kept tree, zimage-native port-gaps).
+
+### Checks run after last edit
+- lumen: `scripts/gate-flac-metadata.ps1` exit 1 at base (0 tests); `scripts/gate-flac-row.ps1` exit 1 at base and exit
+  0 on a simulated edited 0028 row; `scripts/check-row-specs.ps1` 29 rows ok; `plan-state.ts sync` added 1 and `set
+  --status blocked` on 0028; `run-plan.ps1 -Preflight -DryRun` released the repair row; commits 6fff39b, eef64f6
+  pushed (`origin/main` matches).
+- harness-lab: `plan-status.ps1`, `gh pr list` across all GitHub-origin repos, host free/commit, `wsl --list --running`.
