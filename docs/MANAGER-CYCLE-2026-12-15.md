@@ -627,3 +627,44 @@ Brief: `logs/manager-brief-20261215-211442.md`.
 - lumen: `git ls-tree origin/main scripts/gate-queue.ps1`; `plan-state.ts set --status pending`; preflight `-Main
   main -DryRun` released; PR #3 body/files/version surfaces; `plan-status.ps1` re-read.
 - host: free/commit GiB; `wsl -l --running`; lock and process cmdlines (fleet-round 66008, driver 24256).
+
+## Manager cycle 21:44 (appended; date file under 60 KB)
+
+Brief: `logs/manager-brief-20261215-214442.md`.
+
+### Measured
+- Host: free physical 32.51 GiB, commit headroom 51.66 GiB (commit limit 71.96 GiB; gates >=6 / >=4). WSL not
+  running. `logs/fleet-round.lock` held by pid 40912 (fleet-round, started 21:44); a round is live in **first-circle**
+  (`m6-boss-encounter`, driver started 21:44:39, worker omp pid 14232 in first-circle-work/m6-boss-encounter). No
+  round live in lumen, fc, harness-lab, zimage-native.
+- Held PRs: first-circle **#8** `needs-human` CONFLICTING/DIRTY (Gate+Acceptance exit 0, 0.7.0 -> 0.8.0 stale vs
+  trunk 0.9.0 `863118e0`, same as 20:44); **#1** `needs-human` CONFLICTING/DIRTY (stale 0.4.0 -> 0.5.0, Q31).
+  lumen **#4** (row 0019-vfd) `needs-human` **now CONFLICTING/DIRTY** - main moved to 0.75.0 when 0015-queue landed
+  at `a9bb0bcea` (21:28 round, `plan-status -Finish` done at `a9bb0bcea`), while #4 is still 0.74.10 -> 0.75.0.
+  Gate+Acceptance exit 0 in its body, but CONFLICTING -> not merged, not closed; report only.
+  lumen **#3** (row 0018-chunky, unlabelled/not held) also **CONFLICTING/DIRTY**, same stale 0.75.0 vs trunk 0.75.0;
+  Gate+Acceptance exit 0. Reported only - a person's merge call; now needs a rebase + bump to 0.76.0.
+- Ledgers: first-circle `pending 0 | running 1 | done 10 | blocked 3 of 14` (m6 running; blocked m5c Q64, m8 PR,
+  m9b Q68; `next: nothing claimable` while m6 owns the queue). lumen `pending 0 | running 0 | done 27 | blocked 3 of
+  30` (0018/0019 await PR merges, 0027 Q65). fc `pending 0 | running 0 | done 29 | blocked 1 of 30` (aa-6 prose).
+  harness-lab `55 | 1 of 56` (Q59 kept tree). zimage-native `1 | 1 of 2` (port-gaps prose, work handed off).
+  iimage `227 | 0`, local-llm-lab `16 | 0`, rest pending 0.
+
+### Decided
+- Nothing mergeable -> nothing merged, nothing closed, nothing published or deleted.
+- No checker defect proven: blocked rows are Q64/Q65/Q68 test-weakening gates, PR-awaiting-merge rows, aa-6 prose
+  and Q59 kept tree, none a false block. All queues pending 0, no head row bouncing on a prose/refused/unclassified
+  acceptance -> no repair row authored; no fresh row queued (precedent: nothing identified in the fleet record).
+- Did not start a worker round or relaunch overnight; left the live first-circle m6 round untouched.
+
+### Left for Kevin / why
+- first-circle #8 CONFLICTING (rebase on 0.9.0 and bump to 0.10.0, or re-run m8); #1 stale 0.4.0 -> 0.5.0 (Q31).
+- lumen #4 (held) and #3 (unheld): both CONFLICTING after 0015-queue took 0.75.0 at `a9bb0bcea`; rebase + bump to
+  0.76.0 for one, then the other to 0.77.0 (or re-run rows 0018/0019). Rows 0018 and 0019 stay blocked awaiting merge.
+- Q64/Q65/Q68 (rows whose acceptance contradicts protected assertions), Q59 kept tree, fc aa-6 prose, first-circle
+  m10/m11 store-only rows (Q67).
+
+### Checks run after last edit
+- harness-lab: `plan-status.ps1` for first-circle, lumen, fc, harness-lab, zimage-native, local-llm-lab, iimage;
+  `gh pr list`/`gh pr view` bodies+files+mergeable for first-circle #1/#8 and lumen #3/#4; `git fetch` lumen main
+  `a9bb0bcea` and version surfaces; host free/commit; `wsl -l --running`; `logs/fleet-round.lock` + process cmdlines.
