@@ -5,8 +5,16 @@ Started: 2026-12-16 13:14
 
 ## What this turn changed
 
+- tools/check-skills-spec.py: added TRIGGER_RE/TRIGGER_WINDOW=240 check; error names 240 and the "Use when" trigger prefix when the trigger starts at >=240 or is absent.
+
 ## What was measured
 
+- python tools/gate-skill-description-240.py -> exit 0 (late trigger rejected, short skill accepted).
+- Boundary probe: trigger at index 239 exits 0; at index 240 exits 1 with the 240 trigger error.
+- Evidence: docs/evidence/the-skill-description-check-flags-a-trigger-past-240-chars.md
+
 ## Not done, and why
+
+- Nothing outstanding.
 
 ## What is now fragile
