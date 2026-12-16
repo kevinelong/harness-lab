@@ -550,3 +550,32 @@ Brief: `logs/manager-brief-20261215-201442.md`.
 - harness-lab/first-circle: `plan-status.ps1` (first-circle, lumen, fc, harness-lab, zimage-native); `gh pr list`/
   `gh pr view` 7 and 8 (body, files, mergeable, surfaces); `git merge-tree --write-tree` #7 vs #8 exit 1; `-Finish`
   recorded done at 6d56deaad; host free/commit; `wsl -l --running`.
+
+## Manager cycle 20:44 (appended; date file under 60 KB)
+
+Brief: `logs/manager-brief-20261215-204439.md`.
+
+### Measured
+- Host: free physical 34.43 GiB, commit headroom 50.35 GiB (gates >=6 / >=4). WSL not running. `logs/run-plan.pid`
+  absent; first-circle idle; a fleet round is live in lumen (`0018-chunky`, driver started 20:44:18, lock pid 72608).
+- Held PRs: first-circle **#8** `needs-human` **CONFLICTING** (0.7.0 -> 0.8.0; conflicted since PR #7 merged 0.8.0
+  at 6d56deaad, see 20:14 cycle) and **#1** `needs-human` CONFLICTING (stale 0.4.0 -> 0.5.0, Q31). lumen: no open PRs.
+  Nothing mergeable -> nothing merged, nothing closed.
+- Ledgers: first-circle `pending 2 | running 0 | done 9 | blocked 3 of 14` (next `m9-sun-disc-and-relics`; preflight
+  `-Main main -DryRun`: m6/m9 both `unclassified - command could not be found` = the normal new-gate row shape, gate
+  scripts authored by the row). lumen `pending 1 | running 1 | done 26 | blocked 2 of 30` (0018-chunky running).
+  fc `pending 0 | running 0 | done 29 | blocked 1 of 30` (aa-6 prose). harness-lab `pending 0 | running 0 | done 55 |
+  blocked 1 of 56` (Q59 kept tree). No queue dry that needs rows, no checker defect proven.
+
+### Decided
+- **m9b-scoring-and-rewards blocked by test-weakening gate** (20:29-20:39 round, exit 1): two deleted assertions
+  `assert_eq!(w.score, 250)` / `assert_eq!(w.score, 150)` are the flat-pay behaviour the row's score-table spec
+  replaces - same class as Q64/Q65, not a checker defect. Row already blocked in the store with the measured verdict;
+  filed **Q68**, branch `plan/m9b-scoring-and-rewards` untouched, claim order now on `m9`.
+- PR #8 CONFLICTING (report only, a person's rebase + bump to 0.9.0 since #7 took 0.8.0). No round started; overnight
+  not relaunched; nothing published or deleted.
+
+### Checks run after last edit
+- harness-lab: `plan-status.ps1` for first-circle, lumen, fc, harness-lab, zimage-native; `preflight -Main main
+  -DryRun` first-circle; `gh pr list` first-circle and lumen; `wsl -l --running`; host free/commit; note commit
+  pushed (`origin/master` matches).

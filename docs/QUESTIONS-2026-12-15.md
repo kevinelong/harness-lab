@@ -47,5 +47,15 @@ dispatch suite; queued as a follow-up for a plan-loop cycle.
 first-circle `logs/plan-state.db` holds `m10-scoring-and-rewards` and `m11-scoring-and-rewards` as `pending`
 (updated 15:04), but there is no `docs/rows/m10-*.json` or `docs/rows/m11-*.json`, and `docs/PLAN.json` does not list
 them. The 19:44:30 fleet tick printed `view-lacks-row - docs/PLAN.json does not list pending row(s) the store holds`.
-Left untouched (not created by this manager); a person should decide whether to add specs, rename them, or prune via
-`plan-state.ts sync --prune`.
+Left untouched (not created by this manager); a person should decide whether to add specs, rename them, or prune via `plan-state.ts sync --prune`.
+
+## Q68 - first-circle m9b blocked: the scoring row's table replaces the flat-score assertions the weakening gate protects (measured 20:29)
+
+`m9b-scoring-and-rewards` ran 20:29-20:39 and blocked with `the branch weakened its tests - 2 test assertions were
+deleted`: `src/main.rs: 'assert_eq!(w.score, 250);'` and `'assert_eq!(w.score, 150);'`. The row spec asks to replace the
+flat 150 air / 250 ground pay with a declared per-class score table in `src/scoring.rs` (four+ distinct values per side,
+formation/accuracy/reserve bonuses), so those two assertions encode exactly the behaviour the row removes - the same
+class as Q64 (first-circle m5c) and Q65 (lumen 0027). Blocked in the store so claim order moved on (next:
+`m9-sun-disc-and-relics`); branch `plan/m9b-scoring-and-rewards` left untouched. A person must set the policy for rows
+whose spec changes tested behaviour (name the replaceable assertions, pre-seed the new expected values on trunk, or
+re-plan the row).
