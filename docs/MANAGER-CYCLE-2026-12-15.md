@@ -324,3 +324,54 @@ Brief: `logs/manager-brief-20261215-154443.md`. Contract, LOOP-MANAGEMENT, STATE
   view` for first-circle (#1, #6) and lumen (#1, #2); `git merge-tree --write-tree main plan/m2-aim-missiles` exit 1;
   `git show main:version.py` / Cargo.toml / README = 0.7.0; host free/commit measurement; `wsl --list --running`.
 - No code changes this cycle, so no build/test run was required.
+
+## Manager cycle 17:30 (appended; date file under 60 KB)
+
+Brief: `logs/manager-brief-20261215-173010.md`. Contract, LOOP-MANAGEMENT, STATE-2026-12-15, QUESTIONS-2026-12-15 read.
+
+### Measured
+- Host: free physical 35.39 GiB, commit headroom 49.31 GiB (gates >=6 / >=4). WSL not running. No run-plan driver live.
+- Held PRs: **0 mergeable.** first-circle #1 `needs-human` CONFLICTING, stale 0.4.0 -> 0.5.0 vs trunk 0.7.0 (Q31) -
+  reported, not merged/closed. lumen #1/#2 **merged by a person** at 2026-12-16T01:24:30Z / 01:25:22Z (PRs 0.63/0.64);
+  lumen then has no open PRs and Q34 is resolved.
+- Ledgers: first-circle `pending 5 | running 1 | done 8 | blocked 0 of 14` before this cycle; `next: nothing claimable -
+  every pending task shares a file with a running task` (`m5c-scroll-bound-entities` running, driver dead). lumen
+  `pending 10 | running 0 | done 18 | blocked 0 of 28` (a person's 17:27 round landed `0021-boundary-log` at `a8b2e96`,
+  0.74.1 -> 0.74.2, done). Every other queue: pending 0 (fc 29/1 prose, harness-lab 55/1 Q59 kept tree, zimage-native
+  1/1, local-llm-lab 16/0, iimage 227/0).
+- **m5c bounced 8 consecutive fleet rounds 15:29-17:14** (exit 1 each): every worker replaced fixed-screen respawn with
+  scroll-bound exit and deleted the same 4 assertions in `src/main.rs` (`ground target should respawn`, `target should
+  respawn`, wave budget/air counts); the driver refused with `the branch weakened its tests`. Between rounds the store
+  still said `running` and the row was re-claimed by every tick.
+
+### Fixed (checker defect, plan-loop 0.2.7 -> 0.2.8)
+- **Root cause of the stale `running` claim:** `Invoke-PlanState` (plan-loop `scripts/plan-dispatch.ps1`) passed the
+  blocked reason to `bun plan-state.ts set` through Windows PowerShell 5.1, which does not escape a double quote in a
+  native argument. Measured: `plan-state: unexpected argument target`, exit 1, thrown inside `Set-TaskStatus` before the
+  block was written; the driver exited 1 without `blocked:`, leaving the row running and the pid file behind. Same root
+  cause as 2b02209. Fix: escape `"` as `\"` in every argument (`plan-dispatch.ps1:953`). Test: 3 checks added to
+  `scripts/test-plan-dispatch.ps1` (a note with `"ground target should respawn"` is recorded blocked and byte-exact).
+  Version 0.2.7 -> 0.2.8 (fix = patch): `version.py` and `README.md`; commit `354b6bb` (pushed).
+- Verified in isolation before the suite: `Invoke-PlanState` set/dump on a temp repo: status=blocked, note-exact=True;
+  both scripts parse 0 errors; `gate-version-claims.ps1` 12/12 pass. Full dispatch suite: **all 698 checks passed, exit 0**, 659.24 s.
+
+### Decided
+- **Blocked first-circle `m5c-scroll-bound-entities`** via `plan-state.ts set --status blocked` with the measured
+  verdict: its behaviour change contradicts the respawn assertions the test-weakening gate protects; 8 identical rounds
+  prove a retry does not help. Queue now `pending 5 | running 0 | blocked 1 of 14`, `next: m7-title-pause-gameover-ui`.
+  Filed **Q64** in `docs/QUESTIONS-2026-12-15.md` and a steering comment `docs/reviews/m5c-scroll-bound-entities-d3bc1dd5.md`
+  (commit `3934f71`, pushed).
+- Removed crashed-round residue in first-circle: stale `.git/plan-claims/m5c-scroll-bound-entities.json` (pid 34100,
+  recycled to conhost, which made manager steering refuse as "round live") and stale `logs/run-plan.pid` (34100, no
+  run-plan process). Left the archived `plan-stale/...` branches untouched.
+- Nothing merged, published, or deleted beyond that residue; no round started; overnight not relaunched.
+
+### Left for Kevin / why
+- first-circle #1 (CONFLICTING, stale version, Q31); m5c blocked (Q64: which assertions judge the new lifecycle, or
+  re-plan the row); lumen #1/#2 merged by a person, Q34 resolved.
+- Blocked rows elsewhere unchanged (prose/refused acceptances, harness-lab Q59 kept tree, zimage-native port-gaps).
+
+### Checks run after last edit
+- `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-plan-dispatch.ps1` (plan-loop): all 698 checks passed, exit 0 (659.24 s).
+- `gate-version-claims.ps1` (plan-loop): 12/12 pass; parser 0 errors for plan-dispatch.ps1 and test-plan-dispatch.ps1.
+- Isolated `Invoke-PlanState` repro: status=blocked, note-exact=True.
