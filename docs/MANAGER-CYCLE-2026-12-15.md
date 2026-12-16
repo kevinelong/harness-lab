@@ -695,3 +695,26 @@ Brief: `logs/manager-brief-20261215-214442.md`.
   `git log -1 origin/main`, `git show origin/plan/m6-boss-encounter:{Cargo.toml,Cargo.lock,version.py,README.md}`;
   `gh pr view 10 --json body,files,mergeable`; fleet ledger sweep across 14 repos; memory/commit read; `wsl -l
   --running`; schtasks query. Nothing published or deleted.
+
+## Manager cycle 22:44 (appended; date file was 56.6 KB before this section)
+
+- **Measured.** `plan-status.ps1` (7 repos): first-circle `pending 0 | running 0 | done 11 | blocked 3 of 14`
+  (m5c Q64, m8 PR, m9b Q68), lumen `pending 0 | running 0 | done 27 | blocked 3 of 30` (0018/0019 PRs, 0027 Q65),
+  fc `29 | 0 | done 29 | blocked 1` (aa-6 prose), harness-lab `55 | 1` (Q59 kept tree), zimage-native `1 | 1`
+  (port-gaps prose), iimage `227 | 0`, local-llm-lab `16 | 0` - all `next: nothing claimable`.
+  `gh pr list` first-circle: #8 and #1 `needs-human` CONFLICTING/DIRTY. lumen: #4 (`needs-human`) and #3 (unheld)
+  CONFLICTING/DIRTY. fc/iimage/sim/tile-lab: no open PRs. Host: free physical 31.42 GiB, commit headroom 51.13 GiB;
+  WSL not running; no live round (`fleet-round.log` 22:44:21 skipped: no pending row; `omp-manager-cycle` next 22:59).
+  `logs/fleet-round.lock` still holds pid 49556, dead - same write-probe shape as 22:14, unchanged, not a proven defect.
+- **Decided.** No held PR has both Gate and Acceptance exit 0 *and* is mergeable: all three held (#8, #1, #4) are
+  CONFLICTING after trunk moved past their bumps (first-circle 0.10.0 `156e531cc`, lumen 0.75.0 `a9bb0bcea`), so
+  none merged or closed; lumen #3 reported only (unheld, also CONFLICTING). No blocked row is a false block (all
+  test-weakening gates, PR-awaiting-merge rows, prose rows or the Q59 kept tree); no pending row exists in any
+  queue, so no preflight bounce and no repair row. No fresh row queued: nothing identified in the fleet record that
+  is not already a person call. Nothing published, released or deleted; no worker round started.
+- **Left for Kevin / why.** first-circle #8 (rebase on 0.10.0, bump to 0.11.0) and #1 (stale 0.4.0 -> 0.5.0, Q31);
+  lumen #4 and #3 (both stale 0.74.x/0.75.0 against 0.75.0, rebase + bump to 0.76.0/0.77.0 or re-run 0018/0019);
+  Q64/Q65/Q68 test-weakening policy; Q59 kept tree; Q67 store-only m10/m11; fc aa-6 prose; zimage-native port-gaps.
+- **Checks run after last edit.** `plan-status.ps1` for first-circle, lumen, fc, harness-lab, zimage-native, iimage,
+  local-llm-lab; `gh pr list` first-circle/lumen/fc/iimage/sim/tile-lab; host memory/commit read; `wsl -l --running`;
+  `fleet-round.log` tail; `fleet-round.lock` pid 49556 liveness; QUESTIONS-2026-12-15 tail.
