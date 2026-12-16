@@ -51,3 +51,22 @@
 - **Checks after last edit.** `plan-status.ps1` for first-circle/lumen/fc/harness-lab/zimage-native; `gh pr list` open
   across 10 fleet repos; `gh pr view 1` body/files/mergeable; `git merge-tree` origin/main vs PR #1 head; version
   surfaces on first-circle origin/main; `wsl -l --running`; `nvidia-smi`; manager-loop.log + fleet-round.log tails.
+
+## Manager cycle 07:59
+
+- **Measured.** Open PRs across 9 fleet repos: only first-circle **#1** `needs-human`, `mergeable=CONFLICTING`,
+  `mergeStateStatus=DIRTY`, 8 files; body Gate result exit 0 + Acceptance result exit 0; branch `origin/plan/m2` stale
+  0.4.0 -> 0.5.0 against `origin/main` `474f604` 0.13.1 (Cargo.toml, version.py, README all 0.13.1); `git merge-tree
+  --write-tree origin/main origin/plan/m2` refuses ("not something we can merge"). **Left held**; not merged/closed.
+- **Boards.** first-circle `pending 0 | running 0 | done 14 | blocked 0 of 14`; zimage-native (path
+  `C:\Users\kevin\zimage\zimage-native`) `pending 0 | done 1 | blocked 1 of 2` (port-gaps: preflight unclassified, work
+  handed to iimage, repo stops per RESUME) - not a checker defect. All queues dry, nothing claimable, so no preflight
+  bounce, no repair row, no fresh row queued.
+- **Host.** fleet-round 07:59:17 skipped (no pending row in first 6 projects); free 33.18 GiB, commit headroom
+  23.86 GiB; WSL not running; nvidia-smi answers (RTX 5070); no round live; manager lock held by this session.
+- **Left for Kevin.** first-circle #1: rebase onto 0.13.1 and bump to 0.14.0 for the feature, or close (stale by nine
+  releases, Q31); zimage-native port-gaps decide-fate; harness-lab Q59 kept tree; fc aa-6 prose row.
+- **Checks after last edit.** `gh pr list --state open` for 9 repos; `gh pr view 1` body/mergeable/mergeStateStatus;
+  `git merge-tree --write-tree origin/main origin/plan/m2`; first-circle version surfaces on origin/main;
+  `plan-status.ps1` for first-circle and zimage-native; fleet-round.log + manager-loop.log tails; `wsl -l --running`;
+  `nvidia-smi`.
