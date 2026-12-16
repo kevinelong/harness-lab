@@ -133,3 +133,25 @@
   tools/checks.mjs --strict` failure reproduced in kept worktree (exit 2) and reason traced; `run-plan.ps1 -Preflight
   -DryRun` fc released; `gh pr view 5` state MERGED mergeCommit 2011e8c8d; `plan-status.ps1 -Finish` accepted;
   `check-docs.py` + `check-claims.py` after this note commit.
+
+## Manager cycle 13:14
+
+- **Measured.** Open PRs across 18 fleet repos: first-circle **#1** `needs-human` CONFLICTING/DIRTY (merge base stale:
+  branch `plan/m2-aim-missiles` 0.4.0 -> 0.5.0 vs main 0.13.x, Q31) and lumen **#6** `needs-human` CONFLICTING/DIRTY
+  (0030-play-counts, branch also bumps 0.78.0 -> 0.79.0 over shared files; lumen main is 0.79.0 `2011e8c` after PR #5).
+  Both left held, not merged or closed; reported for Kevin.
+- **Live rounds (disjoint repos).** first-circle `m10-high-score-table` (pending 0 | running 1 | done 14 | blocked 0 of
+  15); harness-lab `the-skill-description-check-flags-a-trigger-past-240-chars` claimed 13:14:39 by fleet-round
+  (pending 0 | running 1 | done 56 | blocked 0 of 57). Neither tree touched.
+- **Blocked rows.** lumen 0030-play-counts (review: PR #6 awaits a merge - true, PR is unmerged/conflicting);
+  zimage-native port-gaps (preflight unclassified, prose acceptance, work handed to iimage, repo stops per RESUME). No
+  blocked row proven a checker defect.
+- **Queues.** fc pending 0 | done 31 | blocked 0 of 31; no pending head row anywhere to preflight, so no repair row and
+  no fresh row queued (Q66 plan-loop preflight-log regex and Q67 first-circle store-only rows remain person/plan-loop
+  decisions, not fleet rows; prior cycles queued none for the same reason).
+- **Host.** free physical 33.3 GiB; WSL not running; no WSL process; manager lock held by this cycle; harness-lab tree
+  clean besides these two notes.
+- **Left for Kevin.** first-circle #1 (rebase/bump or close, Q31); lumen #6 (rebase onto 0.79.0 and bump to 0.80.0 for
+  the feature, or re-run 0030); zimage-native port-gaps decide-fate; harness-lab Q59 kept tree.
+- **Checks after last edit.** `python tools/check-docs.py --root .` + `python tools/check-claims.py --root .`;
+  `git status`/commit/push of the two note files only.
