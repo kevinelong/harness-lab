@@ -579,3 +579,51 @@ Brief: `logs/manager-brief-20261215-204439.md`.
 - harness-lab: `plan-status.ps1` for first-circle, lumen, fc, harness-lab, zimage-native; `preflight -Main main
   -DryRun` first-circle; `gh pr list` first-circle and lumen; `wsl -l --running`; host free/commit; note commit
   pushed (`origin/master` matches).
+
+## Manager cycle 21:14 (appended; date file under 60 KB)
+
+Brief: `logs/manager-brief-20261215-211442.md`.
+
+### Measured
+- Host: free physical 31.45 GiB, commit headroom 18.30 GiB (commit limit 71.96 GiB). WSL not running.
+  `logs/run-plan.pid` absent in first-circle and harness-lab; a fleet round is live in **lumen** (`0019-vfd`,
+  fleet-round lock pid 66008 at 21:14:10, driver pid 24256, claimed 21:14:18). first-circle idle.
+- Held PRs: first-circle **#9** `needs-human` MERGEABLE/CLEAN, Gate result exit 0 (`scripts/gates.ps1`),
+  Acceptance result exit 0 (`scripts/gate-m9.ps1`), feature **0.8.0 -> 0.9.0**, all four surfaces agree
+  (Cargo.toml/Cargo.lock/README.md/version.py), no AGENTS/licence/visibility file touched. **#8** and **#1**
+  `needs-human` CONFLICTING/DIRTY (GitHub still recomputing: UNKNOWN right after #9 merge). lumen PR **#3** is
+  unlabelled (not held), MERGEABLE/CLEAN, Gate+Acceptance exit 0, feature 0.74.10 -> 0.75.0, all surfaces agree -
+  read and reported only, a person's merge call (row 0018 blocked awaiting it).
+- Ledgers before actions: first-circle `pending 1 | running 0 | done 9 | blocked 4 of 14`; lumen `pending 0 |
+  running 1 | done 26 | blocked 3 of 30`; fc `pending 0 | done 29 | blocked 1 of 30` (aa-6 prose); harness-lab
+  `pending 0 | done 55 | blocked 1 of 56` (Q59 kept tree).
+
+### Decided / done
+- **Merged first-circle PR #9** (needs-human, MERGEABLE/CLEAN, Gate+Acceptance exit 0, feature 0.8.0 -> 0.9.0 with
+  Cargo.toml, Cargo.lock, version.py, README agreeing, no licence/AGENTS/visibility change): merge commit
+  **`863118e061c7f294e64729c9e9a22a28fd1b6bd0`** "Merge PR #9: m9-sun-disc-and-relics"; row done via
+  `plan-status.ps1 -Finish m9-sun-disc-and-relics` at `863118e06`. Ledger `pending 1 | running 0 | done 10 |
+  blocked 3 of 14`, next `m6-boss-encounter` (preflight `unclassified` = new-gate row shape, gate authored by row,
+  same as m9 which ran and landed).
+- **lumen 0015-queue reset pending**: the 19:46 block said "reset pending after that repair lands"; repair
+  `the-queue-row-names-a-base-failing-gate` landed at `eeb4a73`, `scripts/gate-queue.ps1` present on main.
+  Preflight `-Main main -DryRun`: **0015-queue released** (gate requires `queue_survives_a_track_jump` named and
+  passing, exit 0 at base currently; log `logs/preflight-20261215-211628-0015-queue.log`). Ledger `pending 1 |
+  running 1 | done 26 | blocked 2 of 30`.
+- No checker defect proven. Blocked rows are Q64/Q68 test-weakening, PR #8 awaiting a person, Q59 kept tree,
+  aa-6 prose. No fresh row queued. Nothing published or deleted; overnight not relaunched.
+
+### Left for Kevin / why
+- first-circle **#8** CONFLICTING/DIRTY (rebasing 0.7.0 -> 0.8.0 stale; needs rebase on 0.9.0 and bump to 0.10.0
+  or re-run m8); **#1** stale 0.4.0 -> 0.5.0 (Q31).
+- lumen **PR #3** (unlabelled, not held): recommended merge ~0.75.0, person's call; row 0018 blocked until merged.
+- Q64/Q65/Q68 rows whose acceptance contradicts protected assertions; harness-lab Q59 kept tree; fc aa-6 prose;
+  first-circle m10/m11 store-only rows (Q67).
+
+### Checks run after last edit
+- first-circle: `gh pr list`; `gh pr view 9` body/files/commits; git show of version surfaces on main vs
+  `plan/m9-sun-disc-and-relics`; `gh pr merge 9 --merge`; `git fetch` shows origin/main `863118e0`; `plan-status`
+  `-Finish` recorded done at 863118e06; `plan-status.ps1` ledger re-read.
+- lumen: `git ls-tree origin/main scripts/gate-queue.ps1`; `plan-state.ts set --status pending`; preflight `-Main
+  main -DryRun` released; PR #3 body/files/version surfaces; `plan-status.ps1` re-read.
+- host: free/commit GiB; `wsl -l --running`; lock and process cmdlines (fleet-round 66008, driver 24256).
