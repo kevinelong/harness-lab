@@ -31,3 +31,23 @@
   state MERGED/mergeCommit; `gh pr view 1/3/4` body Gate/Acceptance lines + files + mergeable; `gh pr list` open across
   the fleet repos; `plan-status.ps1` for first-circle, lumen, fc, zimage-native, iimage, harness-lab; `wsl -l --running`;
   fleet-round.log tail; manager-loop.log tail.
+
+## Manager cycle 07:29
+
+- **Measured.** Open PRs across fleet repos: only first-circle **#1** `needs-human` remains (base 06505f6, head 4d78793,
+  8 files; body Gate result exit 0 + Acceptance result exit 0; version 0.4.0 -> 0.5.0). `mergeable=CONFLICTING`,
+  `mergeStateStatus=DIRTY`; `git merge-tree origin/main <head>` conflicts in Cargo.lock/Cargo.toml (main is now 0.13.1
+  `474f604`, so the branch is stale by nine releases and its 0.5.0 bump is wrong). **Left held**, not merged or closed.
+  lumen #3 and #4 are now MERGED (2026-12-16 07:15 / 07:16 PST, commits noted in `gh pr list --state all`).
+- **Boards.** first-circle `pending 0 | running 0 | done 14 | blocked 0 of 14` (m9b landed; 0.13.1 on
+  Cargo.toml/Cargo.lock/version.py/README.md); lumen `pending 0 | done 30 | blocked 0`; fc `pending 0 | done 29 |
+  blocked 1` (aa-6 prose acceptance); harness-lab `pending 0 | done 55 | blocked 1` (Q59 kept tree); zimage-native
+  `pending 0 | done 1 | blocked 1` (port-gaps, work landed in iimage; repo stops per RESUME). No blocked row is a
+  checker defect and no preflight bounce; nothing claimable anywhere, so no repair row and no fresh row queued.
+- **Host.** free physical 32.94 GiB, commit headroom 49.4 GiB; WSL not running; nvidia-smi answers (RTX 5070, 2167 MiB
+  used); fleet-round 07:29 skipped (no pending row in first 6 projects); manager lock held by this session.
+- **Left for Kevin.** first-circle #1: rebase onto 0.13.1 and bump to 0.14.0 for the feature, or close it (m2 predates
+  the 0.13.x line); fc aa-6 prose row; harness-lab Q59 kept tree; zimage-native decide-fate.
+- **Checks after last edit.** `plan-status.ps1` for first-circle/lumen/fc/harness-lab/zimage-native; `gh pr list` open
+  across 10 fleet repos; `gh pr view 1` body/files/mergeable; `git merge-tree` origin/main vs PR #1 head; version
+  surfaces on first-circle origin/main; `wsl -l --running`; `nvidia-smi`; manager-loop.log + fleet-round.log tails.
