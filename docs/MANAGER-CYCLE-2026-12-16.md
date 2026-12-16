@@ -97,3 +97,39 @@
   deleted.
 - **Checks after last edit.** `python tools/check-docs.py --root . && python tools/check-claims.py --root .`; git
   status/log after committing only the two note files.
+
+## Manager cycle 12:44
+
+- **Measured.** Open PRs: first-circle **#1** `needs-human` CONFLICTING/DIRTY (Gate+Acceptance exit 0, stale 0.4.0 ->
+  0.5.0 vs main 0.13.x, Q31) - left held, not merged/closed. lumen **#5** `needs-human` MERGEABLE/CLEAN (Gate result
+  exit 0 `scripts/gates.ps1`; Acceptance result exit 0 `scripts/gate-sleep.ps1`; files Cargo.lock, Cargo.toml,
+  README.md, crates/lumen-cli/src/main.rs, docs/STATE.md, docs/evidence/0029-sleep-timer.md, notes, scripts/gates.ps1,
+  version.py; no licence/AGENTS.md/visibility change; driver-written feature bump **0.78.0 -> 0.79.0** agreeing on
+  Cargo.toml, Cargo.lock (lumen-audio/lumen-cli/lumen-core/lumen-viz), version.py and README.md).
+- **Merged lumen PR #5** (merge commit `2011e8c8d` "Merge PR #5: Sleep timer: Ctrl+S cycles off, 15, 30, 60 min and
+  end-of-track"); `plan-status.ps1 -Finish 0029-sleep-timer` after `git fetch` recorded done at `2011e8c8d` (first
+  -Finish refused because the local origin/main ref was stale at 300d633 - fetched, then accepted). lumen ledger
+  `pending 0 | running 0 | done 31 | blocked 1 of 32`.
+- **New lumen PR #6** (0030-play-counts, `needs-human`, opened 12:54 by the round that ran 12:44-12:54) is now
+  CONFLICTING/DIRTY against 0.79.0 - its branch also bumps 0.78.0 -> 0.79.0 over shared files (Cargo.lock/toml,
+  README, STATE, notes). Reported only; left for Kevin to rebase and bump to 0.80.0.
+- **Fixed fc checker defect (`tools/aa6-parity.mjs`), commit `3ef8abd` pushed to fc main.** Row aa-7 was blocked at
+  `node tools/checks.mjs --strict`: aa6-parity FAIL exit 2. Cause: default `AA_HOME = ROOT/../aa`, which in a plan
+  worktree `C:\Users\kevin\fc-work\aa-7-register-aa6-parity` resolves to `C:\Users\kevin\fc-work\aa` (absent) while
+  the main checkout resolves `C:\Users\kevin\aa` and passes. Measured in a temp worktree of main with node_modules
+  linked: old default `reference captures not found at C:\Users\kevin\fc-work\aa` exit 2; fixed (walk up from ROOT's
+  parent to a sibling `aa/`) 14/14 checks pass exit 0; main checkout 14/14 exit 0. Reset aa-7 pending in store with
+  the measured note; preflight `-Main main -DryRun`: **released** (gate-aa6-register exits 1 at base: no aa6-parity
+  entry). fc ledger `pending 1 | running 0 | done 30 | blocked 0 of 31`. Preflight log it wrote was deleted.
+- **Other queues.** harness-lab pending 1 (skill-description-240, claimable), first-circle `pending 0 | running 1 |
+  done 14 | blocked 0 of 15` (m10-high-score-table medium live, driver not touched), zimage-native `1/1` (port-gaps,
+  not a checker defect; worktree has 11 untracked items Q59/state). No other blocked row proven a checker defect; nothing else queued or merged.
+- **Left for Kevin.** first-circle #1 (rebase/bump or close, Q31); lumen #6 (rebase onto 0.79.0 and bump to 0.80.0
+  for the feature, or re-run); zimage-native port-gaps decide-fate; harness-lab Q59 kept tree.
+- **Host.** free physical 33.24 GiB, commit headroom 49.85 GiB; WSL not running; nvidia-smi answers (RTX 5070, 2349
+  MiB); lumen round 0030 ended 12:54, no round live when PR #5 merged; manager lock held by this cycle. Nothing
+  published, released or deleted.
+- **Checks after last edit.** `node tools/aa6-parity.mjs` exit 0 in fixed worktree + main checkout; `node
+  tools/checks.mjs --strict` failure reproduced in kept worktree (exit 2) and reason traced; `run-plan.ps1 -Preflight
+  -DryRun` fc released; `gh pr view 5` state MERGED mergeCommit 2011e8c8d; `plan-status.ps1 -Finish` accepted;
+  `check-docs.py` + `check-claims.py` after this note commit.
