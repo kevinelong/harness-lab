@@ -467,3 +467,44 @@ Brief: `logs/manager-brief-20261215-191445.md`. Contract, LOOP-MANAGEMENT, STATE
   --status blocked` on 0028; `run-plan.ps1 -Preflight -DryRun` released the repair row; commits 6fff39b, eef64f6
   pushed (`origin/main` matches).
 - harness-lab: `plan-status.ps1`, `gh pr list` across all GitHub-origin repos, host free/commit, `wsl --list --running`.
+
+## Manager cycle 19:44 (appended; date file under 60 KB)
+
+Brief: `logs/manager-brief-20261215-194442.md`.
+
+### Measured
+- Host: free physical 34.25 GiB, commit headroom 22.11 GiB (gates >=6 / >=4). WSL not running. **first-circle round live**:
+  fleet-round 19:44:30 claimed `m8-original-audio` (driver pid 73780, worker omp 19:44:35, budget 45m). Left untouched.
+- Held PRs: **first-circle #7** `needs-human` `MERGEABLE`/`CLEAN`: Gate result exit 0 (`scripts/gates.ps1`), Acceptance
+  result exit 0 (`scripts/gate-m7.ps1`), feature bump **0.7.0 -> 0.8.0** written by the driver, all four surfaces agree
+  (Cargo.toml 0.8.0, Cargo.lock first-circle 0.8.0, version.py `VERSION = "0.8.0"`, README `Version 0.8.0`); diff touches
+  no AGENTS.md, licence, or visibility. **Reviewed and eligible; merge deferred** only because the m8 round is live in
+  the same repository (contract stop condition: a worker round writing the same tree; a merge to main under a live
+  driver risks its own trunk merge/push). Next cycle with first-circle idle should merge it. first-circle #1
+  CONFLICTING + stale 0.4.0 -> 0.5.0 (Q31) left; lumen/fc/harness-lab/iimage have no open PRs.
+- Ledgers: first-circle `pending 3 | running 1 | done 8 | blocked 2 of 14` (pending m6, m9, m9b; blocked m5c Q64 and
+  m7 = PR #7 review). Store also holds `m10-scoring-and-rewards`, `m11-scoring-and-rewards` pending with **no
+  docs/rows specs** and absent from docs/PLAN.json (fleet tick printed `view-lacks-row` 19:44:30) - filed Q67, not
+  deleted. lumen `pending 3 | running 0 | done 24 | blocked 2 of 29`; fc 29/1 (aa-6 prose); harness-lab 55/1 (Q59 kept
+  tree); zimage-native 1/1 (port-gaps); all other queues pending 0.
+
+### Fixed / queued (lumen, commit 23a507d pushed)
+- Head row `0015-queue` refused: preflight 19:46:07 measured `cargo test -p lumen-cli` exits 0 at base. Authored
+  `scripts/gate-queue.ps1` (base-failing gate: requires lumen-cli test `queue_survives_a_track_jump` named and passing;
+  measured exit 1 at base, 0 tests matched) and `scripts/gate-queue-row.ps1` (exit 1 at base, exit 0 on a simulated
+  edited 0015 row). Queued repair row `the-queue-row-names-a-base-failing-gate` and blocked 0015 in the store with the
+  measured verdict. Reset `0028-flac-metadata-log` pending (its FLAC repair landed 19:37, f19f3ee). Ledger now
+  `pending 4 | running 0 | done 24 | blocked 2 of 30`, next `0028-flac-metadata-log`; preflight releases both 0028 and
+  the queue repair row.
+
+### Decided / left for Kevin
+- PR #7 merge deferred one cycle (live round); Q67 filed for first-circle store-only rows m10/m11. Nothing merged,
+  published or deleted; no round started; overnight not relaunched.
+
+### Checks run after last edit
+- lumen: `gate-queue.ps1` exit 1 at base (0 tests); `gate-queue-row.ps1` exit 1 at base / exit 0 simulated;
+  `check-row-specs.ps1` 30 rows ok; `plan-state.ts sync` added 1, `set --status blocked` 0015, `set --status pending`
+  0028; `run-plan.ps1 -Repo lumen -Main main -Preflight -DryRun` released repair row and 0028; commit 23a507d pushed
+  (`origin/main` matches).
+- harness-lab: `plan-status.ps1` for first-circle/lumen/fc/harness-lab/zimage-native; `gh pr list` and `gh pr view 7`
+  (body, files, version surfaces, Cargo.lock diff); host free/commit; `wsl -l --running`; store dump of first-circle.

@@ -41,3 +41,11 @@ worktree). The 0.2.7 regex `The term\s+'([^']+)'\s+is not recognized` misses bec
 (`The term \r\n'...exe' is not \r\nrecognized`). Confirmed with the same regex on the log text: NO MATCH. Both stay
 `unclassified` (same verdict, misleading name). Not fixed this cycle: a plan-loop fix carries a test plus the 659 s
 dispatch suite; queued as a follow-up for a plan-loop cycle.
+
+## Q67 - first-circle store holds pending rows with no specs (observed 19:44)
+
+first-circle `logs/plan-state.db` holds `m10-scoring-and-rewards` and `m11-scoring-and-rewards` as `pending`
+(updated 15:04), but there is no `docs/rows/m10-*.json` or `docs/rows/m11-*.json`, and `docs/PLAN.json` does not list
+them. The 19:44:30 fleet tick printed `view-lacks-row - docs/PLAN.json does not list pending row(s) the store holds`.
+Left untouched (not created by this manager); a person should decide whether to add specs, rename them, or prune via
+`plan-state.ts sync --prune`.
