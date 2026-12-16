@@ -375,3 +375,46 @@ Brief: `logs/manager-brief-20261215-173010.md`. Contract, LOOP-MANAGEMENT, STATE
 - `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-plan-dispatch.ps1` (plan-loop): all 698 checks passed, exit 0 (659.24 s).
 - `gate-version-claims.ps1` (plan-loop): 12/12 pass; parser 0 errors for plan-dispatch.ps1 and test-plan-dispatch.ps1.
 - Isolated `Invoke-PlanState` repro: status=blocked, note-exact=True.
+
+## Manager cycle 17:59 (appended; date file under 60 KB)
+
+Brief: `logs/manager-brief-20261215-175944.md`. Contract, LOOP-MANAGEMENT, STATE-2026-12-15, QUESTIONS-2026-12-15 read.
+
+### Measured
+- Host: free physical 34.99 GiB, commit headroom 22.43 GiB (gates >=6 / >=4). WSL not running. RTX 5070 idle
+  (2,073 MiB used, no model).
+- Held PRs: **0 mergeable.** first-circle #1 `needs-human` `mergeable=CONFLICTING` / `mergeState=DIRTY`, head
+  `plan/m2-aim-missiles` (`4d78793`), Gate result exit 0, Acceptance result exit 0, but version 0.4.0 -> 0.5.0 while
+  trunk `3934f71` is 0.7.0 on all surfaces (Cargo.toml, Cargo.lock, README.md, version.py); `git merge-tree --write-tree`
+  exit 1. Q31 still open - left held, not merged or closed. No other repository had open PRs.
+- **A round is live in lumen**: fleet-round 17:59:33 claimed `0023-pixels-right-seek` (small, `crates/lumen-cli/src/main.rs`,
+  driver pid 34240, worker started 17:59:41). Left untouched. Ledger before the round: `pending 9 | running 1 | done 18 |
+  blocked 0 of 28`; now `pending 8 | running 1 | done 19 of 28`.
+- first-circle `pending 5 | running 0 | done 8 | blocked 1 of 14`, `next: m7-title-pause-gameover-ui` - claimable.
+  Preflight `-Main main -DryRun` (base `3934f71`) reports all 5 (`m6`, `m7`, `m8`, `m9b`, `m9`) `unclassified - the
+  command could not be found: scripts/gate-m*.ps1 is not at base` = the normal new-gate row shape for this repo.
+- All other queues: pending 0 (iimage 227/0, fc 29/1 prose, harness-lab 55/1 Q59 kept tree, zimage-native 1/1
+  port-gaps, local-llm-lab 16/0, zimage-scenes 10/1 legacy timeout, all others complete). `quotes`, `micro`,
+  `tek-tube`, `goproverbs`, `ace-shot-diagrams` unreadable = no plan-loop repo at the configured path, as before.
+- rust_lessons `refused to merge` line is historical: `0.25.1` already landed at `3f43792`/`14fab20`, store rows empty.
+
+### Decided
+- No held PR merged (the only one is CONFLICTING + stale version, Q31).
+- No checker defect proven among blocked rows (fc `aa-6` prose, harness-lab Q59 kept tree, zimage-native `port-gaps`
+  person action, zimage-scenes legacy timeout, first-circle `m5c` Q64). No repair row needed.
+- No fresh rows queued: two active queues already hold claimable work (first-circle 5 pending, lumen 9->8 pending) while
+  the others are dry at done.
+- Took no action on the live lumen round, first-circle's tree or branches; started no round; did not relaunch
+  overnight. Nothing merged, published, or deleted.
+
+### Left for Kevin / why
+- first-circle #1 (CONFLICTING, stale 0.4.0 -> 0.5.0 against 0.7.0, Q31); `m5c-scroll-bound-entities` blocked (Q64).
+- Kept tree for harness-lab Q59; blocked rows by prose/refused acceptance elsewhere; legacy zimage-scenes timeout row.
+
+### Checks run after last edit
+- `plan-status.ps1` for all 21 devloop projects; `gh pr list` per GitHub-origin repo; `gh pr view 1` (body, files,
+  mergeable/mergeState); `git show origin/main:version.py|Cargo.toml|README.md` and branch `4d78793` version.py;
+  `git merge-tree --write-tree origin/main 4d78793` exit 1; `run-plan.ps1 -Repo first-circle -Main main -Preflight -DryRun`
+  (2.2 s); host free/commit measurement; `wsl -l --running`; fleet-round log/overnight log read.
+- No code changes this cycle, so no build/test run was required.
+
