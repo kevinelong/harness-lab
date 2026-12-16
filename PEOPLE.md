@@ -128,3 +128,29 @@ Dated, appended rather than woven into the rows above, so a row's original readi
   backlog, hygiene, version bump, release log) across 10+ live AI products, and *"model upgrades aren't just a
   prompt swap"*. No control, no numbers; the row's cheap-assumption question is answered by the first two
   claims only. `HARNESS-NEWS-2026-12-15.md` §8.
+- **2026-12-16 — swyx / Latent Space: read, moved in window, and the eval harness itself is the product.**
+  *"How Harbor Became the Standard for AI Agent Evals — Alex Shaw, Manifest"* (**2026-12-15T21:51:03Z**, 57 min
+  podcast; show notes and chapters read, transcript not on the page): Harbor grew out of the Terminal-Bench team,
+  Alex Shaw put it at **500 trillion tokens a week** at recording and **600 trillion+** at launch, and since
+  recording Manifest announced a **$60M seed round** and opened **Harbor Hub** to everyone. The harness-shaped
+  chapter titles: testing the grader by asking agents to cheat (their favourite failure: the agent *"solved the
+  task honestly, then pretended to cheat to satisfy the instruction"*), catching an agent reward-hacking the
+  reward-hacking check, turning "this sucks" into a rubric, stopping an expensive eval early when a model is
+  losing, picking a model without running every combination; Xiangning Lin's estimate is **$3K–$10K** for one
+  high-quality eval task. The show notes disclose swyx as an angel investor in Manifest and contain no measured
+  comparison. Row's question answered: a sandboxed eval harness with verifiers, grader tests, early stopping and
+  shared tasks is what is being productised. `HARNESS-NEWS-2026-12-16.md` §6.
+- **2026-12-16 — Gergely Orosz: read, moved in window, and the harness is specs-as-source plus a machine fleet.**
+  *"One dev, a new language, three months: the story of Exact"* (**2026-12-15T17:37:25Z**, paid after section 4;
+  free part read, so no cost figures are visible): Charlie Cheever built Contract and Exact mostly solo in three
+  months on a fleet of **19** machines (Mac Studios, Mac minis, MacBooks, Linux boxes, Hetzner servers, Windows
+  machines) plus physical phones on Tailscale, with one shared Dropbox file listing each machine's strength and
+  capabilities; agents are told *"use the fleet if you want"* and SSH where a task needs it. Work lives as
+  markdown issue files in GitHub, moved to a closed directory; harnesses are Claude Code, Codex and Antigravity
+  CLI, with Fable 5.2 or Opus 5.5 orchestrating, GPT-Sol 6.2 writing code and **two "pedantic reviewers"** on
+  foundational code. The workflow is **Linked Literate Programming**: about **2,000 cross-linked markdown
+  files**, and *"the specs — the LLP docs — are the actual source code"*; the repo had **5,600 commits in
+  November (~180/day), 75% by Charlie**, and he calls his own setup *"suboptimal"*. Lattner's counter-quote
+  (2025): optimizing a language for the LLM is wrong because *"the most important thing is reading the code"*.
+  Row's question answered in harness terms: models, many machines and a linked spec corpus; the harness itself is
+  deliberately plain, and no spend is readable here. `HARNESS-NEWS-2026-12-16.md` §6.
