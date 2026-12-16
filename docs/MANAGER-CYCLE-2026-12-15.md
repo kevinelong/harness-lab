@@ -508,3 +508,45 @@ Brief: `logs/manager-brief-20261215-194442.md`.
   (`origin/main` matches).
 - harness-lab: `plan-status.ps1` for first-circle/lumen/fc/harness-lab/zimage-native; `gh pr list` and `gh pr view 7`
   (body, files, version surfaces, Cargo.lock diff); host free/commit; `wsl -l --running`; store dump of first-circle.
+
+## Manager cycle 20:14 (appended; date file under 60 KB)
+
+Brief: `logs/manager-brief-20261215-201442.md`.
+
+### Measured
+- Host: free physical 35.01 GiB, commit headroom 49.74 GiB (gates >=6 / >=4). WSL not running. first-circle driver
+  idle; a fleet round was live in lumen (`the-queue-row-names-a-base-failing-gate`, started 20:14:37, lock pid 59284).
+- Held PRs: first-circle **#7** `needs-human` MERGEABLE/CLEAN (Gate exit 0 `scripts/gates.ps1`, Acceptance exit 0
+  `scripts/gate-m7.ps1`, feature 0.7.0 -> 0.8.0 written by driver, all four surfaces agree: Cargo.toml 0.8.0,
+  Cargo.lock first-circle 0.8.0, version.py `Version 0.8.0`, README `Version 0.8.0`; no AGENTS/licence/visibility
+  change) and **#8** `needs-human` MERGEABLE/CLEAN (same gate/acceptance exit 0, 0.7.0 -> 0.8.0, plus NOTICE.md
+  provenance section). Merge-tree #7 vs #8 exit 1: both touch src/main.rs, scripts/gates.ps1 and the four version
+  surfaces, so at most one can merge without rework. first-circle #1 #8 CONFLICTING (Q31).
+
+### Merged (first-circle PR #7, merge commit 6d56deaad)
+- Reviewed and merged: two green lines, files touch no AGENTS.md/licence/visibility, feature bump 0.7.0 -> 0.8.0
+  matches the version rule; old 0.7.0, new 0.8.0. Why safe: overlay/UI state only, gated by its own gate-m7 in
+  scripts/gates.ps1. Row recorded via `plan-status.ps1 -Finish m7-title-pause-gameover-ui`: done at 6d56deaad.
+- **PR #8 now CONFLICTING/DIRTY** against main (6d56deaad) - left for Kevin: rebase on main and bump 0.8.0 -> 0.9.0
+  (or re-run the row) since #7 already took 0.8.0. Ledger: first-circle `pending 3 | running 0 | done 9 | blocked 2
+  of 14`, next `m9b-scoring-and-rewards`; blocked m5c (Q64) and m8 (PR #8 review).
+
+### Fixed (plan-loop 0.2.8 -> 0.2.9, commit e0fed91 pushed to master)
+- Q66 checker defect: PowerShell wraps a long missing-term message ("The term \r\n'...\lumen.exe' is not
+  \r\nrecognized", lumen 0018-chunky 19:46 log), so preflight's trigger and term extractor both missed and blamed
+  `powershell`. Both regexes in `scripts/run-plan.ps1` now use `(?is)...\s+...`. `scripts/gate-preflight.ps1` adds
+  fixture row `wrapped-missing` (gate-f prints the wrapped stderr text, no CommandNotFoundException):
+  **10/10 checks pass, exit 0**. Version patch 0.2.8 -> 0.2.9; version.py and README agree.
+
+### Left for Kevin / why
+- first-circle #8 conflict after #7 merge (same minor); #1 stale 0.4.0 -> 0.5.0 (Q31).
+- Q64/Q65 (rows whose acceptance contradicts assertions the weakening gate protects), harness-lab Q59 kept tree,
+  fc aa-6 prose, zimage-native port-gaps prose, first-circle m10/m11 store-only rows (Q67).
+- All other queues pending 0; no round started; overnight not relaunched; nothing published or deleted.
+
+### Checks run after last edit
+- plan-loop: old vs new regex on wrapped sample; `run-plan.ps1` AST parse 0 errors; `gate-preflight.ps1` 10/10 exit 0;
+  commit e0fed91 pushed (`origin/master` matches).
+- harness-lab/first-circle: `plan-status.ps1` (first-circle, lumen, fc, harness-lab, zimage-native); `gh pr list`/
+  `gh pr view` 7 and 8 (body, files, mergeable, surfaces); `git merge-tree --write-tree` #7 vs #8 exit 1; `-Finish`
+  recorded done at 6d56deaad; host free/commit; `wsl -l --running`.
