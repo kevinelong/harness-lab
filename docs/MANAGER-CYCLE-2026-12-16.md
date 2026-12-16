@@ -70,3 +70,30 @@
   `git merge-tree --write-tree origin/main origin/plan/m2`; first-circle version surfaces on origin/main;
   `plan-status.ps1` for first-circle and zimage-native; fleet-round.log + manager-loop.log tails; `wsl -l --running`;
   `nvidia-smi`.
+
+## Manager cycle 12:14
+
+- **Measured.** Open PRs across 18 fleet repos: only first-circle **#1** `needs-human`, `mergeable=CONFLICTING`, 8 files
+  (Cargo.lock, Cargo.toml, README.md, version.py, src/main.rs, scripts/gate-m2.ps1, evidence, note), body Gate result
+  exit 0 + Acceptance result exit 0, version 0.4.0 -> 0.5.0, stale against main 0.13.x. **Left held**; not merged or
+  closed. No other open PRs.
+- **Two live rounds**, both disjoint repos: first-circle `m10-high-score-table` (log 12:13:35) and lumen
+  `0029-sleep-timer` (claimed 12:14:18 by fleet-round). Ledgers: first-circle `pending 0 | running 1 | done 14`; lumen
+  `pending 1 | running 1 | done 30 | blocked 0`; fc `pending 1 | running 0 | done 30`; harness-lab `pending 1 | running
+  0 | done 56`; zimage-native `pending 0 | done 1 | blocked 1` (port-gaps).
+- **Preflight (`-Preflight -DryRun`, `-Main main` for main-branch repos) - every head row claimable:**
+  harness-lab `the-skill-description-check-flags-a-trigger-past-240-chars` released (gate-skill-description-240 exits 1
+  at base: "FAIL - a trigger clause past 240 characters was accepted"); fc `aa-7-register-aa6-parity` released
+  (gate-aa6-register exits 1 at base: no aa6-parity entry); lumen `0030-play-counts` released (gate exits 1 at base:
+  test play_counts_increment_once_at_halfway_and_survive_restart not proven). (Code contract: `released` = command
+  exits non-zero at base = a real failure to fix.)
+- **Levers.** (1) Held PR #1 CONFLICTING -> left held (Q31). (2) zimage-native port-gaps blocked: preflight unclassified
+  earlier (prose acceptance; work already landed in iimage; repo stops per RESUME) - not a checker defect. (3) All
+  pending queues have claimable head rows, so no repair row and no fresh row queued.
+- **Left for Kevin.** first-circle #1: rebase onto main (0.13.x) and bump to the next feature minor, or close it;
+  zimage-native port-gaps decide-fate; harness-lab Q59 kept tree.
+- **Host.** free physical 33.49 GiB, commit headroom 22.0 GiB; WSL not running; nvidia-smi answers (RTX 5070, 2386
+  MiB); manager lock held by this session; harness-lab tree clean, no round live on it. Nothing published, released or
+  deleted.
+- **Checks after last edit.** `python tools/check-docs.py --root . && python tools/check-claims.py --root .`; git
+  status/log after committing only the two note files.
