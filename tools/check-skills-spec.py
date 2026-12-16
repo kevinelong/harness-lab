@@ -7,6 +7,7 @@ Rules checked:
   * name <= 64 chars, lowercase/digits/hyphens, no leading/trailing/double hyphen
   * name == parent directory name
   * description 1..1024 chars
+  * description carries its trigger phrase ("Use when ...") within the first 240 chars
   * compatibility <= 500 chars (when present)
   * SKILL.md body "under 500 lines" (the spec's recommendation, reported as a warning)
 """
@@ -16,6 +17,8 @@ NAME_RE = re.compile(r'^[a-z0-9]+(-[a-z0-9]+)*$')
 ROOTS = [pathlib.Path(os.path.expanduser('~/.omp/vendor')), pathlib.Path(os.path.expanduser('~/.omp/skills'))]
 
 BLOCK_SCALARS = ('|', '|-', '|+', '>', '>-', '>+')
+TRIGGER_RE = re.compile(r'\buse\s+when\b', re.I)
+TRIGGER_WINDOW = 240
 
 def front_matter(text):
     """Parse the YAML frontmatter well enough for the fields we measure.
@@ -95,8 +98,15 @@ def main(argv=None):
                 if len(name) > 64: errors.append(f'{rel}: name {len(name)} > 64')
                 if not NAME_RE.match(name): errors.append(f'{rel}: name {name!r} is not lowercase/digit/hyphen')
                 if name != parent: errors.append(f'{rel}: name {name!r} != directory {parent!r}')
-            if not desc: errors.append(f'{rel}: no description')
-            elif len(desc) > 1024: errors.append(f'{rel}: description {len(desc)} > 1024')
+            if not desc:
+                errors.append(f'{rel}: no description')
+            else:
+                if len(desc) > 1024: errors.append(f'{rel}: description {len(desc)} > 1024')
+                m = TRIGGER_RE.search(desc)
+                if m is None:
+                    errors.append(f'{rel}: no trigger phrase ("Use when ...") in the first {TRIGGER_WINDOW} characters of description')
+                elif m.start() >= TRIGGER_WINDOW:
+                    errors.append(f'{rel}: trigger phrase ("Use when") starts at character {m.start()}, past the {TRIGGER_WINDOW}-character prefix')
             comp = fm.get('compatibility', '')
             if comp and len(comp) > 500: errors.append(f'{rel}: compatibility {len(comp)} > 500')
             lines = len(text.splitlines())
