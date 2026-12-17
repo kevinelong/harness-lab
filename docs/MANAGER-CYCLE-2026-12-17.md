@@ -52,3 +52,37 @@
 - **Checks after last edit.** `node tools/checks.mjs --only sdk-export` fc main exit 0 and kept tree exit 1 (the
   reproduction); `python tools/check-docs.py --root .` and `python tools/check-claims.py --root .` after this note;
   commit/push of the two note files only; `gh pr view`/`gh pr merge`/`plan-status.ps1 -Finish` per PR.
+
+## Manager cycle 00:44
+
+- **Measured.** Held PRs: none. Open PRs across iimage/first-circle/lumen/zimage-native/fc/harness-lab: only iimage
+  **#31** (prompt-editor-copies-selected-text, unlabelled, MERGEABLE/CLEAN) and **#32** (manual-split-of-a-merged-
+  folder, unlabelled, MERGEABLE/CLEAN), both unheld, both 0.238.0 -> 0.239.0, Gate result exit 0 + Acceptance result
+  exit 0. Read and reported only - a person's merge call is needed; not merged. Rows blocked on them.
+- **Ledgers at 00:44-00:55.** iimage pending 0 | done 227 | blocked 2 (both await merge); fc pending 0 | done 33 |
+  blocked 0 (c4-1 landed 00:25 `8b27071`, c4-2 landed 23:34 `ea52da5`); lumen pending 0 | done 34 | blocked 0;
+  first-circle pending 0 | done 17 | blocked 0; harness-lab pending 0 | done 59 | blocked 0; local-llm-lab pending 0 |
+  done 18 (round landed 00:18 `e7cdfaa`); zimage-native (C:\Users\kevin\zimage\zimage-native) pending 0 | done 1 |
+  blocked 1 (port-gaps, prose/unclassified handoff - not a checker defect). Fleet-round at 00:44:20 skipped: "none
+  of the first 6 project(s) in the rotation has a pending row". No round live at 00:46 (`run-plan.pid` absent).
+- **Blocked rows.** iimage prompt-editor-copies-selected-text and manual-split-of-a-merged-folder await PR #31/#32
+  merges; zimage-native port-gaps is a Kevin decide-fate item. Neither is a checker defect; no repair row queued.
+- **No repair needed; queues dry -> queued two fresh rows from the fleet's record**, each with a base-failing check
+  committed and pushed at base and verified by preflight (released):
+  - fc **`c4-3-crt-noise-aging`** (commit `05f9454`): ROADMAP.md "Discussed but not implemented" - animated noise /
+    aging opt-in display setting, default off. `tools/row-noise-check.mjs` exits 1 at base ("no Animated noise
+    display setting label"); preflight released (log preflight-20261217-004634). fc `pending 1 | done 33 of 34`.
+  - lumen **`0033-ab-repeat`** (commit `c410df4`, rebased onto origin/main after the rejected push): docs/BACKLOG-
+    2026-12-11.md item 12 - A-B repeat loops a marked span, cheap. `scripts/gate-ab-repeat.ps1` exits 1 at base
+    ("test ab_repeat_marks_and_loops_between_a_and_b is not named and passing (exit 0)"); preflight released (log
+    preflight-20261217-004718). lumen `pending 1 | done 34 of 35`.
+  Both rows registered via `plan-state.ts sync` (added 1 each). fc's untracked preflight log removed to keep the tree
+  clean for the next round. No held PR to merge; nothing published, released or deleted.
+- **Left for Kevin.** iimage PR #31 and #32 merge calls; zimage-native port-gaps fate (already recorded); harness-lab
+  Q59/Q64/Q65/Q68 policy items unchanged.
+- **Host.** free physical 36.09 GiB, free virtual (commit headroom) 23.26 GiB; WSL stopped; manager lock pid 44652
+  held by this cycle; no round live.
+- **Checks after last edit.** `node tools/row-noise-check.mjs` fc exit 1 and `scripts/gate-ab-repeat.ps1` lumen exit
+  1 (both base-failing); `run-plan.ps1 -Preflight -DryRun -Main main` fc and lumen both `released`; both JSON specs
+  parse; commits pushed (`05f9454` fc, `c410df4` lumen, origin refs read back); `python tools/check-docs.py --root .`
+  and `python tools/check-claims.py --root .` for harness-lab after this note.
