@@ -190,3 +190,41 @@
   -DryRun` `released`; row JSON parses; lumen commit `6334849` pushed and origin main read back;
   `plan-state.ts sync` `{"added":1}`; `python tools/check-docs.py --root .` and `python tools/check-claims.py
   --root .` for harness-lab after this note.
+
+## Manager cycle 02:44
+
+- **Measured.** Held PR: lumen **#11** `needs-human` MERGEABLE/CLEAN (0035-crossfade; body Gate result exit 0
+  `scripts/gates.ps1` + Acceptance result exit 0 `scripts/gate-crossfade.ps1`; 10 files). No other open PR in
+  iimage/first-circle/fc/zimage-native/harness-lab. No round live anywhere (no `logs/run-plan.pid`).
+- **Merged lumen PR #11** (Crossfade: blend the end of one track into the next over a 0-10 s setting, 0 keeps
+  gapless): files Cargo.toml, Cargo.lock, README.md, crates/lumen-cli/src/main.rs, crates/lumen-core/src/mixer.rs,
+  docs/STATE.md, docs/evidence/0035-crossfade.md, notes/2026-12-17-0035-crossfade-worker.txt, scripts/gates.ps1,
+  version.py - no visibility, licence or AGENTS.md change; driver-written feature bump **0.84.0 -> 0.85.0**
+  agreeing on Cargo.toml, Cargo.lock (four packages), README.md (`Version 0.85.0`) and version.py; GH Actions
+  `checks.yml` gates COMPLETED/SUCCESS on both runs before the merge. Merge commit `8bfc775`;
+  `plan-status.ps1 -Finish 0035-crossfade` recorded it done at `8bfc77505`. lumen ledger `pending 1 | running 0 |
+  done 37 | blocked 0 of 38` after queuing below.
+- **Ledgers at 02:45-02:53 (all readable queues).** iimage done 229 blocked 0; first-circle done 17; lumen done 37
+  blocked 0; fc done 35 (c4-4 landed); rust_lessons 2; sim 1; tile-lab 2; model-pack-safety 8; local-video-models 1;
+  local-voice-models 1; local-llm-lab 18; harness-lab 59; kevin-long-resume-project 3; freecad-keeper 3;
+  zimage-native done 1 blocked 1 (port-gaps decide-fate); zimage-scenes done 10 blocked 1
+  (reference-conditioning-per-character timed out, 2 commits - left for Kevin). quotes/tek-tube/goproverbs no
+  ledger; micro/ace-shot-diagrams no docs/. No pending row anywhere before the queue below; no head row bounced;
+  no repair row; all blocked rows are not checker defects.
+- **Queued one fresh row from lumen's backlog (item 10, Equalizer).** lumen **`0036-equalizer`** (commit `62c4ed4`,
+  pushed; origin main read back): a 10-band graphic EQ (31 Hz..16 kHz), peaking biquad per band per channel,
+  gains in dB clamped -12..=12, flat = bit-exact passthrough, `--eq <g1,...,g10>` flag, one named test
+  `equalizer_ten_bands_shape_the_output`. `scripts/gate-equalizer.ps1` exits 1 at base (0 tests matched, named
+  test absent); preflight `-Main main -DryRun` **released** (log removed from lumen to keep the tree clean);
+  synced into the store (already present, `added: 0`): lumen `pending 1 | done 37 | blocked 0 of 38`.
+  Backlog items 1 (volume), 2 (sleep timer), 3 (queue), 4 (counts), 5 (ratings), 6 (crossfade), 8 (bookmarks),
+  12 (A-B repeat) are already done; item 11 (tag writing) is a product decision in lumen's STATE.md "Waiting on
+  a decision", so it was not queued.
+- **Left for Kevin.** zimage-native port-gaps fate; zimage-scenes timed-out row; lumen tag-writing decision;
+  harness-lab Q59/Q64/Q65/Q68 policy items unchanged.
+- **Host.** free physical 35.44 GiB, commit headroom 22.03 GiB; WSL stopped; nvidia-smi answers (RTX 5070,
+  2494 MiB); no round live. Nothing published, released or deleted.
+- **Checks after last edit.** `gh pr merge 11` + `plan-status.ps1 -Finish 0035-crossfade`; `scripts/gate-equalizer.ps1`
+  exit 1 at base; `run-plan.ps1 -Repo C:/Users/kevin/lumen -Main main -Preflight -DryRun` `released`; row JSON parses;
+  lumen commit `62c4ed4` pushed and origin main read back; `bun scripts/plan-state.ts sync` `{"added":0,"pruned":[]}`;
+  `python tools/check-docs.py --root .` and `python tools/check-claims.py --root .` for harness-lab after this note.
