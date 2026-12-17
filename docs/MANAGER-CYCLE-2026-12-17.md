@@ -86,3 +86,39 @@
   1 (both base-failing); `run-plan.ps1 -Preflight -DryRun -Main main` fc and lumen both `released`; both JSON specs
   parse; commits pushed (`05f9454` fc, `c410df4` lumen, origin refs read back); `python tools/check-docs.py --root .`
   and `python tools/check-claims.py --root .` for harness-lab after this note.
+
+## Manager cycle 01:14
+
+- **Measured.** Held PR: lumen **#9** `needs-human` MERGEABLE/UNSTABLE (0033-ab-repeat, Gate result exit 0
+  `scripts/gates.ps1` + Acceptance result exit 0 `scripts/gate-ab-repeat.ps1`, 9 files; UNSTABLE only because the
+  Actions `gates` workflow was still IN_PROGRESS, same shape as #8). iimage **#31** and **#32** unlabelled, MERGEABLE/
+  CLEAN, unheld - read and reported only, not merged. No other open PRs in iimage/first-circle/fc/harness-lab/
+  zimage-native.
+- **Merged lumen PR #9** (A-B repeat: mark two points in the playing track and loop the span until cleared): files
+  Cargo.lock, Cargo.toml, README.md, crates/lumen-cli/src/main.rs, docs/STATE.md, docs/evidence/0033-ab-repeat.md,
+  notes/2026-12-17-0033-ab-repeat-worker.txt, scripts/gates.ps1 (adds gate-ab-repeat.ps1), version.py - no visibility,
+  licence or AGENTS.md change; driver-written feature bump **0.82.0 -> 0.83.0** agreeing on Cargo.toml, Cargo.lock
+  (four packages), README.md (`Version 0.83.0`) and version.py; no lumen round live. Merge commit `6d21728`;
+  `plan-status.ps1 -Finish 0033-ab-repeat` recorded it done at `6d2172867`. lumen ledger `pending 0 | running 0 |
+  done 35 | blocked 0 of 35`.
+- **Blocked rows.** iimage prompt-editor-copies-selected-text and manual-split-of-a-merged-folder await PR #31/#32
+  merges (not a checker defect); zimage-native port-gaps is a Kevin decide-fate item; zimage-scenes
+  reference-conditioning-per-character is blocked after a 240 min timeout with 2 commits on the branch (no kept tree
+  dir at `zimage-scenes-work`, not a checker defect) - left for Kevin. No repair row queued.
+- **Ledgers at 01:14-01:17.** fc pending 0 | running 1 (c4-3-crt-noise-aging round live since 01:14:21, pid 92732;
+  heartbeat alive); iimage pending 0 | blocked 2; first-circle/harness-lab/sim/tile-lab/model-pack-safety/local-voice-
+  models/kevin-long-resume-project/freecad-keeper pending 0; zimage-native pending 0 | blocked 1; zimage-scenes done 10
+  | blocked 1. No head row bounced, so no repair needed.
+- **Queued one fresh row from lumen's backlog (item 5, Ratings).** lumen **`0034-ratings`** (commit `d59e4ed`, pushed):
+  rate the playing track 1-5, footer stars, `ratings.tsv` beside `plays.tsv`, one named test
+  `ratings_store_stars_and_survive_restart`. `scripts/gate-ratings.ps1` exits 1 at base (0 tests matched, named test
+  absent); preflight `-Main main -DryRun` `released` (log `logs/preflight-20261217-011734-0034-ratings.log`); synced
+  into the store (`+1`): lumen `pending 1 | done 35 | blocked 0 of 36`.
+- **Left for Kevin.** iimage PR #31 and #32 merge calls; zimage-native port-gaps fate; zimage-scenes timed-out row;
+  harness-lab Q59/Q64/Q65/Q68 policy items unchanged.
+- **Host.** free physical 35.45 GiB, commit headroom 21.69 GiB; WSL stopped; nvidia-smi answers (RTX 5070, 2490 MiB);
+  fc round live; nothing published, released or deleted.
+- **Checks after last edit.** `gh pr view/merge` on lumen #9; `plan-status.ps1 -Finish 0033-ab-repeat`; lumen
+  `scripts/gate-ratings.ps1` exit 1 at base; `run-plan.ps1 -Repo C:/Users/kevin/lumen -Main main -Preflight -DryRun`
+  `released`; row JSON parse; `plan-state.ts sync`; `python tools/check-docs.py --root .` and
+  `python tools/check-claims.py --root .` for harness-lab after this note.
