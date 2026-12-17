@@ -5,8 +5,23 @@ Started: 2026-12-17 00:07
 
 ## What this turn changed
 
+Added a -Json switch to tools/protocol-check.ps1. Pass/Fail now count checks; under -Json all human lines and note/detail
+lines are suppressed and stdout is one JSON object {ok, checks, failures}, exiting 0 only when failures is empty. Prose
+output and exit codes without -Json are unchanged. README.md documents the switch. tools/gate-protocol-json.ps1 was
+already in the shared commit and needed no change. Evidence in docs/evidence/the-protocol-check-emits-json.md.
+
 ## What was measured
+
+- powershell -NoProfile -File tools/gate-protocol-json.ps1: gate: OK, exit 0.
+- powershell -NoProfile -File tools/gate-protocol-python.ps1: gate: OK, exit 0 (no regression to -Python resolution).
+- Empty fixture without -Json: unchanged prose, exit 0.
+- Fixture with hand-edited dashboard.html under -Json: {"ok":false,"checks":3,"failures":["dashboard.html has no generation stamp - regenerate it"]}, exit 1.
 
 ## Not done, and why
 
+Nothing; acceptance met. Did not mark the row done or touch docs/PLAN.json.
+
 ## What is now fragile
+
+None identified. checks counts only Pass/Fail calls (currently three arms' outcomes), so a new arm that skips both
+functions would not be counted.
