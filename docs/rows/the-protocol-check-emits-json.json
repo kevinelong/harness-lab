@@ -1,0 +1,12 @@
+{
+  "id": "the-protocol-check-emits-json",
+  "title": "The protocol check emits a machine-readable JSON result on request, with failures named in the object",
+  "acceptance": "powershell -NoProfile -File tools/gate-protocol-json.ps1 must exit 0: tools/protocol-check.ps1 -Json prints one JSON object with ok (boolean), checks (positive integer) and failures (array); a passing fixture exits 0 with ok=true and failures=[], and a broken dashboard fixture exits 1 with ok=false and a failure naming dashboard.html",
+  "note": "Callers of tools/protocol-check.ps1 currently parse prose lines (ok/FAIL/protocol:) and cannot tell a structured result from a message. Add a -Json switch that leaves the human output unchanged without it, but with it prints a single JSON object to stdout and exits 0 only when failures is empty. Keep the existing checks and the known-bad fixture arm intact; the gate exercises both a passing and a failing fixture so the boolean and exit code cannot disagree.",
+  "files": ["tools/protocol-check.ps1", "tools/gate-protocol-json.ps1", "README.md"],
+  "kind": "feature",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager",
+  "position": 73
+}

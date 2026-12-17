@@ -1,0 +1,12 @@
+{
+  "id": "the-protocol-check-takes-a-python-path",
+  "title": "The protocol check takes a python path instead of a machine-specific hardcoded interpreter",
+  "acceptance": "powershell -NoProfile -File tools/gate-protocol-python.ps1 must exit 0: tools/protocol-check.ps1 accepts -Python <path> and uses that interpreter for check-skills-spec.py; on a fixture repository with a stub spec checker the supplied interpreter runs the check (spec check: 1 checked) and the command ends with protocol: all checks passed; without -Python it resolves a default interpreter from the environment/path and names a missing one instead of a cryptic path error",
+  "note": "Measured on this tree: tools/protocol-check.ps1 hardcodes the interpreter at C:\\Users\\kevin\\ai_bench\\image-models-20261020\\.venv\\Scripts\\python.exe, so the harness repo's own gate only works on one machine layout. Add an optional -Python parameter (falling back to HARNESS_LAB_PYTHON then python on PATH then the existing path) and use it for both the spec check and the known-bad fixture check; a bad explicit path fails with a sentence naming the interpreter, not a missing-file exception. The gate builds a small fixture with a stub tools/check-skills-spec.py so it proves the supplied path was used without touching the real skill packs.",
+  "files": ["tools/protocol-check.ps1", "tools/gate-protocol-python.ps1", "README.md"],
+  "kind": "fix",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager",
+  "position": 72
+}
