@@ -18,7 +18,12 @@ param(
     [int]$Minutes = 60,
     [int]$MinFreeGiB = 9,
     [int]$MinCommitGiB = 8,
-    [int]$Candidates = 6,
+    # 0 = scan every project after the last one used. Measured 2026-12-17: with the default 6, and
+    # fleet-round-state last=fc, the first six after fc were sim, tile-lab, model-pack-safety,
+    # local-video-models, local-voice-models and local-llm-lab - all empty - while lumen and fc
+    # waited with pending rows 7+ places back. The loop skipped every tick and never advanced
+    # (last changes only when a round runs). Keep a positive value when a caller needs a bounded scan.
+    [int]$Candidates = 0,
     [string[]]$Only = @(),
     [switch]$CheckOnly,
     # Print the tick's decision (skip=true/false, the review line and any unread note) without measuring the gates,
@@ -321,7 +326,8 @@ if (-not $Only.Count) {
     }
     $picked = $null
     $heldLines = @()
-    for ($i = 0; $i -lt $names.Count -and $i -lt $Candidates; $i++) {
+    $limit = if ($Candidates -gt 0 -and $Candidates -lt $names.Count) { $Candidates } else { $names.Count }
+    for ($i = 0; $i -lt $limit; $i++) {
         $name = $names[(($start + $i) % $names.Count)]
         $path = $paths[$name]
         if (-not $path) { continue }
@@ -347,7 +353,8 @@ if (-not $Only.Count) {
             }
             exit 0
         }
-        Note ('skip: none of the first {0} project(s) in the rotation has a pending row' -f $Candidates)
+        $scope = if ($Candidates -gt 0 -and $Candidates -lt $names.Count) { 'first {0} project(s)' -f $Candidates } else { '{0} project(s)' -f $names.Count }
+        Note ('skip: none of the {0} in the rotation has a pending row' -f $scope)
         if ($DecisionOnly) { Write-Output 'skip=true' }
         exit 0
     }

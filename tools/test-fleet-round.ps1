@@ -140,6 +140,32 @@ exit /b 3
 
     Assert-Check 'no round was launched in any case' (-not (Test-Path -LiteralPath $roundsMarker)) 'rounds stand-in was called'
 
+    # 5b. The rotation must find a pending row beyond the old first-six window. Measured 2026-12-17: last=fc and
+    # the six projects after fc were empty while lumen waited 7+ positions back; every tick skipped and last never
+    # advanced, so nothing could ever run again.
+    $rotHere = Join-Path $root 'rot-here'
+    $rotPlan = Join-Path $root 'rot-plan-status.ps1'
+    New-Item -ItemType Directory -Force -Path $rotHere, (Join-Path $root 'proj1') | Out-Null
+    & git -C (Join-Path $root 'proj1') init -q 2>$null | Out-Null
+    & git -C (Join-Path $root 'proj1') remote add origin 'https://github.com/kevinelong/rot-fixture.git' 2>$null | Out-Null
+    $rotProjects = @(1..8 | ForEach-Object { @{ name = "proj$_"; path = (Join-Path $root "proj$_") } })
+    Write-Utf8 (Join-Path $rotHere 'devloop.json') (@{ projects = $rotProjects } | ConvertTo-Json -Depth 5)
+    New-Item -ItemType Directory -Force -Path (Join-Path $rotHere 'logs') | Out-Null
+    Write-Utf8 (Join-Path $rotHere 'logs\fleet-round-state.json') '{"last":"proj1","at":"2026-12-17 09:00:00"}'
+    Write-Utf8 $rotPlan @'
+param([string]$Repo)
+if ((Split-Path -Leaf $Repo) -eq 'proj1') {
+    Write-Output 'pending 1 | running 0 | done 0 | blocked 0 of 1'
+    Write-Output 'next: r1 (size small, files tools/x.ps1; 0 passed over)'
+} else {
+    Write-Output 'pending 0 | running 0 | done 1 | blocked 0 of 1'
+}
+'@
+    Write-Utf8 $responsePath '[]'
+    $rotOut = & powershell -NoProfile -ExecutionPolicy Bypass -File $fleetRound -DecisionOnly -Here $rotHere -PlanStatus $rotPlan -Gh (Join-Path $bin 'gh.cmd') 2>&1
+    $rotText = ((@($rotOut) | ForEach-Object { "$_" }) -join "`n") -replace "`r", ''
+    Assert-Check 'rotation scans past the first six projects' ($LASTEXITCODE -eq 0 -and (Has-Line $rotText 'skip=false') -and ($rotText -match 'rotation: proj1 \(after proj1\)')) ("exit {0}: {1}" -f $LASTEXITCODE, $rotText)
+
     # 6. The minute budget reaches the rounds script: fleet-round -Minutes 45 forwards -Minutes 45; without -Minutes
     # it forwards rounds.ps1's own default 60. Gates are zeroed and the fixture Here keeps the lock and pid scan in
     # temp; the stand-in gh reports no open pull requests so the row is run.
