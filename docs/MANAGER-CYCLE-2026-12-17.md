@@ -399,3 +399,55 @@
 - **Checks after last edit.** `plan-status.ps1` on iimage/fc/lumen/zimage-native; `gh pr list` on
   eight repos; harness-lab note commit + push and `python tools/check-docs.py --root .` +
   `python tools/check-claims.py --root .` after this note.
+
+## Manager cycle 10:59
+
+- **Measured at start.** Held PRs: first-circle **#14** (M13 gamepad, feature 0.16.0 ->
+  0.17.0, MERGEABLE/CLEAN, GH gates pass x2) and lumen **#14** (0038-persist-queue, feature
+  0.86.1 -> 0.87.0, MERGEABLE, PR gates pending). Unheld iimage **#33** (trash batch names
+  carry milliseconds, fix 0.240.0 -> 0.240.1, MERGEABLE/CLEAN, Gate+Acceptance exit 0).
+  local-llm-lab blocked 1 (hadamard declaration row, gate check-docs failed on the row's own
+  schema); first-circle m14-critical-visual-review pending 1.
+- **Merged held first-circle PR #14.** Body `Gate result: exit 0` (`scripts/gates.ps1`) and
+  `Acceptance result: exit 0` (`scripts/gate-gamepad.ps1`); files Cargo.lock, Cargo.toml,
+  README.md, docs/STATE.md, docs/evidence/m13-gamepad-controls.md, notes/..., scripts/gates.ps1,
+  src/gamepad.rs, src/main.rs, version.py - no visibility, licence or AGENTS.md change;
+  driver-written feature bump **0.16.0 -> 0.17.0** agreeing on Cargo.toml, Cargo.lock (root
+  package), README.md (`Version 0.17.0`) and version.py; GH Actions gates pass twice; merge
+  commit `8dcf60d`; `plan-status.ps1 -Finish m13-gamepad-controls` recorded it done at it;
+  first-circle `pending 1 | done 18 | blocked 0 of 19`.
+- **Merged held lumen PR #14.** Body `Gate result: exit 0` (`scripts/gates.ps1`) and
+  `Acceptance result: exit 0` (`scripts/gate-persist-queue.ps1`); files Cargo.lock, Cargo.toml,
+  README.md, crates/lumen-cli/src/main.rs, docs/STATE.md, docs/evidence/0038-persist-queue.md,
+  notes/..., scripts/gates.ps1, version.py - no visibility, licence or AGENTS.md change;
+  driver-written feature bump **0.86.1 -> 0.87.0** agreeing on Cargo.toml, Cargo.lock (four
+  lumen packages), README.md (`Version 0.87.0`) and version.py; `git merge-tree` 0 conflicts;
+  PR-triggered GH gates run SUCCESS at 15m28s (the push-triggered run was still pending at
+  merge); merge commit `845e579`; `-Finish 0038-persist-queue` recorded it done at it; lumen
+  `pending 0 | done 40 | blocked 0 of 40`.
+- **Unheld iimage PR #33 read and reported only** (a person's merge call is needed): trash batch
+  names carry milliseconds, fix 0.240.0 -> 0.240.1, Gate+Acceptance exit 0, files Cargo.lock,
+  Cargo.toml, README.md, docs/RESUME.md, docs/evidence/..., notes/..., src/trash.rs,
+  src/view.rs; MERGEABLE/CLEAN; its row stays blocked awaiting the merge.
+- **Fixed a row-spec block in local-llm-lab (not a checker defect).** Row
+  `the-hadamard-folded-pack-declaration-records-the-tested-pack-and-limits` blocked on
+  `python tools/check-docs.py --root .` -> `check-docs: FAIL docs/rows/<row>.json: status None
+  is not one of pending, done, blocked`: the manager-queued row omitted `status` and
+  `position` (local-llm-lab's legacy check-rows requires both; 066b542 rows had them). Added
+  `"status": "pending"` and `"position": 21` on main (`296ac17`, pushed), check-docs ok
+  (19 rows, 474 markdown files), row reset to pending with the measurement; kept branch
+  plan/the-hadamard... left in place (driver archives it on re-claim). Steering comment left
+  via `manager.py --say` (`0aaa6b6`, pushed, check-docs ok) so future rows carry both fields.
+- **Head rows / queues.** first-circle m14-critical-visual-review preflight `released`
+  (red at base: no visual review file) - claimable, no repair row; local-llm-lab pending 1
+  (row above); iimage pending 0 blocked 1 (PR #33); lumen pending 0 blocked 0; zimage-native
+  blocked 1 (port-gaps, decide-fate). No head row bounced; no fresh row queued.
+- **Left for Kevin.** iimage PR #33 merge call; zimage-native port-gaps fate; zimage-scenes
+  reference-conditioning timed-out row; lumen tag-writing decision; fc design calls.
+- **Host.** free physical 31.70 GiB, commit headroom 19.58 GiB; WSL stopped; nvidia-smi answers
+  (RTX 5070, 2429 MiB); no round live. Nothing published, released or deleted.
+- **Checks after last edit.** `check-docs.py --root .` ok in local-llm-lab (after 296ac17 and
+  after the --say commit); `plan-status.ps1` on first-circle/lumen/local-llm-lab; `gh pr
+  checks`/`gh run view` on lumen #14; harness-lab note commit + push and
+  `python tools/check-docs.py --root .` + `python tools/check-claims.py --root .` after this
+  note.
