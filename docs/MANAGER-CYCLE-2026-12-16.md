@@ -200,3 +200,38 @@
   policy; first-circle PLAN.json view-lacks-row warning (store holds pending rows the generated view omits).
 - **Checks after last edit.** `python tools/check-docs.py --root .` and `python tools/check-claims.py --root .`;
   commit/push of the two note files only.
+
+## Manager cycle 23:44
+
+- **Measured.** Open PRs across 20 fleet repos: lumen **#7** `needs-human` 0032-bookmarks MERGEABLE (mergeStateStatus
+  UNSTABLE only because the Actions `checks` workflow was still running, 2m45s in; the same workflow finished success
+  in 12-18 min on main's previous runs) and iimage **#31** unlabelled prompt-editor-copies-selected-text
+  MERGEABLE/CLEAN (report-only, not merged). Body lines: PR #7 Gate result exit 0 (`scripts/gates.ps1`) + Acceptance
+  result exit 0 (`scripts/gate-bookmarks.ps1`); PR #31 Gate result exit 0 (`cargo test -- --test-threads=1`) +
+  Acceptance result exit 0 (`scripts/gate-prompt-copy.ps1`).
+- **Merged lumen PR #7** (0032-bookmarks "Bookmarks in long files: remember a position per file and resume there on
+  play"): files Cargo.lock, Cargo.toml, README.md, crates/lumen-cli/src/main.rs, docs/STATE.md,
+  docs/evidence/0032-bookmarks.md, notes/..., scripts/gates.ps1, version.py - no visibility, licence or AGENTS.md
+  change; driver-written feature bump **0.80.0 -> 0.81.0** agreeing on Cargo.toml, Cargo.lock (lumen-audio, lumen-cli,
+  lumen-core, lumen-viz), version.py and README.md; clean merge-tree against main; change is a per-file bookmark store
+  (`bookmarks.tsv` keyed by canonical path) plus `lumen bookmark` CLI and a named test, existing seek/sleep paths
+  untouched. Merge commit `578759c82`; `plan-status.ps1 -Finish 0032-bookmarks` recorded it done at that commit after
+  `git fetch`. lumen ledger `pending 1 | running 0 | done 33 | blocked 0 of 34`.
+- **iimage PR #31 (unheld, review only - not merged).** prompt-editor-copies-selected-text: 8 files (Cargo.lock,
+  Cargo.toml, README.md, docs/evidence, docs/rows, docs/user-manual.md, notes, src/view.rs), version 0.238.0 ->
+  0.239.0, clean merge-tree against origin/master `5735ef5`; a person's merge call is needed. Row
+  `prompt-editor-copies-selected-text` is blocked on it (iimage `pending 1 | done 227 | blocked 1 of 229`).
+- **Blocked rows.** iimage prompt-editor (awaits PR #31 merge - not a checker defect); zimage-native port-gaps
+  (preflight unclassified, prose acceptance, work landed in iimage, repo stops per RESUME) - not a checker defect.
+- **Preflight (`-Preflight -DryRun`) - every pending head row claimable:** iimage manual-split-of-a-merged-folder
+  released (gate fails at base); lumen 0031-queue-editing released (named test not present/passing); harness-lab
+  the-protocol-check-takes-a-python-path and the-protocol-check-emits-json released (both gates FAIL at base);
+  first-circle m12-full-window-4x released (named test absent at base). No repair row, nothing bounced, no fresh row
+  queued (pending head rows already claimable in four queues). fc `c4-1-csharp-target` live round (claimed 23:44:18,
+  pid 77308 alive; fc `pending 0 | running 1 | done 32`) - driver untouched.
+- **Left for Kevin.** iimage PR #31 merge call; zimage-native port-gaps decide-fate; harness-lab Q59 kept tree;
+  Q64/Q65/Q68 test-weakening policy.
+- **Host.** free physical 35.56 GiB, commit headroom 21.64 GiB; WSL stopped; nvidia-smi answers (RTX 5070, 2532
+  MiB); manager lock pid 86984 this cycle. Nothing published, released or deleted.
+- **Checks after last edit.** `python tools/check-docs.py --root .`, `python tools/check-claims.py --root .`;
+  commit/push of the two note files only.
