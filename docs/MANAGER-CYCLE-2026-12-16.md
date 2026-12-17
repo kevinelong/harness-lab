@@ -174,3 +174,29 @@
 - **Host.** free physical ~34.6 GiB, commit headroom ~47.7 GiB; WSL not running; no round live; manager lock held by
   this cycle.
 - **Checks after last edit.** `python tools/check-docs.py --root .` and `python tools/check-claims.py --root .`.
+
+## Manager cycle 23:14
+
+- **Measured.** Open PRs across every devloop project repo: **none** (held=0, review=0). zimage-native blocked 1
+  (port-gaps, preflight unclassified, prose acceptance, work landed in iimage, repo stops per RESUME) - not a checker
+  defect.
+- **Boards.** iimage `pending 2 | running 0 | done 227`; first-circle `pending 1 | running 1 | done 15` (fleet-round
+  23:14:31 claimed m11-orbiting-relic-option, pid 21824, and the driver kept running at cycle end - do not touch);
+  lumen `pending 2 | done 32`; fc `pending 2 | done 31`; harness-lab `pending 2 | done 57`; zimage-native `1/1`.
+- **Fresh rows were queued by Kevin at 23:12-23:14** (origin `manager`, committed in each repo: iimage
+  prompt-editor-copies-selected-text + manual-split-of-a-merged-folder; first-circle m11-orbiting-relic-option +
+  m12-full-window-4x; lumen 0031-queue-editing + 0032-bookmarks; fc c4-1-csharp-target + c4-2-crt-barrel-distortion;
+  harness-lab the-protocol-check-takes-a-python-path + the-protocol-check-emits-json), so no fresh row was queued by
+  this cycle.
+- **Preflight (`-Preflight -DryRun`, head and all pending rows) - every one `released` (claimable):**
+  iimage prompt-editor-copies-selected-text (gate: prompt editor cannot copy selected text) and
+  manual-split-of-a-merged-folder; lumen 0031-queue-editing and 0032-bookmarks (named tests absent/passing);
+  fc c4-1-csharp-target and c4-2-crt-barrel-distortion (gate FAIL at base); harness-lab
+  the-protocol-check-takes-a-python-path (supplied -Python not used) and the-protocol-check-emits-json (-Json not
+  JSON). No repair row needed, nothing bounced.
+- **Host.** free physical 34.90 GiB, commit headroom 51.81 GiB; WSL not running; nvidia-smi answers (RTX 5070);
+  no harness-lab run-plan.pid; first-circle round live. Nothing published, released or deleted.
+- **Left for Kevin.** zimage-native port-gaps decide-fate; harness-lab Q59 kept tree; Q64/Q65/Q68 test-weakening
+  policy; first-circle PLAN.json view-lacks-row warning (store holds pending rows the generated view omits).
+- **Checks after last edit.** `python tools/check-docs.py --root .` and `python tools/check-claims.py --root .`;
+  commit/push of the two note files only.
