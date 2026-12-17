@@ -2,12 +2,15 @@
 #
 # Run after the daily scan (the wrapper calls it) and by hand when editing tools. Exit 1 on a failure, so a scheduled task's LastTaskResult
 # tells the truth rather than "the scan wrote a file, therefore all is well".
-param([string]$Repo = 'C:\Users\kevin\harness-lab', [string]$SpecRoot = '', [string]$Python = '')
+param([string]$Repo = 'C:\Users\kevin\harness-lab', [string]$SpecRoot = '', [string]$Python = '', [switch]$Json)
 $ErrorActionPreference = 'Stop'
 $failures = @()
+$checks = 0
 
-function Fail([string]$what) { $script:failures += $what; Write-Output ("FAIL  {0}" -f $what) }
-function Pass([string]$what) { Write-Output ("ok    {0}" -f $what) }
+# -Json keeps stdout to one machine-readable object: ok (bool), checks (int), failures (string array). The human
+# lines are suppressed; the exit code still says pass (0) or fail (1).
+function Fail([string]$what) { $script:failures += $what; $script:checks++; if (-not $Json) { Write-Output ("FAIL  {0}" -f $what) } }
+function Pass([string]$what) { $script:checks++; if (-not $Json) { Write-Output ("ok    {0}" -f $what) } }
 
 # 1. every note has a heading, and the index lists exactly the note files
 $notes = Join-Path $Repo 'notes'
@@ -73,7 +76,7 @@ if (-not (Test-Path -LiteralPath $spec)) {
         $stale = @($accepted | Where-Object { $report.errors -notcontains $_ })
         if ($new.Count -gt 0) {
             Fail ("spec check: {0} error(s) not in spec-baseline.txt ({1} checked)" -f $new.Count, $report.checked)
-            $new | Select-Object -First 5 | ForEach-Object { Write-Output ("      {0}" -f $_) }
+            if (-not $Json) { $new | Select-Object -First 5 | ForEach-Object { Write-Output ("      {0}" -f $_) } }
         } else {
             Pass ("spec check: {0} checked, {1} error(s) all accepted, {2} warning(s)" -f `
                 $report.checked, $report.errors.Count, $report.warnings.Count)
@@ -84,11 +87,13 @@ if (-not (Test-Path -LiteralPath $spec)) {
         # reproduce - delete them" over a baseline that was still exactly right for the real tree. A sensor that
         # misreads correct work is gstack GST-2131's class, and it trains the operator to ignore the note.
         if ($SpecRoot) {
-            Write-Output 'note  baseline not compared: a supplied -SpecRoot is not the tree spec-baseline.txt describes'
+            if (-not $Json) { Write-Output 'note  baseline not compared: a supplied -SpecRoot is not the tree spec-baseline.txt describes' }
         } elseif ($stale.Count -gt 0) {
             $noun = if ($stale.Count -eq 1) { 'entry that no longer reproduces' } else { 'entries that no longer reproduce' }
-            Write-Output ("note  spec-baseline.txt has {0} {1} - delete {2}, or a future regression is accepted silently" -f `
-                $stale.Count, $noun, $(if ($stale.Count -eq 1) { 'it' } else { 'them' }))
+            if (-not $Json) {
+                Write-Output ("note  spec-baseline.txt has {0} {1} - delete {2}, or a future regression is accepted silently" -f `
+                    $stale.Count, $noun, $(if ($stale.Count -eq 1) { 'it' } else { 'them' }))
+            }
         }
         $fixture = Join-Path $Repo 'tools\fixtures\bad-skills'
         if (Test-Path -LiteralPath $fixture) {
@@ -109,6 +114,11 @@ if (Test-Path -LiteralPath $dash) {
     else { Fail 'dashboard.html has no generation stamp - regenerate it' }
 } else { Pass 'no dashboard in this repo' }
 
+if ($Json) {
+    $ok = ($failures.Count -eq 0)
+    [ordered]@{ ok = $ok; checks = $checks; failures = @($failures) } | ConvertTo-Json -Compress -Depth 5
+    if ($ok) { exit 0 } else { exit 1 }
+}
 if ($failures.Count -gt 0) { Write-Output ("protocol: {0} failure(s)" -f $failures.Count); exit 1 }
 Write-Output 'protocol: all checks passed'
 exit 0

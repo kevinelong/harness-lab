@@ -61,6 +61,10 @@ The interpreter that runs `tools/check-skills-spec.py` is not hardcoded: pass `-
 it resolve `HARNESS_LAB_PYTHON`, then `python` on PATH, then the local venv path. A path that does not exist fails with a
 sentence naming the interpreter and where it came from, not a missing-file exception.
 
+Callers that need a structured result pass `-Json`: stdout is then one JSON object, `{"ok":<bool>,"checks":<int>,"failures":[...]}`,
+with the human lines suppressed and the exit code still 0 only when `failures` is empty. Without `-Json` the prose output
+is unchanged.
+
 ## Running it
 
 ```bat
