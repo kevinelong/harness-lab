@@ -1,0 +1,12 @@
+# The watch-later harvest reports a stale cookie marker with exit code 3 and a one-line reason - the-watch-later-harvest-reports-a-stale-cookie-marker
+
+Task: the-watch-later-harvest-reports-a-stale-cookie-marker
+Started: 2026-12-17 10:50
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
