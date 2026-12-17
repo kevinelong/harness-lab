@@ -264,3 +264,38 @@
   base; `run-plan.ps1 -Repo C:/Users/kevin/fc -Main main -Preflight -DryRun` `released`; row JSON parses; fc
   commit `1a79763` pushed and origin main read back; `plan-state.ts sync` `{"added":1}`; harness-lab note commit
   and `python tools/check-docs.py --root .` + `python tools/check-claims.py --root .` after this note.
+
+## Manager cycle 09:14
+
+- **No held PRs to merge; no open PRs anywhere in the fleet** (iimage, first-circle, lumen, fc, harness-lab,
+  local-llm-lab `gh pr list --state open` all `[]`). No plan PR awaiting review.
+- **Queues all dry; nothing blocked but the two handed-off rows.** iimage `pending 0 | done 229 | blocked 0`,
+  first-circle `done 17 | blocked 0`, lumen `done 38 | blocked 0` before this cycle, fc `done 36 | blocked 0`,
+  harness-lab `done 59 | blocked 0`, local-llm-lab `done 18 | blocked 0`. Blocked rows still not checker defects:
+  zimage-native `port-gaps` (preflight unclassified, work handed to iimage, repo stops per RESUME - decide-fate) and
+  zimage-scenes `reference-conditioning-per-character` (timed out 240 min, 2 commits - left for Kevin). No repair row.
+- **Queued two fresh rows from the fleet's own records, both gates exit 1 at base and preflight `released`.**
+  - fc **`c4-6-phosphor-bleed`** (commit `9692624`, pushed to origin main; ROADMAP "Discussed but not implemented" -
+    phosphor bleed crossing scanline gaps): offscreen canvas blur pass with the scanline mask applied after the blur,
+    `phosphorBleed` display setting default false (`a11y:phosphor-bleed`), reduced motion turns it off.
+    `tools/row-phosphor-check.mjs` exits 1 at base (`index.html has no phosphorBleed setting`); preflight
+    `-Main main -DryRun` **released** (preflight log removed from fc to keep the tree clean).
+    `bun scripts/plan-state.ts sync --repo C:/Users/kevin/fc` `{"added":1,"pruned":[]}`;
+    fc ledger `pending 1 | running 0 | done 36 | blocked 0 of 37`.
+  - lumen **`0037-retro-row-metric`** (commit `ed4bdb8`, pushed to origin main; STATE "Known rough edges": retro
+    row height fixed at 18 pt): `marquee_row`'s height derived from the 8 px pixel face's measured row height
+    instead of `interact_size.y.max(18.0)`, default face keeps 18 pt, existing `retro_style_tests` still hold.
+    `scripts/gate-retro-row.ps1` exits 1 at base (named test `retro_row_height_is_derived_from_the_pixel_face` not
+    present); preflight `-Main main -DryRun` **released**; row file parses.
+    `bun scripts/plan-state.ts sync --repo C:/Users/kevin/lumen` `{"added":1,"pruned":[]}`;
+    lumen ledger `pending 1 | running 0 | done 38 | blocked 0 of 39`.
+- **Left for Kevin.** zimage-native port-gaps fate; zimage-scenes timed-out row; lumen backlog item 7 scrobbling
+  (needs network + auth), item 9 media keys (needs a new Windows crate), item 11 tag writing (product decision in
+  lumen's STATE.md); fc ROADMAP "Sprite as a true class with inheritance" (judged possible class-system complexity);
+  harness-lab Q59/Q64/Q65/Q68 policy items unchanged.
+- **Host.** free physical 33.93 GiB, commit headroom 21.43 GiB; WSL stopped; nvidia-smi answers (RTX 5070);
+  no round live. Nothing published, released or deleted.
+- **Checks after last edit.** `node tools/row-phosphor-check.mjs` exit 1 at base; `scripts/gate-retro-row.ps1`
+  exit 1 at base; both rows `jq -e .` ok; both commits pushed and `git ls-remote --heads origin main` read back;
+  both preflights `-Main main -DryRun` `released`; `bun scripts/plan-state.ts sync` added 1 each; harness-lab note
+  commit + `python tools/check-docs.py --root .` + `python tools/check-claims.py --root .` after this note.
