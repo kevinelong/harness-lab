@@ -61,6 +61,34 @@ echo invoked>"%GATE_PY_MARKER%"
         Write-Output ("gate: FAIL - protocol-check did not finish with the pass line`n{0}" -f $text)
         exit 1
     }
+
+    # An explicit -Python that does not exist must fail with a sentence naming it, not a cryptic missing-file error.
+    $missing = Join-Path $env:TEMP ('protocol-python-missing-{0}.exe' -f ([guid]::NewGuid().ToString('N').Substring(0, 8)))
+    $ErrorActionPreference = 'Continue'
+    $badOut = @(& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'protocol-check.ps1') -Repo $fixture -Python $missing 2>&1 | ForEach-Object { "$_" })
+    $badCode = $LASTEXITCODE
+    $ErrorActionPreference = $prev
+    $badText = ($badOut -join "`n")
+    if ($badCode -eq 0) {
+        Write-Output 'gate: FAIL - protocol-check accepted a missing -Python path'; exit 1
+    }
+    if ($badText -notmatch [regex]::Escape($missing)) {
+        Write-Output ("gate: FAIL - missing -Python failure does not name the interpreter`n{0}" -f $badText); exit 1
+    }
+
+    # Without -Python, HARNESS_LAB_PYTHON supplies the interpreter.
+    Remove-Item -LiteralPath $marker -ErrorAction SilentlyContinue
+    $prevEnv = $env:HARNESS_LAB_PYTHON
+    $env:HARNESS_LAB_PYTHON = $wrapper
+    $ErrorActionPreference = 'Continue'
+    $envOut = @(& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'protocol-check.ps1') -Repo $fixture 2>&1 | ForEach-Object { "$_" })
+    $envCode = $LASTEXITCODE
+    $ErrorActionPreference = $prev
+    if ($null -eq $prevEnv) { Remove-Item Env:HARNESS_LAB_PYTHON -ErrorAction SilentlyContinue } else { $env:HARNESS_LAB_PYTHON = $prevEnv }
+    $envText = ($envOut -join "`n")
+    if ($envCode -ne 0 -or -not (Test-Path -LiteralPath $marker) -or $envText -notmatch 'protocol: all checks passed') {
+        Write-Output ("gate: FAIL - HARNESS_LAB_PYTHON default was not used`n{0}" -f $envText); exit 1
+    }
 } finally {
     Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath $marker -Force -ErrorAction SilentlyContinue

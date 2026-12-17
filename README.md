@@ -57,6 +57,10 @@ entry that stops reproducing is announced as a `note` so a regression cannot be 
 decision with a date, not a mute. (Both the baseline and the fixture exist because the gate, as first written on
 2026-11-08, printed `ok` and exited 0 over a checker that exited 1 — `HARNESS-NEWS-2026-11-08.md` §1.)
 
+The interpreter that runs `tools/check-skills-spec.py` is not hardcoded: pass `-Python <path>` to `protocol-check.ps1`, or let
+it resolve `HARNESS_LAB_PYTHON`, then `python` on PATH, then the local venv path. A path that does not exist fails with a
+sentence naming the interpreter and where it came from, not a missing-file exception.
+
 ## Running it
 
 ```bat

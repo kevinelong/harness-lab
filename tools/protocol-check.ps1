@@ -2,7 +2,7 @@
 #
 # Run after the daily scan (the wrapper calls it) and by hand when editing tools. Exit 1 on a failure, so a scheduled task's LastTaskResult
 # tells the truth rather than "the scan wrote a file, therefore all is well".
-param([string]$Repo = 'C:\Users\kevin\harness-lab', [string]$SpecRoot = '')
+param([string]$Repo = 'C:\Users\kevin\harness-lab', [string]$SpecRoot = '', [string]$Python = '')
 $ErrorActionPreference = 'Stop'
 $failures = @()
 
@@ -35,11 +35,25 @@ if (Test-Path -LiteralPath $notes) {
 #   b. prove the checker can fail, by running it against tools/fixtures/bad-skills and requiring a non-zero exit.
 $spec = Join-Path $Repo 'tools\check-skills-spec.py'
 $baselinePath = Join-Path $Repo 'tools\spec-baseline.txt'
-$python = 'C:\Users\kevin\ai_bench\image-models-20261020\.venv\Scripts\python.exe'
+# -Python takes precedence; without it resolve from HARNESS_LAB_PYTHON, then python on PATH, then the known local venv.
+$python = $Python
+$pythonSource = 'supplied -Python'
+if (-not $python) {
+    $python = $env:HARNESS_LAB_PYTHON
+    $pythonSource = 'HARNESS_LAB_PYTHON'
+}
+if (-not $python) {
+    $onPath = Get-Command python -ErrorAction SilentlyContinue
+    if ($onPath) { $python = $onPath.Source; $pythonSource = 'python on PATH' }
+}
+if (-not $python) {
+    $python = 'C:\Users\kevin\ai_bench\image-models-20261020\.venv\Scripts\python.exe'
+    $pythonSource = 'default interpreter path'
+}
 if (-not (Test-Path -LiteralPath $spec)) {
     Pass 'no spec checker in this repo'
-} elseif (-not (Test-Path -LiteralPath $python)) {
-    Fail 'no python interpreter for check-skills-spec.py'
+} elseif (-not (Test-Path -LiteralPath $python -PathType Leaf)) {
+    Fail ("no python interpreter for check-skills-spec.py: {0} (from {1}) does not exist" -f $python, $pythonSource)
 } else {
     $specArgs = @($spec, '--json')
     if ($SpecRoot) { $specArgs += @('--root', $SpecRoot) }
