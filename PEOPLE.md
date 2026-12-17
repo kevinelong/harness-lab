@@ -154,3 +154,28 @@ Dated, appended rather than woven into the rows above, so a row's original readi
   (2025): optimizing a language for the LLM is wrong because *"the most important thing is reading the code"*.
   Row's question answered in harness terms: models, many machines and a linked spec corpus; the harness itself is
   deliberately plain, and no spend is readable here. `HARNESS-NEWS-2026-12-16.md` §6.
+- **2026-12-17 — swyx / Latent Space: read, moved in window, two items.** *"Top 5 AI Software Development Trends
+  of 2026"* (Richard MacManus, **2026-12-17**): agents moved into background **dim factories** (Debois: *"not all
+  features will become autonomous ... auditing, provenance, verifiers, situational awareness"*), production
+  figures cited: Ramp's agent ~**75%** of merged PRs, Uber **>70%**, SpaceXSI ~**11,000 PRs/month**; human review
+  the bottleneck — LinearB (**8.1M PRs, 4,800+ orgs**): agent PRs wait **17.6 h** for pickup at the 75th
+  percentile (**5.3x**), **32.7%** merged within 30 days against **84.4%** human; Faros AI review time
+  **+441.5%**, incidents-to-PR **+242.7%**; suggested replacement deterministic guardrails and `/explain-diff`;
+  token-maxxing reversed into **budget caps** (Uber **$1,500/month per coding tool**); Jellyfish median weekly
+  spend **$37 -> $115** (~25%/month), Ramp top 10% **$283 -> $739**/employee/month. *"The State of Agent
+  Engineering — Harrison Chase & Julia Schottenstein, LangChain"* (**2026-12-17**, show notes/chapters only, no
+  transcript): *"give an agent a goal, eliminate every bug, it deletes the repo, zero bugs"*; the
+  published-draft trace test; *"one generalist while you're there, three specialists while you're away"*;
+  corrections in memory vs skills; chapters on where agents fail, LangSmith Engine recurring failures, goals and
+  evals, harness infrastructure. Row's question answered: the productised pattern is the background dim factory
+  with deterministic guardrails and budget caps, and the two numbers to keep are **17.6 h / 5.3x** and
+  **$1,500/month**. `HARNESS-NEWS-2026-12-17.md` §7.
+- **2026-12-17 — Böckeler's outlet (`martinfowler.com`): read, moved, guest article not hers.** Sumeet Gayathri
+  Moghe, *"Owning the story and outsourcing visuals to AI"* (**17 December 2026**, *Never Send The Slides*
+  series): **write the speech first and use it as the specification** for AI slides/video; one-shotting a deck
+  from a document produces *"generic, wordy slides and plausible-sounding slop"*; a speech transcript through
+  Claude gave **66 slides, 155 builds and transitions**, with a shortlisted image pack **61 slides, 107 builds**,
+  brand guidelines as a design constraint, and a Claude Code skill taking script + style guide -> Keynote/
+  PowerPoint. No control, no measured comparison. Row's question: no new assess/adopt movement from the outlet
+  (stands on 2026-12-05); the practice restates spec-first briefs with an artefact (a skill). Not Böckeler's own
+  assessment language. `HARNESS-NEWS-2026-12-17.md` §7.
