@@ -517,3 +517,32 @@
 - **Checks after last edit.** `gh pr merge 15` + `plan-status.ps1 -Finish`; `plan-status.ps1` on
   first-circle/iimage/zimage-native/fc; version surfaces read at PR head; harness-lab note
   commit + push and `python tools/check-docs.py --root .` + `python tools/check-claims.py --root .`.
+
+## Manager cycle 12:29
+
+- **Measured at start.** No held (`needs-human`) PR in any fleet repo; the only open PR is
+  unheld iimage **#33** (trash batch names carry milliseconds, fix 0.240.0 -> 0.240.1,
+  MERGEABLE/CLEAN, body `Gate result: exit 0` `cargo test -- --test-threads=1` and
+  `Acceptance result: exit 0` `scripts/gate-batch-precision.ps1`, no checks configured).
+  Ledgers: iimage pending 0 | running 0 | done 229 | blocked 1 of 230 (the #33 row);
+  first-circle done 19; lumen done 40; fc done 38; harness-lab done 60; local-llm-lab done 19;
+  zimage-native done 1 | blocked 1 of 2 (`port-gaps`, preflight unclassified, decide-fate);
+  zimage-scenes done 10 | blocked 1 of 11 (`reference-conditioning-per-character`, timed out
+  at 240 min with 2 commits). All readable queues pending 0; no round live.
+- **Unheld iimage #33** read and reported only - a non-held PR is not merged by a manager; a
+  person's merge call is needed. No held PR to review or merge.
+- **Blocked rows not checker defects:** iimage #33 awaits Kevin's merge; zimage-native
+  port-gaps (decide-fate); zimage-scenes timed-out row. No repair row; no head row bounced.
+- **No fresh row queued.** Fleet records remain gated as at 12:00: lumen remaining backlog
+  needs a new crate/product decision, fc open items need design calls, first-circle Next
+  list is stale, iimage PLAN-BACKLOG is all done. Nothing changed in the records since the
+  12:00 cycle (fc `553296c`, lumen `669f527`, first-circle `962b89c`, iimage `4070bad`).
+- **Left for Kevin.** iimage #33 merge call; zimage-native port-gaps fate; zimage-scenes
+  reference-conditioning timed-out row; lumen tag-writing decision; fc design calls;
+  harness-lab Q59/Q64/Q65/Q68 unchanged.
+- **Host.** free physical 32.09 GiB, commit headroom 53.51 GiB; WSL Stopped; nvidia-smi
+  answers (RTX 5070, 2471 MiB); no round live. Nothing published, released or deleted.
+- **Checks after last edit.** `gh pr list` on 23 repos; `gh pr view 33` / `gh pr checks 33`;
+  `plan-status.ps1` on iimage/first-circle/lumen/fc/harness-lab/local-llm-lab/zimage-native/
+  zimage-scenes; harness-lab note commit + push and `python tools/check-docs.py --root .` +
+  `python tools/check-claims.py --root .` after this note.
