@@ -5,8 +5,18 @@ Started: 2026-12-17 00:00
 
 ## What this turn changed
 
+- tools/protocol-check.ps1: added -Python; resolution order -Python, HARNESS_LAB_PYTHON, python on PATH, old venv path; missing interpreter fails naming path and source.
+- tools/gate-protocol-python.ps1: extended with missing -Python path check and HARNESS_LAB_PYTHON default check.
+- README.md: documented the parameter and resolution order.
+
 ## What was measured
+
+- powershell -NoProfile -File tools/gate-protocol-python.ps1 -> gate: OK, exit=0 (2026-12-17).
 
 ## Not done, and why
 
+None.
+
 ## What is now fragile
+
+Nothing known.
