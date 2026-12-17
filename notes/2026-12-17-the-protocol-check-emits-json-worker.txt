@@ -1,0 +1,12 @@
+# The protocol check emits a machine-readable JSON result on request, with failures named in the object - the-protocol-check-emits-json
+
+Task: the-protocol-check-emits-json
+Started: 2026-12-17 00:07
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
