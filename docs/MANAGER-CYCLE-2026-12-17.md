@@ -122,3 +122,36 @@
   `scripts/gate-ratings.ps1` exit 1 at base; `run-plan.ps1 -Repo C:/Users/kevin/lumen -Main main -Preflight -DryRun`
   `released`; row JSON parse; `plan-state.ts sync`; `python tools/check-docs.py --root .` and
   `python tools/check-claims.py --root .` for harness-lab after this note.
+
+## Manager cycle 01:44
+
+- **Measured.** Held PRs: none (all fleet repos `gh pr list` read). Open PRs: only iimage **#31**
+  (prompt-editor-copies-selected-text) and **#32** (manual-split-of-a-merged-folder), both unlabelled,
+  MERGEABLE/CLEAN, unheld - read and reported only, not merged; their two rows stay blocked on the merge call.
+- **Ledgers at 01:44-01:46.** lumen `pending 0 | running 1 | done 35 | blocked 0 of 36` - row **0034-ratings**
+  round live (started 01:44:40, pid 63296, heartbeat alive; driver pid 35468); fc `pending 0 | running 0 | done 34
+  | blocked 0 of 34` (c4-3-crt-noise-aging landed 01:24 `c0bbb4981`); iimage `pending 0 | done 227 | blocked 2`
+  (both await PR #31/#32 merges); first-circle done 17; harness-lab done 59; local-llm-lab done 18; tile-lab done 2;
+  sim done 1; zimage-native done 1 | blocked 1 (port-gaps decide-fate); zimage-scenes done 10 | blocked 1
+  (reference-conditioning-per-character timed out at 240 min, 2 commits - left for Kevin). No round live except
+  lumen's.
+- **Blocked rows not checker defects.** iimage awaits person's PR merge; zimage-native port-gaps is a
+  decide-fate handoff; zimage-scenes timed-out row. No repair row queued; no head row bounced.
+- **Queues dry apart from lumen's live round -> queued one fresh row from fc's ROADMAP** (fc was idle; lumen busy):
+  fc **`c4-4-list-noun-auto-image`** (commit `59c4366`, pushed; ROADMAP.md "Discussed but not implemented" -
+  "list of 12 trees" auto-naming, decided 2026-09-29 "yes, when unambiguous"). `tools/row-list-noun-check.mjs`
+  exits 1 at base (`forest is list of 12 trees` -> 12 sprites with no image; parser drops the noun after N);
+  the gate also pins explicit image wins (`grove ... {image: "bush"}`), irregular plural `children` keeps the
+  placeholder, and `coins is list of 4 sprites` still infers `coin` from the list name. Preflight `-Main main
+  -DryRun` **released** (log `logs/preflight-20261217-014615-c4-4-list-noun-auto-image.log`, removed from fc to
+  keep the tree clean); synced into fc's store: `pending 1 | done 34 | blocked 0 of 35`. Files allowed:
+  fc-core.mjs, fc-core-record.mjs, index.html, gate, checks.mjs, LANGUAGE.md, README.md.
+- **Left for Kevin.** iimage PR #31 and #32 merge calls; zimage-native port-gaps fate; zimage-scenes timed-out
+  row; harness-lab Q59/Q64/Q65/Q68 policy items unchanged.
+- **Host.** free physical 35.23 GiB, commit headroom 21.14 GiB; WSL stopped; nvidia-smi answers (RTX 5070,
+  2503 MiB); manager lock pid 65116 held by this cycle; lumen round live (not touched). Nothing published,
+  released or deleted.
+- **Checks after last edit.** `node tools/row-list-noun-check.mjs` fc exit 1 (base fails); `run-plan.ps1 -Repo
+  C:/Users/kevin/fc -Main main -Preflight -DryRun` `released`; row JSON parses; fc commit `59c4366` pushed and
+  origin main read back; `plan-status.ps1 -Repo C:/Users/kevin/fc -Main main`; `python tools/check-docs.py --root
+  .` and `python tools/check-claims.py --root .` for harness-lab after this note.
