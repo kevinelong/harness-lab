@@ -1,0 +1,11 @@
+{
+  "id": "the-watch-later-harvest-reports-a-stale-cookie-marker",
+  "title": "The watch-later harvest reports a stale cookie marker with exit code 3 and a one-line reason",
+  "acceptance": "python tools/gate-watch-later-session.py must exit 0: harvest.py --check-session exits 0 with no marker, exits 3 and names COOKIES-EXPIRED.txt and its timestamp when the marker exists, and --check-session --json prints a JSON object whose session is fresh or expired with the marker path for expired; the check uses a temporary LOCALAPPDATA so it reads no real credential state and README documents the command",
+  "note": "Measured 2026-12-17: the scheduled daily watch-later harvest still failed with COOKIES-EXPIRED.txt while a human had to notice the marker; browser.py and harvest.py list_items write that marker on a refused session, but there is no local, network-free way to ask whether the session is stale before launching a harvest. Add harvest.py --check-session [--json] reading only the marker, exit 0 for fresh and 3 for stale, name the marker and its timestamp, and document it beside --list-only. The gate lives in tools/ next to the other protocol checks and uses a temp LOCALAPPDATA fixture.",
+  "files": ["tools/watch-later-harvest/harvest.py", "tools/watch-later-harvest/README.md", "tools/gate-watch-later-session.py"],
+  "kind": "feature",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager"
+}
