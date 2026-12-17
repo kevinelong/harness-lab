@@ -5,8 +5,24 @@ Started: 2026-12-17 10:50
 
 ## What this turn changed
 
+- tools/watch-later-harvest/harvest.py: added session_status() and check_session(), plus --check-session and --json
+  flags. Reads only %LOCALAPPDATA%\omp\watch-later\COOKIES-EXPIRED.txt (or --state). Exit 0 fresh, exit 3 expired,
+  naming the marker path and its first-line timestamp; --json prints session fresh|expired (and marker+timestamp
+  when expired). --json without --check-session is an argparse error.
+- tools/watch-later-harvest/README.md: documented --check-session and --check-session --json beside --list-only.
+- docs/evidence/the-watch-later-harvest-reports-a-stale-cookie-marker.md: gate and fixture measurements.
+
 ## What was measured
+
+- python tools/gate-watch-later-session.py -> gate: watch-later session marker probe OK, exit 0.
+- harvest.py --selftest -> ok.
+- Temporary LOCALAPPDATA fixture: fresh exits 0 ("session fresh"), JSON {"session": "fresh"}; marker present exits 3
+  with marker path + timestamp, JSON {"session": "expired", "marker": ..., "timestamp": "2026-12-17T09:00:00: refused"}.
 
 ## Not done, and why
 
+Nothing outstanding.
+
 ## What is now fragile
+
+Nothing known. A marker with no content still reports expired with an empty timestamp.

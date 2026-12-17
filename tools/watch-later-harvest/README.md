@@ -6,8 +6,15 @@ captions only for the new videos, and zips them to `Downloads`.
 ```bash
 python harvest.py --list-only            # order + what would be new
 python harvest.py --limit 40             # harvest items 1..40
-python harvest.py --cookies-file cookies.txt   # once exported, no browser needed
+ python harvest.py --cookies-file cookies.txt   # once exported, no browser needed
+python harvest.py --check-session        # exit 0 fresh, 3 expired (reads only COOKIES-EXPIRED.txt)
+python harvest.py --check-session --json # same as JSON: session fresh|expired, marker path and timestamp
 ```
+
+`--check-session` reads only the marker `%LOCALAPPDATA%\omp\watch-later\COOKIES-EXPIRED.txt` - no network, no browser and
+no credential store - so a scheduled run can tell a stale session from a quiet day before starting a harvest. Exit 0
+means fresh, exit 3 means expired and prints the marker path and its timestamp; `--json` prints
+`{"session":"expired","marker":"...COOKIES-EXPIRED.txt","timestamp":"..."}` (fresh prints `{"session":"fresh"}`).
 
 State lives in `%LOCALAPPDATA%\omp\watch-later\manifest.json` and is **deliberately not in git**: it is a viewing history.
 
