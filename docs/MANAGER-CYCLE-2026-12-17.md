@@ -423,7 +423,7 @@
   driver-written feature bump **0.86.1 -> 0.87.0** agreeing on Cargo.toml, Cargo.lock (four
   lumen packages), README.md (`Version 0.87.0`) and version.py; `git merge-tree` 0 conflicts;
   PR-triggered GH gates run SUCCESS at 15m28s (the push-triggered run was still pending at
-  merge); merge commit `845e579`; `-Finish 0038-persist-queue` recorded it done at it; lumen
+  merge and passed 5m later, 20m3s); merge commit `845e579`; `-Finish 0038-persist-queue` recorded it done at it; lumen
   `pending 0 | done 40 | blocked 0 of 40`.
 - **Unheld iimage PR #33 read and reported only** (a person's merge call is needed): trash batch
   names carry milliseconds, fix 0.240.0 -> 0.240.1, Gate+Acceptance exit 0, files Cargo.lock,
