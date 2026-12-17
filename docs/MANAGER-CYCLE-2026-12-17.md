@@ -155,3 +155,38 @@
   C:/Users/kevin/fc -Main main -Preflight -DryRun` `released`; row JSON parses; fc commit `59c4366` pushed and
   origin main read back; `plan-status.ps1 -Repo C:/Users/kevin/fc -Main main`; `python tools/check-docs.py --root
   .` and `python tools/check-claims.py --root .` for harness-lab after this note.
+
+## Manager cycle 02:14
+
+- **Measured.** Held PR: lumen **#10** `needs-human` MERGEABLE/CLEAN (0034-ratings, Gate result exit 0
+  `scripts/gates.ps1` + Acceptance result exit 0 `scripts/gate-ratings.ps1`, 9 files). No other open PR in
+  iimage/first-circle/fc/zimage-native/harness-lab (iimage #31/#32 now merged; iimage done 229 blocked 0). No round live.
+- **Merged lumen PR #10** (Star ratings: rate the playing track 1-5, footer stars, persist in ratings.tsv across
+  restarts): files Cargo.lock, Cargo.toml, README.md, crates/lumen-cli/src/main.rs, docs/STATE.md,
+  docs/evidence/0034-ratings.md, notes/2026-12-17-0034-ratings-worker.txt, scripts/gates.ps1 (adds
+  gate-ratings.ps1), version.py - no visibility, licence or AGENTS.md change; driver-written feature bump
+  **0.83.0 -> 0.84.0** agreeing on Cargo.toml, Cargo.lock (four packages), README.md (`Version 0.84.0`) and
+  version.py; merge-tree clean against origin/main; GH Actions gates pass. Merge commit `aa24425`;
+  `plan-status.ps1 -Finish 0034-ratings` recorded it done at `aa2442536`. lumen ledger `pending 0 | running 0 |
+  done 36 | blocked 0 of 36`.
+- **Ledgers at 02:15-02:17 (all readable queues).** iimage done 229 | blocked 0; first-circle done 17;
+  lumen done 36 | blocked 0; fc done 35 | blocked 0 (c4-4 landed); sim 1; tile-lab 2; local-llm-lab 18;
+  harness-lab 59; zimage-native done 1 | blocked 1 (port-gaps decide-fate); zimage-scenes done 10 | blocked 1
+  (reference-conditioning-per-character timed out at 240 min, 2 commits - left for Kevin). quotes/tek-tube/
+  goproverbs: no ledger (never bootstrapped); micro and ace-shot-diagrams refused by plan-status (no docs/ dir).
+  No pending row anywhere; no head row bounced; no repair row.
+- **Queued one fresh row from lumen's backlog (item 6, Crossfade).** lumen **`0035-crossfade`** (commit `6334849`,
+  pushed): `--crossfade <seconds>` (default 0, clamped 0..10), fade-out/fade-in across the track boundary, 0 keeps
+  the exact gapless boundary, output clipped-safe; one named test `crossfade_blends_track_boundaries`.
+  `scripts/gate-crossfade.ps1` exits 1 at base (0 tests matched, named test absent); preflight `-Main main -DryRun`
+  `released` (log removed from lumen to keep the tree clean); synced into the store: lumen `pending 1 | done 36
+  | blocked 0 of 37`.
+- **Left for Kevin.** zimage-native port-gaps fate; zimage-scenes timed-out row; harness-lab Q59/Q64/Q65/Q68
+  policy items unchanged.
+- **Host.** free physical 36.16 GiB, commit headroom 48.82 GiB; WSL stopped; nvidia-smi answers (RTX 5070,
+  2395 MiB); no round live. Nothing published, released or deleted.
+- **Checks after last edit.** `gh pr merge 10` + `plan-status.ps1 -Finish 0034-ratings`; `git merge-tree` clean;
+  `scripts/gate-crossfade.ps1` exit 1 at base; `run-plan.ps1 -Repo C:/Users/kevin/lumen -Main main -Preflight
+  -DryRun` `released`; row JSON parses; lumen commit `6334849` pushed and origin main read back;
+  `plan-state.ts sync` `{"added":1}`; `python tools/check-docs.py --root .` and `python tools/check-claims.py
+  --root .` for harness-lab after this note.
