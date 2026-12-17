@@ -451,3 +451,37 @@
   checks`/`gh run view` on lumen #14; harness-lab note commit + push and
   `python tools/check-docs.py --root .` + `python tools/check-claims.py --root .` after this
   note.
+
+## Manager cycle 11:29
+
+- **Measured at start.** Open PR in the fleet: only unheld iimage **#33** (trash batch names carry
+  milliseconds, fix 0.240.0 -> 0.240.1, MERGEABLE/CLEAN, body `Gate result: exit 0`
+  (`cargo test -- --test-threads=1`) and `Acceptance result: exit 0`
+  (`scripts/gate-batch-precision.ps1`), files Cargo.lock, Cargo.toml, README.md, docs/RESUME.md,
+  docs/evidence/trash-batch-name-orders-two-deletes-in-one-second.md, notes/..., src/trash.rs,
+  src/view.rs, 213+/8-). No held (`needs-human`) PR and no other open PR in iimage, first-circle,
+  lumen, fc, harness-lab, local-llm-lab, plan-loop, zimage-scenes or zimage-native.
+  `gh pr checks 33` reports no checks on the branch.
+- **Unheld iimage #33 read and reported only** (a non-held PR is not merged by a manager); a
+  person's merge call is needed. Its row `trash-batch-name-orders-two-deletes-in-one-second`
+  stays blocked awaiting the merge.
+- **Round live in first-circle.** `m14-critical-visual-review` (owner w1, 40m budget) started
+  11:29:26, log `plan-20261217-112926-m14-critical-visual-review.log` written 11:29:28; ledger
+  `pending 0 | running 1 | done 18 | blocked 0 of 19`, next nothing claimable, tree clean. The
+  fleet-round task claimed it 3 s before this cycle opened; first-circle's tree is left untouched.
+- **Blocked rows not checker defects.** iimage 1 blocked = #33 awaiting merge; zimage-native
+  `port-gaps` (ledger `pending 0 | running 0 | done 1 | blocked 1 of 2`) - preflight
+  `unclassified` (acceptance names no runnable command), repository folds into iimage per
+  docs/RESUME.md (decide-fate). No repair row.
+- **No fresh row queued (fleet records gated).** No readable queue bounced; lumen tag writing /
+  stale Next list, fc design calls and iimage PLAN-BACKLOG (all done) remain the gated records.
+- **Left for Kevin.** iimage #33 merge call; zimage-native port-gaps fate; zimage-scenes
+  reference-conditioning timed-out row; lumen tag-writing decision and stale Next list; fc design
+  calls; harness-lab Q59/Q64/Q65/Q68 unchanged.
+- **Host.** free physical 33.18 GiB, commit headroom 17.19 GiB; WSL Stopped; nvidia-smi answers
+  (RTX 5070, 2500 MiB); round live on first-circle only. Nothing published, released or deleted.
+  The 11:19 cycle exited cut with no note appended.
+- **Checks after last edit.** `plan-status.ps1` on iimage/first-circle/zimage-native/lumen;
+  `gh pr list` on nine repos; `gh pr view 33 --json files,mergeable`; `gh pr checks 33`;
+  harness-lab note commit + push and `python tools/check-docs.py --root .` +
+  `python tools/check-claims.py --root .` after this note.
