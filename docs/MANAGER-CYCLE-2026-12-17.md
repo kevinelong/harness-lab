@@ -299,3 +299,38 @@
   exit 1 at base; both rows `jq -e .` ok; both commits pushed and `git ls-remote --heads origin main` read back;
   both preflights `-Main main -DryRun` `released`; `bun scripts/plan-state.ts sync` added 1 each; harness-lab note
   commit + `python tools/check-docs.py --root .` + `python tools/check-claims.py --root .` after this note.
+
+## Manager cycle 09:30
+
+- **No held PRs, no open PRs anywhere.** `gh pr list --state open` returned `[]` in iimage,
+  first-circle, lumen, fc, harness-lab, local-llm-lab and zimage-native. Nothing to merge or report.
+- **One round live, nothing else claimable but fc.** lumen `pending 0 | running 1 | done 38 | blocked 0
+  of 39` - 0037-retro-row-metric claimed (owner w1), `logs/run-plan.pid` 98480. fc `pending 1 | running 0
+  | done 36 | blocked 0 of 37` - head row c4-6-phosphor-bleed; `run-plan.ps1 -Repo C:/Users/kevin/fc
+  -Main main -Preflight -DryRun` printed `c4-6-phosphor-bleed released - row-phosphor-check: FAIL -
+  index.html has no phosphorBleed setting` (preflight log removed from fc's tree afterwards; fc clean).
+  All other readable queues pending 0: iimage done 229, first-circle 17, harness-lab 59,
+  local-llm-lab 18, zimage-native done 1 blocked 1.
+- **No repair row.** The one blocked row is zimage-native `port-gaps` - preflight `unclassified`,
+  work already landed in iimage, repo stops per RESUME (decide-fate) - not a checker defect. No head
+  row bounced (fc's head row preflights `released`; lumen's row is running).
+- **No fresh row queued (records are gated, not dry queues).** Candidate check, both repos:
+  - lumen docs/STATE.md "Known rough edges" second item (chunky mode re-uploads the canvas texture
+    every frame) is **stale**: `draw_chunky` in crates/lumen-cli/src/main.rs:5900 already draws dots
+    directly, its doc comment says it replaced the texture path. The first item (retro row metric) is
+    the row running now. Backlog items left: 7 scrobbling (network+auth), 9 media keys (new crate),
+    11 tag writing (product decision), chunky edge stale. Nothing runnable small left.
+  - fc ROADMAP "Discussed but not implemented": phosphor bleed, barrel distortion, animated noise,
+    scene backgrounds and list auto-naming have all landed (c4-6 is pending, the rest in fc's code);
+    "Still planned": Unity/C# target (large), checkpoint auto-save and the `show joystick` verb (both
+    need a product/design call), sprite class inheritance (deferred complexity). OPEN-QUESTIONS /
+    STATUS: classroom Q1, gallery Q2, TEST-MATRIX Q4, feedback Q5, business gates all owner-gated.
+    Queued nothing rather than invent an API for a row.
+- **Left for Kevin.** fc's next candidates above (Unity/C# target size, joystick/checkpoint design);
+  zimage-native port-gaps fate; zimage-scenes reference-conditioning-per-character timed-out row;
+  lumen tag-writing decision; harness-lab Q59/Q64/Q65/Q68 policy items.
+- **Host.** free physical 33.04 GiB, commit headroom 52.51 GiB; WSL Stopped; nvidia-smi answers
+  (RTX 5070, 2433 MiB); no round live outside lumen's 0037. Nothing published, released or deleted.
+- **Checks after last edit.** fc preflight `released`; `plan-status.ps1` on seven repos; `gh pr list`
+  on seven repos; harness-lab note commit and `python tools/check-docs.py --root .` +
+  `python tools/check-claims.py --root .` after this note.
