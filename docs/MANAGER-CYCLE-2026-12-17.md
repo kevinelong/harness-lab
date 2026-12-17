@@ -228,3 +228,39 @@
   exit 1 at base; `run-plan.ps1 -Repo C:/Users/kevin/lumen -Main main -Preflight -DryRun` `released`; row JSON parses;
   lumen commit `62c4ed4` pushed and origin main read back; `bun scripts/plan-state.ts sync` `{"added":0,"pruned":[]}`;
   `python tools/check-docs.py --root .` and `python tools/check-claims.py --root .` for harness-lab after this note.
+
+## Manager cycle 03:15
+
+- **Measured at start.** Held PR list from the brief was empty; a lumen round on 0036-equalizer was live at 02:59:37
+  (driver pid 80580) and finished at 03:08:53, opening lumen **#12** with label `needs-human`. No open PR in
+  iimage/first-circle/fc/zimage-native/harness-lab/plan-loop. All readable queues pending 0; zimage-native
+  blocked 1 (port-gaps, decide-fate, work landed in iimage - not a checker defect).
+- **Merged held lumen PR #12** (0036-equalizer, 10-band graphic EQ, flat gains bit-exact passthrough): body Gate
+  result: exit 0 (`scripts/gates.ps1`) and Acceptance result: exit 0 (`scripts/gate-equalizer.ps1`); files
+  Cargo.lock, Cargo.toml, README.md, crates/lumen-cli/src/main.rs, crates/lumen-core/src/equalizer.rs,
+  crates/lumen-core/src/lib.rs, docs/STATE.md, docs/evidence/0036-equalizer.md,
+  notes/2026-12-17-0036-equalizer-worker.txt, scripts/gates.ps1, version.py - no visibility, licence or AGENTS.md
+  change; driver-written feature bump **0.85.0 -> 0.86.0** agreeing on Cargo.toml, Cargo.lock (four packages),
+  README.md (`Version 0.86.0`) and version.py; merge-tree clean against origin/main; GH Actions `checks.yml`
+  pull_request run 50040314200 completed SUCCESS before the merge (push run 50040341244 still in its gates step).
+  Merge commit `6c3ad43`; `plan-status.ps1 -Finish 0036-equalizer` recorded it done at `6c3ad430b`; lumen ledger
+  `pending 0 | running 0 | done 38 | blocked 0 of 38`; local main fast-forwarded to origin/main.
+- **Queued one fresh row from fc's record (ROADMAP 'Discussed but not implemented', pre-built scene backgrounds).**
+  fc **`c4-5-scene-backgrounds`** (commit `1a79763`, pushed to origin main - fc's trunk is `main`, not master;
+  the first push refspec `master` was refused, no harm): `set scene to "forest at night" | "space" | "dungeon"`
+  records the scene on the runtime (`rt.scene`), an unknown scene errors naming it and keeps the previous scene,
+  `reset()` clears it, index.html defines and draws the three procedural scenes. `tools/row-scene-check.mjs`
+  exits 1 at base (`rt.scene is undefined`); preflight `-Main main -DryRun` **released** (preflight log removed
+  from fc to keep the tree clean); `plan-state.ts sync --repo C:/Users/kevin/fc` `{"added":1,"pruned":[]}`;
+  fc ledger `pending 1 | running 0 | done 35 | blocked 0 of 36`. fc's tree still carries its own modified
+  `logs/nightly.log` (not mine, left alone).
+- **Left for Kevin.** zimage-native port-gaps fate; zimage-scenes timed-out row; lumen backlog items left are
+  item 11 tag writing (product decision in lumen's STATE.md) and item 9 media keys (needs a new Windows crate);
+  harness-lab Q59/Q64/Q65/Q68 policy items unchanged.
+- **Host.** free physical 33.89 GiB, commit headroom 52.15 GiB; WSL stopped; nvidia-smi answers (RTX 5070,
+  2478 MiB); no round live. Nothing published, released or deleted.
+- **Checks after last edit.** `gh pr merge 12` + `plan-status.ps1 -Finish 0036-equalizer`; version surfaces read
+  at origin/plan/0036-equalizer (0.86.0 x4); `git merge-tree` clean; `node tools/row-scene-check.mjs` exit 1 at
+  base; `run-plan.ps1 -Repo C:/Users/kevin/fc -Main main -Preflight -DryRun` `released`; row JSON parses; fc
+  commit `1a79763` pushed and origin main read back; `plan-state.ts sync` `{"added":1}`; harness-lab note commit
+  and `python tools/check-docs.py --root .` + `python tools/check-claims.py --root .` after this note.
