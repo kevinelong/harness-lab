@@ -1,0 +1,12 @@
+# The protocol check takes a python path instead of a machine-specific hardcoded interpreter - the-protocol-check-takes-a-python-path
+
+Task: the-protocol-check-takes-a-python-path
+Started: 2026-12-17 00:00
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
