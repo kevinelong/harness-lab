@@ -334,3 +334,43 @@
 - **Checks after last edit.** fc preflight `released`; `plan-status.ps1` on seven repos; `gh pr list`
   on seven repos; harness-lab note commit and `python tools/check-docs.py --root .` +
   `python tools/check-claims.py --root .` after this note.
+
+## Manager cycle 09:59
+
+- **Measured at start.** Only open PR in the fleet: lumen **#13** (`needs-human`, MERGEABLE/CLEAN,
+  base `ed4bdb8`, head `b109dbe`, `0037-retro-row-metric`); no open PR in iimage, first-circle, fc,
+  zimage-native, zimage-scenes, harness-lab, plan-loop or local-llm-lab. lumen round finished 09:29,
+  ledger `pending 0 | running 0 | done 38 | blocked 1 of 39` (0037 awaiting merge). fc
+  `c4-6-phosphor-bleed` landed (fc `done 37 | blocked 0`). No round live; WSL stopped.
+- **Merged held lumen PR #13** (0037-retro-row-metric, retro list rows measured from the 8 px
+  pixel face instead of the fixed 18 pt row height): body `Gate result: exit 0` (`scripts/gates.ps1`)
+  and `Acceptance result: exit 0` (`scripts/gate-retro-row.ps1`); files Cargo.lock, Cargo.toml,
+  README.md, crates/lumen-cli/src/main.rs, docs/STATE.md, docs/evidence/0037-retro-row-metric.md,
+  notes/2026-12-17-0037-retro-row-metric-worker.txt, scripts/gate-retro-row.ps1, scripts/gates.ps1,
+  version.py - no visibility, licence or AGENTS.md change; driver-written patch bump (fix row)
+  **0.86.0 -> 0.86.1** agreeing on Cargo.toml, Cargo.lock (four packages), README.md
+  (`Version 0.86.1`) and version.py; the gate edit runs the whole lumen-cli test binary and still
+  requires the named test in the passing lines (stronger, matches the row's acceptance), and
+  gates.ps1 lists it as the row asks; `git merge-tree` conflict count 0; GH Actions `gates` pass
+  twice before merge. Merge commit `f20ef69`; `plan-status.ps1 -Finish 0037-retro-row-metric`
+  recorded it done at `f20ef699a`; lumen `pending 0 | running 0 | done 39 | blocked 0 of 39`;
+  local main fast-forwarded to origin/main.
+- **No repair row.** Blocked rows: zimage-native `port-gaps` (preflight `unclassified`, work already
+  landed in iimage, repo stops per RESUME - decide-fate) and zimage-scenes
+  `reference-conditioning-per-character` (timed out 240 min, 2 commits - left for Kevin). Neither is
+  a checker defect. No head row bounced: all readable queues pending 0.
+- **No fresh row queued (records gated, not dry queues).** lumen STATE "Next" list is stale: 0016
+  transport/seek has its row (`docs/rows/0016-transport.json`) and is recorded done, album art is
+  listed under Done; remaining backlog items 7 scrobbling (network+auth), 9 media keys (new crate),
+  11 tag writing (product decision). fc ROADMAP "Discussed but not implemented" items (phosphor
+  bleed, barrel distortion, animated noise, scene backgrounds, list auto-naming) have all landed;
+  the remaining ones (Unity/C# target, checkpoint auto-save, `show joystick`, sprite classes) need a
+  design/size call. iimage 229 done, first-circle 17 done, harness-lab 59 done, local-llm-lab 18 done.
+- **Left for Kevin.** lumen stale Next list note; lumen tag-writing decision; fc design calls;
+  zimage-native port-gaps fate; zimage-scenes timed-out row; harness-lab Q59/Q64/Q65/Q68 unchanged.
+- **Host.** free physical 33.86 GiB, commit headroom 51.14 GiB; WSL stopped; nvidia-smi answers
+  (RTX 5070, 2452 MiB); no round live. Nothing published, released or deleted.
+- **Checks after last edit.** `gh pr merge 13` + `plan-status.ps1 -Finish`; version surfaces read
+  at origin/plan/0037-retro-row-metric (0.86.1 x4); `git merge-tree` 0 conflicts; `gh pr checks 13`
+  gates pass x2; `plan-status.ps1` on eight repos; harness-lab note commit + push and
+  `python tools/check-docs.py --root .` + `python tools/check-claims.py --root .` after this note.
