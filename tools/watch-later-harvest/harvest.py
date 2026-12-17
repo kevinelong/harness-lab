@@ -12,6 +12,8 @@ Usage:
   python harvest.py --limit 40             # harvest items 1..40 (default 25)
   python harvest.py --browser chrome       # cookie source (Chrome/Edge must be fully closed, see README)
   python harvest.py --cookies-copy DIR     # or a copied profile dir (Local State + Default/Network/Cookies)
+  python harvest.py --check-session        # exit 0 if fresh, 3 if COOKIES-EXPIRED.txt exists (no network)
+  python harvest.py --check-session --json # same, as a JSON object (session fresh|expired, marker, timestamp)
 
 State (NOT committed - it is the user's viewing history):
   %LOCALAPPDATA%\\omp\\watch-later\\manifest.json
@@ -33,6 +35,37 @@ def state_dir():
     base = os.environ.get('LOCALAPPDATA') or os.path.expanduser('~/.local/share')
     return os.path.join(base, 'omp', 'watch-later')
 
+
+def session_status(state=None):
+    """Read only the COOKIES-EXPIRED.txt marker: no network, no browser, no credential state.
+
+    browser.py and list_items write the marker on a refused session; this reports it before a harvest starts.
+    """
+    d = state or state_dir()
+    marker = os.path.join(d, 'COOKIES-EXPIRED.txt')
+    if not os.path.exists(marker):
+        return {'session': 'fresh', 'marker': marker}
+    try:
+        content = open(marker, encoding='utf-8', errors='replace').read().strip()
+    except OSError:
+        content = ''
+    lines = content.splitlines()
+    return {'session': 'expired', 'marker': marker, 'timestamp': lines[0] if lines else ''}
+
+
+def check_session(state=None, as_json=False):
+    st = session_status(state)
+    if as_json:
+        out = {'session': st['session']}
+        if st['session'] == 'expired':
+            out['marker'] = st['marker']
+            out['timestamp'] = st['timestamp']
+        print(json.dumps(out, ensure_ascii=False))
+    elif st['session'] == 'expired':
+        print('watch-later session expired: %s (timestamp: %s)' % (st['marker'], st['timestamp']))
+    else:
+        print('watch-later session fresh: no COOKIES-EXPIRED.txt marker at %s' % st['marker'])
+    return 3 if st['session'] == 'expired' else 0
 
 def load_manifest(path):
     if not os.path.exists(path):
@@ -372,6 +405,9 @@ def main():
     ap.add_argument('--lister', default='ytdlp', choices=['ytdlp', 'browser'],
                     help="'browser' reads the list from the agent-owned Playwright profile (no cookie file), 'ytdlp' uses cookies")
     ap.add_argument('--list-only', action='store_true')
+    ap.add_argument('--check-session', action='store_true',
+                    help='report whether COOKIES-EXPIRED.txt exists (exit 0 fresh, 3 expired); reads only the marker')
+    ap.add_argument('--json', action='store_true', help='with --check-session, print one JSON object')
     ap.add_argument('--since', default='', help='ISO date; requires --list-only, prints NDJSON of rows first seen on/after it')
     ap.add_argument('--comments', default='all', type=comments_arg,
                     help="'all' (default) fetches every comment, N fetches up to N, '0' disables. No popularity cap: a "
@@ -385,6 +421,11 @@ def main():
     if a.selftest:
         selftest()
         return
+
+    if a.json and not a.check_session:
+        ap.error('--json is only valid with --check-session')
+    if a.check_session:
+        sys.exit(check_session(a.state or None, a.json))
 
     if a.since:
         if not a.list_only:
