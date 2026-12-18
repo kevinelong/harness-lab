@@ -580,3 +580,63 @@
   zimage-native/zimage-scenes; `wsl --list --verbose`; nvidia-smi 2x; harness-lab note commit +
   push and `python tools/check-docs.py --root .` + `python tools/check-claims.py --root .`
   after this note.
+
+## Manager cycle 23:15
+
+- **Measured at start.** Brief: no held PRs, fc/lumen/local-llm-lab/harness-lab pending 1,
+  zimage-native blocked 1. During the cycle two rounds finished and opened **held** PRs:
+  lumen **#15** (0039-help-overlay, `needs-human`, MERGEABLE; body `Gate result: exit 0`
+  `scripts/gates.ps1` and `Acceptance result: exit 0` `scripts/gate-help-overlay.ps1`;
+  feature bump **0.87.0 -> 0.88.0** agreeing on Cargo.toml/Cargo.lock (lumen-audio and
+  lumen-cli)/README.md/version.py; 9 files - main.rs, gates.ps1 adds gate-help-overlay.ps1,
+  docs/STATE, evidence, notes; no visibility/licence/AGENTS change) and first-circle **#17**
+  (m15-wave-clear-stats-card, `needs-human`, MERGEABLE/CLEAN).
+- **Merged held first-circle PR #17** (M15 wave-clear stats card). Checked: body `Gate result:
+  exit 0` (`scripts/gates.ps1`) and `Acceptance result: exit 0` (`scripts/gate-wave-clear-stats.ps1`);
+  GH gates pass twice (1m34s, 2m7s); feature bump **0.18.0 -> 0.19.0** agreeing on
+  Cargo.toml/Cargo.lock/README.md/version.py; 11 files (src/main.rs, src/ui.rs,
+  scripts/gate-wave-clear-stats.ps1, scripts/gates.ps1 adds it, docs/STATE, evidence, notes);
+  no visibility/licence/AGENTS change. Merge `ecb13ba`; `plan-status.ps1 -Finish
+  m15-wave-clear-stats-card` recorded it done at `ecb13ba3f`; first-circle `pending 0 |
+  running 0 | done 21 | blocked 0 of 21`.
+- **Merged held lumen PR #15** (0039-help-overlay, ? help overlay lists every keyboard
+  binding). Checked: body `Gate result: exit 0` (`scripts/gates.ps1`) and `Acceptance result:
+  exit 0` (`scripts/gate-help-overlay.ps1`); GH Actions `gates` pass twice (12m41s, 14m52s)
+  before merge; feature bump **0.87.0 -> 0.88.0** agreeing on Cargo.toml, Cargo.lock
+  (lumen-audio and lumen-cli), README.md and version.py; 9 files (crates/lumen-cli/src/main.rs,
+  scripts/gates.ps1 adds gate-help-overlay.ps1, docs/STATE, evidence, notes); no
+  visibility/licence/AGENTS change. Merge `b79f4bc`; `plan-status.ps1 -Finish 0039-help-overlay`
+  recorded it done at `b79f4bcf2`; lumen `pending 0 | running 0 | done 41 | blocked 0 of 41`.
+- **Preflight of the four claimable heads (needs `-Main main`/`master` passed explicitly;
+  without it preflight reads origin/master and reports the base unreadable).**
+  local-llm-lab `the-b13418-build-is-benchmarked-on-the-qwen-pack` **released** (gate exists,
+  exits 1 at base: no results/b13418/repack-pair.json). fc `c4-8-sprite-class-inheritance`
+  **unclassified**: `tools/row-sprite-class-check.mjs` is not at bc089dd - the row was queued
+  without its base-failing check (c4-7's fccf578 committed row + check together).
+  harness-lab `the-goals-doc-names-every-active-project` **unclassified**: `tools/check-goals-doc.py`
+  is not at 90c93ca.
+- **fc repair (one repair this cycle).** Blocked `c4-8-sprite-class-inheritance` with the
+  measured verdict; queued small repair row `c4-8-row-check-fails-at-base` (commit `4a59b85`
+  pushed to main; `tools/gate-c4-8-row-check.mjs` exits 1 at base; its only file is
+  `tools/row-sprite-class-check.mjs`). fleet-round claimed the repair row at 23:17:59 (owner
+  w1); fc ledger `pending 0 | running 1 | done 38 | blocked 1 of 40`. Next cycle: when the
+  repair lands, preflight c4-8 and unblock it (set pending).
+- **harness-lab head row blocked too:** `the-goals-doc-names-every-active-project` blocked with
+  its measured verdict (repair row owed next cycle - one repair per cycle); harness-lab
+  `pending 0 | running 0 | done 60 | blocked 1 of 61`.
+- **Blocked rows not checker defects.** zimage-native now has no ledger (port-gaps; repo
+  folds into iimage per docs/RESUME.md - decide-fate); zimage-scenes
+  `reference-conditioning-per-character` timed out at 240 min with 2 commits. No repair row.
+- **Host.** free physical 31.65 GiB, commit headroom 53.87 GiB; WSL Stopped; nvidia-smi
+  answers (RTX 5070, 2640 MiB). No round started or restarted; fc repair round live from
+  23:17:59, first-circle m15 round landed its PR before 23:20. Nothing published, released
+  or deleted.
+- **Left for Kevin.** zimage-native port-gaps fate; zimage-scenes timed-out row; lumen
+  tag-editing/scrobbling/media-keys decisions; fc design calls; harness-lab Q59/Q64/Q65/Q68;
+  the harness-lab repair row for the-goals-doc-names-every-active-project (next cycle).
+- **Checks after last edit.** `gh pr list` on 16 fleet repos; `plan-status.ps1` on iimage/
+  first-circle/lumen/fc/sim/rust_lessons/local-llm-lab/harness-lab/ai_bench-zimage-native/
+  ai_bench-zimage-scenes; `run-plan.ps1 -Preflight -DryRun` on lumen/fc/local-llm-lab/
+  harness-lab with -Main; `gh pr view 15`/`17` files+body, `gh pr checks`; `git diff
+  main...head` version surfaces; fc gate exit 1 at base; harness-lab note commit + push and
+  `python tools/check-docs.py --root .` + `python tools/check-claims.py --root .`.
