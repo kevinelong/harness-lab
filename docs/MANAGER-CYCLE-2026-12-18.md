@@ -37,3 +37,35 @@
 - **Checks after last edit.** `python tools/gate-goals-doc-row.py` exit 0 (trunk); `python tools/check-docs.py --root
   .` exit 0; `python tools/check-claims.py --root .` exit 0; `plan-status.ps1` on harness-lab/fc;
   `run-plan.ps1 -Main master -Preflight -DryRun` released; harness-lab note commit + push.
+
+## Manager cycle 00:45
+
+- **Measured.** Held PRs none; plan PRs awaiting review none; `gh pr list --state open` across all devloop repos
+  returned no PR. Brief: only blocked rows fc 1 and zimage-native 1; all other readable queues pending 0
+  (quotes/micro/tek-tube/goproverbs/ace-shot-diagrams unreadable). harness-lab's `the-goals-doc-names-every-active-project`
+  landed at 00:29 (`55fea08`, master smoke exit 0), harness-lab `pending 0 | running 0 | done 62 | blocked 0 of 62`.
+- **fc `c4-8-sprite-class-inheritance` blocked on a row-spec defect, not a checker defect and not failed work.** The
+  00:14 round committed the feature on `plan/c4-8-sprite-class-inheritance` (`451bb3c`), and
+  `node tools/row-sprite-class-check.mjs` exits 0 in the kept tree `C:/Users/kevin/fc-work/c4-8-sprite-class-inheritance`.
+  The driver blocked it for `3 file(s) outside the declaration: spec\port\spike\fc-core-record.mjs,
+  spec\port\spike\shape-golden.json, spec\port\spike\transpile.mjs`. Those are the byte-identical core copy, transpile
+  mirror and shape golden that fc's own `tools/checks.mjs --strict` gate requires; the main row json named only
+  `index.html`, `spec/lang/fc-core.mjs`, `tools/row-sprite-class-check.mjs`, `tools/checks.mjs`, `language.md`,
+  `readme.md`. (The worker widened `files` on its own branch; the driver judges against the base declaration, by design.)
+- **Fix (Q48 precedent).** Added all three mirror files to `docs/rows/c4-8-sprite-class-inheritance.json` on fc main,
+  `plan-state.ts sync --repo fc` returned `{"added":0,"pruned":[]}`, reset the row to pending with the measured reason
+  via `plan-status.ps1 -Repo fc -Set ... -Status pending -Note ...`; commit `eef66b4` pushed to fc main
+  (`c8949b6..eef66b4`); branch `plan/c4-8-sprite-class-inheritance` at `451bb3c` kept. Preflight after the fix:
+  `c4-8-sprite-class-inheritance released` (`row-sprite-class-check: FAIL - rt.vars.e is not an object` at base).
+  fc now `pending 1 | running 0 | done 39 | blocked 0 of 40`.
+- **zimage-native `port-gaps`**: still blocked, decide-fate per `docs/RESUME.md`, no ledger - not a checker defect.
+  No other blocked rows.
+- **Fleet / rounds.** All other readable queues pending 0, so no preflight repair or fresh row was queued.
+  `fleet-round.log` 00:44:33: `skip: none of the 20 project(s) in the rotation has a pending row` (before the fc fix);
+  no round live; nothing started or restarted, nothing published, released or deleted.
+- **Host.** free physical 33.13 GiB, commit headroom 19.77 GiB; WSL Stopped; `nvidia-smi` answers (RTX 5070,
+  2606 MiB); `omp-manager-cycle` task Running (this cycle), `omp-fleet-round` Ready.
+- **Checks after last edit.** `node tools/row-sprite-class-check.mjs` exit 0 (kept tree); `plan-state.ts sync`
+  `{"added":0,"pruned":[]}`; `plan-status.ps1 -Repo fc` pending 1 blocked 0; `run-plan.ps1 -Main main -Preflight
+  -DryRun` released; fc push verified; harness-lab `check-docs.py --root . && check-claims.py --root .` exit 0 on
+  the note commit.
