@@ -109,3 +109,36 @@
   `plan-status.ps1 -Repo fc` pending 1 blocked 0; `run-plan.ps1 -Repo fc -Main main -Preflight -DryRun` released;
   fc push `eef66b4..62894d2`; steering comment `c7094bc` pushed; harness-lab `check-docs.py --root .` and
   `check-claims.py --root .` exit 0 on the note content before commit (both ok).
+
+## Manager cycle 06:45
+
+- **Measured at start (brief + status).** Held PRs: #18 M17 (first-circle, needs-human); plan PRs awaiting review:
+  none. Fleet: harness-lab pending 2 (both preflight **released**: `a-failed-nightly-sweep-reaches-the-manager`,
+  `the-manager-memo-reconsiders-changed-pr-heads-and-blocked-rows` - runnable commands fail at base, so claimable);
+  first-circle blocked 1 (PR #18's row); zimage-native blocked 1 (`port-gaps`, decide-fate, no ledger); all other
+  readable queues pending 0 (quotes/micro/tek-tube/goproverbs/ace-shot-diagrams unreadable).
+- **Merged held first-circle PR #18 (`m17-visual-gate-decodes-screenshots`, M17 visual evidence gate).** Checked:
+  body has `Gate result: exit 0` and `Acceptance result: exit 0`; `MERGEABLE`/`CLEAN`; 10 files touched
+  (`scripts/gate-visual-review.ps1`, `scripts/gate-visual-evidence.ps1`, `scripts/gates.ps1`, `Cargo.toml`,
+  `Cargo.lock`, `README.md`, `version.py`, `docs/STATE.md`, evidence md, worker note) - no visibility, licence or
+  AGENTS.md change. Version bump `0.19.0 -> 0.20.0` (minor, kind `feature` declared on the entry, patch reset) and
+  every surface agrees: Cargo.toml `0.20.0`, Cargo.lock `first-circle 0.20.0`, README `Version 0.20.0 — M17...`,
+  version.py `VERSION = "0.20.0"`. Safe: the gate now decodes each PNG capture (IHDR/data/IEND/pixels), rejects
+  duplicates and unmapped reviews, and its self-test proves header-only/duplicate rejection plus a positive control;
+  `gates.ps1` lists it and ran exit 0. Merged `gh pr merge 18 --merge` -> **`d2813ca`**. Recorded with
+  `plan-status.ps1 -Repo first-circle -Finish m17-visual-gate-decodes-screenshots` -> done at `d2813ca03`;
+  first-circle `pending 0 | running 0 | done 22 | blocked 0 of 22`.
+- **No checker defect.** zimage-native `port-gaps` unchanged (decide-fate per docs/RESUME.md, acceptance prose, work
+  already landed in iimage) - not a checker defect. No repair row queued. No fresh row queued: harness-lab holds 2
+  claimable rows and fc round is live.
+- **Fleet / rounds.** fc round `c4-8-sprite-class-inheritance` live since 06:25:20 (heartbeat pid 85580 alive;
+  fleet-round 06:29:39 skipped because a round holds the driver pid); tree `C:\Users\kevin\fc-work\c4-8-...` left
+  untouched. No round started or restarted; nothing published, released or deleted.
+- **Left for Kevin.** Q69 (stale remote `main` on harness-lab); zimage-native port-gaps decide-fate;
+  zimage-scenes timed-out row; lumen/fc design calls; harness-lab Q59/Q64/Q65/Q68.
+- **Host.** free physical 32.24 GiB, commit headroom 27.71 GiB (fleet-round 06:29:39); WSL Ubuntu running a nightly
+  news scan (yt-dlp queries since ~06:17, not idle) so not shut down; `nvidia-smi` answers (RTX 5070, 2051 MiB).
+- **Checks after last edit.** `gh pr view 18` body/files/labels; branch version surfaces read from the PR head;
+  `gh pr merge 18 --merge` exit 0 -> `d2813ca` on origin/main; `plan-status.ps1 -Finish` recorded done;
+  `plan-status.ps1 -Repo harness-lab -List` pending 2; preflight both rows released; `plan-status.ps1` first-circle
+  pending 0 blocked 0; harness-lab `check-docs.py`/`check-claims.py` on the note commit.
