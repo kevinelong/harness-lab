@@ -5,8 +5,28 @@ Started: 2026-12-18 00:29
 
 ## What this turn changed
 
+- docs/GOALS-AND-LOOP-STRATEGY-2026-12-17.md: active projects table now names every active project in
+  devloop.json by path (all 14 missing ones plus zimage-scenes, noRounds-prefixed); harness-lab checkers
+  row lists check-goals-doc.py; one sentence points at `tools/check-goals-doc.py --root .`.
+- tools/check-docs.py: when devloop.json and the goals doc are present under --root, it runs
+  tools/check-goals-doc.py and appends its failures; otherwise prints a skip line. Wires the check into
+  the harness-lab docs gate without breaking generic docs fixtures.
+- tools/check-goals-doc.py was already on trunk (the-goals-doc-row-check-fails-at-base), unchanged.
+
 ## What was measured
+
+- python tools/check-goals-doc.py --root . -> exit 0 (was exit 1 naming 14 missing active projects at base).
+- python tools/check-goals-doc.py --selftest -> exit 0.
+- python tools/check-docs.py --root . -> exit 0 (257 markdown files).
+- python tools/check-claims.py --root . -> exit 0 (27 claims).
+- Temp fixture: wired check-docs exits 1 naming missing beta, then exit 0 when doc names both.
+- Evidence: docs/evidence/the-goals-doc-names-every-active-project.md.
 
 ## Not done, and why
 
+Nothing outstanding.
+
 ## What is now fragile
+
+- check-docs.py hardcodes docs/GOALS-AND-LOOP-STRATEGY-2026-12-17.md; if that doc is renamed, the
+  goals check would be skipped on the live tree (the skip line announces it).
