@@ -208,3 +208,44 @@
   `plan-status.ps1 -Repo lumen` pending 1 running 1; `bun scripts/plan-state.ts sync` `{"added":1}` then
   `{"added":0}`; lumen push `fb2243e..c580792`; `gate-manager-memo-identity.py` exit 0; harness-lab
   `check-docs.py`/`check-claims.py` on the note commit.
+
+## Manager cycle 08:00
+
+- **Measured at start (brief + status).** Held PRs: lumen #16 (0040-volume, head `2e5051d6`, MERGEABLE/CLEAN,
+  CI `gates` pass) and lumen #17 (0041-media-keys, head `adfdf1df`, UNSTABLE because its CI `gates` check was
+  pending). Review PR: iimage #35 unchanged (head `4fada60f`, unheld, MERGEABLE/CLEAN, a person's merge call).
+  Fleet: lumen blocked 2 (the two PR rows), iimage blocked 1 (PR #35 awaits merge), zimage-native blocked 1
+  (`port-gaps`, decide-fate, no ledger); all other readable queues pending 0. No `run-plan.pid`; `fleet-round.log`
+  07:59:33 `skip: none of the 20 project(s) ... has a pending row`.
+- **Merged held lumen PR #16 (`0040-volume`).** Body: `Gate result: exit 0 - powershell -NoProfile -File scripts/gates.ps1`,
+  `Acceptance result: exit 0 - powershell -NoProfile -File scripts/gate-volume.ps1`; 9 files
+  (Cargo.toml/lock, README.md, crates/lumen-cli/src/main.rs, docs/STATE.md, docs/evidence/0040-volume.md,
+  notes/2026-12-18-0040-volume-worker.txt, scripts/gates.ps1, version.py); no visibility, licence or AGENTS.md
+  change. Version `0.88.0 -> 0.89.0` (minor, row kind `feature`) agreeing on all surfaces: Cargo.toml
+  `version = "0.89.0"`, Cargo.lock all four workspace crates `0.89.0`, README `Version 0.89.0 - Volume control...`,
+  version.py `VERSION = "0.89.0"`. Merged `gh pr merge 16 --merge` -> **`b7742ef`**; recorded with
+  `plan-status.ps1 -Repo lumen -Finish 0040-volume` -> done at `b7742effb`; lumen `done 42 | blocked 1 of 43`.
+- **Finding: volume control already existed on origin/main.** main.rs and README (0.57.0 section) already carried
+  Ctrl+Up/Ctrl+Down, `vol_gain`, footer `VOL` and persistence; the row came from a stale `docs/BACKLOG-2026-12-11.md`
+  ("no volume at all today"). The PR's actual change is the named test `volume_keys_change_gain_and_persist` (with
+  a spawned-child persistence check) plus an equivalent `volume_key()` extraction; safe, additive, gates green.
+- **PR #17 (`0041-media-keys`) NOT merged - conflicting after #16; left for Kevin.** Body shows Gate + Acceptance
+  exit 0, 9 files, version `0.88.0 -> 0.89.0 (feature)`, no visibility/licence/AGENTS change. But after `b7742ef`
+  `git merge-tree --write-tree origin/main adfdf1df` exits 1 with conflicts in README.md, docs/STATE.md and
+  scripts/gates.ps1, and the branch's version bump is stale against trunk 0.89.0 (a rebased feature needs
+  `0.89.0 -> 0.90.0`); its CI `gates` check was pending. Not merged, not closed; steering comment written and pushed
+  to lumen `docs/reviews/0041-media-keys-7510b4d3.md` (lumen commit `2680237`).
+- **No checker defect.** iimage block is PR #35 awaiting a person's merge; zimage-native `port-gaps` unchanged.
+  No repair row needed.
+- **No fresh row queued (deliberate).** Lumen's backlog is stale against the code (items 1 volume, 2 sleep timer,
+  3 play counts, queue, ratings, crossfade, bookmarks, A-B repeat, EQ all already shipped; 0040 duplicated volume);
+  its only remaining entries are tag writing (product decision, "Waiting on a decision") and scrobbling (M-L,
+  credentials). iimage is 231/232 done with only PR #35 blocked. Queueing from stale prose just repeats 0040.
+- **Left for Kevin.** Rebase/rebuild lumen PR #17 onto main (`0.89.0 -> 0.90.0`, resolve README/STATE/gates.ps1)
+  or close it; merge iimage PR #35; Q69 (stale remote `main` on harness-lab); zimage-native port-gaps decide-fate;
+  lumen backlog re-research; harness-lab Q59/Q64/Q65/Q68.
+- **Host.** free physical 33.87 GiB, commit headroom 41.88 GiB; WSL no running distributions; `nvidia-smi`
+  answers (RTX 5070, 2192 MiB). Nothing started, restarted, published, released or deleted.
+- **Checks after last edit.** `git merge-tree` conflict reproduction for PR #17; `gh pr merge 16` exit 0;
+  `plan-status.ps1 -Finish 0040-volume` recorded done; `plan-status.ps1` lumen/iimage; `manager.py --say` comment
+  pushed (`b7742ef..2680237`); harness-lab `check-docs.py`/`check-claims.py` on the note commit.
