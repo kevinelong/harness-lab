@@ -1,0 +1,12 @@
+# A failed nightly sweep becomes one deduplicated triage record with first/last failure, revision and evidence path - a-failed-nightly-sweep-reaches-the-manager
+
+Task: a-failed-nightly-sweep-reaches-the-manager
+Started: 2026-12-18 06:38
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
