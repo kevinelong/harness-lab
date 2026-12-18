@@ -1,0 +1,15 @@
+{
+  "id": "a-failed-nightly-sweep-reaches-the-manager",
+  "title": "A failed nightly sweep becomes one deduplicated triage record with first/last failure, revision and evidence path",
+  "acceptance": "python tools/gate-nightly-triage.py must exit 0: tools/manager.py --nightly-triage <log> prints JSON with repo, gate, first_failure, last_failure, revision, evidence_path and dedupe_key; repeated occurrences with the same revision keep the same dedupe_key; a changed revision changes it; first_failure is not after last_failure",
+  "note": "Architecture review 2026-12-17: iimage recorded failures in both sweeps on all dates Dec 10-17 (2026-12-18: gate-bump-subject, gate-installed-binary, move-confirm-responsive) while the 10:29 manager note listed 229 done and zero blocked. Add manager.py --nightly-triage <log> that parses the nightly log into triage records with repo, gate, first_failure, last_failure, revision, evidence_path and a dedupe_key from (repo, gate, revision, symptom) that does not change on a new date for the same revision. Document the command and hook the manager state signature to it where practical.",
+  "files": [
+    "tools/manager.py",
+    "tools/gate-nightly-triage.py",
+    "docs/MANAGER-CYCLE.md"
+  ],
+  "kind": "feature",
+  "size": "medium",
+  "budget": 30,
+  "origin": "manager"
+}

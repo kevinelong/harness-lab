@@ -1,0 +1,16 @@
+{
+  "id": "the-manager-memo-reconsiders-changed-pr-heads-and-blocked-rows",
+  "title": "The manager memo signature changes for changed PR heads, reused PR numbers, different blocked rows and new nightly failures",
+  "acceptance": "python tools/gate-manager-memo-identity.py must exit 0: tools/manager.py exposes memo_signature(held, review, blocked, nightly) whose output changes when a PR head SHA changes, when the same PR number appears in another repo, when a different row is blocked with the same count, and when a nightly failure appears, while identical inputs keep the same signature; manager-loop.ps1 uses it for the memo instead of the count-only signature",
+  "note": "Architecture review 2026-12-17 (Downloads/Agent-Fleet-Review-2026-12-17.md, test A): the manager-loop signature is held=[numbers] review=[numbers] blocked=[name:count] empty=[names], so it skipped when PR 13 acquired a new head SHA, when another repo had PR 13, when a different row was blocked with the same count, and when nightly failures appeared. Build the signature in tools/manager.py as memo_signature(held, review, blocked, nightly) recording repo, PR number and head SHA, blocked repo and row id, and nightly failure repo/gate/revision, and call it from manager-loop.ps1. Extend manager.py's selftest and README/docs where the memo is described.",
+  "files": [
+    "tools/manager.py",
+    "tools/manager-loop.ps1",
+    "tools/gate-manager-memo-identity.py",
+    "docs/MANAGER-CYCLE.md"
+  ],
+  "kind": "feature",
+  "size": "medium",
+  "budget": 30,
+  "origin": "manager"
+}
