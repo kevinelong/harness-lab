@@ -142,3 +142,37 @@
   `gh pr merge 18 --merge` exit 0 -> `d2813ca` on origin/main; `plan-status.ps1 -Finish` recorded done;
   `plan-status.ps1 -Repo harness-lab -List` pending 2; preflight both rows released; `plan-status.ps1` first-circle
   pending 0 blocked 0; harness-lab `check-docs.py`/`check-claims.py` on the note commit.
+
+## Manager cycle 07:00
+
+- **Measured at start (brief + status).** Held PRs none; review PRs none at 06:59:46. Fleet: harness-lab pending 1
+  (`the-manager-memo-reconsiders-changed-pr-heads-and-blocked-rows`), iimage running 1 (`convert-finalization-pause-
+  is-diagnosed-and-hidden-work-shows-progress`, fleet-round pid 76204), fc pending 0 done 40, zimage-native blocked 1
+  (`port-gaps`, decide-fate, acceptance prose, no ledger - not a checker defect); other readable queues pending 0.
+- **The 06:44 harness-lab round was refused by the manager's own dirty tree (measured again, second occurrence).**
+  `plan-20261218-064424` claimed the memo row and stopped: `the working tree is not clean: commit or stash before
+  running the plan` - the 06:29-06:49 cycle's note edits were still uncommitted at 06:44:24. Released the row. The
+  row's preflight now re-run: **released** (`gate: manager.py has no memo_signature(held, review, blocked, nightly)`,
+  exit 1 at base 4d90cf0). Per MANAGER-CYCLE.md's 2026-12-14 lesson, this cycle commits its notes before finishing.
+- **No repair row needed.** Head row is claimable (released, not bounced). zimage-native port-gaps unchanged.
+- **Pinned the next fleet-round to harness-lab** (`logs/fleet-round-next.txt`, one line `harness-lab`; ignored by
+  git) so the only queue with a claimable row is taken on the next tick instead of waiting for 20-project rotation.
+- **iimage PR #35 is a plan PR awaiting review (unheld, labels []): reported only, not merged.** Head
+  `plan/convert-finalization-pause-is-diagnosed-and-hidden-work-shows-progress`, MERGEABLE, row
+  `convert-finalization...` blocked at `review: pull request .../35 awaits a merge`. Body: `Gate result: exit 0 -
+  cargo test -- --test-threads=1`, `Acceptance result: exit 0 - powershell -NoProfile -File
+  scripts/gate-convert-tail.ps1`, version `0.241.0 -> 0.241.1 (fix)`; 9 files (Cargo.toml/lock, README.md,
+  docs/user-manual.md, docs/evidence/..., notes/..., src/convert_exec.rs, src/view.rs); no visibility/licence/AGENTS
+  change; a person's merge call is needed.
+- **Queued one fresh row in lumen from its BACKLOG: `0040-volume`** (backlog pick 1, volume control - gain in decode
+  path on a perceptual curve, Ctrl+Up/Ctrl+Down, footer level, mute at 0, persisted). Commits `cab0c12` + `fb2243e`
+  (row json + base-failing `scripts/gate-volume.ps1`, pushed to lumen main `b79f4bc..fb2243e`); synced:
+  lumen `pending 1 | running 0 | done 41 | blocked 0 of 42`. Preflight: **released** (named test
+  `volume_keys_change_gain_and_persist` absent, exit 0 with passed=False). `check-row-specs.ps1`: 42 rows ok.
+- **Left for Kevin.** Merge iimage PR #35; Q69 (stale remote `main` on harness-lab); zimage-native port-gaps
+  decide-fate; zimage-scenes timed-out row; lumen/fc design calls; harness-lab Q59/Q64/Q65/Q68.
+- **Host.** free physical 32.06 GiB, commit headroom 44.47 GiB; WSL Ubuntu Stopped; nothing started, restarted,
+  published, released or deleted.
+- **Checks after last edit.** `plan-status.ps1` on harness-lab/fc/zimage-native/lumen/iimage; preflight harness-lab
+  released; lumen `check-row-specs.ps1` 42 rows ok; lumen preflight 0040-volume released; `gh pr view 35` body and
+  files; harness-lab `check-docs.py`/`check-claims.py` on the note commit (see state note).
