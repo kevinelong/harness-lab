@@ -640,3 +640,40 @@
   harness-lab with -Main; `gh pr view 15`/`17` files+body, `gh pr checks`; `git diff
   main...head` version surfaces; fc gate exit 1 at base; harness-lab note commit + push and
   `python tools/check-docs.py --root .` + `python tools/check-claims.py --root .`.
+
+## Manager cycle 23:44
+
+- **Measured at start.** Brief: no held PRs, no plan PRs awaiting review; blocked rows fc (1),
+  harness-lab (1), zimage-native (1). `gh pr list --state open` on iimage, first-circle, lumen,
+  fc, sim, rust_lessons, local-llm-lab, harness-lab: all `[]`. Host: free physical 33.62 GiB,
+  commit headroom 20.24 GiB; WSL not running; nvidia-smi answers (RTX 5070, 2596 MiB); no
+  `run-plan.pid` in harness-lab. fc repair round `c4-8-row-check-fails-at-base` landed
+  (`1889293`, fc done 39).
+- **fc c4-8 unblocked.** Repair landed `tools/row-sprite-class-check.mjs` on main; set
+  `c4-8-sprite-class-inheritance` pending with the measurement (`plan-state.ts set`), re-preflight
+  `-Main main -Preflight -DryRun` **released** (`row-sprite-class-check: FAIL - rt.vars.e is not an
+  object (got undefined)`); fc `pending 1 | running 0 | done 39 | blocked 0 of 40`.
+- **harness-lab repair row queued (the owed one: one repair per cycle; fc's landed first, so this
+  is the harness-lab repair).** Committed `b649fb4` + pushed: `docs/rows/the-goals-doc-row-
+  check-fails-at-base.json` (fix, small, files `tools/check-goals-doc.py`) and its gate
+  `tools/gate-goals-doc-row.py`, which exits 1 at base (script missing) and requires the worker's
+  script to exist on trunk, exit nonzero on the live tree (strategy doc omits active devloop
+  projects), pass `--selftest`, and stay named by the head row. `plan-state.ts sync`
+  `{"added":1,"pruned":[]}`; preflight `-Main master -Preflight -DryRun` **released** (gate exits 1
+  at base). harness-lab `pending 1 | running 0 | done 60 | blocked 1 of 62`; head row
+  `the-goals-doc-names-every-active-project` stays blocked with its 23:15 verdict.
+  Next cycle: when the repair lands, preflight the-goals-doc and set it pending (same shape as fc).
+- **Blocked rows not checker defects.** zimage-native has no ledger (port-gaps; decide-fate);
+  zimage-scenes reference-conditioning-per-character timed out (left for Kevin); harness-lab head
+  row awaits the repair row above. Other readable queues pending 0: iimage 231, first-circle 21,
+  lumen 41, local-llm-lab 21, blocked 0.
+- **Nothing started, restarted, published or deleted.** No held PR to merge; no fresh row queued
+  (repair used the cycle). Host unchanged at the end.
+- **Left for Kevin.** zimage-native port-gaps fate; zimage-scenes timed-out row; lumen
+  tag-editing/scrobbling/media-keys decisions; fc design calls; harness-lab Q59/Q64/Q65/Q68; the
+  harness-lab goals-doc head row unblocks after its repair lands.
+- **Checks after last edit.** `python tools/gate-goals-doc-row.py` exit 1 at base; `python
+  tools/check-docs.py --root .` exit 0; `python tools/check-claims.py --root .` exit 0;
+  `plan-status.ps1` on iimage/first-circle/lumen/fc/local-llm-lab/harness-lab; `run-plan.ps1
+  -Preflight -DryRun` on fc (`released`) and harness-lab (`released`); `plan-state.ts sync`
+  added 1; `gh pr list` on 8 fleet repos (all empty).
