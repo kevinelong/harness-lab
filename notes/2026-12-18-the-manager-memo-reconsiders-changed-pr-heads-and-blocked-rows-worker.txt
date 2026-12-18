@@ -1,0 +1,12 @@
+# The manager memo signature changes for changed PR heads, reused PR numbers, different blocked rows and new nightly failures - the-manager-memo-reconsiders-changed-pr-heads-and-blocked-rows
+
+Task: the-manager-memo-reconsiders-changed-pr-heads-and-blocked-rows
+Started: 2026-12-18 06:44
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
