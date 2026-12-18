@@ -106,6 +106,30 @@ cycle found three such comments. `push_trunk()` now pushes the one commit the su
 Verified end to end: `comment` returned `{"committed": true, "commit": "6bd046c", "pushed": true}`, and `origin/master`
 matched the local commit within the same call.
 
+## Nightly sweep failures become triage records (`--nightly-triage`, 2026-12-18)
+
+The nightly sweep's failures lived only in each repository's `logs/nightly.log`, one summary line per date, so iimage's
+failures on every date Dec 10-17 never reached the manager's counts (the 10:29 cycle note listed 229 done and zero
+blocked). `tools/manager.py --nightly-triage <log>` now parses a nightly log into JSON triage records, one per
+`(repo, gate, revision, symptom)`:
+
+```powershell
+python tools/manager.py --nightly-triage C:\Users\kevin\iimage\logs\nightly.log
+```
+
+Each record carries `repo`, `gate`, `first_failure`, `last_failure`, `revision` (`unknown` when the log does not name
+one, as in the logs `tools/nightly.ps1` writes today), `evidence_path` (the `evidence:` detail when present, otherwise
+the log path read) and a `dedupe_key` hashed from `(repo, gate, revision, symptom)`. Occurrences with the same key fold
+into one record, so a new date with the same revision keeps the same `dedupe_key` and a changed revision changes it;
+`first_failure` is the earliest timestamp and `last_failure` the latest. A failure block with no `FAIL <gate>` detail
+(the app-driven crash on 2026-12-13) becomes one record named for the sweep kind. `nightly_triage_signature(records)`
+returns `nightly=[<sorted dedupe_keys>]` for the manager loop's state signature, so a recurring failure on a new date
+does not spend a new session; `tools/manager-loop.ps1` is not declared by this row and does not yet append it.
+
+The gate is `python tools/gate-nightly-triage.py`. Its revision check had an inverted comparison (`!=` where the
+changed-revision case requires `==`, so a correct implementation failed and a constant key passed); corrected in the
+same change.
+
 ## A cycle's notes are a dirty tree for the next round (measured 2026-12-14 02:15)
 
 A cycle that edits `docs/MANAGER-CYCLE-<date>.md`, `docs/STATE-<date>.md` or `docs/QUESTIONS-<date>.md` and has not yet

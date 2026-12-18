@@ -5,8 +5,25 @@ Started: 2026-12-18 06:38
 
 ## What this turn changed
 
+tools/manager.py: added nightly log parser + --nightly-triage <log> printing JSON records (repo, gate,
+first_failure, last_failure, revision, evidence_path, dedupe_key) and nightly_triage_signature helper;
+added selftest checks.
+tools/gate-nightly-triage.py: fixed inverted changed-revision comparison (!= -> ==).
+docs/MANAGER-CYCLE.md: documented the command and record fields.
+
 ## What was measured
+
+python tools/gate-nightly-triage.py -> passed, exit 0.
+python tools/manager.py --selftest -> exit 0 (new triage checks pass).
+Edge cases: out-of-order dates, missing revision, no FAIL detail crash block, signature stability.
+Real iimage log folds Dec 10-18 failures into first/last records.
 
 ## Not done, and why
 
+manager-loop.ps1 is not in the row's declared files, so its state signature is not yet wired to
+nightly_triage_signature (helper and doc are in place for a follow-up).
+
 ## What is now fragile
+
+nightly.ps1 does not emit revision= or evidence: lines today, so real records carry revision
+"unknown" and the log path as evidence_path until the sweep writes them.
