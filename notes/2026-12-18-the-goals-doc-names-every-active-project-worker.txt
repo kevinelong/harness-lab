@@ -1,0 +1,12 @@
+# A check proves the goals and loop-strategy doc names every project the fleet loop runs - the-goals-doc-names-every-active-project
+
+Task: the-goals-doc-names-every-active-project
+Started: 2026-12-18 00:29
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
