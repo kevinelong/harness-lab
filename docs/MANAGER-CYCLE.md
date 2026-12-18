@@ -68,8 +68,24 @@ does not refuse a cycle.
 **What it measures before spending a session.** The fleet comes from `devloop.json` and every count is read through
 `plan-loop/scripts/plan-status.ps1`, so the manager's numbers are the driver's. Held PRs come from `gh pr list` per
 repository with a GitHub origin. A cycle is skipped - one line, no session - when there is no held PR, no blocked row in
-any repository, and no queue that has run dry. Measured 2026-12-13: `held=1 blocked_repos=2 empty_queues=7`, which is why
-the launcher spawns a session today; the version it replaced looked at iimage and fc only and would have skipped.
+any repository, no nightly failure in any repository's `logs/nightly.log`, and no queue that has run dry. Measured
+2026-12-13: `held=1 blocked_repos=2 empty_queues=7`, which is why the launcher spawns a session today; the version it
+replaced looked at iimage and fc only and would have skipped.
+
+**The memo signature names identities, not counts (2026-12-18).** The state memorised in `logs/manager-last.json` is
+`tools/manager.py`'s `memo_signature(held, review, blocked, nightly, empty=None)`:
+
+- held and review PRs: `repo#number@head` (the head SHA is `headRefOid` from `gh pr list`);
+- blocked rows: `repo:row` (the row id from `plan-status.ps1`'s `blocked:` lines, not the repository's count);
+- nightly failures: `repo:gate@revision` (each repository's `logs/nightly.log` parsed by `nightly_triage`, folded so a
+  repeated failure on a new date keeps its key);
+- empty queues: the repository names, unchanged from the earlier signature.
+
+The loop calls `manager.py --memo` with `op: signature` and the state it measured, then uses that string for the skip and
+record requests; it no longer assembles `held=[numbers] review=[numbers] blocked=[name:count] empty=[names]` itself.
+Architecture review 2026-12-17 found that count-only form skipped when a PR got a new head, when another repository reused
+a PR number, when a different row was blocked with the same count, and when nightly failures appeared. Identical inputs
+produce the same signature. The gate is `python tools/gate-manager-memo-identity.py`.
 
 **Steering the fleet from anywhere.** `python tools/manager.py --say <repo> --text "<judgement>" [--row <id>]` writes a
 comment under `docs/reviews/` (committed **and pushed**, audited, idempotent; the answer carries `pushed` and a
@@ -123,8 +139,10 @@ the log path read) and a `dedupe_key` hashed from `(repo, gate, revision, sympto
 into one record, so a new date with the same revision keeps the same `dedupe_key` and a changed revision changes it;
 `first_failure` is the earliest timestamp and `last_failure` the latest. A failure block with no `FAIL <gate>` detail
 (the app-driven crash on 2026-12-13) becomes one record named for the sweep kind. `nightly_triage_signature(records)`
-returns `nightly=[<sorted dedupe_keys>]` for the manager loop's state signature, so a recurring failure on a new date
-does not spend a new session; `tools/manager-loop.ps1` is not declared by this row and does not yet append it.
+returns `nightly=[<sorted dedupe_keys>]` for a caller that already holds triage records, so a recurring failure on a new
+date does not spend a new session. `tools/manager-loop.ps1` now reads each visible repository's `logs/nightly.log`
+through `memo_signature`'s `nightly_logs` input (see above), so a new nightly failure changes the memo signature and a
+fleet whose only finding is a nightly failure is no longer skipped as "nothing to manage".
 
 The gate is `python tools/gate-nightly-triage.py`. Its revision check had an inverted comparison (`!=` where the
 changed-revision case requires `==`, so a correct implementation failed and a constant key passed); corrected in the

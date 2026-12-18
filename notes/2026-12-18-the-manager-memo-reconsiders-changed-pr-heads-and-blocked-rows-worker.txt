@@ -5,8 +5,31 @@ Started: 2026-12-18 06:44
 
 ## What this turn changed
 
+- tools/manager.py: added memo_signature(held, review, blocked, nightly, empty=None) keying PRs
+  by repo#number@head, blocks by repo:row, nightly by repo:gate@revision, and added the
+  `op: signature` memo_cli bridge that reads nightly_logs via nightly_triage. Extended selftest.
+- tools/manager-loop.ps1: gh pr list requests headRefOid; Get-Fleet parses blocked row ids;
+  the loop obtains the memo signature from manager.py op: signature and includes nightly
+  failures in both the signature and the nothing-to-manage test.
+- docs/MANAGER-CYCLE.md: documented the identity signature and nightly wiring.
+
 ## What was measured
+
+- python tools/gate-manager-memo-identity.py: passed (exit 0).
+- python tools/manager.py --selftest: exit 0, new memo signature PASS lines.
+- manager-loop.ps1 -DryRun with iimage+lumen: held=0 review=1 blocked_repos=1 empty_queues=1
+  nightly_failures=12 unreadable=0; seeded matching memo skipped with "same state as ...";
+  seeded changed head (deadbeef) was not skipped.
+- Signature op with real iimage nightly.log returned 12 folded nightly entries.
 
 ## Not done, and why
 
+- nightly.ps1 still logs revision=unknown; outside declared files.
+
 ## What is now fragile
+
+- manager-loop.ps1's signature call adds one python process per cycle (and its nightly log
+  reads); on helper failure signature is empty so memo_skip never skips (fail-open).
+- A repository that prints a blocked count but no `blocked:` row lines falls back to
+  synthetic `?N` row ids, so a row change within the same count would not be detected until
+  plan-status prints the id.
