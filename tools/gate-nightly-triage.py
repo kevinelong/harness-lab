@@ -61,7 +61,7 @@ with tempfile.TemporaryDirectory() as td:
     if a["dedupe_key"] != b["dedupe_key"]:
         print("gate: identical logs produced different dedupe_key")
         sys.exit(1)
-    if a["dedupe_key"] != c["dedupe_key"]:
+    if a["dedupe_key"] == c["dedupe_key"]:
         print("gate: a changed revision did not change dedupe_key")
         sys.exit(1)
     if a["first_failure"] > a["last_failure"]:

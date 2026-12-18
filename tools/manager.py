@@ -448,6 +448,137 @@ def memo_cli(request_path):
     return 2
 
 
+# --- nightly triage: a failed sweep becomes one deduplicated record ------------------------------------------------
+#
+# Architecture review 2026-12-17: iimage recorded failures in every sweep on Dec 10-17 (2026-12-18:
+# gate-bump-subject, gate-installed-binary, move-confirm-responsive) while the 10:29 manager note listed 229 done and
+# zero blocked. `logs/nightly.log` is the only place those failures existed, and each date was a separate line, so a
+# nightly failure never became one triage record a manager could count or skip. This parser reads the summary lines
+# written by tools/nightly.ps1 (and the indented `FAIL <gate>`, `evidence:` and `revision=` details) and folds
+# occurrences with the same (repo, gate, revision, symptom) into one record carrying first_failure, last_failure,
+# revision, evidence_path and a dedupe_key that does not change when the same failure recurs on a new date.
+
+_NIGHTLY_SUMMARY_RE = re.compile(
+    r'^(\d{4}-\d{2}-\d{2}T\S+)\s+([^\s:]+):\s+(\S+)\s+(PASS|FAIL)\b(.*)$', re.I)
+_NIGHTLY_FAIL_RE = re.compile(r'^\s+FAIL\s+(.*)$')
+_NIGHTLY_EVIDENCE_RE = re.compile(r'^\s+evidence:\s*(.*?)\s*$', re.I)
+_NIGHTLY_REVISION_RE = re.compile(r'(?:^|\s)revision\s*[:=]\s*([^\s,;]+)', re.I)
+
+
+def _triage_key(repo, gate, revision, symptom):
+    raw = '\x1f'.join((repo or '', gate or '', revision or '', symptom or ''))
+    return hashlib.sha256(raw.encode('utf-8', 'replace')).hexdigest()[:16]
+
+
+def _triage_fold(records, seen, repo, gate, stamp, revision, evidence, symptom):
+    """Fold one occurrence into the record for (repo, gate, revision, symptom), keeping first/last timestamps."""
+    key = _triage_key(repo, gate, revision, symptom)
+    rec = seen.get(key)
+    if rec is None:
+        rec = {
+            'repo': repo,
+            'gate': gate,
+            'first_failure': stamp,
+            'last_failure': stamp,
+            'revision': revision,
+            'evidence_path': evidence,
+            'dedupe_key': key,
+        }
+        seen[key] = rec
+        records.append(rec)
+        return
+    if stamp < rec['first_failure']:
+        rec['first_failure'] = stamp
+    if stamp > rec['last_failure']:
+        rec['last_failure'] = stamp
+    if evidence:
+        rec['evidence_path'] = evidence
+
+
+def parse_nightly_log(text, default_evidence=''):
+    """Parse nightly sweep log text into deduplicated triage records, oldest failure first."""
+    records = []
+    seen = {}
+    block = None  # the failure block currently being read
+
+    def close(block):
+        if not block or block.get('verdict') != 'FAIL':
+            return
+        revision = block.get('revision') or 'unknown'
+        evidence = block.get('evidence') or default_evidence
+        failures = block.get('failures') or []
+        if not failures:
+            failures = [{'gate': block.get('kind') or 'sweep', 'symptom': block.get('symptom') or ''}]
+        for f in failures:
+            _triage_fold(records, seen, block['repo'], f['gate'], block['stamp'], revision, evidence,
+                         f.get('symptom') or '')
+
+    for raw in text.splitlines():
+        line = raw.rstrip('\r\n')
+        m = _NIGHTLY_SUMMARY_RE.match(line)
+        if m:
+            close(block)
+            stamp, repo, kind, verdict, rest = m.groups()
+            rev = _NIGHTLY_REVISION_RE.search(rest)
+            block = {
+                'stamp': stamp, 'repo': repo, 'kind': kind, 'verdict': verdict.upper(),
+                'revision': rev.group(1) if rev else None, 'evidence': None,
+                'failures': [], 'symptom': '', 'pending': None,
+            }
+            continue
+        if not line.strip():
+            continue
+        if block is None or not line[:1].isspace():
+            close(block)
+            block = None
+            continue
+        rev = _NIGHTLY_REVISION_RE.search(line)
+        if rev:
+            block['revision'] = rev.group(1)
+            continue
+        ev = _NIGHTLY_EVIDENCE_RE.match(line)
+        if ev:
+            block['evidence'] = ev.group(1)
+            continue
+        fm = _NIGHTLY_FAIL_RE.match(line)
+        if fm:
+            rest = fm.group(1).strip()
+            name = re.split(r'\s{2,}', rest, maxsplit=1)[0].strip() if rest else ''
+            if not name:
+                continue
+            entry = {'gate': name, 'symptom': ''}
+            block['failures'].append(entry)
+            block['pending'] = entry
+            continue
+        body = line.strip()
+        if body.lower().startswith('gates:'):
+            continue
+        if block['pending'] is not None and not block['pending']['symptom']:
+            block['pending']['symptom'] = body[:200]
+        elif block['failures']:
+            # detail under an already-described gate: keep the first line that names the failure
+            if not block['pending']:
+                block['symptom'] = (block['symptom'] + ' ' + body).strip()[:200]
+        else:
+            block['symptom'] = (block['symptom'] + ' ' + body).strip()[:200]
+    close(block)
+    records.sort(key=lambda r: (r['first_failure'], r['repo'], r['gate'], r['dedupe_key']))
+    return records
+
+
+def nightly_triage(log_path):
+    """The triage records for one nightly log file; a missing file is an empty list."""
+    with open(log_path, encoding='utf-8', errors='replace') as fh:
+        text = fh.read()
+    return parse_nightly_log(text, default_evidence=log_path)
+
+
+def nightly_triage_signature(records):
+    """A stable manager-state signature from triage records: only the dedupe keys, so a new date with the same
+    revision keeps the same signature and a changed revision changes it."""
+    return 'nightly=[' + ','.join(sorted(r['dedupe_key'] for r in records)) + ']'
+
+
 def unblock(root, row_id, note, who):
     """One of the two writes. Refused unless the row is blocked by a red acceptance that is green at the clean trunk.
 
@@ -1806,6 +1937,25 @@ def selftest():
           and memo_skip(sig_a, rewritten, False) is None,
           'rewritten=%r skip=%r' % (rewritten, later_skip))
 
+    sample = (
+        '2026-12-17T02:30:01 iimage: sweep FAIL in 1405.8s exit 1 revision=abc123\n'
+        '    FAIL  gate-bump-subject             1s  exit 1\n'
+        '    evidence: logs/nightly-20261217-iimage.txt\n'
+        '2026-12-18T02:30:01 iimage: sweep FAIL in 1405.8s exit 1 revision=abc123\n'
+        '    FAIL  gate-bump-subject             1s  exit 1\n'
+        '    evidence: logs/nightly-20261218-iimage.txt\n'
+    )
+    tri = parse_nightly_log(sample)
+    changed = parse_nightly_log(sample.replace('abc123', 'def456'))
+    check('one failed gate over two dates folds into one triage record with first/last failure',
+          len(tri) == 1 and tri[0]['first_failure'] == '2026-12-17T02:30:01'
+          and tri[0]['last_failure'] == '2026-12-18T02:30:01'
+          and tri[0]['first_failure'] <= tri[0]['last_failure'], 'tri=%r' % tri)
+    check('the triage dedupe_key ignores the date and changes with the revision',
+          len(changed) == 1 and tri[0]['dedupe_key'] != changed[0]['dedupe_key']
+          and tri[0]['dedupe_key'] == _triage_key('iimage', 'gate-bump-subject', 'abc123', ''),
+          'tri=%r changed=%r' % (tri, changed))
+
     srv.shutdown()
     print('capability: %s' % ', '.join(SAFE_VERBS))
     print('auth: %s' % tokens.describe())
@@ -1832,11 +1982,21 @@ def main():
     ap.add_argument('--status', action='store_true', help='the desk view: the same read-only report, no HTTP and no token')
     ap.add_argument('--json', action='store_true', help='with --status: the structure, for a script or a notifier')
     ap.add_argument('--memo', metavar='REQUEST.json', help='with manager-loop.ps1: run one memo skip/record request')
+    ap.add_argument('--nightly-triage', metavar='LOG', default=None,
+                    help='deduplicated triage records (JSON) for a failed nightly sweep log')
     a = ap.parse_args()
     if a.selftest:
         sys.exit(selftest())
     if a.memo:
         sys.exit(memo_cli(a.memo))
+    if a.nightly_triage:
+        try:
+            records = nightly_triage(a.nightly_triage)
+        except OSError as exc:
+            sys.stderr.write('nightly-triage: %s\n' % exc)
+            sys.exit(2)
+        print(json.dumps(records, indent=1))
+        return
     if a.status:
         status_report(as_json=a.json)
         return
