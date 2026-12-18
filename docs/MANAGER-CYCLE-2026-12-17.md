@@ -546,3 +546,37 @@
   `plan-status.ps1` on iimage/first-circle/lumen/fc/harness-lab/local-llm-lab/zimage-native/
   zimage-scenes; harness-lab note commit + push and `python tools/check-docs.py --root .` +
   `python tools/check-claims.py --root .` after this note.
+
+## Manager cycle 15:59
+
+- **Measured at start.** No held (`needs-human`) PR and no open PR in any fleet repo: iimage
+  #33 merged (`4c15869`, `0.240.1`), iimage pending 0 | running 0 | done 230 | blocked 0 of
+  230. Ledgers: first-circle done 19; lumen done 40; fc done 38 (c4-7-checkpoint-autosave
+  landed `d12884d`); harness-lab done 60; sim done 1; rust_lessons done 2; local-llm-lab
+  pending 0 | running 1 | done 19 of 20; zimage-native done 1 | blocked 1 of 2; zimage-scenes
+  done 10 | blocked 1 of 11. No open PR to report this cycle (unheld or held).
+- **One round live.** local-llm-lab `the-latest-llamacpp-tag-is-staged-with-checksum-verified-
+  assets` (owner w1, pid 105624, started 15:59:19, heartbeat elapsed 15 s, driver pid 94360
+  recorded dead but round log 15:59:17 and fleet-round.lock written 15:59). No round started
+  or restarted; no fresh row queued while it runs.
+- **Blocked rows not checker defects.** zimage-native `port-gaps` preflight unclassified
+  (acceptance names no runnable command), work already handed to iimage and landed there
+  (`dd945c3`); repo stops per docs/RESUME.md (decide-fate, landed `1f28a13`). zimage-scenes
+  `reference-conditioning-per-character` timed out at 240 min with 2 commits. No repair row;
+  no head row bounced (every readable queue pending 0).
+- **No fresh row queued.** Fleet records unchanged since the 12:29 cycle: lumen remaining
+  BACKLOG items need network/auth (scrobbling), a Windows integration crate (media keys), or
+  a product decision (tag editing; volume/sleep/counts/queue/ratings/crossfade/EQ/AB/bookmarks
+  done); fc open items need design calls (Unity/C# target, sprite classes, show joystick);
+  first-circle STATE Next list is stale (m5b..m9 landed); iimage PLAN-BACKLOG is all done.
+- **Left for Kevin.** zimage-native port-gaps fate; zimage-scenes reference-conditioning
+  timed-out row; lumen tag-editing decision plus scrobbling/media-keys crate calls; fc design
+  calls; first-circle Next list refresh; harness-lab Q59/Q64/Q65/Q68.
+- **Host.** free physical 33.42 GiB, commit headroom 51.45 GiB; WSL Stopped; nvidia-smi
+  answered twice 5 s apart (RTX 5070, 2748 MiB); round live in local-llm-lab only. Nothing
+  published, released or deleted.
+- **Checks after last edit.** `gh pr list` on 10 fleet repos (all none);
+  `plan-status.ps1` on iimage/first-circle/lumen/fc/sim/local-llm-lab/harness-lab/rust_lessons/
+  zimage-native/zimage-scenes; `wsl --list --verbose`; nvidia-smi 2x; harness-lab note commit +
+  push and `python tools/check-docs.py --root .` + `python tools/check-claims.py --root .`
+  after this note.
