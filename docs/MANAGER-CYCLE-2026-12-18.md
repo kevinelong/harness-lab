@@ -69,3 +69,43 @@
   `{"added":0,"pruned":[]}`; `plan-status.ps1 -Repo fc` pending 1 blocked 0; `run-plan.ps1 -Main main -Preflight
   -DryRun` released; fc push verified; harness-lab `check-docs.py --root . && check-claims.py --root .` exit 0 on
   the note commit.
+
+## Manager cycle 06:20
+
+- **Measured at start (brief + driver logs).** Held PRs none; plan PRs awaiting review none; fleet:
+  fc pending 0 blocked 1, zimage-native pending 0 blocked 1, all other readable queues pending 0 (quotes/micro/
+  tek-tube/goproverbs/ace-shot-diagrams unreadable). `fleet-round.log` 03:59-06:14 every tick:
+  `skip: none of the 20 project(s) in the rotation has a pending row`. No `logs/run-plan.pid`.
+- **fc `c4-8-sprite-class-inheritance` blocked on a row-spec defect, not a checker defect and not a transient.**
+  The 00:59 round committed the feature on `plan/c4-8-sprite-class-inheritance` (`8d6841e`), and
+  `node tools/row-sprite-class-check.mjs` exits 0 in the kept tree, but the driver's gate
+  `node tools/checks.mjs --strict` failed in the task tree at 01:07: `sdk-export exit 1` -
+  `pin/both pinned examples still export to their pinned bytes: examples/pong.fc: the transpiler moved`
+  (`export: 25/26 checks pass`, 47 passed / 1 failed of 48). Reproduced in the kept tree:
+  `node spec/sdk/export-test.mjs` fails the same pin check. Cause: `spec/port/spike/transpile.mjs` is embedded in
+  exported HTML and its sha256 is pinned in `spec/sdk/export-goldens.json`; `export-test.mjs` header documents
+  `node spec/sdk/export-test.mjs --update` to re-pin after a deliberate exporter change. The row's `files` list
+  omitted `spec/sdk/export-goldens.json`, so the worker could not re-pin within its declaration. Master gate
+  `gate-master-20261218-010940-256.txt`: 47 passed, 0 failed of 47.
+- **Fix (Q48 precedent, row-spec).** Added `spec/sdk/export-goldens.json` to
+  `docs/rows/c4-8-sprite-class-inheritance.json` on fc main, commit `62894d2` pushed to fc main
+  (`eef66b4..62894d2`); `plan-state.ts sync --repo fc` returned `{"added":0,"pruned":[]}`; reset the row to pending
+  via `plan-status.ps1 -Repo fc -Set ... -Status pending -Note ...` with the measured reason; branch kept.
+  Preflight `run-plan.ps1 -Repo fc -Main main -Preflight -DryRun` -> **released**
+  (`row-sprite-class-check: FAIL - rt.vars.e is not an object (got undefined)`). fc now
+  `pending 1 | running 0 | done 39 | blocked 0 of 40`.
+- **Steering.** `manager.py --say fc --row c4-8-sprite-class-inheritance` wrote and pushed
+  `docs/reviews/c4-8-sprite-class-inheritance-6c3e7400.md` (commit `c7094bc`, pushed): tells the next worker to run
+  `node spec/sdk/export-test.mjs --update` after editing `transpile.mjs`, then the full gate.
+- **zimage-native `port-gaps`** still blocked, decide-fate per `docs/RESUME.md`, no ledger - not a checker defect.
+- **Fleet / rounds.** No round live; nothing started or restarted; one repair done this cycle so no fresh rows
+  queued. `omp-manager-cycle` Ready, `omp-fleet-round` Ready after this cycle.
+- **Left for Kevin.** Q69 (delete stale remote `main` on harness-lab); zimage-native port-gaps decide-fate;
+  zimage-scenes timed-out row; lumen/fc design calls; harness-lab Q59/Q64/Q65/Q68.
+- **Host.** free physical 34.56 GiB, commit headroom 41.64 GiB; WSL no running distributions; `nvidia-smi`
+  answers (RTX 5070, 2410 MiB). Nothing published, released or deleted.
+- **Checks after last edit.** `node spec/sdk/export-test.mjs` in kept tree reproduced sdk-export pin failure;
+  `node tools/row-sprite-class-check.mjs` exit 0 in kept tree; `plan-state.ts sync` `{"added":0,"pruned":[]}`;
+  `plan-status.ps1 -Repo fc` pending 1 blocked 0; `run-plan.ps1 -Repo fc -Main main -Preflight -DryRun` released;
+  fc push `eef66b4..62894d2`; steering comment `c7094bc` pushed; harness-lab `check-docs.py --root .` and
+  `check-claims.py --root .` exit 0 on the note commit.
