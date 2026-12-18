@@ -1,0 +1,13 @@
+{
+  "id": "the-goals-doc-names-every-active-project",
+  "title": "A check proves the goals and loop-strategy doc names every project the fleet loop runs",
+  "acceptance": "python tools/check-goals-doc.py --root . must exit 0: it reads docs/GOALS-AND-LOOP-STRATEGY-2026-12-17.md and devloop.json, fails when an active project in the rotation is missing from the doc or the doc names a project path that does not exist, and passes on the current tree; python tools/check-docs.py --root . must exit 0",
+  "note": "docs/GOALS-AND-LOOP-STRATEGY-2026-12-17.md was written 2026-12-17 to capture goals, agent looping, tools and harnesses, custom work and management looping. It lists the active projects by name; the fleet rotation lives in devloop.json. Nothing keeps the two in step, so a new project added to the rotation can be forgotten in the strategy doc. Add tools/check-goals-doc.py with a --selftest that proves both failure directions against a fixture, make it exit 0 on the live tree, and wire it into the developer check docs name (check-docs or the manager gates list).",
+  "files": ["tools/check-goals-doc.py", "docs/GOALS-AND-LOOP-STRATEGY-2026-12-17.md", "tools/check-docs.py"],
+  "kind": "feature",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager",
+  "status": "pending",
+  "position": 74
+}
