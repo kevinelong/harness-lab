@@ -6,11 +6,14 @@ whose gate does not pass (docs/PLAN-WORKERS-2026-12-04.md). It checks only what 
 
   1. every *.md under --root parses as UTF-8 and contains no merge-conflict markers;
   2. a state note (CONTINUE-HERE.md or STATE.md, when present) carries at least one YYYY-MM-DD date;
-  3. no file under docs/ is empty.
+  3. no file under docs/ is empty;
+  4. on the harness-lab tree (devloop.json and the goals-and-loop-strategy doc both present),
+     tools/check-goals-doc.py exits 0 - the strategy doc names every active project in the rotation
+     and every backticked absolute path it names exists.
 
 Exit 0 when all hold; 1 otherwise, naming each failure.
 """
-import argparse, os, re, sys
+import argparse, os, re, subprocess, sys
 
 def main():
     ap = argparse.ArgumentParser()
@@ -40,6 +43,20 @@ def main():
         p = os.path.join(root, name)
         if os.path.exists(p) and not re.search(r'\b20\d\d-\d\d-\d\d\b', open(p, encoding='utf-8', errors='replace').read()):
             problems.append('%s: no YYYY-MM-DD date' % name)
+    goals_doc = os.path.join(root, 'docs', 'GOALS-AND-LOOP-STRATEGY-2026-12-17.md')
+    if os.path.exists(os.path.join(root, 'devloop.json')) and os.path.exists(goals_doc):
+        goals_check = os.path.join(root, 'tools', 'check-goals-doc.py')
+        if not os.path.exists(goals_check):
+            problems.append('tools/check-goals-doc.py is missing (check-docs runs it on this tree)')
+        else:
+            proc = subprocess.run([sys.executable, goals_check, '--root', root],
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            if proc.returncode != 0:
+                for line in proc.stdout.splitlines():
+                    if line.strip():
+                        problems.append(line.strip())
+    else:
+        print('check-docs: check-goals-doc skipped (no devloop.json or goals-and-loop-strategy doc under %s)' % root)
     print('check-docs: %d markdown file(s) under %s' % (len(md), root))
     for p in problems:
         print('  FAIL ' + p)

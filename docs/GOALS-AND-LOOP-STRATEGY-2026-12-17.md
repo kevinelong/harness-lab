@@ -36,7 +36,24 @@ The work is a measured, unattended software and research factory on this machine
 | **fc** | `C:\Users\kevin\fc` | Plain-English fantasy console/language and tooling (JS). `fc` is reserved for this project (and `fc-app` / `fc-releases`). |
 | **iimage** | `C:\Users\kevin\iimage` | Windows image gallery and metadata viewer (Rust). |
 | **lumen** | `C:\Users\kevin\lumen` | Terminal music player / audio workspace (Rust workspace). |
-| other registered repos | see `devloop.json` | sim, tile-lab, model-pack-safety, zimage-scenes, zimage-native, rust_lessons, and others; they use the same registry and loop where they have a queue. |
+| **rust_lessons** | `C:\Users\kevin\rust_lessons` | Introduction to computer programming, taught in Rust (sixteen lessons). |
+| **sim** | `C:\Users\kevin\sim` | turb2d, a 2D turbulence lab. |
+| **tile-lab** | `C:\Users\kevin\tile-lab` | Reproducible experiments in tile-based GPU programming (TileLang/CUDA on the RTX 4060). |
+| **model-pack-safety** | `C:\Users\kevin\model-pack-safety` | Checks that model packs declare the engine and format they need. |
+| **local-video-models** | `C:\Users\kevin\local-video-models` | Local video-model evaluation project. |
+| **local-voice-models** | `C:\Users\kevin\local-voice-models` | Local voice-model evaluation project. |
+| **kevin-long-resume-project** | `C:\Users\kevin\kevin-long-resume-project` | Private resume archive: frozen bases, custom revisions, portrait studies and decision notes. |
+| **freecad-keeper** | `C:\Users\kevin\freecad-keeper` | Keeps FreeCAD installed, verified and current for every account on this machine. |
+| **quotes** | `C:\Users\kevin\quotes` | Pithy lines with checked provenance (claims ledger). |
+| **micro** | `C:\Users\kevin\micro` | Research notes on streaming a 7-foot pool table to OBS. |
+| **tek-tube** | `C:\Users\kevin\tek\tek-tube` | Tektronix 4010/4014 direct-view storage tube display emulator (Rust). |
+| **zimage-native** | `C:\Users\kevin\zimage\zimage-native` | Native Win32 Rust UI for the picture folder (native engine; sibling of zimage-scenes). |
+| **goproverbs** | `D:\projects\goproverbs` | Experimental Rust Go player with weighted, explainable heuristics. |
+| **ace-shot-diagrams** | `C:\Users\kevin\projects\ace-shot-diagrams` | Interactive pool/billiards shot diagramming tool (web, Playwright gate). |
+| **zimage-scenes** | `C:\Users\kevin\ai_bench\zimage-scenes` | zimage scene set; its path sits under the `ai_bench` `noRounds` prefix, so the fleet rotation skips it. |
+
+`tools/check-goals-doc.py --root .` keeps this table and `devloop.json` in step: it fails when an active project in
+the rotation is missing from this doc or when a backticked absolute path named here does not exist.
 
 The project list and each project's test command, sweep command, version surface, branch, budget, and dependency stores
 are in `C:\Users\kevin\harness-lab\devloop.json`.
@@ -156,7 +173,7 @@ flowchart TD
 |---|---|
 | **plan-loop** (`C:\Users\kevin\plan-loop`) | Shared engine: `scripts/run-plan.ps1` (claim -> worktree -> brief -> session -> settle -> gate -> land), `run-plan-bg.ps1` detached wrapper, `plan-state.ts` SQLite store, `plan-status.ps1`, `plan-dispatch.ps1`, `plan-merge.ps1`, `plan-settle.ps1`, `plan-claim-fields.ps1`, and its own `gates.ps1` + dispatch/worktree/rows policy suites. |
 | **harness-lab loop tools** | `devloop.json` registry; `tools/fleet-round.ps1`; `tools/overnight.ps1`; `tools/rounds.ps1`; `tools/manager-loop.ps1` + `MANAGER-CYCLE.md`; `tools/manager.py` (desk/HTTP/phone surface), `manager-mcp.py`, `manager-start.ps1` / `manager-stop.ps1`; `tools/schedule.ps1` (installs/checks the 15-minute tasks); `tools/nightly.ps1`; `tools/worker-dashboard.ps1` and `dashboard.html`; `round-watch.ps1`. |
-| **harness-lab checkers and research** | `tools/check-docs.py`, `check-claims.py`, `check-comments.py`, `check-skills-spec.py`, `protocol-check.ps1` (exit + JSON + known-bad fixture + baseline), `check-fleet-alive.ps1`, `check-project-drivable.ps1`, `harness-compare.py`, `claude-bridge.py`, `daily-harness-scan.cmd`, `verify-scan.ps1`, `discover.py`, `watch-later-harvest`. |
+| **harness-lab checkers and research** | `tools/check-docs.py` (runs `check-goals-doc.py` on the harness-lab tree), `check-goals-doc.py`, `check-claims.py`, `check-comments.py`, `check-skills-spec.py`, `protocol-check.ps1` (exit + JSON + known-bad fixture + baseline), `check-fleet-alive.ps1`, `check-project-drivable.ps1`, `harness-compare.py`, `claude-bridge.py`, `daily-harness-scan.cmd`, `verify-scan.ps1`, `discover.py`, `watch-later-harvest`. |
 | **local-llm-lab instruments** | `tools/gate.py` (lab repo gate); `daily-news-scan.cmd`, `scan-topics.md` (bookmark-derived watchlist), `verify-scan.ps1`; `check-docs.py`, `check-rows.py`, `check-task-set.py`; `task_factory.py`, `rubric.py`, `harness_swap.py`, `arm_with_model.py`, `gradient-probe.py`, `evidence-size.py`, `tool_call_assertion.py`, `gate-dflash2-declaration.py`, `gate-tool-call-assertion.py`; frozen ranked batteries and `DECLARATION-TEMPLATE.md` declarations. |
 | **per-project gates** | `first-circle/scripts/gates.ps1` (M3-M12 gates, row specs, shading/art checks); `lumen/scripts/gates.ps1` (workspace tests + per-row gate scripts such as gate-ratings, gate-crossfade, gate-equalizer, gate-queue-edit); `fc/tools/checks.mjs --strict` (language, port, visual goldens, embed/parity); `iimage/scripts/gates.ps1` (Rust library/docs/render/app-driven gates); harness-lab's own checkers. |
 | **scheduled tasks** | `omp-fleet-round` (15 min), `omp-manager-cycle` (15 min), `omp-nightly-loop` (nightly batch), `devloop-nightly` (02:30), `omp daily harness scan` (07:45), `omp daily lab news scan` (06:30), `omp-loop-claim`, `omp-morning-check`, `omp-watch-later-harvest`. |
