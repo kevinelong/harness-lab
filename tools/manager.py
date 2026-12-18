@@ -379,6 +379,41 @@ def last_round(root):
 # the state, so its state is memorised; one that wrote nothing is not, and the next tick retries it. The policy lives
 # here so the selftest proves it and the loop calls it instead of deciding inline.
 
+def _memo_field(item, *names):
+    """One identity field from a memo-entry dict, or an empty string when the entry has none."""
+    if not isinstance(item, dict):
+        return ''
+    for name in names:
+        value = item.get(name)
+        if value is not None and value != '':
+            return str(value)
+    return ''
+
+
+def memo_signature(held, review, blocked, nightly, empty=None):
+    """The state identity the manager loop memorises: what the last session reasoned about.
+
+    Architecture review 2026-12-17: the loop's signature was held=[numbers] review=[numbers] blocked=[name:count]
+    empty=[names], so it skipped when PR 13 acquired a new head SHA, when another repository had PR 13, when a
+    different row was blocked with the same count, and when nightly failures appeared. Each entry is keyed by its
+    identity - repo, PR number and head SHA for a pull request; repo and row id for a block; repo, gate and revision
+    for a nightly failure - so a real change is a new signature and the same state keeps the same signature.
+    """
+    held_keys = sorted('%s#%s@%s' % (_memo_field(x, 'repo'), _memo_field(x, 'number'), _memo_field(x, 'head'))
+                       for x in (held or []))
+    review_keys = sorted('%s#%s@%s' % (_memo_field(x, 'repo'), _memo_field(x, 'number'), _memo_field(x, 'head'))
+                         for x in (review or []))
+    blocked_keys = sorted('%s:%s' % (_memo_field(x, 'repo'), _memo_field(x, 'row'))
+                          for x in (blocked or []))
+    nightly_keys = sorted('%s:%s@%s' % (_memo_field(x, 'repo'), _memo_field(x, 'gate'),
+                                        _memo_field(x, 'rev', 'revision'))
+                          for x in (nightly or []))
+    empty_keys = sorted(str(name) for name in (empty or []))
+    return 'held=[%s] review=[%s] blocked=[%s] nightly=[%s] empty=[%s]' % (
+        ','.join(held_keys), ','.join(review_keys), ','.join(blocked_keys),
+        ','.join(nightly_keys), ','.join(empty_keys))
+
+
 def memo_skip(signature, memo, cut_recorded):
     """The skip decision for one cycle: the line to log when the memo covers this state, else None.
 
@@ -443,6 +478,27 @@ def memo_cli(request_path):
         record = memo_write(req.get('memo_path'), req.get('signature'), req.get('exit'),
                             req.get('cut_recorded', False), brief=req.get('brief') or '', at=req.get('at'))
         print(json.dumps({'recorded': record is not None, 'memo': record}))
+        return 0
+    if op == 'signature':
+        # The loop passes the state it measured and lets manager.py own the identity, including nightly logs read and
+        # triaged here. `nightly` is accepted directly for callers that already hold triage records.
+        nightly = req.get('nightly')
+        if nightly is None:
+            nightly = []
+            for entry in (req.get('nightly_logs') or []):
+                if not isinstance(entry, dict):
+                    continue
+                path = entry.get('path')
+                if not path or not os.path.exists(path):
+                    continue
+                repo = entry.get('repo') or ''
+                for rec in nightly_triage(path):
+                    nightly.append({'repo': repo or rec.get('repo', ''),
+                                    'gate': rec.get('gate', ''),
+                                    'rev': rec.get('revision', '')})
+        signature = memo_signature(req.get('held'), req.get('review'), req.get('blocked'), nightly,
+                                   empty=req.get('empty'))
+        print(json.dumps({'signature': signature, 'nightly': len(nightly)}))
         return 0
     sys.stderr.write('memo: unknown op %r\n' % (op,))
     return 2
@@ -1936,6 +1992,27 @@ def selftest():
           and later_skip is not None and stamp_b in later_skip
           and memo_skip(sig_a, rewritten, False) is None,
           'rewritten=%r skip=%r' % (rewritten, later_skip))
+
+    # -- the memo signature names identities, not counts: a changed PR head, the same PR number in another repository,
+    # a different blocked row and a new nightly failure each produce a new signature.
+    held0 = [{'repo': 'lumen', 'number': 14, 'head': 'aaa111'}]
+    review0 = [{'repo': 'fc', 'number': 9, 'head': 'bbb222'}]
+    blocked0 = [{'repo': 'iimage', 'row': 'row-a'}]
+    nightly0 = [{'repo': 'iimage', 'gate': 'gate-bump-subject', 'rev': 'abc123'}]
+    msig = memo_signature(held0, review0, blocked0, nightly0)
+    check('identical memo state keeps the same signature',
+          memo_signature(held0, review0, blocked0, nightly0) == msig
+          and memo_signature(held0, review0, blocked0, nightly0, empty=['fc']) != msig,
+          'msig=%r' % (msig,))
+    check('the memo signature changes for a new PR number, a changed head, a reused number in another repo, '
+          'a different blocked row and a new nightly failure',
+          memo_signature([{'repo': 'lumen', 'number': 15, 'head': 'aaa111'}], review0, blocked0, nightly0) != msig
+          and memo_signature([{'repo': 'lumen', 'number': 14, 'head': 'ccc333'}], review0, blocked0, nightly0) != msig
+          and memo_signature([{'repo': 'fc', 'number': 14, 'head': 'aaa111'}], review0, blocked0, nightly0) != msig
+          and memo_signature(held0, review0, [{'repo': 'iimage', 'row': 'row-b'}], nightly0) != msig
+          and memo_signature(held0, review0, blocked0,
+                             [{'repo': 'iimage', 'gate': 'gate-installed-binary', 'rev': 'abc123'}]) != msig,
+          'msig=%r' % (msig,))
 
     sample = (
         '2026-12-17T02:30:01 iimage: sweep FAIL in 1405.8s exit 1 revision=abc123\n'

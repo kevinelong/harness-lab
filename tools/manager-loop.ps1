@@ -73,9 +73,9 @@ function Get-Fleet {
     try { $projects = @(Get-Content -Raw -LiteralPath $Registry | ConvertFrom-Json).projects }
     catch { Note ("measure: the registry %s could not be read - %s" -f $Registry, $_.Exception.Message); return $state }
     foreach ($p in $projects) {
-        $pending = -1; $blocked = -1
+        $pending = -1; $blocked = -1; $blockedRows = @()
         if (-not (Test-Path -LiteralPath $p.path)) {
-            $state += [pscustomobject]@{ name = $p.name; path = $p.path; pending = -1; blocked = -1 }
+            $state += [pscustomobject]@{ name = $p.name; path = $p.path; pending = -1; blocked = -1; blocked_rows = @() }
             continue
         }
         try {
@@ -84,8 +84,13 @@ function Get-Fleet {
             if ($line -match '^pending (\d+) \| running (\d+) \| done (\d+) \| blocked (\d+)') {
                 $pending = [int]$Matches[1]; $blocked = [int]$Matches[4]
             }
+            # The ledger names each blocked row id (`blocked: <row> - <why>`); the manager memo keys a block by the
+            # row, not just the repository's count (architecture review 2026-12-17).
+            foreach ($bl in @($out | Where-Object { "$_" -match '^blocked:\s+' })) {
+                if ("$bl" -match '^blocked:\s+(\S+)') { $blockedRows += $Matches[1] }
+            }
         } catch { }
-        $state += [pscustomobject]@{ name = $p.name; path = $p.path; pending = $pending; blocked = $blocked }
+        $state += [pscustomobject]@{ name = $p.name; path = $p.path; pending = $pending; blocked = $blocked; blocked_rows = $blockedRows }
     }
     return $state
 }
@@ -101,7 +106,7 @@ function Get-HeldPrs($state) {
         if (-not $url -or $url -notmatch 'github\.com[:/]([^/]+)/([^/.]+?)(\.git)?$') { continue }
         $slug = '{0}/{1}' -f $Matches[1], $Matches[2]
         $raw = ''
-        try { $raw = (& $Gh pr list --repo $slug --state open --json number,title,labels,headRefName 2>$null | Out-String) } catch { }
+        try { $raw = (& $Gh pr list --repo $slug --state open --json number,title,labels,headRefName,headRefOid 2>$null | Out-String) } catch { }
         if (-not $raw.Trim()) { $unreadable += $slug; continue }
         # PowerShell 5.1's ConvertFrom-Json emits a JSON array as ONE object; wrapping it in @() leaves a nested
         # Object[] as the single $pr, which member-enumerates labels/number/title across two PRs (measured 2026-12-14:
@@ -110,9 +115,9 @@ function Get-HeldPrs($state) {
         foreach ($pr in $list) {
             $names = @($pr.labels | ForEach-Object { "$($_.name)" })
             if ($names -contains 'needs-human') {
-                $held += [pscustomobject]@{ repo = $p.name; slug = $slug; number = $pr.number; title = $pr.title }
+                $held += [pscustomobject]@{ repo = $p.name; slug = $slug; number = $pr.number; head = "$($pr.headRefOid)"; title = $pr.title }
             } elseif ("$($pr.headRefName)" -match '^plan/') {
-                $review += [pscustomobject]@{ repo = $p.name; slug = $slug; number = $pr.number; title = $pr.title; branch = "$($pr.headRefName)" }
+                $review += [pscustomobject]@{ repo = $p.name; slug = $slug; number = $pr.number; head = "$($pr.headRefOid)"; title = $pr.title; branch = "$($pr.headRefName)" }
             }
         }
     }
@@ -150,20 +155,41 @@ try {
         $blocked = @($state | Where-Object { $_.blocked -gt 0 })
         $empty = @($state | Where-Object { $_.pending -eq 0 })
         $unreadable = @($state | Where-Object { $_.pending -lt 0 })
-        # Nothing to manage means: no held PR, no plan PR awaiting review, no block to judge, and no queue that has run
-        # dry. A block is always worth a look - that is the checker-defect judgement - and an empty queue is what the
-        # manager exists to refill.
-        $nothing = ($prs.held.Count -eq 0 -and $prs.review.Count -eq 0 -and $blocked.Count -eq 0 -and $empty.Count -eq 0)
-        $summary = ('held={0} review={1} blocked_repos={2} empty_queues={3} unreadable={4}' -f $prs.held.Count, $prs.review.Count, $blocked.Count, $empty.Count, $unreadable.Count)
+        # The memo signature is built by manager.py (memo_signature): PR entries carry repo, number and head SHA, blocks
+        # carry repo and row id, and nightly failures come from each repository's logs/nightly.log triaged there. The
+        # loop passes what it measured rather than assembling a count-only string.
+        $blockedEntries = @()
+        foreach ($b in $blocked) {
+            if ($b.blocked_rows -and @($b.blocked_rows).Count) {
+                foreach ($row in @($b.blocked_rows)) { $blockedEntries += @{ repo = $b.name; row = "$row" } }
+            } else {
+                # A count the ledger printed no row id for still changes the signature when it changes.
+                for ($i = 1; $i -le [int]$b.blocked; $i++) { $blockedEntries += @{ repo = $b.name; row = "?$i" } }
+            }
+        }
+        $nightlyLogs = @()
+        foreach ($s in $state) {
+            if ($s.path) { $nightlyLogs += @{ repo = $s.name; path = (Join-Path $s.path 'logs\nightly.log') } }
+        }
+        $sigAnswer = Invoke-Memo @{
+            op = 'signature'
+            held = @($prs.held | ForEach-Object { @{ repo = $_.repo; number = $_.number; head = $_.head } })
+            review = @($prs.review | ForEach-Object { @{ repo = $_.repo; number = $_.number; head = $_.head } })
+            blocked = $blockedEntries
+            nightly_logs = $nightlyLogs
+            empty = @($empty | ForEach-Object { $_.name })
+        }
+        $signature = if ($sigAnswer -and $sigAnswer.signature) { "$($sigAnswer.signature)" } else { '' }
+        $nightlyCount = if ($sigAnswer -and $null -ne $sigAnswer.nightly) { [int]$sigAnswer.nightly } else { 0 }
+        # Nothing to manage means: no held PR, no plan PR awaiting review, no block to judge, no nightly failure to
+        # triage, and no queue that has run dry. A block is always worth a look - that is the checker-defect judgement -
+        # and an empty queue is what the manager exists to refill.
+        $nothing = ($prs.held.Count -eq 0 -and $prs.review.Count -eq 0 -and $blocked.Count -eq 0 -and $empty.Count -eq 0 -and $nightlyCount -eq 0)
+        $summary = ('held={0} review={1} blocked_repos={2} empty_queues={3} nightly_failures={4} unreadable={5}' -f $prs.held.Count, $prs.review.Count, $blocked.Count, $empty.Count, $nightlyCount, $unreadable.Count)
         # A scheduler runs this every fifteen minutes, so "something" has to mean "something new": the same held PR, the
-        # same review PR, the same block and the same dry queue are what the last session already reasoned about, and
-        # re-spending a session on them is the way an unattended loop turns into a bill. The signature is what the last
-        # cycle saw; -Force overrides.
-        $signature = ('held=[{0}] review=[{1}] blocked=[{2}] empty=[{3}]' -f `
-            (($prs.held | ForEach-Object { "$($_.number)" } | Sort-Object) -join ','),
-            (($prs.review | ForEach-Object { "$($_.number)" } | Sort-Object) -join ','),
-            (($blocked | ForEach-Object { "$($_.name):$($_.blocked)" } | Sort-Object) -join ','),
-            (($empty | ForEach-Object { $_.name } | Sort-Object) -join ','))
+        # same review PR, the same block, the same nightly failure and the same dry queue are what the last session
+        # already reasoned about, and re-spending a session on them is the way an unattended loop turns into a bill.
+        # The signature (from manager.py memo_signature) is what the last cycle saw; -Force overrides.
         $memoPath = Join-Path $logs 'manager-last.json'
         $memo = $null
         if (Test-Path -LiteralPath $memoPath) {
