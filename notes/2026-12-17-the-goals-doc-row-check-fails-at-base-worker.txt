@@ -5,8 +5,27 @@ Started: 2026-12-17 23:59
 
 ## What this turn changed
 
+Added tools/check-goals-doc.py with --root and --selftest. It reads devloop.json and
+docs/GOALS-AND-LOOP-STRATEGY-2026-12-17.md, fails when an active (non-noRounds) project
+is missing from the doc by path and when a backticked absolute path in the doc does not
+exist, and proves all three fixture cases (missing project, nonexistent path, clean) in
+--selftest. Wrote docs/evidence/the-goals-doc-row-check-fails-at-base.md.
+
 ## What was measured
+
+- python tools/check-goals-doc.py --selftest -> exit 0 (selftest ok).
+- python tools/check-goals-doc.py --root . -> exit 1, 14 active projects missing at base
+  (zimage-scenes excluded by the ai_bench noRounds prefix).
+- python tools/gate-goals-doc-row.py -> exit 0 (exists, exits 1 at base, selftest 0).
 
 ## Not done, and why
 
+The strategy doc still does not name every active project; updating it, wiring the check
+into check-docs.py and making it exit 0 is the head row
+the-goals-doc-names-every-active-project's work, outside this row's declared files.
+
 ## What is now fragile
+
+The doc check treats every backticked absolute path in the strategy doc as a project path
+that must exist; a future doc line quoting a path absent from this machine will need the
+placeholder exemption or the path removed.
