@@ -179,3 +179,22 @@ Dated, appended rather than woven into the rows above, so a row's original readi
   PowerPoint. No control, no measured comparison. Row's question: no new assess/adopt movement from the outlet
   (stands on 2026-12-05); the practice restates spec-first briefs with an artefact (a skill). Not Böckeler's own
   assessment language. `HARNESS-NEWS-2026-12-17.md` §7.
+- **2026-12-18 — Simon Willison: read, moved, still no instrument.** The in-window items are
+  `llm-openai-via-codex 0.1a1` (**2026-12-18T07:10:13Z**), a plugin that uses an existing OpenAI
+  Codex/ChatGPT session so models are billed to the subscription rather than an API key; two quotes —
+  Hang Xu (**2026-12-18T08:03:51Z**) on designers as de-constructors because AI design tools "go broad
+  and complex first", and Gilad Edelman (**2026-12-18T00:27:27Z**) on writers; a tool, "UK mountains in
+  the Grand Canyon" (**2026-12-17T22:32:19Z**); and Datasette Paper (**2026-12-17T21:14:21Z**), a
+  collaborative-markdown plugin. No test, gold case or control among them; the row's question is answered
+  **no instrument** for the third scan running. `HARNESS-NEWS-2026-12-18.md` §9.
+- **2026-12-18 — Gergely Orosz: read, moved through the 2026-12-16 interview, not the in-window
+  Pulse.** *"Building AI agents with Angie Jones"* (**2026-12-16T17:06:32Z**, free summary + podcast):
+  at Block, **~95% of ~3,500 engineers used AI but developer velocity stayed flat**; end-of-2025 usage was
+  mostly autocomplete; engineering productivity rose after the team aimed at making agents members of
+  sprint teams that pick tickets from the board. Jones' maturity levels: 0 not using, 1 autocomplete,
+  2 conversational, 3 delegating part of a task, 4 delegating whole pieces, 5 the agent picks its own
+  work and ships it. AAIF has 300+ member companies and 10 projects (MCP, OpenSandbox, AGENTS.md,
+  Goose); Goose combines unit tests with evals. No dollar-per-outcome figure is given. The in-window
+  **"The Pulse"** (**2026-12-17T18:23:06Z**) is an Outlook/HashiCorp outage and lobbying roundup with no
+  harness claim. Row's question answered: adoption is not value, and the measurable step named is
+  autocomplete -> whole delegated tasks. `HARNESS-NEWS-2026-12-18.md` §9.
