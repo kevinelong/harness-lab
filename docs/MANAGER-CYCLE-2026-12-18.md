@@ -249,3 +249,28 @@
 - **Checks after last edit.** `git merge-tree` conflict reproduction for PR #17; `gh pr merge 16` exit 0;
   `plan-status.ps1 -Finish 0040-volume` recorded done; `plan-status.ps1` lumen/iimage; `manager.py --say` comment
   pushed (`b7742ef..2680237`); harness-lab `check-docs.py`/`check-claims.py` on the note commit.
+
+## Manager cycle 08:30
+
+- **Measured at start.** Held PR: lumen #17 (0041-media-keys, head `adfdf1df` unchanged, labels `needs-human`,
+  `mergeStateStatus` DIRTY / `mergeable` CONFLICTING, CI `gates` SUCCESS). Review PR: iimage #35 (head `4fada60f`,
+  unheld, Gate + Acceptance exit 0, 0.241.0 -> 0.241.1 fix, MERGEABLE, 9 files incl. docs/user-manual.md, no
+  visibility/licence/AGENTS change). Fleet ledger: iimage blocked 1 (PR #35 awaits merge), lumen blocked 1
+  (PR #17 awaits merge), zimage-native blocked 1 (`port-gaps`, decide-fate, no ledger); harness-lab `pending 0 |
+  done 64 | blocked 0`; all other readable queues pending 0. `fleet-round.log` 08:14:33 and 08:29:33 both
+  `skip: none of the 20 project(s) in the rotation has a pending row`. No `run-plan.pid`. `nvidia-smi` answers
+  (RTX 5070); free physical 34.22 GiB, commit headroom 30.9 GiB at 08:29.
+- **Nothing merged.** PR #17 is still CONFLICTING against main after #16 (`b7742ef`); per contract a conflicting
+  PR is neither merged nor closed - left for Kevin (rebase or close; stale version bump 0.88.0 -> 0.89.0 must
+  become 0.89.0 -> 0.90.0; the 08:00 steering comment at lumen `2680237` still stands).
+- **PR #35 reported, not merged** (unheld, a person's merge call).
+- **No checker defect.** The three blocked rows are merge waits and zimage-native's decide-fate, none a false block.
+- **No fresh row queued.** No readable queue has a pending row; lumen's backlog is stale against shipped code and
+  its only unqueued items are tag writing (product decision) and scrobbling (credentials); iimage is 231/232 done
+  with the last row blocked on PR #35; harness-lab 64/64 done.
+- **Left for Kevin.** Rebase/close lumen PR #17; merge iimage PR #35; Q69 (stale remote `main` on harness-lab);
+  zimage-native port-gaps decide-fate; lumen backlog re-research; harness-lab Q59/Q64/Q65/Q68.
+- **Host.** Nothing started, restarted, published, released or deleted.
+- **Checks after last edit.** `check-docs.py` / `check-claims.py` on the note commit; harness-lab working tree
+  clean after the push.
+
