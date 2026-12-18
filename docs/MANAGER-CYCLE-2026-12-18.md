@@ -108,4 +108,4 @@
   `node tools/row-sprite-class-check.mjs` exit 0 in kept tree; `plan-state.ts sync` `{"added":0,"pruned":[]}`;
   `plan-status.ps1 -Repo fc` pending 1 blocked 0; `run-plan.ps1 -Repo fc -Main main -Preflight -DryRun` released;
   fc push `eef66b4..62894d2`; steering comment `c7094bc` pushed; harness-lab `check-docs.py --root .` and
-  `check-claims.py --root .` exit 0 on the note commit.
+  `check-claims.py --root .` exit 0 on the note content before commit (both ok).
