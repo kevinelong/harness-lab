@@ -1,0 +1,11 @@
+{
+  "id": "the-goals-doc-row-check-fails-at-base",
+  "title": "the-goals-doc row's acceptance command tools/check-goals-doc.py exists on trunk and fails at base",
+  "acceptance": "python tools/gate-goals-doc-row.py must exit 0: tools/check-goals-doc.py exists on trunk, runs under python with --root and exits nonzero at base (the strategy doc does not name every active devloop project), its --selftest exits 0 proving both failure directions, and docs/rows/the-goals-doc-names-every-active-project.json still names `python tools/check-goals-doc.py` as the acceptance command",
+  "note": "Queued by the manager cycle 23:44 after preflight at 23:15 measured the-goals-doc-names-every-active-project unclassified: 'the command could not be found: tools/check-goals-doc.py is not at 90c93ca'. Commit 90c93ca added only the row file; harness-lab convention commits the check script or gate that the row's acceptance names. Add tools/check-goals-doc.py: it reads devloop.json and docs/GOALS-AND-LOOP-STRATEGY-2026-12-17.md, exits nonzero when an active (non-noRounds) devloop project is missing from the doc or when the doc names a project path that does not exist, and carries a --selftest that proves both failure directions against a temporary fixture. Do not edit the strategy doc or check-docs.py here - that is the head row's work.",
+  "files": ["tools/check-goals-doc.py"],
+  "kind": "fix",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager"
+}
