@@ -1,0 +1,12 @@
+# the-goals-doc row's acceptance command tools/check-goals-doc.py exists on trunk and fails at base - the-goals-doc-row-check-fails-at-base
+
+Task: the-goals-doc-row-check-fails-at-base
+Started: 2026-12-17 23:59
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
