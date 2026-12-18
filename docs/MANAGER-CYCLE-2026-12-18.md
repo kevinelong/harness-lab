@@ -176,3 +176,35 @@
 - **Checks after last edit.** `plan-status.ps1` on harness-lab/fc/zimage-native/lumen/iimage; preflight harness-lab
   released; lumen `check-row-specs.ps1` 42 rows ok; lumen preflight 0040-volume released; `gh pr view 35` body and
   files; harness-lab `check-docs.py`/`check-claims.py` on the note commit (see state note).
+
+## Manager cycle 07:30
+
+- **Measured at start (brief + status).** Held PRs none; iimage review PR #35 (unheld, MERGEABLE, head `4fada60f`,
+  unchanged since 07:00: Gate+Acceptance exit 0, 0.241.0 -> 0.241.1 fix, 9 files, no visibility/licence/AGENTS
+  change) - reported only, a person's merge call is needed. Fleet: harness-lab pending 0 done 64, lumen running 1
+  (`0040-volume`, driver pid 118776, started 07:29:22, live - untouched), iimage blocked 1 (PR #35 awaits merge),
+  zimage-native blocked 1 (`port-gaps`, decide-fate, not a checker defect), all other readable queues pending 0;
+  rust_lessons done 2 blocked 0.
+- **07:14 harness-lab round landed the memo row.** `the-manager-memo-reconsiders-changed-pr-heads-and-blocked-rows`
+  merged at `8f1448a` (451.8 s measured, master smoke exit 0); `python tools/gate-manager-memo-identity.py` exit 0
+  after the merge; harness-lab pending 0 blocked 0 of 64.
+- **No checker defect.** iimage block is the PR awaiting merge; zimage-native `port-gaps` unchanged (acceptance prose,
+  decide-fate per docs/RESUME.md). No repair row needed.
+- **Queued one fresh row in lumen from its BACKLOG-2026-12-11 item 9: `0041-media-keys`** (media keys + SMTC:
+  play/pause/next/previous drive transport, now-playing published to Windows, degrades off Windows; raw Win32 FFI
+  recommended since version manifests are the driver's to bump). Commits `9566fc1` (row json + base-failing
+  `scripts/gate-media-keys.ps1`) and `c580792` (dropped Cargo.toml/Cargo.lock from `files` after the driver refused
+  it "for stating the version"), pushed to lumen main `fb2243e..c580792`; store synced (`added: 1`);
+  `scripts/check-row-specs.ps1` 43 rows ok; `scripts/gate-media-keys.ps1` exit 1 at base (0 tests, 97 filtered,
+  gate not listed). Lumen now pending 1 | running 1 | done 41 | blocked 0 of 43; the new row is held only by the
+  file clash with the live 0040 row (`crates/lumen-cli/src/main.rs`, gates.ps1, README, STATE) and becomes claimable
+  when that round ends.
+- **Left for Kevin.** Merge iimage PR #35; Q69 (stale remote `main` on harness-lab); zimage-native port-gaps
+  decide-fate; zimage-scenes timed-out row; lumen tag-writing product decision; harness-lab Q59/Q64/Q65/Q68.
+- **Host.** free physical 34.43 GiB, commit headroom 30.85 GiB at 07:29 fleet-round; WSL no running distributions;
+  `nvidia-smi` answers (RTX 5070, 2248 MiB). Nothing started, restarted, published, released or deleted; live lumen
+  round untouched.
+- **Checks after last edit.** `check-row-specs.ps1` 43 rows ok; `gate-media-keys.ps1` exit 1 at base (released);
+  `plan-status.ps1 -Repo lumen` pending 1 running 1; `bun scripts/plan-state.ts sync` `{"added":1}` then
+  `{"added":0}`; lumen push `fb2243e..c580792`; `gate-manager-memo-identity.py` exit 0; harness-lab
+  `check-docs.py`/`check-claims.py` on the note commit.
