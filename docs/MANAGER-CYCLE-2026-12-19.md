@@ -187,3 +187,39 @@
   `check-claims.py` ok (27 claims); `check-docs.py` reports 6 pre-existing `check-goals-doc` FAILs (today's newly
   registered projects - alien-alley, harness-manager-android, stopmotion250, strata, 15ball-scoresheet, musictag-lab -
   are not named in `GOALS-AND-LOOP-STRATEGY-2026-12-17.md`), none about these notes.
+
+## 06:59
+
+- **Measured at start.** Held PR: lumen #17 (`0041-media-keys`, head `adfdf1df`, `needs-human`, CONFLICTING/DIRTY;
+  body Gate/Acceptance exit 0) - still conflicting, left for Kevin (rebase or close; steering `2680237` stands).
+  Review PRs (unheld, report only): iimage #35 (`4fada60f`, MERGEABLE/CLEAN) and #36 (`39cd5b47`, MERGEABLE/CLEAN) -
+  await Kevin's merge; reported, not merged. Blocked: iimage 2 (#35/#36 merge waits), lumen 1 (#17), zimage-native
+  `port-gaps` decide-fate. Pending: aa 1, harness-manager-android 1, 15ball-scoresheet 1, musictag-lab 1,
+  diagram-bench 1 (frozen), harness-lab 1 (new). strata and stopmotion250 landed since 06:30. Host: 34.39 GiB free
+  physical, 42.32 GiB commit headroom; no run-plan.pid. Fleet round 06:59 claimed 15ball-scoresheet, refused
+  (`the working tree is not clean` - Q70, third bounce for that repo) and skipped diagram-bench as frozen.
+- **Corrected harness-lab's red trunk (manager's own registration commit):** `b0145b2` registered seven projects but
+  `check-goals-doc.py` failed 6 checks (alien-alley, harness-manager-android, stopmotion250, strata, 15ball-scoresheet,
+  musictag-lab unnamed in `docs/GOALS-AND-LOOP-STRATEGY-2026-12-17.md`), so harness-lab's `test` (`check-docs &&
+  check-claims`) was red and tonight's sweep would fail. Added the six active projects and diagram-bench (as frozen,
+  like zimage-scenes) to the table; check-docs/check-claims/check-goals-doc all exit 0 (commit `edd0ee3`, pushed).
+- **Q71 (correction to Q70):** diagram-bench is clean but NOT claimable - its path
+  `C:\Users\kevin\ai_bench\image-models-20261020` sits under the `noRounds` prefix `C:\Users\kevin\ai_bench`, so
+  `rounds.ps1` skips it as frozen and its pending row `recent-window-measurement` can never be claimed. Filed Q71;
+  left for Kevin (deregister/remove row, or move the repo out). The 06:30 note's "diagram-bench is claimable" is
+  corrected here.
+- **Queued one small fix row in harness-lab** `the-rotation-skips-frozen-evidence-trees` (fix, small, budget 25;
+  files `tools/fleet-round.ps1`, `tools/test-fleet-round-frozen.ps1`, `docs/MANAGER-CYCLE.md`,
+  `docs/LOOP-MANAGEMENT.md`): `fleet-round.ps1`'s selection loop must skip a candidate path under devloop's
+  `noRounds` prefix (printing `skip project <name>: ...`) instead of spending a tick that `rounds.ps1` then skips.
+  New gate `tools/test-fleet-round-frozen.ps1` committed at base, 4 checks / 3 failed / exit 1 at base (existing
+  `tools/test-fleet-round.ps1` still exits 0). Store synced ({"added":1,"pruned":[]}); preflight `-Main master`
+  **released**; `plan-status.ps1` harness-lab `pending 1 | blocked 0 of 66`.
+- **Nothing merged, started, restarted, published, released or deleted.** No checker defect among blocked rows.
+  iimage nightly reds unchanged (recurring); local-voice next sweep 02:30 is the check.
+- **Left for Kevin.** Q70 (three dirty trees), Q71 (frozen diagram-bench queue); rebase or close lumen #17; merge
+  iimage #35 and #36; Q69; zimage-native `port-gaps` decide-fate; iimage recurring nightly reds; harness-lab
+  Q59/Q64/Q65/Q68.
+- **Checks after last edit.** `test-fleet-round-frozen.ps1` exit 1 at base (3/4 fail, expected); check-docs.py ok,
+  check-claims.py ok, check-goals-doc.py ok; preflight released; plan-status harness-lab pending 1; git push origin
+  master `edd0ee3`.
