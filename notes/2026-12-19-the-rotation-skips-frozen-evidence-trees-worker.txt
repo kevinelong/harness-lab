@@ -1,0 +1,12 @@
+# The fleet rotation and the overnight keeper skip a project under devloop's noRounds prefix before picking instead of spending a tick on it - the-rotation-skips-frozen-evidence-trees
+
+Task: the-rotation-skips-frozen-evidence-trees
+Started: 2026-12-19 07:59
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
