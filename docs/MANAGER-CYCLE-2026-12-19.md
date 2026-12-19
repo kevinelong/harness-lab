@@ -256,3 +256,39 @@
 - **Checks after last edit.** `test-fleet-round-frozen.ps1` exit 1 at base (4/5 fail, expected), existing
   `test-fleet-round.ps1` exit 0; preflight released for aa and harness-lab; `plan-status.ps1` on 10 repos (pending
   counts above); `gh pr list`/`gh pr view` lumen #17, iimage #35/#36; check-docs.py and check-claims.py in harness-lab.
+
+## 07:59
+
+- **Measured at start.** Held PR: lumen #17 (`0041-media-keys`, head `adfdf1df`, `needs-human`, CONFLICTING/DIRTY;
+  body Gate exit 0 + Acceptance exit 0, 0.88.0 -> 0.89.0) - still conflicting, left for Kevin (rebase or close;
+  steering `2680237` stands). Review PRs (unheld, report only): iimage #35 (`4fada60f`, MERGEABLE/CLEAN) and #36
+  (`39cd5b47`, MERGEABLE/CLEAN) - await a person's merge call; reported, not merged. Blocked rows: iimage 2 (#35/#36
+  merge waits), lumen 1 (#17), zimage-native `port-gaps` (decide-fate, repo stopped per RESUME), zimage-scenes
+  `reference-conditioning-per-character` (timed out 240 min, 2 commits on branch; under frozen `ai_bench` prefix).
+  None is a checker defect - no repair row queued.
+- **A round is in flight in harness-lab.** 07:44:39-07:52:01 fleet-round ran local-llm-lab: `strata-0-2-35-bump-
+  declaration` landed at `7e7f379e4` (done, exit 0 after 441 s; local-llm-lab now pending 5 | done 23). 07:59:13
+  fleet-round rotated to harness-lab, claimed `the-rotation-skips-frozen-evidence-trees` for worker w1 at 07:59:19
+  (engine=omp, thinking=high, budget 25 m, row files include `tools/fleet-round.ps1`, `tools/overnight.ps1`,
+  `tools/test-fleet-round-frozen.ps1`, `docs/MANAGER-CYCLE.md`, `docs/LOOP-MANAGEMENT.md`); left alone - no edits to
+  those paths, no round started or restarted. Landing rebases over a trunk that moved (run-plan.ps1:4261), so these
+  notes do not race the push.
+- **Claimability measured.** local-llm-lab: all 5 pending rows preflight **released** (`-Main main`; head
+  `ollama-v0-40-25-rc0-declaration-and-readbacks`, `python tools/gate-ollama-rc0.py` exit 1 at base). aa
+  `powerup-hud-icons` preflight **released** (`gate-powerup-hud.py` exit 1 at base). Q70 dirty trees unchanged:
+  harness-manager-android `?? WireTest.kt`; 15ball-scoresheet `?? bin/`, `?? server/tmp-fixture/`; musictag-lab
+  ` M apply_genre.py`, `?? fingerprint_raw.log`, `?? library_raw.jsonl`. diagram-bench frozen (Q71). Claimable work
+  exists in rotation; nothing queued and no fresh row needed.
+- **`view-lacks-row` at 07:59:15 explained.** harness-lab's `docs/PLAN.json` is gitignored/generated; the 07:29 sync
+  wrote the store but not the view, so rounds.ps1 warned at 07:59:15; the driver's claim regenerated the view at
+  07:59 (row present, 66 tasks) - warning only, the store decided the claim.
+- **Nightly unchanged.** iimage Dec 19 02:30 sweep FAIL + app-driven FAIL (recurring); lumen/fc/harness-lab/local-llm-
+  lab pass; local-voice-models Dec 19 02:30 FAIL predates the 03:44 0.1.2 repair (2/2 done) - next sweep is the check.
+- **Host / actions.** 33.45 GiB free physical, 44.21 GiB commit headroom; WSL Ubuntu not running. Nothing merged,
+  queued, started, restarted, published, released or deleted; no steering.
+- **Left for Kevin.** Q70 (three dirty trees), Q71 (frozen diagram-bench queue); rebase or close lumen #17; merge
+  iimage #35 and #36; Q69; zimage-native `port-gaps`; zimage-scenes `reference-conditioning-per-character`; iimage
+  recurring nightly reds; harness-lab Q59/Q64/Q65/Q68.
+- **Checks after last edit.** `plan-status.ps1` across 21 projects; `gh pr view/list` lumen #17 + iimage #35/#36;
+  preflight `-DryRun` local-llm-lab (5/5 released) and aa (released); `git status` on Q70 repos; nightly log tails;
+  `check-docs.py` and `check-claims.py` in harness-lab.
