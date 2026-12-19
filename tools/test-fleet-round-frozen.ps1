@@ -134,8 +134,19 @@ Add-Content -LiteralPath '$called' -Value (`$Only -join ',')
 Write-Output 'rounds: 0 ran, 0 skipped'
 exit 0
 "@
-    $outOv = & powershell -NoProfile -ExecutionPolicy Bypass -File $overnight -Here $hereOv -FleetRound $fleetStub -PlanStatus $planStatusOv -Until '23:59' -Once 2>&1
-    $ovCode = $LASTEXITCODE
+    # A live overnight loop on the machine makes tools/overnight.ps1's singleton guard refuse a second launch, so the
+    # script is run in-process with the host-process probe stubbed to report no live loop: this checks the frozen
+    # project selection, not the guard (same shape as check 7 in tools/test-fleet-round.ps1).
+    function Get-CimInstance { throw 'stubbed by test-fleet-round-frozen' }
+    try {
+        $outOv = & $overnight -Here $hereOv -FleetRound $fleetStub -PlanStatus $planStatusOv -Until '23:59' -Once 2>&1
+        $ovCode = 0
+    } catch {
+        $outOv = @($_.Exception.Message)
+        $ovCode = 1
+    } finally {
+        Remove-Item -LiteralPath Function:\Get-CimInstance -ErrorAction SilentlyContinue
+    }
     $ovText = (((@($outOv) | ForEach-Object { "$_" }) -join "`n") -replace "`r", '')
     $calledText = if (Test-Path -LiteralPath $called) { (Get-Content -Raw -LiteralPath $called) -replace "`r", '' } else { '' }
     Assert-Check 'overnight skips the frozen project even when it has the longest queue' ($ovCode -eq 0 -and ($calledText.Trim() -eq 'live')) ("exit {0}: called=[{1}]: {2}" -f $ovCode, $calledText.Trim(), $ovText)

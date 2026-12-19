@@ -372,6 +372,17 @@ because assembling a night by hand failed:
 | `round-watch.ps1` | "is this round still making progress?" | measured 2026-12-01: a watcher that grepped for `done:` in the round's log saw an older `claim refused` line, and a caller's own timeout killed a working round; the watcher now reads the heartbeat and the tree, not a needle in a log |
 | `worker-dashboard.ps1` | one row per project, each carrying its heartbeat's age | `running` as a claim with a timestamp beside it, so a stale ping shows as stale |
 
+**Frozen evidence is skipped before selection (2026-12-19).** `devloop.json`'s `noRounds` lists path prefixes whose
+trees are frozen evidence: `rounds.ps1` refuses any project there (`frozen evidence tree - read-only by rule`), and
+the two selectors above it now apply the same case-insensitive prefix rule before choosing, so a frozen project costs
+no tick. `tools/fleet-round.ps1`'s rotation prints `skip project <name>: frozen evidence tree under devloop noRounds
+- the rotation looks at the next project` and continues to the next candidate; `tools/overnight.ps1` removes those
+projects before ranking by pending count and prints the skip into its log. Measured 2026-12-19: at 06:59 the rotation
+picked diagram-bench (`C:\Users\kevin\ai_bench\image-models-20261020`, under the `ai_bench` prefix) and `rounds.ps1`
+skipped it, and at 07:14:43 and 07:29:46 overnight called `fleet-round.ps1 -Only diagram-bench`; both selectors now
+skip it before selecting. `tools/test-fleet-round-frozen.ps1` covers the rotation skip, the all-frozen answer
+(`skip=true`, no rotation line) and the overnight selector.
+
 **A watcher is code with its own defects, and it must fail visibly.** Measured 2026-12-02 on the round above: the first
 watcher polled `tasklist //FI "PID eq <pid>"`, which this shell rejects as an invalid option — so its `grep` never
 matched, the loop fell through on the first poll, and it announced `DRIVER EXITED` five minutes into a healthy round.
