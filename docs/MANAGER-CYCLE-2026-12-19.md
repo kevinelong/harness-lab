@@ -431,3 +431,34 @@
   local-llm-lab (2/2 released); `gh pr list/view` lumen #17, iimage #35/#36; `git status --short` + `git diff
   --ignore-cr-at-eol` Q70 repos and aa; fleet-round/overnight logs; nightly log tails; `check-docs.py` and
   `check-claims.py` in harness-lab.
+
+## 10:30
+
+- **Measured at start.** Held PR: lumen #17 (`0041-media-keys`, head `adfdf1df`, `needs-human`, CONFLICTING/DIRTY;
+  body Gate exit 0 + Acceptance exit 0, 0.88.0 -> 0.89.0) - not mergeable, left for Kevin (rebase or close). Review
+  PRs (unheld, report only): iimage #35 (`4fada60f`, MERGEABLE/CLEAN, fix 0.241.0 -> 0.241.1) and #36 (`39cd5b47`,
+  MERGEABLE/CLEAN, docs only, no version bump) await a person's merge; reported, not merged. Blocked rows: iimage 2
+  (#35/#36 merge waits), lumen 1 (#17 wait), zimage-native `port-gaps` (decide-fate, repo stops per RESUME),
+  zimage-scenes `reference-conditioning-per-character` (timed out 240 min, 2 commits; frozen `ai_bench` prefix) -
+  none a checker defect; no repair row queued.
+- **Round in flight in local-llm-lab.** fleet-round claimed `muse-glimmer-1-5-30b-is-tested-on-llama-cpp` at
+  10:14:42 (driver pid 44628 alive, engine omp, owner w1; pending 1 | running 1 | done 26 of 28). Remaining row
+  `agent-harness-readbacks-and-cheap-fts5-memory-test` preflight `-DryRun -Main main` at 10:30:41 **released**
+  (gate: evidence file missing) - it shares a file with the running task so `next:` reports nothing claimable until
+  this round ends. Work exists in rotation; nothing queued.
+- **10:14 tick refused in 15ball-scoresheet (Q70 dirty tree).** `?? bin/`, `?? server/tmp-fixture/` - refused in 8 s,
+  claim released, master smoke unfinished (`node --test && cd server && go test ./...` never started in 0.3 s);
+  rotation then reached local-llm-lab and claimed. harness-manager-android (`?? WireTest.kt`) and musictag-lab
+  (` M apply_genre.py` + raw logs) unchanged (Q70). diagram-bench skipped as frozen (Q71). aa CRLF-only churn, no
+  pending rows.
+- **Nightly unchanged.** iimage Dec 19 sweep FAIL + app-driven FAIL (`move-confirm-responsive`) recurring; lumen, fc,
+  harness-lab, local-llm-lab pass; local-voice-models Dec 19 FAIL predates the 03:44 0.1.2 repair (2/2 done).
+- **Host / actions.** 29.09 GiB free physical, 54.4/71.96 GiB commit headroom; WSL no running distributions; no
+  model loaded. Nothing merged, queued, started, restarted, published, released or deleted; no steering; no new
+  phone comment since `e206682` (09:01).
+- **Left for Kevin.** Q70 (three dirty trees), Q71 (frozen diagram-bench queue); rebase or close lumen #17; merge
+  iimage #35 and #36; Q69; zimage-native `port-gaps`; zimage-scenes `reference-conditioning-per-character`; iimage
+  recurring nightly reds; harness-lab Q59/Q64/Q65/Q68.
+- **Checks after last edit.** `plan-status.ps1` iimage/lumen/local-llm-lab/zimage-native/zimage-scenes;
+  preflight `-DryRun -Main main` local-llm-lab (released); `gh pr list` lumen/iimage; fleet-round log tail; nightly
+  log tails; host memory and `wsl -l --running`.
