@@ -5,8 +5,29 @@ Started: 2026-12-19 07:59
 
 ## What this turn changed
 
+- tools/fleet-round.ps1: reads `noRounds` from devloop.json; rotation and -Only selection skip any path under a
+  prefix (case-insensitive, trimmed, same rule as rounds.ps1 Test-Frozen) with a `skip project <name>: frozen
+  evidence tree under devloop noRounds ...` Note; all-frozen rotation answers skip=true with no rotation line.
+- tools/overnight.ps1: reads the same `noRounds` prefixes and removes those projects before ranking by pending
+  count, so it never calls fleet-round.ps1 -Only for a frozen project.
+- tools/test-fleet-round-frozen.ps1: overnight check runs in-process with Get-CimInstance stubbed so a live
+  overnight loop on the machine does not refuse the fixture (the prior subprocess run hit the singleton guard).
+- docs/MANAGER-CYCLE.md and docs/LOOP-MANAGEMENT.md: document the noRounds selection rule for both selectors.
+- docs/evidence/the-rotation-skips-frozen-evidence-trees.md: evidence and check results.
+
 ## What was measured
+
+- Before: tools/test-fleet-round-frozen.ps1 exit 1, 4 of 5 checks failed (rotation picked frozen; overnight called
+  -Only frozen). After: 5 checks, 0 failed, exit 0.
+- tools/test-fleet-round.ps1: 19 checks, 0 failed, exit 0.
+- check-docs.py ok; check-claims.py 27 claims ok; test-overnight-stall.ps1 12/0 exit 0; test-overnight-task.ps1
+  all passed exit 0.
 
 ## Not done, and why
 
+- Nothing else; rounds.ps1, devloop.json and diagram-bench were left unchanged as the row requires.
+
 ## What is now fragile
+
+- The overnight test stubs Get-CimInstance in-process; if that guard call is renamed the fixture will again be
+  refused by a live overnight loop instead of testing selection.

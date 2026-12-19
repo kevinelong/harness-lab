@@ -57,11 +57,31 @@ if ($target -le $now) { $target = $target.AddDays(1) }
 # selected nothing (measured 2026-12-14, first run printed '0 project(s) in scope').
 $scope = @($Only)
 $projects = @()
+$noRounds = @()
 try {
-    $projects = @((Get-Content -Raw -LiteralPath (Join-Path $Here 'devloop.json') | ConvertFrom-Json).projects |
-        Where-Object { $_.name -ne 'zimage-scenes' })
+    $spec = Get-Content -Raw -LiteralPath (Join-Path $Here 'devloop.json') | ConvertFrom-Json
+    if ($null -ne $spec.noRounds) { $noRounds = @($spec.noRounds | ForEach-Object { "$_".Trim() } | Where-Object { $_ }) }
+    $projects = @($spec.projects | Where-Object { $_.name -ne 'zimage-scenes' })
 } catch { Note ('stop: devloop.json could not be read - ' + $_.Exception.Message); exit 1 }
 if ($scope.Count) { $projects = @($projects | Where-Object { $scope -contains $_.name }) }
+
+# Same rule as rounds.ps1's Test-Frozen. A project under devloop noRounds is frozen evidence, so it is not ranked
+# here either: measured 2026-12-19 07:14:43 and 07:29:46, overnight's most-pending ranking picked diagram-bench and
+# spent the tick on a project fleet-round's rotation already refused (logs/overnight-20261219.log).
+function Test-Frozen([string]$Path) {
+    foreach ($prefix in $noRounds) {
+        if ("$prefix".Trim() -and $Path.StartsWith("$prefix", [System.StringComparison]::OrdinalIgnoreCase)) { return $true }
+    }
+    return $false
+}
+$frozenProjects = @()
+foreach ($p in @($projects)) {
+    if (Test-Frozen "$($p.path)") {
+        $frozenProjects += "$($p.name)"
+        Note ('skip project {0}: frozen evidence tree under devloop noRounds - not in the overnight ranking' -f $p.name)
+    }
+}
+if ($frozenProjects.Count) { $projects = @($projects | Where-Object { $frozenProjects -notcontains "$($_.name)" }) }
 
 function Get-Pending([string]$path) {
     $out = & powershell -NoProfile -ExecutionPolicy Bypass -File $PlanStatus -Repo $path 2>$null

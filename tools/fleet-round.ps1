@@ -304,15 +304,28 @@ if (-not $Only.Count -and (Test-Path -LiteralPath $pin)) {
     }
 }
 
-$names = @(); $paths = @{}; $registryOk = $false; $registryErr = ''
+$names = @(); $paths = @{}; $noRounds = @(); $registryOk = $false; $registryErr = ''
 try {
-    $projects = @((Get-Content -Raw -LiteralPath (Join-Path $Here 'devloop.json') | ConvertFrom-Json).projects)
+    $spec = Get-Content -Raw -LiteralPath (Join-Path $Here 'devloop.json') | ConvertFrom-Json
+    $projects = @($spec.projects)
+    if ($null -ne $spec.noRounds) { $noRounds = @($spec.noRounds | ForEach-Object { "$_".Trim() } | Where-Object { $_ }) }
     foreach ($p in $projects) {
         $paths["$($p.name)"] = "$($p.path)"
         if ("$($p.name)" -ne 'zimage-scenes') { $names += "$($p.name)" }
     }
     $registryOk = $true
 } catch { $registryErr = $_.Exception.Message }
+
+# Same rule as rounds.ps1's Test-Frozen: a project whose path sits under a devloop noRounds prefix is frozen
+# evidence, read-only by rule. Skipping it here means the rotation does not spend a tick on a project rounds.ps1
+# would refuse anyway (measured 2026-12-19 06:59: diagram-bench took a tick and the next claimable row waited a
+# full rotation).
+function Test-Frozen([string]$Path) {
+    foreach ($prefix in $noRounds) {
+        if ("$prefix".Trim() -and $Path.StartsWith("$prefix", [System.StringComparison]::OrdinalIgnoreCase)) { return $true }
+    }
+    return $false
+}
 
 $decision = [pscustomobject]@{ skip = $false; line = ''; unread = $false; unreadLine = ''; row = '' }
 $unreadNoted = $false
@@ -326,11 +339,18 @@ if (-not $Only.Count) {
     }
     $picked = $null
     $heldLines = @()
+    $frozenLines = @()
     $limit = if ($Candidates -gt 0 -and $Candidates -lt $names.Count) { $Candidates } else { $names.Count }
     for ($i = 0; $i -lt $limit; $i++) {
         $name = $names[(($start + $i) % $names.Count)]
         $path = $paths[$name]
         if (-not $path) { continue }
+        if (Test-Frozen $path) {
+            $frozenLine = ('skip project {0}: frozen evidence tree under devloop noRounds - the rotation looks at the next project' -f $name)
+            $frozenLines += $frozenLine
+            Note $frozenLine
+            continue
+        }
         $info = Get-PlanStatusInfo $PlanStatus $path
         if (-not ($info.pending -gt 0)) { continue }
         $candidate = Get-PrDecision $name $path $info.next $Gh
@@ -345,11 +365,12 @@ if (-not $Only.Count) {
         break
     }
     if (-not $picked) {
-        if ($heldLines.Count) {
-            Note ('skip=true: no row is taken - {0}' -f ($heldLines -join '; '))
+        $skipReasons = @($heldLines) + @($frozenLines)
+        if ($skipReasons.Count) {
+            Note ('skip=true: no row is taken - {0}' -f ($skipReasons -join '; '))
             if ($DecisionOnly) {
                 Write-Output 'skip=true'
-                foreach ($l in $heldLines) { Write-Output $l }
+                foreach ($l in $skipReasons) { Write-Output $l }
             }
             exit 0
         }
@@ -369,6 +390,8 @@ if (-not $Only.Count) {
     if (-not $path) {
         $reason = if (-not $registryOk) { 'devloop.json could not be read: ' + $registryErr } else { 'not named in devloop.json' }
         $decision = [pscustomobject]@{ skip = $false; line = ''; unread = $true; unreadLine = ('prs: unread - {0} open pull requests could not be read ({1}); running the round as before' -f $name, $reason); row = '' }
+    } elseif (Test-Frozen $path) {
+        $decision = [pscustomobject]@{ skip = $true; line = ('project {0} is frozen evidence (under devloop noRounds)' -f $name); unread = $false; unreadLine = ''; row = '' }
     } else {
         $info = Get-PlanStatusInfo $PlanStatus $path
         $decision = Get-PrDecision $name $path $info.next $Gh
