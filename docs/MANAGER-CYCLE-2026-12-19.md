@@ -110,3 +110,34 @@
   `manager-loop.log` tail (skip reasons 03:59-04:59, session 05:08, this session 05:29); `fleet-round.log` tail and
   `plan-20261219-052934-rattle-compiler-ideas.log` (engine=omp, session spawned); nightly logs Dec 18-19 for 12 repos;
   `git status` in `fc-work\rattle-compiler-ideas` (worker files present).
+
+## 05:59
+
+- **Measured at start.** Held PR: lumen #17 (`0041-media-keys`, head `adfdf1df`, `needs-human`, CONFLICTING/DIRTY).
+  Review PRs (unheld, report only): iimage #35 (head `4fada60f`, MERGEABLE/CLEAN) and #36 (head `39cd5b47`,
+  MERGEABLE/CLEAN). All three unchanged since 05:08. Fleet: iimage pending 0 | done 231 | blocked 2 of 233;
+  lumen pending 0 | done 42 | blocked 1 of 43; fc pending 0 | done 41 of 41 (`rattle-compiler-ideas` landed
+  `e3e40f6`, driver runner `d3bcc10`, 423.9 s measured); local-voice-models 2/2 done; aa running 1
+  (`powerup-hud-icons`, claimed 05:59:31 by `fleet-round.ps1`, worker w1); harness-manager-android (`qr-pairing-
+  payload-parser`), stopmotion250 (`portable-render-runner`), strata (`page-net-fallback-contract`), musictag-lab
+  (`ingest-by-album-artist`) pending 1 each - all four head-row acceptances name runnable commands (`python
+  tools/gate-*.py`, `node --test`, `powershell tools/render-portable.ps1 -Smoke`), so none is prose; left in
+  rotation for `fleet-round`. Host: 34.66 GiB free physical, 29.21 GiB commit headroom, WSL Ubuntu Stopped.
+- **Nothing merged.** #17 still CONFLICTING after #16 (`b7742ef`); contract: a conflicting PR is neither merged nor
+  closed - left for Kevin (rebase or close; its 0.88.0 -> 0.89.0 bump is stale once rebased; steering `2680237`
+  stands). #35 and #36 are unheld and await a person's merge call; reported, not merged.
+- **No checker defect among blocked rows** (two iimage merge waits, one lumen merge wait, one zimage-native
+  `port-gaps` decide-fate). No repair row queued; no fresh row queued - four claimable rows already pending and
+  `fleet-round` is rotating through them (aa in flight since 05:59:31).
+- **Nightly unchanged.** iimage sweep FAIL 4/40 + app-driven `move-confirm-responsive` (37 s, 1 of 6) - same
+  recurring shapes Dec 10-19; local-voice-models Dec 19 02:30 FAIL is the pre-repair dead coqui citation (repaired
+  earlier today, 0.1.2, 2/2 done); fc/lumen Dec 19 pass; local-voice next sweep is the check.
+- **Left for Kevin.** Rebase or close lumen #17; merge iimage #35 and #36; Q69 (stale remote `main` on harness-lab);
+  zimage-native `port-gaps` decide-fate; iimage recurring nightly reds (`gate-bump-subject`, `gate-installed-binary`,
+  `gate-press-queue`, `move-confirm-responsive`); lumen backlog re-research; harness-lab Q59/Q64/Q65/Q68.
+- **Host / actions.** Nothing started, restarted, published, released or deleted. No question required filing.
+- **Checks after last edit.** `plan-status.ps1` over 13 repos (iimage 231/2, lumen 42/1, fc 41/0, aa running 1,
+  four pending 1, local-voice 2/0); `gh pr view` on lumen #17, iimage #35/#36; head-row acceptance JSON read for the
+  four pending repos; `fleet-round.log` tail (05:44 round end, 05:59:31 aa claim, engine=omp session spawned);
+  fc driver log (row done at `e3e40f6`); nightly logs Dec 19; host memory; harness-lab `check-docs.py` /
+  `check-claims.py` on the note commit.
