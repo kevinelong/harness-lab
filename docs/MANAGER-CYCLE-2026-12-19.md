@@ -520,3 +520,31 @@
   --state open/all` iimage and lumen; `git status --short` Q70 repos; fleet-round/overnight/manager-loop logs; nightly
   log tails; manager-state.db queued controls; host memory and `wsl -l --running`; `check-docs.py` and
   `check-claims.py` in harness-lab.
+
+## 14:59
+
+- **Measured at start.** Held PRs: none. Review PRs: none. Blocked rows (2): local-llm-lab
+  `agent-harness-readbacks-and-cheap-fts5-memory-test` (new: blocked 14:47 "the merge broke the build"), zimage-native
+  `port-gaps` (decide-fate, repo stops per RESUME). Pending queues: harness-manager-android 1, musictag-lab 1,
+  15ball-scoresheet 1, diagram-bench 1 - all Q70 dirty trees or Q71 frozen (14:59:14 fleet-round tick claimed
+  harness-manager-android `qr-pairing-payload-parser` and refused in 17 s on `?? WireTest.kt`, master smoke green).
+  Host 33.56 GiB free physical, 42.61/71.96 GiB commit; WSL stopped; no round live.
+- **local-llm-lab blocked row was a CHECKER (driver) defect, reproduced and fixed.** Row ran 535.5 s, used the staged
+  Inkling 2 Mini pack (q2_0 pack deleted 2026-12-07), corrected its own row json acceptance (the brief at
+  run-plan.ps1:2077 says a session may), committed `804726f`; the branch merged then post-merge `check-docs` failed:
+  `docs/PLAN.json: ... carries a different acceptance than docs/rows/...`, master reset to `98669a9` and row blocked.
+  Reproduced in a temp worktree: merge -> check-docs exit 1; `plan-status.ps1 -Regenerate` -> check-docs exit 0
+  (`28 row(s) agree`), gate-agent-harness-1219 exit 0. Driver wrote docs/PLAN.json before the merge, then tested
+  after. Fix in plan-loop 0.2.13 (`2dd0778`, pushed): `Write-PlanIndexView` regenerates the view after the merge and
+  before `Test-Branch`; new gate `gate-index-refresh-after-merge.ps1` 4/4 pass, 4/4 fail at base ("the merge broke the
+  build"). Version 0.2.12 -> 0.2.13 (patch) in version.py + README; STATE.md updated.
+- **Recovery left for the next cycle/Kevin:** kept tree
+  `local-llm-lab-work/agent-harness-readbacks-and-cheap-fts5-memory-test` (clean, branch `804726f`) holds the finished
+  work; row stays blocked. Steering comment pushed to local-llm-lab. Either land the branch (merge + `-Finish`) or drop
+  worktree/branch and set the row pending for a fresh round.
+- **Nightly unchanged** (iimage recurring reds; local-voice Dec 19 line predates 03:44 repair). Nothing merged, queued,
+  started, restarted, published, released or deleted beyond the plan-loop fix and steering comment. Temp repro
+  worktrees removed.
+- **Checks after last edit.** `gate-index-refresh-after-merge.ps1` (fixed 4/4 exit 0; base 4/4 fail exit 1);
+  check-docs / gate-agent-harness-1219 in the repro worktree; `plan-status.ps1` local-llm-lab/harness-manager-android/
+  musictag-lab/harness-lab; Q70 `git status --short`; fleet-round/manager-loop log tails; host memory + `wsl -l --running`.
