@@ -5,9 +5,8 @@ room you can type into, a tile in a desktop grid, and a compact card on mobile.
 Attention is encoded the way desktop operating systems have learned to encode it:
 redundantly, calmly, and only when it is actually useful.
 
-Status: **Phase 0 and Phase 1 implemented 2026-12-19** (`tools/manager.py`, `tools/control_ui.html`).
-Phase 2 (composer/steering writes into the manager loop), Phase 3 (full mobile switcher/PWA) and Phase 4
-(hardening) remain queued as rows.
+Status: **Phase 0, Phase 1 and Phase 2 implemented 2026-12-19** (`tools/manager.py`, `tools/control_ui.html`,
+`tools/manager-loop.ps1`). Phase 3 (full mobile switcher/PWA) and Phase 4 (hardening) remain queued as rows.
 
 ## 1. What we already have
 
@@ -317,11 +316,16 @@ data is visible (the current dashboard's "Data" column idea).
   1440×900, maximize/minimize preserves focus, and colour-blind/grayscale screenshot
   distinguishes states by glyph/text.
 
-### Phase 2 — Write path and chat
-- Composer per room, optimistic send with receipts, slash verbs, inline question
-  answers, timeline links to resulting commits/comments.
-- Manager loop consumes unread messages; worker brief gains steering lines.
-- Gate: send → manager comment commit → receipt acted round-trip in fixture root.
+### Phase 2 — Write path and chat (implemented 2026-12-19)
+- Composer per room (`id="composer"`), queued send with a client id, inline question option buttons plus a
+  free-text answer, and timeline links to the resulting committed comment, receipt state and reason.
+- Manager loop drain pass (`manager.py --drain-control`, called at the start of each cycle): queued messages and
+  unanswered question answers become the existing audited `comment` verb (committed under `docs/reviews`), and
+  the receipt becomes `acted` with `result_path`/`result_commit`. A live round keeps the receipt `queued` with
+  `receipt_note` naming the live row, and the next cycle retries; repeating the pass writes nothing.
+- Gate: `python tools/gate-control-phase2.py` (send → manager comment commit → receipt acted round-trip in the
+  selftest fixture root, and the composer check).
+- Worker-brief steering lines remain for Phase 3+; they are not needed for the commented audit trail.
 
 ### Phase 3 — Mobile + PWA
 - Mobile layout, hamburger switcher with badge, sticky compact summary, bottom

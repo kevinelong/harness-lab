@@ -66,6 +66,21 @@ function Invoke-Memo([hashtable]$Request) {
     }
 }
 
+function Invoke-ControlDrain([string]$RepoPath) {
+    # Phase 2 of the Fleet Control plan: queued room messages and unanswered question answers become committed,
+    # audited docs/reviews comments. manager.py owns the policy (the same comment() verb, idempotent, and a live
+    # round keeps the receipt queued with its reason); the loop only runs the pass and records what it acted on.
+    $managerPy = Join-Path $here 'manager.py'
+    try {
+        $raw = (@(& $Python $managerPy --drain-control $RepoPath 2>$null) | Out-String).Trim()
+        if (-not $raw) { return $null }
+        return ($raw | ConvertFrom-Json)
+    } catch {
+        Note ("control: drain failed for {0} - {1}" -f $RepoPath, $_.Exception.Message)
+        return $null
+    }
+}
+
 function Get-Fleet {
     # The registry is the list the driver runs from; a repository it names is measured through the engine that owns the
     # ledger, so the manager's numbers and the driver's cannot disagree.
@@ -151,6 +166,15 @@ Note ("manager: start, {0} cycle(s) of {1} min, {2} s apart{3}" -f $Cycles, $Min
 try {
     for ($cycle = 1; $cycle -le $Cycles; $cycle++) {
         $state = Get-Fleet | Where-Object { $_.name -ne 'zimage-scenes' }
+        if (-not $DryRun) {
+            foreach ($s in $state) {
+                if (-not $s.path -or -not (Test-Path -LiteralPath $s.path)) { continue }
+                $drained = Invoke-ControlDrain $s.path
+                if ($drained -and (([int]$drained.acted + [int]$drained.refused) -gt 0 -or [int]$drained.queued -gt 0)) {
+                    Note ("cycle {0}: control {1}: acted={2} refused={3} queued={4}" -f $cycle, $s.name, $drained.acted, $drained.refused, $drained.queued)
+                }
+            }
+        }
         $prs = Get-HeldPrs $state
         $blocked = @($state | Where-Object { $_.blocked -gt 0 })
         $empty = @($state | Where-Object { $_.pending -eq 0 })

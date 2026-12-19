@@ -5,8 +5,37 @@ Started: 2026-12-19 05:08
 
 ## What this turn changed
 
+- tools/manager.py: drain_control(name, root) turns queued project_messages and queued question_answers into the
+  existing audited comment() verb (committed docs/reviews file), sets receipt acted with result_path/result_commit/
+  acted_at; live round leaves receipt queued with receipt_note naming the live row; permanent 400 -> refused;
+  state DB migrates Phase 1 tables in place; --drain-control CLI; selftest adds the three required PASS checks plus
+  repeat-drain, live-delay and delayed-retry checks.
+- tools/manager-loop.ps1: Invoke-ControlDrain runs manager.py --drain-control per repository at the start of each
+  non-dry-run cycle and logs acted/refused/queued.
+- tools/control_ui.html: per-room form id="composer" posting to /api/v1/projects/<repo>/messages, inline question
+  option buttons plus free-text answer posting to the answer endpoint, timeline receipts with result links and notes.
+- docs/PROJECT-CONTROL-UX-PLAN-2026-12-19.md: Phase 2 marked implemented.
+- docs/evidence/control-panel-phase-2-chat-and-questions.md: commands and results.
+
 ## What was measured
+
+- python tools/gate-control-phase2.py -> PASS (exit 0).
+- python tools/manager.py --selftest -> exit 0, 97 PASS, 0 FAIL, including the three required PASS lines and the
+  live-round delay / delayed retry checks.
+- python tools/check-docs.py --root . -> exit 0.
+- node --check on the extracted control_ui.html script -> ok.
+- powershell tools/test-manager-loop.ps1 -> all passed; manager-loop.ps1 parse ok.
+- CLI --drain-control on a throwaway git fixture: acted=1 with committed docs/reviews path, repeat acted=0.
 
 ## Not done, and why
 
+- Worker-brief steering lines (Phase 2 bullet in the plan) were not added; the row's acceptance and note scope the
+  audited comment path and composer, and brief injection would touch the loop's session brief text only.
+- No live browser screenshot of the composed page; UI JS syntax and the gate's composer/messages assertions passed.
+
 ## What is now fragile
+
+- A message naming a row id absent from the ledger becomes receipt 'refused' with the reason (comment() returns 400);
+  the model loop does not retry it.
+- question_answers rows are keyed by root path (existing Phase 1 choice), so the drain name lookup must resolve the
+  same name the HTTP surface used (ROOTS from devloop.json); a path outside ROOTS falls back to the basename.

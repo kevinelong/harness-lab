@@ -84,10 +84,28 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
 .q .qbody{font-size:13px;color:var(--muted);margin:4px 0}
 .q .opts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .q .opts span{border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-size:12px}
+.q .opts button{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:3px 10px;font-size:12px}
+.q .opts button:hover{border-color:var(--accent)}
+.q .qfree{display:flex;gap:6px;margin-top:7px}
+.q .qfree input{flex:1;min-width:0;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
+.q .qfree button{padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:var(--accent);color:#fff}
 .q .answered{font-size:12px;color:var(--muted);margin-top:5px}
 .timeline{display:flex;flex-direction:column;gap:8px}
 .msg{border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--panel2)}
 .msg .who{font-size:11px;color:var(--muted);margin-bottom:3px}
+.msg .body{overflow-wrap:anywhere}
+.msg .why{font-size:12px;color:var(--muted);margin-top:4px}
+.receipt{font-weight:650}
+.receipt.acted{color:var(--active)}
+.receipt.refused{color:var(--urgent)}
+.receipt.queued{color:var(--steer)}
+.linkbtn{border:0;background:none;color:#8ab4ff;padding:0;text-align:left;text-decoration:underline;cursor:pointer}
+.composer textarea{width:100%;min-height:54px;resize:vertical;padding:7px 9px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit}
+.composer-row{display:flex;gap:8px;margin-top:7px}
+.composer-row input{flex:1;min-width:0;padding:6px 9px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text)}
+.composer-row button{padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--accent);color:#fff}
+.composer-row button:disabled{opacity:.55;cursor:default}
+.hint{color:var(--muted);font-size:12px;margin-top:6px}
 .empty{color:var(--muted);font-size:13px;padding:6px 0}
 .auth{position:fixed;inset:0;background:rgba(8,10,14,.8);z-index:40;display:flex;align-items:center;justify-content:center;padding:16px}
 .auth .box{width:min(460px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
@@ -126,6 +144,18 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
         <div class="card"><h3>Recent results</h3><div id="rResults"></div></div>
         <div class="card"><h3>Questions</h3><div id="rQuestions"></div></div>
         <div class="card"><h3>Timeline</h3><div class="timeline" id="rTimeline"></div></div>
+        <div class="card" id="composerCard">
+          <h3>Message <span id="composerRepo"></span></h3>
+          <form id="composer" class="composer">
+            <label for="composerText" class="hint">Send a message to this room</label>
+            <textarea id="composerText" rows="2" placeholder="Message the room…"></textarea>
+            <div class="composer-row">
+              <input id="composerRow" type="text" placeholder="row id (optional)" autocomplete="off" aria-label="Row id (optional)">
+              <button type="submit" id="composerSend">Send</button>
+            </div>
+          </form>
+          <div class="hint">The message is stored queued; the manager loop turns it into a committed, audited comment on its next pass.</div>
+        </div>
       </div>
       <div>
         <div class="card"><h3>Counts</h3><dl class="kv" id="rCounts"></dl></div>
@@ -245,6 +275,49 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
   function closeRoom() {
     $('room').hidden = true; document.body.style.overflow = ''; state.roomRepo = null; state.roomData = null; render();
   }
+  function clientId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'msg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+  }
+  async function postJson(path, body) {
+    const res = await fetch(path, {
+      method: 'POST',
+      headers: Object.assign({'Content-Type': 'application/json'}, authHeaders()),
+      cache: 'no-store',
+      body: JSON.stringify(body)
+    });
+    if (res.status === 401) { showAuth(); throw new Error('unauthorised'); }
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(j.error || ('HTTP ' + res.status));
+    return j;
+  }
+  async function sendMessage(ev) {
+    ev.preventDefault();
+    const repo = state.roomRepo; if (!repo) return;
+    const input = $('composerText'); const text = input.value.trim();
+    if (!text) { toast('Type a message first'); return; }
+    const row = $('composerRow').value.trim();
+    const btn = $('composerSend'); btn.disabled = true;
+    try {
+      const j = await postJson('/api/v1/projects/' + encodeURIComponent(repo) + '/messages',
+        {client_id: clientId(), text: text, row: row || undefined});
+      input.value = ''; $('composerRow').value = '';
+      toast('Queued — receipt ' + (((j || {}).message || {}).receipt || 'queued'));
+      await loadRoom();
+    } catch (e) { toast(e.message); }
+    finally { btn.disabled = false; }
+  }
+  async function answerQuestion(qid, answer) {
+    const repo = state.roomRepo; if (!repo) return;
+    answer = String(answer || '').trim();
+    if (!answer) { toast('Pick an option or type an answer'); return; }
+    try {
+      await postJson('/api/v1/projects/' + encodeURIComponent(repo) + '/questions/' + encodeURIComponent(qid) + '/answer',
+        {answer: answer});
+      toast('Answered — the manager loop commits the comment on its next pass');
+      await loadRoom();
+    } catch (e) { toast(e.message); }
+  }
   async function loadRoom() {
     if (!state.roomRepo) return;
     try {
@@ -268,10 +341,45 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
     results.querySelectorAll('[data-art]').forEach(b => b.onclick = () => openArtifact(d.repo, b.dataset.art));
     const qs = $('rQuestions'); const qlist = d.questions_detail || [];
     if (!qlist.length) qs.innerHTML = '<div class="empty">No questions in docs/questions.</div>';
-    else qs.innerHTML = qlist.map(q => '<div class="q"><div class="qtitle">' + glyph(q.urgency) + ' ' + esc(q.title) + '</div>' + (q.body ? '<div class="qbody">' + esc(q.body) + '</div>' : '') + '<div class="opts">' + (q.options || []).map(o => '<span>' + esc(o) + '</span>').join('') + '</div>' + (q.answer ? '<div class="answered">Answered: ' + esc(q.answer) + ' · ' + esc(q.answered_by || '') + '</div>' : '<div class="answered">Open — answering lands in Phase 2.</div>') + '</div>').join('');
+    else {
+      qs.innerHTML = qlist.map(q => {
+        const opts = (q.options || []).map(o => '<button type="button" data-qid="' + esc(q.id) + '" data-answer="' + esc(o) + '">' + esc(o) + '</button>').join('');
+        const answered = q.answer
+          ? '<div class="answered">Answered: ' + esc(q.answer) + ' · ' + esc(q.answered_by || '') + ' · ' + esc(q.answer_receipt || 'queued')
+            + (q.answer_path ? ' · <button type="button" class="linkbtn" data-art="' + esc(q.answer_path) + '">comment</button>' : '')
+            + (q.answer_commit ? ' (' + esc(String(q.answer_commit).slice(0, 10)) + ')' : '') + '</div>'
+          : '';
+        const answerForm = q.answer ? ''
+          : '<div class="qanswer"><div class="opts">' + opts + '</div>'
+            + '<div class="qfree"><input type="text" data-qfree="' + esc(q.id) + '" placeholder="or type an answer…" aria-label="Answer ' + esc(q.title) + '">'
+            + '<button type="button" data-qsend="' + esc(q.id) + '">Answer</button></div></div>';
+        return '<div class="q"><div class="qtitle">' + glyph(q.urgency) + ' ' + esc(q.title) + '</div>'
+          + (q.body ? '<div class="qbody">' + esc(q.body) + '</div>' : '') + answerForm + answered + '</div>';
+      }).join('');
+      qs.querySelectorAll('[data-answer]').forEach(b => b.onclick = () => answerQuestion(b.dataset.qid, b.dataset.answer));
+      qs.querySelectorAll('[data-qsend]').forEach(b => b.onclick = () => {
+        const inp = qs.querySelector('[data-qfree="' + CSS.escape(b.dataset.qsend) + '"]');
+        answerQuestion(b.dataset.qsend, inp ? inp.value.trim() : '');
+      });
+      qs.querySelectorAll('[data-art]').forEach(b => b.onclick = () => openArtifact(d.repo, b.dataset.art));
+    }
     const tl = $('rTimeline'); const msgs = d.messages || [];
-    if (!msgs.length) tl.innerHTML = '<div class="empty">No messages yet. The composer lands in Phase 2; Phase 1 is read-only.</div>';
-    else tl.innerHTML = msgs.map(m => '<div class="msg"><div class="who">' + esc(m.who || 'you') + ' · ' + esc(m.created) + ' · ' + esc(m.receipt) + '</div>' + esc(m.text) + '</div>').join('');
+    if (!msgs.length) tl.innerHTML = '<div class="empty">No messages yet. Type below to send one to this room.</div>';
+    else {
+      tl.innerHTML = msgs.map(m => {
+        const receipt = '<span class="receipt ' + esc(m.receipt) + '">' + esc(m.receipt) + '</span>';
+        const link = m.result_path
+          ? ' · <button type="button" class="linkbtn" data-art="' + esc(m.result_path) + '">' + esc(m.result_path) + '</button>'
+            + (m.result_commit ? ' (' + esc(String(m.result_commit).slice(0, 10)) + ')' : '')
+          : '';
+        const why = m.receipt_note ? '<div class="why">' + esc(m.receipt_note) + '</div>' : '';
+        return '<div class="msg"><div class="who">' + esc(m.who || 'you') + ' · ' + esc(m.created) + ' · ' + receipt + link + '</div>'
+          + '<div class="body">' + esc(m.text).replace(/\n/g, '<br>') + '</div>' + why + '</div>';
+      }).join('');
+      tl.querySelectorAll('[data-art]').forEach(b => b.onclick = () => openArtifact(d.repo, b.dataset.art));
+    }
+    $('composerRepo').textContent = d.repo;
+    $('composerText').placeholder = 'Message ' + d.repo + '…';
   }
   async function loadProjects() {
     if (!state.token) { showAuth(); return; }
@@ -309,6 +417,7 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
   $('rRefresh').onclick = loadRoom;
   $('orderReset').onclick = () => { state.order = []; localStorage.removeItem('fleet-order'); applyOrder(state.projects); saveOrder(); render(); };
   $('back').onclick = closeRoom;
+  $('composer').onsubmit = sendMessage;
   $('forget').onclick = () => { state.token = ''; sessionStorage.removeItem('fleet-token'); if (state.streamAbort) state.streamAbort.abort(); $('grid').innerHTML = ''; showAuth(); };
   $('authForm').onsubmit = (ev) => { ev.preventDefault(); state.token = $('token').value.trim(); if (!state.token) return; sessionStorage.setItem('fleet-token', state.token); $('auth').hidden = true; loadProjects(); connectStream(); };
   document.addEventListener('keydown', (ev) => {
