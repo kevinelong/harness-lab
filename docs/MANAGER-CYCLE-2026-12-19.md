@@ -292,3 +292,46 @@
 - **Checks after last edit.** `plan-status.ps1` across 21 projects; `gh pr view/list` lumen #17 + iimage #35/#36;
   preflight `-DryRun` local-llm-lab (5/5 released) and aa (released); `git status` on Q70 repos; nightly log tails;
   `check-docs.py` and `check-claims.py` in harness-lab.
+
+## 08:30
+
+- **Measured at start.** Held PR: lumen #17 (`0041-media-keys`, head `adfdf1df`, `needs-human`,
+  CONFLICTING/DIRTY; body Gate exit 0 + Acceptance exit 0, 0.88.0 -> 0.89.0) - still conflicting, left for Kevin
+  (rebase or close). Review PRs (unheld, report only): iimage #35 (`4fada60f`, MERGEABLE/CLEAN) and #36
+  (`39cd5b47`, MERGEABLE/CLEAN) - await a person's merge; reported, not merged. Blocked rows: iimage 2 (#35/#36
+  merge waits), lumen 1 (#17), zimage-native `port-gaps` (decide-fate, repo stopped), zimage-scenes
+  `reference-conditioning-per-character` (timed out 240 min, frozen prefix). None is a checker defect.
+- **Fleet / claimability.** The frozen-rotation row landed at `7e5f5ce` (harness-lab pending 0 of 66); overnight
+  08:14 and 08:29 log `skip project diagram-bench: frozen evidence tree under devloop noRounds`; aa
+  `powerup-hud-icons` landed `34e9b06` at 08:22. **A round is in flight in local-llm-lab**: overnight's
+  fleet-round call started 08:29:42 and claimed `ollama-v0-40-25-rc0-declaration-and-readbacks` at 08:29:47
+  (driver pid 92136 alive, omp.exe worker child in `local-llm-lab-work`, budget 15 m) - left alone. 15ball-scoresheet,
+  musictag-lab, harness-manager-android pending 1 each, still refused on Q70 dirty trees (re-measured: untracked
+  `WireTest.kt`; `bin/` + `server/tmp-fixture/`; ` M apply_genre.py` + raw logs); diagram-bench pending 1 frozen
+  (Q71). Claimable work exists in rotation; nothing queued.
+- **Checker defect fixed: plan-status read a live fleet-launched driver as dead (plan-loop 0.2.12, `778c998`
+  pushed).** `plan-status.ps1 -Repo C:/Users/kevin/local-llm-lab` printed `driver alive: False (logs\run-plan.pid
+  names pid 92136, which is not a live driver ...)` while pid 92136 was alive (CIM: `powershell.exe -NoProfile
+  -ExecutionPolicy Bypass -EncodedCommand <base64>`), named by `logs/run-plan.pid`, with its omp.exe worker in the
+  worktree. Cause: fleet-round.ps1/overnight.ps1 launch the driver with `-EncodedCommand`, so the CommandLine holds
+  neither `run-plan.ps1` nor the repo path; the match needs the decoded text. Fix: `CommandLineText` (raw line plus
+  decoded script) is what the repo-scoped and global matches read. Test `test-plan-status.ps1` case (7)
+  (`Start-RepoDriver -EncodedRepo`): base = the measured False, after = True with its pid and sibling still False;
+  **36/36 exit 0**. Live read now `driver alive: True (pid 92136, published in ...)`. Version 0.2.11 -> 0.2.12
+  (patch) in `version.py` and README; `gate-version-claims.ps1` 12/12, `gate-preflight.ps1` 10/10.
+- **Two selectors contend for `fleet-round.lock` (measured, no action).** overnight log 07:59:43 and 08:14:37
+  `short round: local-llm-lab ended in 1-2 s ... a refusal`: the scheduled fleet-round tick held the lock in the same
+  minute (:11 vs :14/:29), so the `-Only` call printed "another runner holds fleet-round.lock" and did nothing.
+  Cost 1-2 s per tick, no row lost; the 08:29 tick got through and claimed.
+- **Nightly unchanged.** iimage Dec 19 02:30 sweep FAIL (4/40) + app-driven FAIL (1/6) - recurring; lumen, fc,
+  harness-lab, local-llm-lab pass; local-voice-models Dec 19 FAIL (coqui source 000) predates the 03:44 0.1.2
+  repair (2/2 done) - next sweep is the check.
+- **Host / actions.** 33.42 GiB free physical, 44.05 of 71.96 GiB commit; WSL no running distributions; no model
+  loaded. Nothing merged, queued, started, restarted, published, released or deleted; no steering.
+- **Left for Kevin.** Q70 (three dirty trees), Q71 (frozen diagram-bench queue); rebase or close lumen #17; merge
+  iimage #35 and #36; Q69; zimage-native `port-gaps`; zimage-scenes `reference-conditioning-per-character`; iimage
+  recurring nightly reds; harness-lab Q59/Q64/Q65/Q68.
+- **Checks after last edit.** `test-plan-status.ps1` 36/36 exit 0; live `plan-status.ps1` local-llm-lab driver
+  alive: True; `gate-version-claims.ps1` 12/12; `gate-preflight.ps1` 10/10; plan-loop push `778c998` on origin
+  master; `plan-status.ps1` across 23 projects; `gh pr view/list` lumen #17 + iimage #35/#36; fleet-round/overnight
+  logs; `check-docs.py` and `check-claims.py` in harness-lab.
