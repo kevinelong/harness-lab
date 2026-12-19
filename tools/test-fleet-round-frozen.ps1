@@ -109,6 +109,37 @@ exit /b 0
     $r2 = Invoke-Decision $onlyHere
     Assert-Check 'a registry whose only pending project is frozen takes no row' ($r2.code -eq 0 -and (Has-Line $r2.text 'skip=true') -and ($r2.text -notmatch '(?m)^rotation:')) ("exit {0}: {1}" -f $r2.code, $r2.text)
 
+    # 2b. overnight.ps1 (restarted every 15 min by omp-loop-claim) ranks projects by pending count and must skip a
+    #     project under noRounds too, even when that frozen project holds the largest queue.
+    $overnight = Join-Path $PSScriptRoot 'overnight.ps1'
+    $hereOv = Join-Path $root 'overnight-here'
+    New-Item -ItemType Directory -Force -Path $hereOv | Out-Null
+    Write-Utf8 (Join-Path $hereOv 'devloop.json') (@{
+        noRounds = @($frozenRoot)
+        projects = @(@{ name = 'frozen'; path = $frozenRepo }, @{ name = 'live'; path = $liveRepo })
+    } | ConvertTo-Json -Depth 5)
+    $planStatusOv = Join-Path $root 'plan-status-overnight.ps1'
+    Write-Utf8 $planStatusOv @'
+param([string]$Repo)
+$leaf = Split-Path -Leaf $Repo
+if ($leaf -eq 'frozen-repo') { Write-Output 'pending 2 | running 0 | done 0 | blocked 0 of 2' }
+else { Write-Output 'pending 1 | running 0 | done 0 | blocked 0 of 1' }
+Write-Output 'next: x-row'
+'@
+    $called = Join-Path $root 'overnight-called.txt'
+    $fleetStub = Join-Path $root 'fleet-stub.ps1'
+    Write-Utf8 $fleetStub @"
+param([string[]]`$Only, [int]`$Max, [int]`$MaxPending, [int]`$Minutes)
+Add-Content -LiteralPath '$called' -Value (`$Only -join ',')
+Write-Output 'rounds: 0 ran, 0 skipped'
+exit 0
+"@
+    $outOv = & powershell -NoProfile -ExecutionPolicy Bypass -File $overnight -Here $hereOv -FleetRound $fleetStub -PlanStatus $planStatusOv -Until '23:59' -Once 2>&1
+    $ovCode = $LASTEXITCODE
+    $ovText = (((@($outOv) | ForEach-Object { "$_" }) -join "`n") -replace "`r", '')
+    $calledText = if (Test-Path -LiteralPath $called) { (Get-Content -Raw -LiteralPath $called) -replace "`r", '' } else { '' }
+    Assert-Check 'overnight skips the frozen project even when it has the longest queue' ($ovCode -eq 0 -and ($calledText.Trim() -eq 'live')) ("exit {0}: called=[{1}]: {2}" -f $ovCode, $calledText.Trim(), $ovText)
+
     # 3. The existing fleet-round test still passes.
     $existing = Join-Path $PSScriptRoot 'test-fleet-round.ps1'
     $outExisting = & powershell -NoProfile -ExecutionPolicy Bypass -File $existing 2>&1
