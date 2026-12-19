@@ -397,3 +397,37 @@
   15ball-scoresheet/musictag-lab/diagram-bench/zimage-native/zimage-scenes/aa; `gh pr view` lumen #17, iimage #35/#36;
   `git status --short` Q70 repos; nightly log tails; fleet-round/overnight logs; `check-docs.py` and `check-claims.py`
   in harness-lab.
+
+## 10:00
+
+- **Measured at start.** Held PR: lumen #17 (`0041-media-keys`, head `adfdf1df`, `needs-human`, CONFLICTING/DIRTY;
+  body Gate exit 0 + Acceptance exit 0, 0.88.0 -> 0.89.0) - not mergeable, left for Kevin (rebase or close). Review
+  PRs (unheld, report only): iimage #35 (`4fada60f`, MERGEABLE/CLEAN, fix 0.241.0 -> 0.241.1) and #36 (`39cd5b47`,
+  MERGEABLE/CLEAN, docs only, no version bump) await a person's merge; reported, not merged. Blocked rows: iimage 2
+  (#35/#36 merge waits), lumen 1 (#17 wait), zimage-native `port-gaps` (decide-fate), zimage-scenes
+  `reference-conditioning-per-character` (timeout, frozen prefix) - none a checker defect; no repair row queued.
+- **local-llm-lab round landed.** 09:14:42 fleet-round claimed `nemochonk-nano-95b-a7b-preview-is-tested`; it finished
+  09:47:53 and landed at `908807f` (measured 2322.3 s; pending 2 | done 26 of 28). Remaining head
+  `muse-glimmer-1-5-30b-is-tested-on-llama-cpp`, then `agent-harness-readbacks-and-cheap-fts5-memory-test`; preflight
+  `-DryRun -Main main` at 10:00:32 **released** both (gate FAIL: result/evidence file missing). Claimable work exists
+  in rotation; nothing queued.
+- **09:59 tick refused in harness-manager-android (Q70 dirty tree).** `fleet-round.ps1` rotated after local-llm-lab to
+  harness-manager-android (`1 pending`), claimed `qr-pairing-payload-parser`, refused in 20 s (`working tree is not
+  clean`, `?? app/src/test/java/lab/harness/manager/WireTest.kt`), released the claim; master smoke green (gradle
+  exit 0, 11.6 s). Same for 15ball (`?? bin/`, `?? server/tmp-fixture/`) and musictag (` M apply_genre.py` +
+  raw logs) at the next ticks before rotation wraps back to local-llm-lab. Q70 stands; nothing touched.
+- **aa working tree shows CRLF-only churn** (` M alien-alley.html`, ` M index.html`; `git diff --ignore-cr-at-eol`
+  empty), no pending rows - measured, no action.
+- **Nightly unchanged.** iimage Dec 19 sweep FAIL (4/40) + app-driven FAIL (`move-confirm-responsive`) recurring; lumen,
+  fc, harness-lab, local-llm-lab pass; local-voice-models Dec 19 FAIL predates the 03:44 0.1.2 repair (2/2 done).
+- **Host / actions.** 35.15 GiB free physical, 42.03 of 71.96 GiB commit; WSL no running distributions; no model
+  loaded; no `run-plan.pid` live. Nothing merged, queued, started, restarted, published, released or deleted; no
+  steering; no new phone comment since `e206682` (09:01).
+- **Left for Kevin.** Q70 (three dirty trees), Q71 (frozen diagram-bench queue); rebase or close lumen #17; merge
+  iimage #35 and #36; Q69; zimage-native `port-gaps`; zimage-scenes `reference-conditioning-per-character`; iimage
+  recurring nightly reds; harness-lab Q59/Q64/Q65/Q68.
+- **Checks after last edit.** `plan-status.ps1` iimage/lumen/zimage-native/zimage-scenes/local-llm-lab/harness-lab/
+  harness-manager-android/15ball-scoresheet/musictag-lab/diagram-bench/aa; preflight `-DryRun -Main main`
+  local-llm-lab (2/2 released); `gh pr list/view` lumen #17, iimage #35/#36; `git status --short` + `git diff
+  --ignore-cr-at-eol` Q70 repos and aa; fleet-round/overnight logs; nightly log tails; `check-docs.py` and
+  `check-claims.py` in harness-lab.
