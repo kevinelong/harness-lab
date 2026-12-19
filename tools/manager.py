@@ -1268,6 +1268,7 @@ def _state_db():
         who text,
         created text not null,
         receipt text not null default 'queued',
+        receipt_note text,
         result_path text,
         result_commit text,
         acted_at text
@@ -1279,8 +1280,24 @@ def _state_db():
         answer text not null,
         answered_by text,
         answered_at text not null,
+        receipt text not null default 'queued',
+        receipt_note text,
+        result_path text,
+        result_commit text,
+        acted_at text,
         primary key (repo, question_id)
     )''')
+    # Phase 2 added receipt/link columns to both tables; a Phase 1 database on disk is migrated in place rather than
+    # recreated, so already-answered questions and queued messages keep their rows.
+    for table, columns in (
+        ('project_messages', (('receipt_note', 'text'),)),
+        ('question_answers', (('receipt', "text not null default 'queued'"), ('receipt_note', 'text'),
+                              ('result_path', 'text'), ('result_commit', 'text'), ('acted_at', 'text'))),
+    ):
+        have = {row[1] for row in c.execute('pragma table_info(%s)' % table)}
+        for name, decl in columns:
+            if name not in have:
+                c.execute('alter table %s add column %s %s' % (table, name, decl))
     c.commit()
     return c
 
@@ -1393,7 +1410,8 @@ def project_questions(root):
             if not isinstance(q, dict):
                 continue
             qid = str(q.get('id') or name[:-5])
-            answer = db.execute('select answer, answered_by, answered_at from question_answers where repo=? and question_id=?',
+            answer = db.execute('select answer, answered_by, answered_at, receipt, result_path, result_commit '
+                                'from question_answers where repo=? and question_id=?',
                                 (root, qid)).fetchone()
             out.append({
                 'id': qid,
@@ -1406,6 +1424,9 @@ def project_questions(root):
                 'answer': answer['answer'] if answer else None,
                 'answered_by': answer['answered_by'] if answer else None,
                 'answered_at': answer['answered_at'] if answer else None,
+                'answer_receipt': answer['receipt'] if answer else None,
+                'answer_path': answer['result_path'] if answer else None,
+                'answer_commit': answer['result_commit'] if answer else None,
             })
     finally:
         db.close()
@@ -1499,7 +1520,7 @@ def project_room(name, root):
     db = _state_db()
     try:
         msgs = [dict(r) for r in db.execute(
-            'select id, client_id, repo, text, row_id, who, created, receipt, result_path, result_commit, acted_at '
+            'select id, client_id, repo, text, row_id, who, created, receipt, receipt_note, result_path, result_commit, acted_at '
             'from project_messages where repo=? order by id desc limit 50', (name,))]
     finally:
         db.close()
@@ -1568,6 +1589,122 @@ def answer_question(name, root, qid, body, who):
         db.close()
     _audit_control('answer', root, qid, answer, who)
     return 200, {'ok': True, 'changed': True, 'answer': saved}
+
+
+def _last_commit_for(root, rel):
+    out = _git(root, 'log', '-1', '--format=%h', '--', rel, timeout=20)
+    return (out.stdout or '').strip() if out.returncode == 0 else ''
+
+
+def drain_control(name, root):
+    """Phase 2 write pass: queued room messages and unanswered question answers become audited manager comments.
+
+    Called at the start of a manager-loop cycle (and by the selftest). Each queued project_messages row and each
+    question_answers row whose receipt is still queued goes through the same comment() verb the /comment and --say
+    doors use, so the write is one committed docs/reviews file with the same name/hash idempotency and audit line; the
+    receipt then becomes acted with result_path/result_commit/acted_at. While a round is live in the repository nothing
+    is written from the queue: the receipt stays queued and receipt_note names the live row, so the next cycle retries.
+    A permanent refusal (for example a message naming a row not in the ledger) becomes receipt refused with the reason.
+    Repeating the pass writes nothing - acted rows are no longer selected, and a comment that already exists is
+    returned unchanged by comment().
+    """
+    db = _state_db()
+    try:
+        msgs = [dict(r) for r in db.execute(
+            "select id, client_id, repo, text, row_id, who, receipt_note from project_messages "
+            "where repo=? and receipt='queued' order by id", (name,))]
+        answers = [dict(r) for r in db.execute(
+            "select repo, question_id, question, answer, answered_by from question_answers "
+            "where repo=? and receipt='queued' order by answered_at, question_id", (root,))]
+    finally:
+        db.close()
+    if not msgs and not answers:
+        return {'ok': True, 'acted': 0, 'refused': 0, 'queued': 0, 'items': []}
+    live = live_claim(root)
+    db = _state_db()
+    try:
+        if live:
+            reason = 'a round is live on %s; the message waits until it ends' % live
+            for m in msgs:
+                db.execute('update project_messages set receipt_note=? where id=?', (reason, m['id']))
+            for a in answers:
+                db.execute('update question_answers set receipt_note=? where repo=? and question_id=?',
+                           (reason, a['repo'], a['question_id']))
+            db.commit()
+            return {'ok': True, 'acted': 0, 'refused': 0, 'queued': len(msgs) + len(answers),
+                    'live_row': live, 'reason': reason, 'items': []}
+
+        acted = refused = 0
+        items = []
+
+        def note_acted(table, key_sql, key_args, rel, commit):
+            stamp = _now_iso()
+            db.execute("update %s set receipt='acted', result_path=?, result_commit=?, acted_at=?, receipt_note=NULL %s"
+                       % (table, key_sql), (rel, commit or None, stamp) + tuple(key_args))
+            db.commit()
+
+        def note_refused(table, key_sql, key_args, error):
+            db.execute("update %s set receipt='refused', receipt_note=? %s" % (table, key_sql),
+                       (str(error)[:500],) + tuple(key_args))
+            db.commit()
+
+        def note_delayed(table, key_sql, key_args, reason):
+            db.execute("update %s set receipt_note=? %s" % (table, key_sql), (str(reason)[:500],) + tuple(key_args))
+            db.commit()
+
+        for m in msgs:
+            code, res = comment(root, {'text': m['text'], 'row': m['row_id']}, m['who'] or 'manager/control')
+            where = 'where id=?'
+            key = (m['id'],)
+            if code == 200 and res.get('ok'):
+                rel = res.get('path') or ''
+                commit = res.get('commit') or (_last_commit_for(root, rel) if rel else '')
+                note_acted('project_messages', where, key, rel, commit)
+                acted += 1
+                items.append({'kind': 'message', 'id': m['id'], 'receipt': 'acted', 'path': rel, 'commit': commit})
+            elif code == 409:
+                # A live round or a transient commit refusal delays the message rather than consuming it: the receipt
+                # stays queued with the reason so the next cycle retries.
+                reason = res.get('error') or ('a round is live on %s' % res.get('live_row'))
+                note_delayed('project_messages', where, key, reason)
+                items.append({'kind': 'message', 'id': m['id'], 'receipt': 'queued', 'reason': reason})
+            else:
+                error = str(res.get('error') or ('HTTP %d' % code))
+                note_refused('project_messages', where, key, error)
+                refused += 1
+                items.append({'kind': 'message', 'id': m['id'], 'receipt': 'refused', 'error': error})
+
+        for a in answers:
+            qid = a['question_id']
+            who = a.get('answered_by') or 'manager/control'
+            answer_text = 'Answer: %s' % a['answer']
+            head = 'Question %s: %s\n\n' % (qid, str(a.get('question') or qid))
+            if len(head) + len(answer_text) > MAX_COMMENT:
+                head = 'Question %s:\n\n' % qid
+                if len(head) + len(answer_text) > MAX_COMMENT:
+                    answer_text = answer_text[:max(0, MAX_COMMENT - len(head))]
+            code, res = comment(root, {'text': head + answer_text}, who)
+            where = 'where repo=? and question_id=?'
+            key = (a['repo'], qid)
+            if code == 200 and res.get('ok'):
+                rel = res.get('path') or ''
+                commit = res.get('commit') or (_last_commit_for(root, rel) if rel else '')
+                note_acted('question_answers', where, key, rel, commit)
+                acted += 1
+                items.append({'kind': 'answer', 'id': qid, 'receipt': 'acted', 'path': rel, 'commit': commit})
+            elif code == 409:
+                reason = res.get('error') or ('a round is live on %s' % res.get('live_row'))
+                note_delayed('question_answers', where, key, reason)
+                items.append({'kind': 'answer', 'id': qid, 'receipt': 'queued', 'reason': reason})
+            else:
+                error = str(res.get('error') or ('HTTP %d' % code))
+                note_refused('question_answers', where, key, error)
+                refused += 1
+                items.append({'kind': 'answer', 'id': qid, 'receipt': 'refused', 'error': error})
+    finally:
+        db.close()
+    queued = sum(1 for i in items if i.get('receipt') == 'queued')
+    return {'ok': True, 'acted': acted, 'refused': refused, 'queued': queued, 'items': items}
 
 
 def resolve_artifact(root, rel):
@@ -2426,6 +2563,67 @@ def selftest():
     check('a claim whose process has exited does not refuse a comment',
           s == 200 and (stale or {}).get('changed') is True, 'code=%s %r' % (s, stale))
     os.remove(os.path.join(claim_dir, 'a-dead-row.json'))
+
+    # -- project control Phase 2: the manager loop's write pass turns queued messages and question answers into the same
+    # committed, audited docs/reviews comments; a live round keeps the receipt queued with the reason; repeating the
+    # pass writes nothing.
+    drained = drain_control('selftest-repo', d)
+    s, room3 = get('/api/v1/projects/selftest-repo', ctrl)
+    m3 = next((m for m in (room3 or {}).get('messages', []) if m['client_id'] == 'selftest-msg-1'), {})
+    msg_path = str(m3.get('result_path') or '')
+    msg_full = os.path.join(d, *msg_path.split('/')) if msg_path else ''
+    msg_text = open(msg_full, encoding='utf-8').read() if msg_full and os.path.exists(msg_full) else ''
+    msg_commit = subprocess.run(['git', '-C', d, 'log', '-1', '--format=%h', '--', msg_path],
+                                capture_output=True, text=True).stdout.strip() if msg_path else ''
+    check('a chat message becomes a committed manager comment',
+          drained.get('ok') is True and msg_path.startswith('docs/reviews/') and bool(msg_full)
+          and os.path.exists(msg_full) and 'Please keep the card concise.' in msg_text
+          and msg_commit != '' and msg_commit == str(m3.get('result_commit') or ''),
+          'path=%r commit=%r drain=%r' % (msg_path, msg_commit, drained))
+    qpost = next((q for q in (room3 or {}).get('questions_detail', []) if q['id'] == 'q1'), {})
+    ans_path = str(qpost.get('answer_path') or '')
+    ans_full = os.path.join(d, *ans_path.split('/')) if ans_path else ''
+    ans_text = open(ans_full, encoding='utf-8').read() if ans_full and os.path.exists(ans_full) else ''
+    ans_commit = subprocess.run(['git', '-C', d, 'log', '-1', '--format=%h', '--', ans_path],
+                                capture_output=True, text=True).stdout.strip() if ans_path else ''
+    check('an answer becomes a committed manager comment',
+          qpost.get('answer_receipt') == 'acted' and ans_path.startswith('docs/reviews/')
+          and bool(ans_full) and os.path.exists(ans_full) and 'q1' in ans_text and 'Answer: yes' in ans_text
+          and ans_commit != '' and ans_commit == str(qpost.get('answer_commit') or ''),
+          'path=%r commit=%r answer=%r' % (ans_path, ans_commit, qpost.get('answer')))
+    check('a message receipt becomes acted with a result link',
+          m3.get('receipt') == 'acted' and bool(m3.get('acted_at'))
+          and msg_path == m3.get('result_path') and bool(m3.get('result_commit')),
+          'receipt=%r path=%r commit=%r' % (m3.get('receipt'), m3.get('result_path'), m3.get('result_commit')))
+    head_after_drain = subprocess.run(['git', '-C', d, 'rev-parse', 'HEAD'],
+                                      capture_output=True, text=True).stdout.strip()
+    again_drain = drain_control('selftest-repo', d)
+    head_after_again = subprocess.run(['git', '-C', d, 'rev-parse', 'HEAD'],
+                                      capture_output=True, text=True).stdout.strip()
+    check('a repeated drain writes nothing',
+          again_drain.get('acted') == 0 and again_drain.get('refused') == 0
+          and head_after_again == head_after_drain, 'again=%r' % (again_drain,))
+    with open(os.path.join(claim_dir, 'a-live-row.json'), 'w', encoding='utf-8') as fh:
+        json.dump({'id': 'a-live-row', 'files': [], 'pid': os.getpid(), 'started': '2026-12-13T00:00:00Z'}, fh)
+    live_post_s, _ = get('/api/v1/projects/selftest-repo/messages', ctrl, 'POST',
+                         {'client_id': 'selftest-msg-live', 'text': 'Hold this steering until the round ends.'})
+    live_drain = drain_control('selftest-repo', d)
+    s, room4 = get('/api/v1/projects/selftest-repo', ctrl)
+    m4 = next((m for m in (room4 or {}).get('messages', []) if m['client_id'] == 'selftest-msg-live'), {})
+    check('a message sent during a live round stays queued with the reason',
+          live_post_s == 200 and m4.get('receipt') == 'queued'
+          and 'a-live-row' in str(m4.get('receipt_note') or '')
+          and live_drain.get('queued', 0) >= 1 and not m4.get('result_path'),
+          'receipt=%r note=%r drain=%r' % (m4.get('receipt'), m4.get('receipt_note'), live_drain))
+    os.remove(os.path.join(claim_dir, 'a-live-row.json'))
+    live_drain2 = drain_control('selftest-repo', d)
+    s, room5 = get('/api/v1/projects/selftest-repo', ctrl)
+    m5 = next((m for m in (room5 or {}).get('messages', []) if m['client_id'] == 'selftest-msg-live'), {})
+    check('the delayed message is acted on once the round ends',
+          m5.get('receipt') == 'acted' and bool(m5.get('result_path'))
+          and live_drain2.get('acted', 0) >= 1,
+          'receipt=%r path=%r' % (m5.get('receipt'), m5.get('result_path')))
+
     check('the fleet list is the driver registry, not a literal',
           ROOTS.get('harness-lab', '').lower().endswith('harness-lab') and len(ROOTS) >= 4,
           'roots=%d' % len(ROOTS))
@@ -2570,6 +2768,8 @@ def main():
     ap.add_argument('--list', action='store_true', dest='list_tokens')
     ap.add_argument('--fingerprints', action='store_true', help='with --list: the SHA-256 prefix a device token has')
     ap.add_argument('--say', metavar='REPO', help='the desk comment: writes docs/reviews/<row|fleet>-<hash>.md, audited, no token')
+    ap.add_argument('--drain-control', metavar='REPO',
+                    help='apply queued room messages and unanswered questions as committed comments (repo name or path)')
     ap.add_argument('--unblock', metavar='REPO', help='the desk unblock: re-queues a blocked row whose acceptance is green at the clean trunk, audited, no token')
     ap.add_argument('--text', default=None, help='with --say or --unblock: the message or note (otherwise it is read from stdin)')
     ap.add_argument('--row', default=None, help='with --say or --unblock: the row the message or write is about')
@@ -2618,6 +2818,17 @@ def main():
         code, answer = comment(root, {'text': text, 'row': a.row}, who)
         print(json.dumps(answer, indent=1))
         sys.exit(0 if code == 200 else 1)
+    if a.drain_control:
+        target = a.drain_control
+        root = ROOTS.get(target) or (target if os.path.isdir(target) else None)
+        if not root:
+            sys.exit('no repository named %r; known: %s' % (target, ', '.join(sorted(ROOTS))))
+        name = target if target in ROOTS else next(
+            (n for n, p in ROOTS.items() if os.path.normcase(os.path.abspath(p)) == os.path.normcase(os.path.abspath(root))),
+            os.path.basename(root.rstrip('\\/')))
+        summary = drain_control(name, root)
+        print(json.dumps(summary, indent=1))
+        sys.exit(0 if summary.get('ok') else 1)
     if a.issue:
         token, record = issue_token(a.issue, a.label, a.days, a.rotate)
         print('device %s issued - shown once, stored as a hash:' % record['id'])
