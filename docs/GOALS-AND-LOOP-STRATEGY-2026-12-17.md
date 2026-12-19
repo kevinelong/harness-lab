@@ -51,6 +51,13 @@ The work is a measured, unattended software and research factory on this machine
 | **goproverbs** | `D:\projects\goproverbs` | Experimental Rust Go player with weighted, explainable heuristics. |
 | **ace-shot-diagrams** | `C:\Users\kevin\projects\ace-shot-diagrams` | Interactive pool/billiards shot diagramming tool (web, Playwright gate). |
 | **zimage-scenes** | `C:\Users\kevin\ai_bench\zimage-scenes` | zimage scene set; its path sits under the `ai_bench` `noRounds` prefix, so the fleet rotation skips it. |
+| **alien-alley** | `C:\Users\kevin\aa` | Alien Alley game (Rust mechanics, HTML build and browser regressions, Android APK; gate `python tools/run_regressions.py`). Registered 2026-12-19. |
+| **harness-manager-android** | `C:\Users\kevin\harness-manager-android` | Android harness manager app (Gradle unit tests). Registered 2026-12-19. |
+| **stopmotion250** | `C:\Users\kevin\stopmotion250` | Blender stop-motion scene and motion check (`tools/check_motion.py`). Registered 2026-12-19. |
+| **strata** | `C:\Users\kevin\strata` | Node project with a `node --test` gate. Registered 2026-12-19. |
+| **15ball-scoresheet** | `C:\Users\kevin\score-ref\15ball-scoresheet` | Pool scoresheet web app plus Go server (`node --test && cd server && go test ./...`). Registered 2026-12-19. |
+| **musictag-lab** | `C:\Users\kevin\musictag-lab` | Music tagging experiments (gate `python -m py_compile album_split.py ingest.py`). Registered 2026-12-19. |
+| **diagram-bench** | `C:\Users\kevin\ai_bench\image-models-20261020` | Image-models benchmark workbench; its path sits under the `ai_bench` `noRounds` prefix, so it is frozen evidence and not an active rotation project. Registered 2026-12-19. |
 
 `tools/check-goals-doc.py --root .` keeps this table and `devloop.json` in step: it fails when an active project in
 the rotation is missing from this doc or when a backticked absolute path named here does not exist.
