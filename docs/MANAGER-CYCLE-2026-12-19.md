@@ -488,3 +488,35 @@
   fc/strata/stopmotion250; preflight `-DryRun -Main main` local-llm-lab; `gh pr list/view` iimage/lumen;
   `git status --short` Q70 repos; nightly log tails; fleet-round log tail; host memory and `wsl -l --running`;
   `check-docs.py` and `check-claims.py` in harness-lab.
+
+## 14:38
+
+- **iimage #35 and #36 merged by Kevin 14:34 PST** (2026-12-19T22:34:14Z / 22:34:19Z; merge commits `9055ea6`
+  convert-tail fix and `6cbfcbe` terminology review); iimage ledger now pending 0 | running 0 | done 233 | blocked 0 of
+  233, awaiting review none. lumen already pending 0 | done 43 | blocked 0 (#17 merged 12:05). Held PRs: none. Open
+  review PRs: none (`gh pr list --state open` empty for both repos).
+- **Blocked rows: 2, neither a checker defect.** zimage-native `port-gaps` (decide-fate: acceptance names no runnable
+  command; work already landed in iimage; repo stops per `docs/RESUME.md`) and zimage-scenes
+  `reference-conditioning-per-character` (timed out at 240 min with 2 commits; frozen `ai_bench` prefix). No repair row
+  queued.
+- **A round is live in local-llm-lab.** fleet-round claimed `agent-harness-readbacks-and-cheap-fts5-memory-test` at
+  14:38:27 (driver pid 81196 alive, engine omp, worker omp started 14:38:28, budget 60m; pending 1 | running 1 | done
+  27 of 28). The only claimable pending queue; left alone.
+- **Q70 dirty trees still bounce the other three queues.** harness-manager-android `?? WireTest.kt`; 15ball-scoresheet
+  `?? bin/`, `?? server/tmp-fixture/` (14:29:39 tick rotated to it and refused in 7 s, master smoke unfinished 0.3 s);
+  musictag-lab ` M apply_genre.py`, `?? fingerprint_raw.log`, `?? library_raw.jsonl` (14:29:12 and 14:37:48 ticks
+  refused in 8-9 s). diagram-bench skipped as frozen evidence tree (Q71 fix holding: `skip project diagram-bench`).
+- **Nightly unchanged.** iimage Dec 19 sweep FAIL + app-driven FAIL (`move-confirm-responsive`) recurring; lumen,
+  harness-lab, local-llm-lab pass; local-voice-models Dec 19 02:30 FAIL predates the 03:44 0.1.2 repair (pending 0 |
+  done 2 of 2, next sweep Dec 20).
+- **Phone control queue empty** (`project_messages` / `question_answers` queued=0; the one 16:47:36Z "blocked?"
+  message is acted).
+- **Host / actions.** 33.36 GiB free physical, 43.76/71.96 GiB commit headroom; WSL no running distributions; no
+  model loaded. Nothing merged, queued, fixed, started, restarted, published, released or deleted; no steering.
+- **Left for Kevin.** Q70 (three dirty trees), Q71 (frozen diagram-bench queue), Q69; zimage-native `port-gaps`;
+  zimage-scenes `reference-conditioning-per-character`; iimage recurring nightly reds; harness-lab Q59/Q64/Q65/Q68.
+- **Checks after last edit.** `plan-status.ps1` iimage/local-llm-lab/lumen/local-voice-models/zimage-native/
+  zimage-scenes/harness-lab/harness-manager-android/15ball-scoresheet/musictag-lab/diagram-bench; `gh pr list
+  --state open/all` iimage and lumen; `git status --short` Q70 repos; fleet-round/overnight/manager-loop logs; nightly
+  log tails; manager-state.db queued controls; host memory and `wsl -l --running`; `check-docs.py` and
+  `check-claims.py` in harness-lab.
