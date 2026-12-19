@@ -462,3 +462,29 @@
 - **Checks after last edit.** `plan-status.ps1` iimage/lumen/local-llm-lab/zimage-native/zimage-scenes;
   preflight `-DryRun -Main main` local-llm-lab (released); `gh pr list` lumen/iimage; fleet-round log tail; nightly
   log tails; host memory and `wsl -l --running`.
+
+## 12:14
+
+- **Measured at start.** Held PR: none. Review PRs (unheld, report only): iimage #35 (`4fada60f`, MERGEABLE/CLEAN,
+  fix 0.241.0 -> 0.241.1, body Gate exit 0 + Acceptance exit 0) and #36 (`39cd5b47`, MERGEABLE/CLEAN, docs-only, no
+  version bump, body Gate/Acceptance exit 0) still await a person's merge; reported, not merged. **lumen #17 merged
+  12:05:33 (`4c32232`, media keys/SMTC, 0.88.0 -> 0.89.0) by Kevin**: lumen ledger now pending 0 | done 43 | blocked 0
+  (was blocked 1). Blocked rows: iimage 2 (#35/#36 merge waits), zimage-native `port-gaps` (decide-fate, repo stops
+  per RESUME), zimage-scenes `reference-conditioning-per-character` (timeout, frozen prefix) - none a checker defect.
+- **Claimability.** Only pending work: local-llm-lab 1 (`agent-harness-readbacks-and-cheap-fts5-memory-test`),
+  preflight `-DryRun -Main main` at 12:15:16 **released** (gate FAIL: evidence file missing) - claimable, in rotation;
+  the previous `muse-glimmer-1-5-30b-is-tested-on-llama-cpp` landed at `0ba4719` (local-llm-lab 27/28 done).
+  harness-lab/aa/fc/strata/stopmotion250 pending 0. Q70 dirty trees unchanged (15ball `?? bin/`, `?? server/tmp-fixture/`;
+  harness-manager-android `?? WireTest.kt`; musictag-lab ` M apply_genre.py` + raw logs); diagram-bench frozen (Q71).
+  The 12:14:41 fleet-round tick refused 15ball-scoresheet in 7 s (Q70) before reaching local-llm-lab.
+- **Nightly unchanged.** iimage Dec 19 sweep FAIL + app-driven FAIL (`move-confirm-responsive`) recurring; harness-lab
+  Dec 19 pass; local-voice-models Dec 19 02:30 FAIL predates the 03:44 0.1.2 repair (2/2 done, next sweep Dec 20).
+- **Host / actions.** 33.80 GiB free physical, 42.71/71.96 GiB commit headroom; WSL no running distributions; no
+  round live; no model loaded. Nothing merged, queued, started, restarted, published, released or deleted; no steering.
+- **Left for Kevin.** Merge iimage #35 and #36; Q70 (three dirty trees), Q71 (frozen diagram-bench queue), Q69;
+  zimage-native `port-gaps`; zimage-scenes `reference-conditioning-per-character`; iimage recurring nightly reds;
+  harness-lab Q59/Q64/Q65/Q68.
+- **Checks after last edit.** `plan-status.ps1` iimage/local-llm-lab/lumen/zimage-native/zimage-scenes/harness-lab/aa/
+  fc/strata/stopmotion250; preflight `-DryRun -Main main` local-llm-lab; `gh pr list/view` iimage/lumen;
+  `git status --short` Q70 repos; nightly log tails; fleet-round log tail; host memory and `wsl -l --running`;
+  `check-docs.py` and `check-claims.py` in harness-lab.
