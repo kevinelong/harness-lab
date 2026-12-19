@@ -335,3 +335,35 @@
   alive: True; `gate-version-claims.ps1` 12/12; `gate-preflight.ps1` 10/10; plan-loop push `778c998` on origin
   master; `plan-status.ps1` across 23 projects; `gh pr view/list` lumen #17 + iimage #35/#36; fleet-round/overnight
   logs; `check-docs.py` and `check-claims.py` in harness-lab.
+
+## 09:00
+
+- **Measured at start.** Held PR: lumen #17 (`0041-media-keys`, head `adfdf1df`, `needs-human`, CONFLICTING/DIRTY;
+  body Gate exit 0 + Acceptance exit 0, 0.88.0 -> 0.89.0) - not mergeable, left for Kevin (rebase or close; steering
+  `e206682` answers the phone's "blocked?"). Review PRs (unheld, report only): iimage #35 (`4fada60f`, MERGEABLE/CLEAN)
+  and #36 (`39cd5b47`, MERGEABLE/CLEAN) await a person's merge; reported, not merged. Blocked rows: iimage 2 (#35/#36
+  merge waits), lumen 1 (#17 wait), zimage-native `port-gaps` (decide-fate, repo stops per RESUME), zimage-scenes
+  `reference-conditioning-per-character` (timed out 240 min, 2 commits; frozen `ai_bench` prefix). None is a checker
+  defect - no repair row queued.
+- **Claimability measured.** local-llm-lab is the live queue: 3 pending, preflight `-Main main` **released** for all
+  three (head `nemochonk-nano-95b-a7b-preview-is-tested`: `results/nemochonk-nano-2026-12-19.json` missing; then
+  `muse-glimmer-1-5-30b-is-tested-on-llama-cpp`, `agent-harness-readbacks-and-cheap-fts5-memory-test`). Default
+  `-Main master` reads unclassified only because the repo's trunk is `main` (devloop branch=main) - not a defect.
+  15ball-scoresheet (`C:\Users\kevin\score-ref\15ball-scoresheet`, `?? bin/`, `?? server/tmp-fixture/`) and
+  musictag-lab (` M apply_genre.py`, `?? fingerprint_raw.log`, `?? library_raw.jsonl`) re-measured dirty (Q70);
+  harness-manager-android still `?? WireTest.kt` (refused 08:59:42, Q70); diagram-bench frozen (Q71). Claimable work
+  exists in rotation; nothing queued and no fresh row needed.
+- **Phone control drained.** 08:59:42 launcher drained a manager/phone comment on lumen ("blocked?"), committed
+  `ae9fbc5`; answered with steering comment in lumen `docs/reviews/fleet-3be0e8c2.md` (`e206682`, pushed) summarising
+  the blocked state. No round was live in any repo (no `logs/run-plan.pid`).
+- **Nightly unchanged.** iimage Dec 19 sweep FAIL + app-driven FAIL (`move-confirm-responsive`) recurring; lumen, fc,
+  harness-lab, local-llm-lab pass; local-voice-models Dec 19 FAIL predates the 03:44 0.1.2 repair.
+- **Host / actions.** 33.88 GiB free physical, 43.13 GiB commit headroom. Nothing merged, queued, started, restarted,
+  published, released or deleted beyond the steering comment.
+- **Left for Kevin.** Q70 (three dirty trees), Q71 (frozen diagram-bench queue); rebase or close lumen #17; merge
+  iimage #35 and #36; Q69; zimage-native `port-gaps`; zimage-scenes `reference-conditioning-per-character`; iimage
+  recurring nightly reds; harness-lab Q59/Q64/Q65/Q68.
+- **Checks after last edit.** `plan-status.ps1` iimage/lumen/zimage-native/zimage-scenes/local-llm-lab/musictag-lab;
+  preflight `-DryRun -Main main` local-llm-lab (3/3 released), 15ball and musictag (released); `gh pr view` lumen #17,
+  iimage #35/#36; `git status --short` Q70 repos; nightly log tails; `check-docs.py` and `check-claims.py` in
+  harness-lab.
