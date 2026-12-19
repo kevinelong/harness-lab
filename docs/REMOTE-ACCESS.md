@@ -59,6 +59,12 @@ Attention states are derived in `attention_state()` from facts only: `urgent` (o
 The UI backs every state with colour + shape/glyph + words, shows the attention rail, and keeps grid order stable
 (localStorage order, drag to reorder). No caller-path file read was added: artifacts are allowlisted and confined.
 
+Blocked rows carry actionable detail (`blocked_detail` in the snapshot and room): `classify_blocker()` turns the
+stored review reason into a kind/label/action/link — `Needs merge` (with the PR URL and `Merge PR #N` link),
+`Needs answer`, `Gate failed`, `Scope blocked`, or `Needs review`. The tile line and room Now card show the blocked
+row id and action instead of only a count. Queued room messages show an immediate acknowledgement (and the last
+manager-loop cycle age from `logs/manager-loop.log` in the room's `manager` field) until the loop drains them.
+
 Refusals built in: no `MANAGER_TOKEN` and no device registry means it will not start; a non-loopback host needs
 `MANAGER_ALLOW_NONLOOPBACK=1` on purpose.
 

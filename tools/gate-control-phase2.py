@@ -10,6 +10,10 @@ required = (
     'a chat message becomes a committed manager comment',
     'an answer becomes a committed manager comment',
     'a message receipt becomes acted with a result link',
+    'a merge blocker names the row, action and link',
+    'a blocked row carries its label, action and blocker detail',
+    'the snapshot carries actionable blocked row detail',
+    'the room carries manager loop timing for queued acknowledgements',
 )
 ui = os.path.join(ROOT, 'tools', 'control_ui.html')
 missing = []
@@ -30,6 +34,10 @@ if 'id="composer"' not in html:
     missing.append('control_ui.html has no id="composer"')
 if '/messages' not in html or 'fetch(' not in html:
     missing.append('control_ui.html does not post messages')
+if 'blocked_detail' not in html:
+    missing.append('control_ui.html does not render blocked_detail')
+if 'queued-ack' not in html:
+    missing.append('control_ui.html does not acknowledge queued messages')
 if missing:
     print('gate-control-phase2: FAIL')
     for item in missing:

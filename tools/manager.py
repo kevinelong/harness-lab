@@ -1361,18 +1361,70 @@ def row_details(root, status=None):
     try:
         c = sqlite3.connect('file:%s?mode=ro' % p.replace('\\', '/'), uri=True)
         try:
-            q = 'select id, status, owner, finished, result_note, verified_commit from plan_rows'
+            have = {r[1] for r in c.execute('pragma table_info(plan_rows)')}
+            want = ('id', 'status', 'owner', 'finished', 'result_note', 'verified_commit')
+            cols = [col for col in want if col in have]
+            if 'id' not in cols or 'status' not in cols:
+                return []
+            q = 'select ' + ', '.join(cols) + ' from plan_rows'
             args = ()
             if status:
                 q += ' where status = ?'
                 args = (status,)
             q += ' order by id'
-            return [{'id': r[0], 'status': r[1], 'owner': r[2], 'finished': r[3],
-                     'result_note': r[4], 'verified_commit': r[5]} for r in c.execute(q, args)]
+            return [dict(zip(cols, (r[i] for i in range(len(cols))))) for r in c.execute(q, args)]
         finally:
             c.close()
     except sqlite3.Error:
         return []
+
+
+def classify_blocker(row_id, note):
+    """Turn one blocked row's stored reason into a person-facing kind, action and link.
+
+    Deterministic: a PR review block names the PR and the merge action; a red acceptance names the failing gate;
+    a question names the answer action. Unknown reasons stay a review block so no blocker is dropped.
+    """
+    note = str(note or '').strip()
+    low = note.lower()
+    url = None
+    m = re.search(r'https?://github\.com/\S+/pull/\d+', note)
+    if m:
+        url = m.group(0).rstrip('.,;:)')
+    num = None
+    mn = re.search(r'/pull/(\d+)', url or '')
+    if mn:
+        num = mn.group(1)
+    elif re.search(r'\bpr\s*#?\d+', low):
+        mp = re.search(r'\bpr\s*#?(\d+)', low)
+        if mp:
+            num = mp.group(1)
+    if 'pull request' in low or re.search(r'\bpr\s*#?\d+', low):
+        action = ('Merge PR #%s' % num) if num else 'Merge the pull request'
+        return {'id': row_id, 'title': '', 'kind': 'merge', 'label': 'Needs merge',
+                'action': action, 'url': url, 'reason': note or 'a pull request awaits a merge'}
+    if any(word in low for word in ('question', 'answer', 'steer', 'input')):
+        return {'id': row_id, 'title': '', 'kind': 'answer', 'label': 'Needs answer',
+                'action': 'Answer the question', 'url': url, 'reason': note or 'a question awaits an answer'}
+    if any(word in low for word in ('acceptance fails', 'gate', 'failed', 'red ')):
+        return {'id': row_id, 'title': '', 'kind': 'gate', 'label': 'Gate failed',
+                'action': 'Inspect the failing gate', 'url': url, 'reason': note}
+    if any(word in low for word in ('scope', 'declaration', 'outside')):
+        return {'id': row_id, 'title': '', 'kind': 'scope', 'label': 'Scope blocked',
+                'action': 'Resolve the scope block', 'url': url, 'reason': note}
+    return {'id': row_id, 'title': '', 'kind': 'review', 'label': 'Needs review',
+            'action': 'Review %s' % row_id, 'url': url, 'reason': note or 'a row awaits review'}
+
+
+def blocked_rows_detail(root):
+    out = []
+    for r in row_details(root, 'blocked'):
+        spec = _read_json(os.path.join(root, 'docs', 'rows', r['id'] + '.json'))
+        title = str(spec.get('title') or '') if isinstance(spec, dict) else ''
+        item = classify_blocker(r['id'], r.get('result_note'))
+        item['title'] = title or r['id']
+        out.append(item)
+    return out
 
 
 def recent_results(root, limit=3):
@@ -1449,8 +1501,20 @@ def attention_state(facts):
         return {'state': 'urgent', 'label': ATTENTION_LABELS['urgent'], 'color': ATTENTION_COLORS['urgent'],
                 'reason': 'Question: ' + str(urgent_q[0].get('title') or urgent_q[0].get('id')), 'rank': 0}
     if blocked:
-        return {'state': 'urgent', 'label': ATTENTION_LABELS['urgent'], 'color': ATTENTION_COLORS['urgent'],
-                'reason': '%d blocked row%s' % (blocked, '' if blocked == 1 else 's'), 'rank': 0}
+        rows = facts.get('blocked_rows') or []
+        primary = rows[0] if rows else None
+        label = primary.get('label') if primary else ATTENTION_LABELS['urgent']
+        if primary:
+            reason = '%s: %s' % (primary.get('action') or 'Needs you', primary.get('reason') or primary.get('id'))
+        else:
+            reason = '%d blocked row%s' % (blocked, '' if blocked == 1 else 's')
+        out = {'state': 'urgent', 'label': label or ATTENTION_LABELS['urgent'],
+               'color': ATTENTION_COLORS['urgent'], 'reason': reason, 'rank': 0}
+        if primary:
+            out['blocker'] = primary
+        if rows:
+            out['blocked_rows'] = rows
+        return out
     if running and stale:
         return {'state': 'error', 'label': ATTENTION_LABELS['error'], 'color': ATTENTION_COLORS['error'],
                 'reason': 'Heartbeat stale on %s' % (facts.get('current_row') or 'running row'), 'rank': 0}
@@ -1481,8 +1545,10 @@ def project_snapshot(name, root):
     hb = heartbeat_info(root)
     qs = project_questions(root)
     open_q = [q for q in qs if not q.get('answer')]
+    blocked_rows = blocked_rows_detail(root)
     facts = {
         'blocked': c.get('blocked', 0),
+        'blocked_rows': blocked_rows,
         'open_questions': open_q,
         'running': bool(current),
         'current_row': (current or {}).get('id'),
@@ -1498,6 +1564,7 @@ def project_snapshot(name, root):
         'current': ({'row': current.get('id'), 'owner': current.get('owner')} if current else None),
         'heartbeat': hb,
         'state': state,
+        'blocked_detail': blocked_rows,
         'questions': {'open': len(open_q), 'urgent': sum(1 for q in open_q if q['urgency'] == 'urgent'),
                       'steer': sum(1 for q in open_q if q['urgency'] == 'steer')},
         'results': recent_results(root),
@@ -1514,8 +1581,18 @@ def project_list():
     return out
 
 
+def manager_loop_info():
+    path = os.path.join(os.path.dirname(HERE), 'logs', 'manager-loop.log')
+    try:
+        age = max(0, int(time.time() - os.path.getmtime(path)))
+    except OSError:
+        age = None
+    return {'log_age_seconds': age, 'stale': age is None or age > 3600}
+
+
 def project_room(name, root):
     snap = project_snapshot(name, root)
+    snap['manager'] = manager_loop_info()
     qs = project_questions(root)
     db = _state_db()
     try:
@@ -2271,6 +2348,18 @@ def selftest():
           attention_state({'running': True, 'heartbeat_stale': True})['state'] == 'error')
     check('attention: a blocked row is urgent',
           attention_state({'blocked': 1})['state'] == 'urgent')
+    pr_blk = classify_blocker('0041-media-keys', 'review: pull request https://github.com/kevinelong/lumen/pull/17 awaits a merge')
+    check('a merge blocker names the row, action and link',
+          pr_blk.get('kind') == 'merge' and pr_blk.get('label') == 'Needs merge'
+          and pr_blk.get('action') == 'Merge PR #17' and pr_blk.get('url', '').endswith('/pull/17'), repr(pr_blk))
+    gate_blk = classify_blocker('a-row', 'acceptance fails on the branch: python tools/gate.py')
+    check('a red acceptance blocker names the failing gate',
+          gate_blk.get('kind') == 'gate' and gate_blk.get('label') == 'Gate failed'
+          and 'failing gate' in gate_blk.get('action', ''), repr(gate_blk))
+    att_merge = attention_state({'blocked': 1, 'blocked_rows': [pr_blk]})
+    check('a blocked row carries its label, action and blocker detail',
+          att_merge['state'] == 'urgent' and att_merge['label'] == 'Needs merge'
+          and att_merge.get('blocker', {}).get('action') == 'Merge PR #17', repr(att_merge))
     check('attention: an urgent question beats a steer question',
           attention_state({'open_questions': [{'id': 'q1', 'urgency': 'steer'}, {'id': 'q2', 'urgency': 'urgent'}]})['state'] == 'urgent')
     check('attention: a steer question is non-urgent steering',
@@ -2284,10 +2373,17 @@ def selftest():
           s == 200 and snap is not None and snap['rows']['blocked'] >= 1 and snap['state']['state'] == 'urgent'
           and snap['questions']['open'] == 1 and 'results' in snap and 'heartbeat' in snap,
           'code=%s snap=%r' % (s, bool(snap)))
+    check('the snapshot carries actionable blocked row detail',
+          snap is not None and isinstance(snap.get('blocked_detail'), list) and len(snap['blocked_detail']) >= 1
+          and snap['blocked_detail'][0].get('action') and snap['blocked_detail'][0].get('label'),
+          'detail=%r' % (snap or {}).get('blocked_detail'))
     s, room = get('/api/v1/projects/selftest-repo', ctrl)
     check('the room includes question details and the message timeline',
           s == 200 and (room or {}).get('questions_detail') and (room or {}).get('questions_detail')[0]['id'] == 'q1'
           and isinstance((room or {}).get('messages'), list), 'code=%s' % s)
+    check('the room carries manager loop timing for queued acknowledgements',
+          isinstance((room or {}).get('manager'), dict) and 'log_age_seconds' in room['manager'],
+          'manager=%r' % (room or {}).get('manager'))
     s, ctype, html = fetch('/app')
     check('the static control page is served and names Fleet Control',
           s == 200 and 'text/html' in ctype and 'Fleet Control' in html, 'code=%s' % s)
