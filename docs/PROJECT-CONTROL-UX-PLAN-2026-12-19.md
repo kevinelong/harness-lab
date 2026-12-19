@@ -5,7 +5,9 @@ room you can type into, a tile in a desktop grid, and a compact card on mobile.
 Attention is encoded the way desktop operating systems have learned to encode it:
 redundantly, calmly, and only when it is actually useful.
 
-Status: **plan only**. No UI is built by this document.
+Status: **Phase 0 and Phase 1 implemented 2026-12-19** (`tools/manager.py`, `tools/control_ui.html`).
+Phase 2 (composer/steering writes into the manager loop), Phase 3 (full mobile switcher/PWA) and Phase 4
+(hardening) remain queued as rows.
 
 ## 1. What we already have
 

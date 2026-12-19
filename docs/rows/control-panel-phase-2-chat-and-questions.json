@@ -1,0 +1,17 @@
+{
+  "id": "control-panel-phase-2-chat-and-questions",
+  "title": "Fleet Control Phase 2: per-room composer sends messages and answers into audited manager comments with acted receipts",
+  "acceptance": "python tools/gate-control-phase2.py must exit 0: manager.py --selftest prints PASS lines containing 'a chat message becomes a committed manager comment', 'an answer becomes a committed manager comment' and 'a message receipt becomes acted with a result link'; tools/control_ui.html has id=\"composer\" and posts to /api/v1/projects/<repo>/messages; python tools/check-docs.py --root . exits 0",
+  "note": "Phase 0/1 shipped 2026-12-19 (manager.py read model /api/v1/projects, /api/v1/stream, messages/question tables, control_ui.html read-only grid). Phase 2 wires the write path: the manager loop consumes queued project_messages and unanswered question_answers, turns them into the existing audited comment verb (and updates the message receipt to acted with result_path/result_commit), refuses/delays safely while a round is live (receipt stays queued with the reason), and adds a per-room composer plus inline question option buttons. Keep idempotency and audit: a repeated message/answer writes nothing. Do not weaken any existing manager selftest check.",
+  "files": [
+    "tools/manager.py",
+    "tools/control_ui.html",
+    "tools/manager-loop.ps1",
+    "tools/gate-control-phase2.py",
+    "docs/PROJECT-CONTROL-UX-PLAN-2026-12-19.md"
+  ],
+  "kind": "feature",
+  "size": "medium",
+  "budget": 45,
+  "origin": "manager"
+}

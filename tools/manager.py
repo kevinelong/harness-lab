@@ -12,7 +12,10 @@ and commits its own bookkeeping there. Transport is expected to be a tailnet or 
 by default and refuses every API request without a bearer token.
 
 GET / is a static page (no data, no token) that lets a browser paste a device token and then call the seven verbs; until
-2026-12-07 no stock browser could set an Authorization header, so the surface had no person-facing client.
+2026-12-07 no stock browser could set an Authorization header, so the surface had no person-facing client. GET /app
+(2026-12-19) serves the read-only Fleet Control grid/room and the /api/v1 read model described in
+docs/PROJECT-CONTROL-UX-PLAN-2026-12-19.md; the static page and app are shells only, every data/write call needs the
+Bearer token.
 
     python tools/manager.py --selftest                    # proves auth, the verbs, idempotent writes, no shell path
     python tools/manager.py --unblock <repo> --row <id> --text "why"   # the desk unblock, no HTTP and no token
@@ -39,6 +42,7 @@ import tempfile
 import threading
 import time
 import urllib.request
+import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 # The fleet's list is the loop's own registry, `devloop.json`, read from beside this file: one list, so the manager
@@ -1224,6 +1228,362 @@ def add_row(root, body, who):
     return 200, answer
 
 
+# --- project control: read model, attention state, messages and questions (2026-12-19) -----------------------------
+#
+# Phase 0 and Phase 1 of docs/PROJECT-CONTROL-UX-PLAN-2026-12-19.md. This is an extension of the same manager
+# surface, not a second daemon: same bearer-token auth, same repository registry, same audit. The read model is
+# deliberately deterministic - an attention state is derived from facts and carries every fact that produced it.
+# Writes here are only the Phase 0 contract tables (messages, question answers); the Phase 1 page is read-only.
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CONTROL_UI_PATH = os.path.join(HERE, 'control_ui.html')
+ARTIFACT_PREFIXES = ('docs/rows/', 'docs/reviews/', 'docs/evidence/', 'docs/questions/', 'docs/STATE.md', 'README.md')
+MAX_ARTIFACT = 2 * 1024 * 1024
+HEARTBEAT_STALE_SECONDS = 180
+ATTENTION_COLORS = {
+    'urgent': '#D64545', 'steer': '#D99A1A', 'review': '#3B82F6',
+    'active': '#2E9E5B', 'idle': '#6B7280', 'error': '#C2410C',
+}
+ATTENTION_LABELS = {
+    'urgent': 'Needs you', 'steer': 'Steer', 'review': 'Ready for review',
+    'active': 'Working', 'idle': 'Idle', 'error': 'Stalled',
+}
+
+
+def state_db_path():
+    return os.environ.get('MANAGER_STATE_DB') or os.path.join(HERE, 'logs', 'manager-state.db')
+
+
+def _state_db():
+    path = state_db_path()
+    os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
+    c = sqlite3.connect(path, timeout=15)
+    c.row_factory = sqlite3.Row
+    c.execute('''create table if not exists project_messages (
+        id integer primary key autoincrement,
+        client_id text not null unique,
+        repo text not null,
+        text text not null,
+        row_id text,
+        who text,
+        created text not null,
+        receipt text not null default 'queued',
+        result_path text,
+        result_commit text,
+        acted_at text
+    )''')
+    c.execute('''create table if not exists question_answers (
+        repo text not null,
+        question_id text not null,
+        question text,
+        answer text not null,
+        answered_by text,
+        answered_at text not null,
+        primary key (repo, question_id)
+    )''')
+    c.commit()
+    return c
+
+
+def _now_iso():
+    return datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z')
+
+
+def _read_json(path):
+    try:
+        with open(path, encoding='utf-8-sig') as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return None
+
+
+def project_version(root):
+    cargo = os.path.join(root, 'Cargo.toml')
+    try:
+        with open(cargo, encoding='utf-8', errors='replace') as fh:
+            text = fh.read()
+        m = re.search(r'(?m)^version\s*=\s*"([^"]+)"', text)
+        if m:
+            return m.group(1)
+    except OSError:
+        pass
+    version_py = os.path.join(root, 'version.py')
+    try:
+        with open(version_py, encoding='utf-8', errors='replace') as fh:
+            text = fh.read()
+        m = re.search(r'''(?m)^(?:VERSION|version|__version__)\s*=\s*['"]([^'"]+)['"]''', text)
+        if m:
+            return m.group(1)
+    except OSError:
+        pass
+    return ''
+
+
+def heartbeat_info(root):
+    path = os.path.join(root, 'logs', 'plan-heartbeat.json')
+    data = _read_json(path)
+    if not isinstance(data, dict):
+        return {'age_seconds': None, 'stale': False, 'task': None, 'pid': None}
+    try:
+        age = max(0, int(time.time() - os.path.getmtime(path)))
+    except OSError:
+        age = None
+    return {
+        'age_seconds': age,
+        'stale': age is None or age > HEARTBEAT_STALE_SECONDS,
+        'task': data.get('task'),
+        'pid': data.get('pid'),
+        'alive': pid_alive(data.get('pid')) if data.get('pid') else None,
+    }
+
+
+def row_details(root, status=None):
+    p = ledger(root)
+    if not os.path.exists(p):
+        return []
+    try:
+        c = sqlite3.connect('file:%s?mode=ro' % p.replace('\\', '/'), uri=True)
+        try:
+            q = 'select id, status, owner, finished, result_note, verified_commit from plan_rows'
+            args = ()
+            if status:
+                q += ' where status = ?'
+                args = (status,)
+            q += ' order by id'
+            return [{'id': r[0], 'status': r[1], 'owner': r[2], 'finished': r[3],
+                     'result_note': r[4], 'verified_commit': r[5]} for r in c.execute(q, args)]
+        finally:
+            c.close()
+    except sqlite3.Error:
+        return []
+
+
+def recent_results(root, limit=3):
+    out = []
+    for r in row_details(root, 'done'):
+        if not r.get('finished'):
+            continue
+        title = ''
+        spec = _read_json(os.path.join(root, 'docs', 'rows', r['id'] + '.json'))
+        if isinstance(spec, dict):
+            title = str(spec.get('title') or '')
+        note = str(r.get('result_note') or '')
+        if len(note) > 240:
+            note = note[:237] + '...'
+        out.append({'id': r['id'], 'title': title or r['id'], 'finished': r['finished'],
+                    'commit': r.get('verified_commit'), 'note': note,
+                    'path': 'docs/rows/%s.json' % r['id']})
+    out.sort(key=lambda x: x.get('finished') or '', reverse=True)
+    return out[:limit]
+
+
+def project_questions(root):
+    where = os.path.join(root, 'docs', 'questions')
+    out = []
+    try:
+        names = sorted(os.listdir(where))
+    except OSError:
+        return out
+    db = _state_db()
+    try:
+        for name in names:
+            if not name.endswith('.json'):
+                continue
+            q = _read_json(os.path.join(where, name))
+            if not isinstance(q, dict):
+                continue
+            qid = str(q.get('id') or name[:-5])
+            answer = db.execute('select answer, answered_by, answered_at from question_answers where repo=? and question_id=?',
+                                (root, qid)).fetchone()
+            out.append({
+                'id': qid,
+                'title': str(q.get('title') or qid),
+                'body': str(q.get('body') or ''),
+                'urgency': 'urgent' if str(q.get('urgency') or 'steer').lower() == 'urgent' else 'steer',
+                'options': q.get('options') if isinstance(q.get('options'), list) else [],
+                'links': q.get('links') if isinstance(q.get('links'), list) else [],
+                'created': q.get('created'),
+                'answer': answer['answer'] if answer else None,
+                'answered_by': answer['answered_by'] if answer else None,
+                'answered_at': answer['answered_at'] if answer else None,
+            })
+    finally:
+        db.close()
+    return out
+
+
+def attention_state(facts):
+    """Deterministic attention state from facts; no model involved.
+
+    Precedence: an urgent question or blocked row needs a person; a stale running worker is trouble in the same
+    urgent family; a steer question is non-urgent; otherwise a fresh worker is active; otherwise idle.
+    """
+    blocked = int(facts.get('blocked') or 0)
+    questions = facts.get('open_questions') or []
+    urgent_q = [q for q in questions if q.get('urgency') == 'urgent']
+    steer_q = [q for q in questions if q.get('urgency') == 'steer']
+    running = bool(facts.get('running'))
+    stale = bool(facts.get('heartbeat_stale'))
+    if urgent_q:
+        return {'state': 'urgent', 'label': ATTENTION_LABELS['urgent'], 'color': ATTENTION_COLORS['urgent'],
+                'reason': 'Question: ' + str(urgent_q[0].get('title') or urgent_q[0].get('id')), 'rank': 0}
+    if blocked:
+        return {'state': 'urgent', 'label': ATTENTION_LABELS['urgent'], 'color': ATTENTION_COLORS['urgent'],
+                'reason': '%d blocked row%s' % (blocked, '' if blocked == 1 else 's'), 'rank': 0}
+    if running and stale:
+        return {'state': 'error', 'label': ATTENTION_LABELS['error'], 'color': ATTENTION_COLORS['error'],
+                'reason': 'Heartbeat stale on %s' % (facts.get('current_row') or 'running row'), 'rank': 0}
+    if steer_q:
+        return {'state': 'steer', 'label': ATTENTION_LABELS['steer'], 'color': ATTENTION_COLORS['steer'],
+                'reason': 'Steer: ' + str(steer_q[0].get('title') or steer_q[0].get('id')), 'rank': 1}
+    review_count = int(facts.get('review_count') or 0)
+    if review_count:
+        return {'state': 'review', 'label': ATTENTION_LABELS['review'], 'color': ATTENTION_COLORS['review'],
+                'reason': '%d result%s ready for review' % (review_count, '' if review_count == 1 else 's'), 'rank': 2}
+    if running:
+        return {'state': 'active', 'label': ATTENTION_LABELS['active'], 'color': ATTENTION_COLORS['active'],
+                'reason': 'Working: %s' % (facts.get('current_row') or 'a row'), 'rank': 3}
+    return {'state': 'idle', 'label': ATTENTION_LABELS['idle'], 'color': ATTENTION_COLORS['idle'],
+            'reason': 'No pending rows', 'rank': 4}
+
+
+def project_snapshot(name, root):
+    c = counts(root) or {}
+    rs = row_details(root)
+    running = [r for r in rs if r.get('status') == 'running']
+    claim = live_claim(root)
+    current = None
+    if running:
+        current = running[0]
+    elif claim:
+        current = next((r for r in rs if r.get('id') == claim), {'id': claim, 'owner': None})
+    hb = heartbeat_info(root)
+    qs = project_questions(root)
+    open_q = [q for q in qs if not q.get('answer')]
+    facts = {
+        'blocked': c.get('blocked', 0),
+        'open_questions': open_q,
+        'running': bool(current),
+        'current_row': (current or {}).get('id'),
+        'heartbeat_stale': bool(current and hb.get('stale')),
+        'review_count': 0,
+    }
+    state = attention_state(facts)
+    return {
+        'repo': name,
+        'version': project_version(root),
+        'rows': {'done': c.get('done', 0), 'pending': c.get('pending', 0),
+                 'blocked': c.get('blocked', 0), 'running': c.get('running', 0)},
+        'current': ({'row': current.get('id'), 'owner': current.get('owner')} if current else None),
+        'heartbeat': hb,
+        'state': state,
+        'questions': {'open': len(open_q), 'urgent': sum(1 for q in open_q if q['urgency'] == 'urgent'),
+                      'steer': sum(1 for q in open_q if q['urgency'] == 'steer')},
+        'results': recent_results(root),
+        'updated': _now_iso(),
+    }
+
+
+def project_list():
+    out = []
+    for name, root in sorted(ROOTS.items()):
+        if counts(root) is None:
+            continue
+        out.append(project_snapshot(name, root))
+    return out
+
+
+def project_room(name, root):
+    snap = project_snapshot(name, root)
+    qs = project_questions(root)
+    db = _state_db()
+    try:
+        msgs = [dict(r) for r in db.execute(
+            'select id, client_id, repo, text, row_id, who, created, receipt, result_path, result_commit, acted_at '
+            'from project_messages where repo=? order by id desc limit 50', (name,))]
+    finally:
+        db.close()
+    msgs.reverse()
+    snap['questions_detail'] = qs
+    snap['messages'] = msgs
+    return snap
+
+
+def _audit_control(verb, repo, row, note, who):
+    audit(verb, repo, row, note, who)
+
+
+def add_message(name, root, body, who):
+    client_id = str(body.get('client_id') or '').strip()
+    text = str(body.get('text') or '').replace('\r\n', '\n').replace('\r', '\n').strip()
+    row_id = str(body.get('row') or '').strip() or None
+    if not client_id or len(client_id) > 120:
+        return 400, {'ok': False, 'error': 'client_id is required (1-120 characters)'}
+    if not text:
+        return 400, {'ok': False, 'error': 'the message needs some text'}
+    if len(text) > MAX_COMMENT:
+        return 400, {'ok': False, 'error': 'the message is at most %d characters' % MAX_COMMENT}
+    db = _state_db()
+    try:
+        try:
+            existing = db.execute('select * from project_messages where client_id=?', (client_id,)).fetchone()
+        except sqlite3.Error:
+            existing = None
+        if existing is not None:
+            if existing['repo'] != name or existing['text'] != text:
+                return 409, {'ok': False, 'error': 'client_id was already used for a different message'}
+            return 200, {'ok': True, 'changed': False, 'message': dict(existing)}
+        cur = db.execute(
+            'insert into project_messages (client_id, repo, text, row_id, who, created, receipt) values (?,?,?,?,?,?,?)',
+            (client_id, name, text, row_id, who, _now_iso(), 'queued'))
+        db.commit()
+        msg = dict(db.execute('select * from project_messages where id=?', (cur.lastrowid,)).fetchone())
+    finally:
+        db.close()
+    _audit_control('message', root, row_id, text, who)
+    return 200, {'ok': True, 'changed': True, 'message': msg}
+
+
+def answer_question(name, root, qid, body, who):
+    answer = str(body.get('answer') or '').strip()
+    if not answer:
+        return 400, {'ok': False, 'error': 'an answer is required'}
+    if len(answer) > MAX_COMMENT:
+        return 400, {'ok': False, 'error': 'the answer is at most %d characters' % MAX_COMMENT}
+    qs = {q['id']: q for q in project_questions(root)}
+    if qid not in qs:
+        return 404, {'ok': False, 'error': 'no question %s in this repository' % qid}
+    db = _state_db()
+    try:
+        row = db.execute('select * from question_answers where repo=? and question_id=?', (root, qid)).fetchone()
+        if row is not None:
+            if row['answer'] == answer:
+                return 200, {'ok': True, 'changed': False, 'answer': dict(row)}
+            return 409, {'ok': False, 'error': 'question %s was already answered differently' % qid}
+        db.execute('insert into question_answers (repo, question_id, question, answer, answered_by, answered_at) '
+                   'values (?,?,?,?,?,?)', (root, qid, qs[qid].get('title'), answer, who, _now_iso()))
+        db.commit()
+        saved = dict(db.execute('select * from question_answers where repo=? and question_id=?', (root, qid)).fetchone())
+    finally:
+        db.close()
+    _audit_control('answer', root, qid, answer, who)
+    return 200, {'ok': True, 'changed': True, 'answer': saved}
+
+
+def resolve_artifact(root, rel):
+    if not rel or '\\' in rel or rel.startswith('/') or ':' in rel or '..' in rel.split('/'):
+        return None
+    if not any(rel == p or rel.startswith(p) for p in ARTIFACT_PREFIXES):
+        return None
+    full = os.path.realpath(os.path.join(root, *rel.split('/')))
+    base = os.path.realpath(root)
+    if full != base and not full.startswith(base + os.sep):
+        return None
+    if not os.path.isfile(full) or os.path.getsize(full) > MAX_ARTIFACT:
+        return None
+    return full
+
+
 PAGE = r"""<!doctype html>
 <html lang="en">
 <head>
@@ -1479,6 +1839,34 @@ def make_handler(tokens):
                 ua = (self.headers.get('User-Agent') or '-')[:40]
                 print(request_note(self.command, self.path, code, getattr(self, 'device', None), ua,
                                    time.strftime('%H:%M:%S')), flush=True)
+        def _send_raw(self, code, body, ctype):
+            self.send_response(code)
+            self.send_header('Content-Type', ctype)
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Cache-Control', 'no-store')
+            self.end_headers()
+            self.wfile.write(body)
+            if _REQUEST_LOG:
+                ua = (self.headers.get('User-Agent') or '-')[:40]
+                print(request_note(self.command, self.path, code, getattr(self, 'device', None), ua,
+                                   time.strftime('%H:%M:%S')), flush=True)
+        def _stream_projects(self):
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/event-stream; charset=utf-8')
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('Connection', 'close')
+            self.end_headers()
+            once = 'once=1' in self.path
+            try:
+                for i in range(1 if once else 1200):
+                    payload = json.dumps({'projects': project_list(), 'updated': _now_iso()}, separators=(',', ':'))
+                    self.wfile.write(('event: projects\ndata: ' + payload + '\n\n').encode('utf-8'))
+                    self.wfile.flush()
+                    if once:
+                        break
+                    time.sleep(5)
+            except (BrokenPipeError, ConnectionResetError, OSError):
+                pass
         def _auth(self):
             header = self.headers.get('Authorization') or ''
             device = tokens.device_for(header)
@@ -1497,6 +1885,13 @@ def make_handler(tokens):
             if path in ('/', '/index.html'):
                 self._send_html(200, PAGE)
                 return
+            if path in ('/app', '/app/'):
+                try:
+                    with open(CONTROL_UI_PATH, encoding='utf-8') as fh:
+                        self._send_html(200, fh.read())
+                except OSError:
+                    self._send(404, {'error': 'the control UI file is missing'})
+                return
             if path == '/favicon.ico':
                 self.send_response(204)
                 self.send_header('Content-Length', '0')
@@ -1506,6 +1901,37 @@ def make_handler(tokens):
                 return
             parts = [p for p in self.path.split('?')[0].split('/') if p]
             qs = dict(x.split('=', 1) for x in self.path.split('?', 1)[1].split('&')) if '?' in self.path else {}
+            if parts and parts[0] == 'api':
+                if len(parts) >= 3 and parts[1] == 'v1' and parts[2] == 'projects':
+                    if len(parts) == 3:
+                        self._send(200, {'projects': project_list(), 'updated': _now_iso()})
+                        return
+                    root = ROOTS.get(parts[3]) if len(parts) >= 4 else None
+                    if not root or not os.path.isdir(root):
+                        self._send(404, {'error': 'unknown repo'})
+                        return
+                    if len(parts) == 4:
+                        self._send(200, project_room(parts[3], root))
+                        return
+                    if len(parts) == 5 and parts[4] == 'artifacts':
+                        rel = (urllib.parse.parse_qs(self.path.split('?', 1)[1]).get('path') or [''])[0] if '?' in self.path else ''
+                        full = resolve_artifact(root, rel)
+                        if not full:
+                            self._send(404, {'error': 'no such artifact under the allowed docs paths'})
+                            return
+                        with open(full, 'rb') as fh:
+                            body = fh.read()
+                        ext = os.path.splitext(full)[1].lower()
+                        ctype = {'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+                                 '.webp': 'image/webp', '.svg': 'image/svg+xml',
+                                 '.json': 'application/json; charset=utf-8'}.get(ext, 'text/plain; charset=utf-8')
+                        self._send_raw(200, body, ctype)
+                        return
+                if len(parts) == 3 and parts[1] == 'v1' and parts[2] == 'stream':
+                    self._stream_projects()
+                    return
+                self._send(404, {'error': 'not an api path'})
+                return
             if not parts or parts[0] not in SAFE_VERBS:
                 self._send(404, {'error': 'not a verb this surface has', 'verbs': list(SAFE_VERBS)})
                 return
@@ -1567,6 +1993,21 @@ def make_handler(tokens):
                     return
                 code, answer = add_row(root, body, 'manager/' + str(self.device))
                 self._send(code, answer)
+            elif len(parts) == 5 and parts[0] == 'api' and parts[1] == 'v1' and parts[2] == 'projects' and parts[4] == 'messages':
+                root = ROOTS.get(parts[3])
+                if not root:
+                    self._send(404, {'error': 'unknown repo'})
+                    return
+                code, answer = add_message(parts[3], root, body, 'manager/' + str(self.device))
+                self._send(code, answer)
+            elif len(parts) == 7 and parts[0] == 'api' and parts[1] == 'v1' and parts[2] == 'projects' and parts[4] == 'questions' and parts[6] == 'answer':
+                root = ROOTS.get(parts[3])
+                if not root:
+                    self._send(404, {'error': 'unknown repo'})
+                    return
+                qid = urllib.parse.unquote(parts[5])
+                code, answer = answer_question(parts[3], root, qid, body, 'manager/' + str(self.device))
+                self._send(code, answer)
             elif len(parts) == 3 and parts[0] == 'repos' and parts[2] == 'comment':
                 root = ROOTS.get(parts[1])
                 if not root:
@@ -1615,6 +2056,11 @@ def selftest():
         with open(os.path.join(d, 'docs', 'rows', rid + '.json'), 'w', encoding='utf-8', newline='\n') as fh:
             json.dump(payload, fh, indent=4)
             fh.write('\n')
+    os.makedirs(os.path.join(d, 'docs', 'questions'), exist_ok=True)
+    with open(os.path.join(d, 'docs', 'questions', 'q1.json'), 'w', encoding='utf-8', newline='\n') as fh:
+        json.dump({'id': 'q1', 'title': 'Should the card show combo?', 'body': 'A question for the room.',
+                   'urgency': 'urgent', 'options': ['yes', 'no'], 'links': ['docs/rows/a-pending-row.json']}, fh, indent=4)
+        fh.write('\n')
     subprocess.run(['git', '-C', d, 'add', 'README.md', 'tools', 'docs'], capture_output=True, text=True)
     subprocess.run(['git', '-C', d, 'commit', '-qm', 'base'], capture_output=True, text=True)
     db = os.path.join(d, 'logs', 'plan-state.db')
@@ -1626,6 +2072,7 @@ def selftest():
     c.close()
     ROOTS['selftest-repo'] = d
     os.environ[TOKENS_ENV] = os.path.join(d, 'manager-tokens.json')
+    os.environ['MANAGER_STATE_DB'] = os.path.join(d, 'manager-state.db')
     ok = True
 
     def check(name, cond, extra=''):
@@ -1634,6 +2081,7 @@ def selftest():
         print(('PASS ' if cond else 'FAIL ') + name + ((' ' + extra) if extra else ''))
 
     phone, _ = issue_token('selftest-phone', label='selftest phone', days=7)
+    ctrl, _ = issue_token('selftest-ctrl', label='selftest control ui', days=7)
     legacy = 'selftest-legacy'
     tokens = Tokens(legacy=legacy)
     srv = ThreadingHTTPServer(('127.0.0.1', 0), make_handler(tokens))
@@ -1677,6 +2125,74 @@ def selftest():
     check('the legacy MANAGER_TOKEN still works while the registry serves', s == 200)
     s, _ = get('/repos', 'not-a-token')
     check('an unknown token is refused', s == 401)
+
+    # -- project control Phase 0/1: deterministic attention states, snapshot/room, messages and question answers,
+    # artifact confinement, and the static control page.
+    check('attention: fresh running worker is active',
+          attention_state({'running': True, 'heartbeat_stale': False})['state'] == 'active')
+    check('attention: stale running worker is trouble',
+          attention_state({'running': True, 'heartbeat_stale': True})['state'] == 'error')
+    check('attention: a blocked row is urgent',
+          attention_state({'blocked': 1})['state'] == 'urgent')
+    check('attention: an urgent question beats a steer question',
+          attention_state({'open_questions': [{'id': 'q1', 'urgency': 'steer'}, {'id': 'q2', 'urgency': 'urgent'}]})['state'] == 'urgent')
+    check('attention: a steer question is non-urgent steering',
+          attention_state({'open_questions': [{'id': 'q1', 'urgency': 'steer'}]})['state'] == 'steer')
+    check('attention: an empty queue is idle', attention_state({'blocked': 0})['state'] == 'idle')
+    s, _ = get('/api/v1/projects', 'not-a-token')
+    check('the project API refuses an unauthenticated caller', s == 401, 'code=%d' % s)
+    s, snaps = get('/api/v1/projects', ctrl)
+    snap = next((x for x in (snaps or {}).get('projects', []) if x['repo'] == 'selftest-repo'), None)
+    check('the snapshot lists the selftest project with counts, state and questions',
+          s == 200 and snap is not None and snap['rows']['blocked'] >= 1 and snap['state']['state'] == 'urgent'
+          and snap['questions']['open'] == 1 and 'results' in snap and 'heartbeat' in snap,
+          'code=%s snap=%r' % (s, bool(snap)))
+    s, room = get('/api/v1/projects/selftest-repo', ctrl)
+    check('the room includes question details and the message timeline',
+          s == 200 and (room or {}).get('questions_detail') and (room or {}).get('questions_detail')[0]['id'] == 'q1'
+          and isinstance((room or {}).get('messages'), list), 'code=%s' % s)
+    s, ctype, html = fetch('/app')
+    check('the static control page is served and names Fleet Control',
+          s == 200 and 'text/html' in ctype and 'Fleet Control' in html, 'code=%s' % s)
+    s, ctype, body = fetch('/api/v1/projects/selftest-repo/artifacts?path=docs/rows/a-blocked-row.json', ctrl)
+    check('an allowed docs artifact is served to an authenticated caller',
+          s == 200 and 'a-blocked-row' in body, 'code=%s' % s)
+    s, _ = get('/api/v1/projects/selftest-repo/artifacts?path=../README.md', ctrl)
+    check('a traversal artifact path is refused', s == 404, 'code=%d' % s)
+    s, _ = get('/api/v1/projects/selftest-repo/artifacts?path=docs/rows/../../README.md', ctrl)
+    check('a nested traversal artifact path is refused', s == 404, 'code=%d' % s)
+    s, _ = get('/api/v1/projects/selftest-repo/artifacts?path=.git/config', ctrl)
+    check('a non-allowlisted artifact path is refused', s == 404, 'code=%d' % s)
+    s, ctype, sse = fetch('/api/v1/stream?once=1', ctrl)
+    check('the project stream emits an authenticated SSE event',
+          s == 200 and 'text/event-stream' in ctype and 'event: projects' in sse, 'code=%s type=%r' % (s, ctype))
+    msg = {'client_id': 'selftest-msg-1', 'text': 'Please keep the card concise.'}
+    s, first_m = get('/api/v1/projects/selftest-repo/messages', ctrl, 'POST', msg)
+    first_m = first_m or {}
+    check('a message is stored with a queued receipt',
+          s == 200 and first_m.get('changed') is True and first_m.get('message', {}).get('receipt') == 'queued',
+          'code=%s %r' % (s, first_m))
+    s, again_m = get('/api/v1/projects/selftest-repo/messages', ctrl, 'POST', msg)
+    check('a repeated message with the same client_id writes nothing',
+          s == 200 and (again_m or {}).get('changed') is False
+          and (again_m or {}).get('message', {}).get('id') == first_m.get('message', {}).get('id'),
+          'code=%s %r' % (s, again_m))
+    s, _ = get('/api/v1/projects/selftest-repo/messages', ctrl, 'POST',
+               {'client_id': 'selftest-msg-1', 'text': 'a different text under the same id'})
+    check('the same client_id with different text is refused', s == 409, 'code=%d' % s)
+    s, ans = get('/api/v1/projects/selftest-repo/questions/q1/answer', ctrl, 'POST', {'answer': 'yes'})
+    check('a question answer is stored once', s == 200 and (ans or {}).get('changed') is True,
+          'code=%s %r' % (s, ans))
+    s, ans2 = get('/api/v1/projects/selftest-repo/questions/q1/answer', ctrl, 'POST', {'answer': 'yes'})
+    check('a repeated identical answer writes nothing', s == 200 and (ans2 or {}).get('changed') is False,
+          'code=%s %r' % (s, ans2))
+    s, _ = get('/api/v1/projects/selftest-repo/questions/q1/answer', ctrl, 'POST', {'answer': 'no'})
+    check('a contradictory second answer is refused', s == 409, 'code=%d' % s)
+    s, _ = get('/api/v1/projects/selftest-repo/questions/nope/answer', ctrl, 'POST', {'answer': 'yes'})
+    check('an unknown question id is refused', s == 404, 'code=%d' % s)
+    s, room2 = get('/api/v1/projects/selftest-repo', ctrl)
+    q1 = next((q for q in (room2 or {}).get('questions_detail', []) if q['id'] == 'q1'), {})
+    check('the room shows the answered question state', q1.get('answer') == 'yes', 'q1=%r' % q1)
 
     s, first = get('/repos/selftest-repo/unblock', phone, 'POST', {'row': 'a-blocked-row', 'note': 'selftest'})
     check('unblock flips a blocked row to pending when its acceptance is green at the clean trunk',
@@ -1916,6 +2432,7 @@ def selftest():
 
     # revocation takes effect on the next request, without restarting the process
     revoke_token('selftest-phone')
+    revoke_token('selftest-ctrl')
     s, _ = get('/repos', phone)
     check('a revoked token is refused on the next request, no restart', s == 401, 'code=%d' % s)
 

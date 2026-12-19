@@ -39,6 +39,26 @@ review path returns `changed: false` and writes nothing (no second audit line).
 The selftest asserts that `/exec` is a 404 **with** a valid token, because a boundary that only stops strangers is not a
 boundary.
 
+## Fleet Control (Phase 0/1, added 2026-12-19)
+
+`GET /app` serves `tools/control_ui.html`: the read-only project grid and room from
+`docs/PROJECT-CONTROL-UX-PLAN-2026-12-19.md`. It uses the same device-token Bearer auth as `/`, keeps the token in
+`sessionStorage`, and reads:
+
+| endpoint | effect |
+|---|---|
+`GET /api/v1/projects` | one deterministic snapshot per project: version, counts, current row, heartbeat age, attention state, open questions, three recent results |
+`GET /api/v1/projects/<repo>` | full room: results and questions detail, last 50 messages/receipts |
+`GET /api/v1/projects/<repo>/artifacts?path=` | read-only file bytes, only under `docs/rows`, `docs/reviews`, `docs/evidence`, `docs/questions`, `docs/STATE.md`, `README.md`; paths confined to the repo, 2 MB cap |
+`GET /api/v1/stream` | authenticated SSE `event: projects` every 5 s (the grid reconnects by polling if the stream drops) |
+`POST /api/v1/projects/<repo>/messages` | Phase 0 contract: idempotent `client_id`, stored as `queued` in `logs/manager-state.db`; manager-loop delivery lands in Phase 2 |
+`POST /api/v1/projects/<repo>/questions/<id>/answer` | Phase 0 contract: idempotent answer stored in the state DB and audited; wiring into the loop lands in Phase 2 |
+
+Attention states are derived in `attention_state()` from facts only: `urgent` (open urgent question or blocked row),
+`error` (stale heartbeat on a running row), `steer` (open steer question), `active` (fresh running worker), `idle`.
+The UI backs every state with colour + shape/glyph + words, shows the attention rail, and keeps grid order stable
+(localStorage order, drag to reorder). No caller-path file read was added: artifacts are allowlisted and confined.
+
 Refusals built in: no `MANAGER_TOKEN` and no device registry means it will not start; a non-loopback host needs
 `MANAGER_ALLOW_NONLOOPBACK=1` on purpose.
 
