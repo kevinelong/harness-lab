@@ -81,7 +81,7 @@
   body Gate exit 0 / Acceptance exit 0, files include Cargo.toml/Cargo.lock/README.md/version.py, CI `gates` SUCCESS).
   Review PRs (unheld, report only): iimage #35 (head `4fada60f`, MERGEABLE/CLEAN, 1 file set incl. src/convert_exec.rs,
   Gate+Acceptance exit 0) and #36 (head `39cd5b47`, MERGEABLE/CLEAN, docs-only 4 files, Gate+Acceptance exit 0). All
-  three unchanged since 05:08. Fleet: iimage pending 0 | done 233? no - done 231 | blocked 2 of 233; lumen pending 0 |
+  three unchanged since 05:08. Fleet: iimage pending 0 | done 231 | blocked 2 of 233; lumen pending 0 |
   done 42 | blocked 1 of 43; local-voice-models 2/2 done; fc pending 0 | **running 1** (`rattle-compiler-ideas`, owner
   w1) | done 40 of 41; every other readable queue pending 0 blocked 0; zimage-native no ledger (`port-gaps`
   decide-fate). Host: 35.8 GiB free physical, 45.2 GiB commit headroom; no `run-plan.pid` in harness-lab.
