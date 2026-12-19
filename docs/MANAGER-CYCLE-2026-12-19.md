@@ -40,3 +40,37 @@
   dead URL (000) and two live alternatives (200); `plan-state.ts sync` `{"added":1}` then `{"added":0}`;
   `plan-status.ps1` local-voice-models pending 1; `run-plan.ps1 -Preflight -DryRun` released; `git push` main
   `cecf961..6eef4c9`; harness-lab `check-docs.py` / `check-claims.py` on the note commit.
+
+## 05:08
+
+- **Measured at start.** Held PR: lumen #17 (`0041-media-keys`, head `adfdf1df`, `needs-human`, CONFLICTING/DIRTY,
+  body Gate exit 0 / Acceptance exit 0, 0.88.0 -> 0.89.0, CI `gates` SUCCESS). Review PRs (unheld, report only):
+  iimage #35 (head `4fada60f`, MERGEABLE/CLEAN, fix 0.241.0 -> 0.241.1, Gate+Acceptance exit 0, awaits merge) and
+  NEW #36 (head `39cd5b47`, MERGEABLE/CLEAN, terminology review docs only - 4 files +387, no version bump,
+  gate-terminology exit 0, no visibility/licence/AGENTS change). Fleet: iimage pending 0 | done 231 | blocked 2 of
+  233 (#35, #36 merge waits); lumen pending 0 | done 42 | blocked 1 of 43 (#17); local-voice 2/2 done (03:30 repair
+  landed `1de799a`, 0.1.2); zimage-native blocked 1 (`port-gaps`, decide-fate); harness-lab round
+  `control-panel-phase-2-chat-and-questions` landed at `59598c2` (65/65 done); fc `rattle-compiler-ideas` pending 1,
+  preflight released. Host: 35.28 GiB free physical, 31.21 GiB commit headroom, RTX 5070 answering.
+- **Nothing merged.** #17 is CONFLICTING after #16 (b7742ef) - per contract left for Kevin (rebase or close; its
+  0.88.0 -> 0.89.0 bump is stale once rebased; steering `2680237` stands). #35 and #36 are unheld and await a person's
+  merge call; reported, not merged.
+- **Fixed a proven driver defect: plan-loop 0.2.10 -> 0.2.11 (commit `d3bcc10`, pushed).** The 04:47 fc round was
+  launched with an unquoted `-Test node tools/row-rattle-ideas-check.mjs`; PowerShell bound `node` to -Test and the
+  second word to `-Omp` (unbound positional ahead of `$TestRest`). The driver printed `session:
+  tools/row-rattle-ideas-check.mjs`, failed Process.Start ("not a valid application for this OS platform"), then ran
+  bare `node` as master smoke - a REPL that held `Global\plan-benches` until the 1800 s gate cap (ended 05:17:44;
+  row released to pending). Other Test-Branch runs waited on that mutex (gate-portable-repo observed in `WaitOne`).
+  Fix: `[CmdletBinding(PositionalBinding = $false)]` on run-plan's param block. New gate
+  `scripts/gate-test-rest-alignment.ps1`: 2 of 7 fail at base, 7/7 after; gate-portable-repo 7/7, gate-preflight
+  10/10, gate-version-claims 12/12 after. Steering comment pushed to fc (`f462e3f`).
+- **No other blocked row is a checker defect** (two merge waits, one decide-fate); no repair row queued; every
+  readable queue is empty now except fc, whose row preflight released - nothing needed queueing.
+- **Left for Kevin.** Rebase/close lumen #17; merge iimage #35 and #36; Q69 (stale remote `main` on harness-lab);
+  zimage-native `port-gaps` decide-fate; iimage recurring nightly reds (`gate-bump-subject`, `gate-installed-binary`,
+  `gate-press-queue`, `move-confirm-responsive`); lumen backlog re-research; harness-lab Q59/Q64/Q65/Q68.
+- **Host / actions.** Nothing started, restarted, published, released or deleted. fc logs left uncommitted under
+  logs/ (Assert-CleanMain excludes logs/).
+- **Checks after last edit.** gate-test-rest-alignment 7/7 (2/7 at base), gate-portable-repo 7/7, gate-preflight
+  10/10, gate-version-claims 12/12; fc preflight -DryRun released; harness-lab check-docs.py / check-claims.py on
+  the note commit.
