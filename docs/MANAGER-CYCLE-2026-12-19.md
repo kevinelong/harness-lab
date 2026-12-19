@@ -367,3 +367,33 @@
   preflight `-DryRun -Main main` local-llm-lab (3/3 released), 15ball and musictag (released); `gh pr view` lumen #17,
   iimage #35/#36; `git status --short` Q70 repos; nightly log tails; `check-docs.py` and `check-claims.py` in
   harness-lab.
+
+## 09:30
+
+- **Measured at start.** Held PR: lumen #17 (`0041-media-keys`, head `adfdf1df`, `needs-human`, CONFLICTING/DIRTY;
+  body Gate exit 0 + Acceptance exit 0, 0.88.0 -> 0.89.0) - not mergeable, left for Kevin (rebase or close). Review
+  PRs (unheld, report only): iimage #35 (`4fada60f`, MERGEABLE/CLEAN) and #36 (`39cd5b47`, MERGEABLE/CLEAN) await a
+  person's merge; reported, not merged. Blocked rows: iimage 2 (#35/#36 merge waits), lumen 1 (#17 wait),
+  zimage-native `port-gaps` (decide-fate, repo stops per RESUME), zimage-scenes
+  `reference-conditioning-per-character` (timed out 240 min, 2 commits; frozen `ai_bench` prefix). None is a checker
+  defect - no repair row queued.
+- **A round is in flight in local-llm-lab.** fleet-round claimed `nemochonk-nano-95b-a7b-preview-is-tested` for
+  worker w1 at 09:14:42 (driver pid 66164 alive, engine omp; pending 2 | running 1 | done 25 of 28). overnight's
+  09:29:42 tick refused in 2 s (`round: local-llm-lab exit 0 in 2 s, pending 2 -> 2`, a refusal not a stall) -
+  fleet-round.lock contention with the in-flight round, the same shape as 07:59/08:14; no row lost. overnight logged
+  `skip project diagram-bench: frozen evidence tree under devloop noRounds` (Q71 fix holding).
+- **Claimability measured.** local-llm-lab: 2 other pending rows, previously preflight released with `-Main main`;
+  head unchanged. Q70 dirty trees unchanged: harness-manager-android `?? WireTest.kt`; 15ball-scoresheet `?? bin/`,
+  `?? server/tmp-fixture/`; musictag-lab ` M apply_genre.py`, `?? fingerprint_raw.log`, `?? library_raw.jsonl`.
+  diagram-bench frozen (Q71). No prose-acceptance head row; nothing queued and no fresh row needed.
+- **Nightly unchanged.** iimage Dec 19 sweep FAIL + app-driven FAIL (`move-confirm-responsive`) recurring; lumen, fc,
+  harness-lab, local-llm-lab pass; local-voice-models Dec 19 FAIL predates the 03:44 0.1.2 repair (2/2 done).
+- **Host / actions.** 32.68 GiB free physical, 43.95 of 71.96 GiB commit; WSL no running distributions; no model
+  loaded. Nothing merged, queued, started, restarted, published, released or deleted; no steering.
+- **Left for Kevin.** Q70 (three dirty trees), Q71 (frozen diagram-bench queue); rebase or close lumen #17; merge
+  iimage #35 and #36; Q69; zimage-native `port-gaps`; zimage-scenes `reference-conditioning-per-character`; iimage
+  recurring nightly reds; harness-lab Q59/Q64/Q65/Q68.
+- **Checks after last edit.** `plan-status.ps1` iimage/lumen/local-llm-lab/harness-lab/harness-manager-android/
+  15ball-scoresheet/musictag-lab/diagram-bench/zimage-native/zimage-scenes/aa; `gh pr view` lumen #17, iimage #35/#36;
+  `git status --short` Q70 repos; nightly log tails; fleet-round/overnight logs; `check-docs.py` and `check-claims.py`
+  in harness-lab.
