@@ -223,3 +223,36 @@
 - **Checks after last edit.** `test-fleet-round-frozen.ps1` exit 1 at base (3/4 fail, expected); check-docs.py ok,
   check-claims.py ok, check-goals-doc.py ok; preflight released; plan-status harness-lab pending 1; git push origin
   master `edd0ee3`.
+
+## 07:29
+
+- **Measured at start.** Held PR: lumen #17 (`0041-media-keys`, head `adfdf1df`, `needs-human`, CONFLICTING/DIRTY;
+  body Gate/Acceptance exit 0) - still conflicting, left for Kevin (rebase or close; 0.88.0 -> 0.89.0 bump stale
+  once rebased). Review PRs (unheld, report only): iimage #35 (`4fada60f`, MERGEABLE/CLEAN) and #36 (`39cd5b47`,
+  MERGEABLE/CLEAN) - await a person's merge; reported, not merged. Blocked: iimage 2 (#35/#36 merge waits), lumen 1
+  (#17), zimage-native `port-gaps` (blocked since 2026-12-14: preflight unclassified, work handed to iimage, repo
+  stops per its RESUME - not a checker defect). Pending: harness-lab 1, alien-alley 1, harness-manager-android 1,
+  15ball-scoresheet 1, musictag-lab 1 (all three Q70 dirty trees), diagram-bench 1 (frozen, Q71); no round running.
+  Host: 34.14 GiB free physical; WSL Ubuntu Stopped. Nightly unchanged: iimage recurring reds (sweep + app-driven),
+  lumen/fc/harness-lab Dec 19 pass, local-voice Dec 19 FAIL predates the 03:44 0.1.2 repair (2/2 done).
+- **Measured cost of the frozen diagram-bench pick, two selectors.** `logs/fleet-round.log` 06:59:15, 07:14:13:
+  fleet-round's rotation picked diagram-bench and `rounds.ps1` skipped it as frozen (3 s tick). `logs/overnight-20261219.log`
+  07:14:43 and 07:29:46: `omp-loop-claim` restarts `tools/overnight.ps1 -Until 07:00` every 15 min; after 07:00 the
+  deadline resolves to tomorrow 07:00, and overnight's own pending-count ranking picked diagram-bench both times via
+  `fleet-round.ps1 -Only` - a path the queued rotation fix did not cover. Also 07:29:15 rotation musictag-lab and
+  06:59:41 overnight 15ball-scoresheet refused on Q70 dirty trees (ticks 2-4).
+- **Amended the pending harness-lab row `the-rotation-skips-frozen-evidence-trees`** (not a second row, same defect):
+  added `tools/overnight.ps1` to `files`, extended the acceptance and note with the 07:14:43/07:29:46 measurement,
+  and added check 5 to `tools/test-fleet-round-frozen.ps1` - `overnight.ps1 -Once` with frozen=2 pending, live=1 and
+  a stub fleet-round must call `-Only live` only. Verified at base: test exit 1, 4 of 5 checks fail (new check fails
+  with `called=[frozen]`); `test-fleet-round.ps1` still exits 0; store synced (`{"added":0,"pruned":[]}`); preflight
+  `-Main master` **released**. Commits `d065c3c` (row+gate, pushed) and steering `0af8f0a` (pushed).
+- **Nothing merged, queued fresh, started, restarted, published, released or deleted.** Claimability: aa
+  `powerup-hud-icons` and harness-lab this row both preflight **released** (aa: gate-powerup-hud FAIL); the three
+  Q70 repos bounce on dirty main trees; diagram-bench is frozen (Q71). No pin written - the rotation reaches
+  harness-lab and aa next; fixing the selectors is the queued row's job.
+- **Left for Kevin.** Q70 (three dirty trees), Q71 (diagram-bench frozen queue); rebase or close lumen #17; merge
+  iimage #35 and #36; Q69; zimage-native `port-gaps`; iimage recurring nightly reds; harness-lab Q59/Q64/Q65/Q68.
+- **Checks after last edit.** `test-fleet-round-frozen.ps1` exit 1 at base (4/5 fail, expected), existing
+  `test-fleet-round.ps1` exit 0; preflight released for aa and harness-lab; `plan-status.ps1` on 10 repos (pending
+  counts above); `gh pr list`/`gh pr view` lumen #17, iimage #35/#36; check-docs.py and check-claims.py in harness-lab.
