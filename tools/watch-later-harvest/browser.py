@@ -32,7 +32,7 @@ def state_dir():
 def marker(text):
     p = os.path.join(state_dir(), 'COOKIES-EXPIRED.txt')
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    open(p, 'w', encoding='utf-8').write('%s %s' % (dt.datetime.now().isoformat(timespec='seconds'), text))
+    open(p, 'w', encoding='utf-8').write('%s %s\n' % (dt.datetime.now().isoformat(timespec='seconds'), text))
     return p
 
 
@@ -152,6 +152,10 @@ def main():
                 sys.exit(3)
             for i, it in enumerate(items, 1):
                 print('%d|%s|%s' % (i, it['id'], it['title']))
+            try:
+                os.remove(os.path.join(state_dir(), 'COOKIES-EXPIRED.txt'))
+            except OSError:
+                pass
             sys.exit(0)
 
     ap.print_help()

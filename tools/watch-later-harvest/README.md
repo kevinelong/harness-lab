@@ -15,6 +15,7 @@ python harvest.py --check-session --json # same as JSON: session fresh|expired, 
 no credential store - so a scheduled run can tell a stale session from a quiet day before starting a harvest. Exit 0
 means fresh, exit 3 means expired and prints the marker path and its timestamp; `--json` prints
 `{"session":"expired","marker":"...COOKIES-EXPIRED.txt","timestamp":"..."}` (fresh prints `{"session":"fresh"}`).
+A successful playlist read (browser or yt-dlp) removes the marker, so a refreshed session does not stay reported stale.
 
 State lives in `%LOCALAPPDATA%\omp\watch-later\manifest.json` and is **deliberately not in git**: it is a viewing history.
 

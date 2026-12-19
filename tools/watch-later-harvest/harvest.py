@@ -53,6 +53,14 @@ def session_status(state=None):
     return {'session': 'expired', 'marker': marker, 'timestamp': lines[0] if lines else ''}
 
 
+def clear_marker(state=None):
+    """A successful playlist read proves the session works; drop the stale marker (measured 2026-12-19)."""
+    try:
+        os.remove(os.path.join(state or state_dir(), 'COOKIES-EXPIRED.txt'))
+    except OSError:
+        pass
+
+
 def check_session(state=None, as_json=False):
     st = session_status(state)
     if as_json:
@@ -147,7 +155,7 @@ def list_items(cookies, limit):
         marker = os.path.join(state, 'omp', 'watch-later', 'COOKIES-EXPIRED.txt')
         os.makedirs(os.path.dirname(marker), exist_ok=True)
         open(marker, 'w', encoding='utf-8').write(
-            _dt.datetime.now().isoformat(timespec='seconds') + ': the playlist refused these cookies; re-export to the same path')
+            _dt.datetime.now().isoformat(timespec='seconds') + ': the playlist refused these cookies; re-export to the same path\n')
         sys.stderr.write('watch-later: cookies refused; wrote ' + marker)
         raise
     items = []
@@ -364,7 +372,11 @@ def selftest():
             {'id': d_id, 'title': 'Silent Success'},
         ]
         write_cfg(playlist, {a_id: 'ok', b_id: 'fail', c_id: 'nocaps', d_id: 'missing'})
+        os.makedirs(state, exist_ok=True)
+        marker = os.path.join(state, 'COOKIES-EXPIRED.txt')
+        open(marker, 'w', encoding='utf-8').write('2026-12-19T00:00:00: stale\n')
         p1 = run_harvest()
+        check(not os.path.exists(marker), 'a successful playlist read must clear the stale cookie marker')
         man = json.load(open(os.path.join(state, 'manifest.json'), encoding='utf-8'))['videos']
         check(p1.returncode != 0, 'run 1 must exit non-zero when a caption fetch fails, got %d' % p1.returncode)
         check(a_id in man and c_id in man, 'successful and captionless videos must be recorded known: %r' % sorted(man))
@@ -462,8 +474,12 @@ def main():
             parts = line.split('|', 2)
             if len(parts) == 3:
                 items.append({'index': int(parts[0]), 'id': parts[1], 'title': parts[2]})
+        if items:
+            clear_marker(sd)
     else:
         items = list_items(cookies, a.limit)
+        if items:
+            clear_marker(sd)
     today = dt.date.today().isoformat()
     new = [it for it in items if it['id'] not in videos]
 
