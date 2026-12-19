@@ -141,3 +141,49 @@
   four pending repos; `fleet-round.log` tail (05:44 round end, 05:59:31 aa claim, engine=omp session spawned);
   fc driver log (row done at `e3e40f6`); nightly logs Dec 19; host memory; harness-lab `check-docs.py` /
   `check-claims.py` on the note commit.
+
+## 06:30
+
+- **Measured at start.** Held PR: lumen #17 (`0041-media-keys`, head `adfdf1df`, `needs-human`, CONFLICTING; body
+  Gate/Acceptance exit 0). Review PRs (unheld, report only): iimage #35 (head `4fada60f`, MERGEABLE) and #36 (head
+  `39cd5b47`, MERGEABLE) - unchanged since 05:08. Blocked rows: iimage 2 (#35/#36 merge waits), lumen 1 (#17),
+  zimage-native `port-gaps` decide-fate, NEW alien-alley `powerup-hud-icons` ("3 file(s) outside the declaration:
+  index.html, web\regression.html, web\template.html"; the 05:59 round ran 1,292 s and kept `aa-work/powerup-hud-icons`).
+  Pending: aa 1 (after fix), harness-manager-android, 15ball-scoresheet, diagram-bench, musictag-lab 1 each; strata
+  running 1 (`page-net-fallback-contract`, claimed 06:29:18 by `fleet-round.ps1`). stopmotion250 landed 06:23.
+  Manager-loop 06:29: blocked_repos=4 empty_queues=18 nightly_failures=23. Host: free physical 31.8 GiB (fleet-round
+  06:29: free 35.28, commit_headroom 30.89 GiB), RTX 5070 answering; no harness-lab `run-plan.pid`.
+- **Nothing merged.** #17 is still CONFLICTING after #16 (`b7742ef`) - per contract neither merged nor closed, left for
+  Kevin (rebase or close; 0.88.0 -> 0.89.0 bump stale; steering `2680237` stands). #35/#36 are unheld and await a
+  person's merge call; reported, not merged.
+- **Fixed alien-alley row spec (row-spec defect, same shape as Q48, not a checker defect):** the scope check was right;
+  the declaration omitted `web/template.html`, `index.html`, `web/regression.html` - `tools/build_html.py` reads
+  `web/template.html` and writes `alien-alley.html` + `index.html`, and `tools/html_regression.py` runs
+  `web/regression.html` (the worker had also edited the row json on its branch, but the check reads the base file).
+  Added the three paths to `files` on aa main **`4e2335c`** (pushed `a85e311..4e2335c`), store synced
+  (`{"added":0,"pruned":[]}`), row set `pending` with the reason and the kept-tree commits (`6d817b1`, `a795d67`).
+  `gate-powerup-hud.py` exits 1 at base (4 FAIL lines); `run-plan.ps1 -Preflight -DryRun -Main main` verdict
+  **released**; `plan-status.ps1` aa `pending 1 | blocked 0 of 1`; steering comment `b647ce1` (pushed).
+- **Claimability of the four pending queues.** All four head acceptances name runnable commands and each preflights
+  **released** with `-Main main` (15ball `gate-current-winner.py` exit 1; harness-manager-android `gate-qr-pairing.py`
+  exit 1 QrPairing.kt missing; musictag `gate-by-album-artist.py` exit 1 flag missing; diagram-bench
+  `gate-recent-window.py` exit 1 note missing). But three main trees fail `Assert-CleanMain` (`docs/PLAN.json`,
+  `notes/`, `logs/`, `Cargo.lock` are the only exclusions):
+  - harness-manager-android: untracked `app/src/test/java/lab/harness/manager/WireTest.kt` (Dec 7) - **the 06:14:13
+    round refused** with `stopped before starting: the working tree is not clean`;
+  - 15ball-scoresheet: untracked root `bin/` (18 MB `fifteenball-server.exe`) and `server/tmp-fixture/`;
+  - musictag-lab: unstaged `apply_genre.py` (3 lines deleted) and untracked `fingerprint_raw.log`/`library_raw.jsonl`.
+  Not the manager's files - nothing committed, stashed, deleted or ignored. Filed **Q70** in
+  `docs/QUESTIONS-2026-12-19.md`; steering comments pushed (`72efcba`, `62be8e1`, `a822d10`; each commits only its
+  `docs/reviews/` file, dirty sets unchanged). diagram-bench is clean (only excluded `docs/PLAN.json`) and claimable.
+- **Nothing queued, started, restarted, published, released or deleted.** Five claimable rows already exist (aa,
+  diagram-bench, plus three blocked on Q70); strata's round is in flight. iimage nightly reds unchanged (recurring).
+- **Left for Kevin.** Q70 (three dirty trees); rebase or close lumen #17; merge iimage #35 and #36; Q69 (stale remote
+  `main` on harness-lab); zimage-native `port-gaps` decide-fate; iimage recurring nightly reds; harness-lab
+  Q59/Q64/Q65/Q68.
+- **Checks after last edit.** `gate-powerup-hud.py` exit 1 at aa base; preflight `-Main main` released for aa,
+  15ball, harness-manager-android, musictag-lab (and diagram-bench with its own trunk); `plan-status.ps1` aa
+  `pending 1 | blocked 0`; `git show --stat` of the four steering commits (one file each, pushed); harness-lab
+  `check-claims.py` ok (27 claims); `check-docs.py` reports 6 pre-existing `check-goals-doc` FAILs (today's newly
+  registered projects - alien-alley, harness-manager-android, stopmotion250, strata, 15ball-scoresheet, musictag-lab -
+  are not named in `GOALS-AND-LOOP-STRATEGY-2026-12-17.md`), none about these notes.
