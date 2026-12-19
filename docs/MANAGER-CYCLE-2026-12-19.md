@@ -74,3 +74,39 @@
 - **Checks after last edit.** gate-test-rest-alignment 7/7 (2/7 at base), gate-portable-repo 7/7, gate-preflight
   10/10, gate-version-claims 12/12; fc preflight -DryRun released; harness-lab check-docs.py / check-claims.py on
   the note commit.
+
+## 05:29
+
+- **Measured at start.** Held PR: lumen #17 (`0041-media-keys`, head `adfdf1df`, `needs-human`, CONFLICTING/DIRTY,
+  body Gate exit 0 / Acceptance exit 0, files include Cargo.toml/Cargo.lock/README.md/version.py, CI `gates` SUCCESS).
+  Review PRs (unheld, report only): iimage #35 (head `4fada60f`, MERGEABLE/CLEAN, 1 file set incl. src/convert_exec.rs,
+  Gate+Acceptance exit 0) and #36 (head `39cd5b47`, MERGEABLE/CLEAN, docs-only 4 files, Gate+Acceptance exit 0). All
+  three unchanged since 05:08. Fleet: iimage pending 0 | done 233? no - done 231 | blocked 2 of 233; lumen pending 0 |
+  done 42 | blocked 1 of 43; local-voice-models 2/2 done; fc pending 0 | **running 1** (`rattle-compiler-ideas`, owner
+  w1) | done 40 of 41; every other readable queue pending 0 blocked 0; zimage-native no ledger (`port-gaps`
+  decide-fate). Host: 35.8 GiB free physical, 45.2 GiB commit headroom; no `run-plan.pid` in harness-lab.
+- **Why a session ran:** `empty_queues` fell 15 -> 14 because fc's `rattle-compiler-ideas` was claimed at 05:29:36 by
+  `fleet-round.ps1`; nothing else changed (memo signature identical for held/review/blocked/nightly).
+- **The 0.2.11 binding fix verified live.** The 05:29:34 fc round launched with `engine=omp` and `session:
+  C:\Users\kevin\.local\bin\omp.exe (brief brief-rattle-compiler-ideas-20261219-052936.md)` (not the bare-`node`
+  REPL the 04:47 round fell into), and its worker is alive and writing `docs/RATTLE-IDEAS-2026-12-19.md` and
+  `docs/evidence/rattle-compiler-ideas.md` in `fc-work\rattle-compiler-ideas`. A new driver log for this round is not
+  yet on disk (the 04:47 one is the newest `driver-*.log`). Left it alone - rounds are `rounds.ps1`/`fleet-round`'s.
+- **Nothing merged.** #17 is still CONFLICTING after #16 (`b7742ef`); contract: a conflicting PR is neither merged nor
+  closed - left for Kevin (rebase or close; its 0.88.0 -> 0.89.0 bump is one minor too low once rebased, steering
+  `2680237` stands). #35 and #36 are unheld and await a person's merge call; reported, not merged.
+- **No checker defect among blocked rows** (two iimage merge waits, one lumen merge wait, one zimage-native
+  decide-fate). No repair row needed; no fresh row queued (the one actionable queue, fc, is already in flight).
+- **Nightly unchanged.** iimage sweep FAIL 4/40 (`gate-bump-subject`, `gate-convert-tail` - expected while #35 is
+  unmerged, `gate-installed-binary`, `gate-press-queue`) and app-driven FAIL `move-confirm-responsive` (37 s) - same
+  recurring shapes as Dec 10-18. local-voice-models Dec 19 02:30 FAIL is the pre-repair dead coqui citation
+  (repaired 03:30-04:xx, 0.1.2, 2/2 done); next sweep is the check. All other readable sweeps pass.
+- **Left for Kevin.** Rebase or close lumen #17; merge iimage #35 and #36; Q69 (stale remote `main` on harness-lab);
+  zimage-native `port-gaps` decide-fate; iimage recurring nightly reds (`gate-bump-subject`, `gate-installed-binary`,
+  `gate-press-queue`, `move-confirm-responsive`); lumen backlog re-research; harness-lab Q59/Q64/Q65/Q68.
+- **Host / actions.** Nothing started, restarted, published, released or deleted. No question required filing.
+- **Checks after last edit.** `plan-status.ps1` over 15 readable repos (fc running 1, all others pending 0);
+  `gh pr view` on lumen #17, iimage #35/#36 (mergeable, labels, Gate/Acceptance lines, file lists);
+  `manager-loop.log` tail (skip reasons 03:59-04:59, session 05:08, this session 05:29); `fleet-round.log` tail and
+  `plan-20261219-052934-rattle-compiler-ideas.log` (engine=omp, session spawned); nightly logs Dec 18-19 for 12 repos;
+  `git status` in `fc-work\rattle-compiler-ideas` (worker files present).
