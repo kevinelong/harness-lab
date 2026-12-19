@@ -1,0 +1,12 @@
+# Fleet Control Phase 2: per-room composer sends messages and answers into audited manager comments with acted receipts - control-panel-phase-2-chat-and-questions
+
+Task: control-panel-phase-2-chat-and-questions
+Started: 2026-12-19 05:08
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
