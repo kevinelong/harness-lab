@@ -198,3 +198,24 @@ Dated, appended rather than woven into the rows above, so a row's original readi
   **"The Pulse"** (**2026-12-17T18:23:06Z**) is an Outlook/HashiCorp outage and lobbying roundup with no
   harness claim. Row's question answered: adoption is not value, and the measurable step named is
   autocomplete -> whole delegated tasks. `HARNESS-NEWS-2026-12-18.md` §9.
+- **2026-12-19 — swyx / Latent Space: read, moved in window, no instrument.** *"Dark Factories Are
+  Total Bullshit — Atlassian CEO Mike Cannon-Brookes"* (`2026-12-18T15:00Z`, 56 min; show notes and
+  chapters read, transcript not read) is the counter-argument to the background dim factory: chapters
+  on *"From prompts to software factories"*, *"How much AI code survives?"*, *"Code review and the
+  cost of output"*, *"Paying by the story point"* (who estimates the work?), *"A costly overnight
+  run"*, and *which changes can safely skip human review* under Dex Horthy's No AI Slop Manifesto.
+  The one visible figure is **AI's share of merged code hitting 70% in October**; the episode points
+  at Atlassian's AI SDLC Index / DX's **340,000+ engineers across 500+ organizations** for what
+  survives. Other in-window items (not the two-person read): Databricks Unity Ontology
+  (`2026-12-18T17:59Z`, context layer for Genie enterprise agents) and `[AINews]` Live Duplex
+  (`2026-12-19T06:17Z`). Row's question answered: the productised layer is context/graph and review
+  control (Teamwork Graph feeding Jira issues into Claude Code, Codex, Cursor), not autonomy; the
+  measurable question it raises is how much generated code survives, which our ledger does not
+  track (`PLAN.json` records `verified_commit`, not later revert). `HARNESS-NEWS-2026-12-19.md` §6.
+- **2026-12-19 — Simon Willison: read, moved, still no instrument.** In-window items:
+  *"Search open data portals and import data into Datasette (Datasette Advent Day 18)"*
+  (`2026-12-18T21:31:00Z`) with `datasette-import-from-url` and `datasette-open-data-search`, plus
+  releases `datasette-import-from-url 0.1a1` (19:58Z), `datasette-open-data-search 0.1a0` (19:54Z),
+  `ijson-pyodide 3.6.0.post1` (17:30Z) and `datasette-unsafe-root-for-all 0.1a0` (15:33Z). None is a
+  test, gold case or control; row answered **no instrument** for the fourth scan running.
+  `HARNESS-NEWS-2026-12-19.md` §6.
