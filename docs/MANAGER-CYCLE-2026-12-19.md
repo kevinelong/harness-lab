@@ -548,3 +548,35 @@
 - **Checks after last edit.** `gate-index-refresh-after-merge.ps1` (fixed 4/4 exit 0; base 4/4 fail exit 1);
   check-docs / gate-agent-harness-1219 in the repro worktree; `plan-status.ps1` local-llm-lab/harness-manager-android/
   musictag-lab/harness-lab; Q70 `git status --short`; fleet-round/manager-loop log tails; host memory + `wsl -l --running`.
+
+## 22:59
+
+- **Measured at start.** Held PRs: none (`gh pr list --state open` empty for iimage and lumen). Review PRs: none.
+  Blocked rows (1): zimage-native `port-gaps` (`C:\Users\kevin\zimage\zimage-native`, decide-fate: preflight
+  unclassified, acceptance names no runnable command; repo stops per `docs/RESUME.md`; work landed in iimage) - not a
+  checker defect. Pending queues (4): harness-manager-android 1, musictag-lab 1, 15ball-scoresheet 1
+  (`C:\Users\kevin\score-ref\15ball-scoresheet`), diagram-bench 1 - the Q70 dirty trees and the Q71 frozen prefix,
+  unchanged.
+- **local-llm-lab recovered since 14:59**: `agent-harness-readbacks-and-cheap-fts5-memory-test` branch `804726f` merged
+  at `75dd825` (22:44:35 PST), closed row recorded; ledger now pending 0 | running 0 | done 28 | blocked 0 of 28.
+  `local-llm-lab-work/` is empty - the kept tree is gone. This cleared one blocked row, which is why the memo signature
+  changed from the 15:19:53 state and this cycle ran.
+- **Claimability.** All four pending queues bounce before claiming, none on a prose acceptance: 22:59:40 fleet-round
+  tick claimed then refused 15ball-scoresheet in 7 s (`?? bin/`, `?? server/tmp-fixture/`, master smoke never
+  started); harness-manager-android `?? WireTest.kt`; musictag-lab ` M apply_genre.py` + raw logs (22:59:23 tick
+  refused in 7 s); diagram-bench skipped as frozen evidence tree. All four head rows preflight released with
+  `-Main main` in earlier cycles. No repair row queued: the blocker is Kevin's dirty trees / registration decision
+  (Q70, Q71), not a checker defect.
+- **Nightly unchanged.** manager-loop counts `nightly_failures=23`, identical signature since 15:19:53; iimage Dec 19
+  recurring (`app-driven FAIL move-confirm-responsive`, sweep FAIL); lumen/harness-lab/local-llm-lab pass;
+  local-voice-models Dec 19 02:30 line predates the 03:44 0.1.2 repair (2/2 done).
+- **Host / actions.** 31.62 GiB free physical, 28.28/71.96 GiB commit headroom; WSL no running distributions; no
+  round live (no run-plan pid or process for any repo); no model loaded. Nothing merged, queued, fixed, started,
+  restarted, published, released or deleted; no steering.
+- **Left for Kevin.** Q70 (three dirty trees: harness-manager-android, 15ball-scoresheet, musictag-lab);
+  Q71 (frozen diagram-bench queue); Q69; zimage-native `port-gaps` (decide-fate); iimage recurring nightly reds;
+  harness-lab Q59/Q64/Q65/Q68.
+- **Checks after last edit.** `plan-status.ps1` local-llm-lab/zimage-native/15ball-scoresheet/harness-lab/
+  harness-manager-android/musictag-lab/diagram-bench; `gh pr list` iimage/lumen; `git status --short` Q70 trees;
+  `git log` local-llm-lab; fleet-round/manager-loop/nightly log tails; host memory + `wsl -l --running`;
+  `check-docs.py` and `check-claims.py` in harness-lab (both ok).
