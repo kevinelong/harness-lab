@@ -72,3 +72,39 @@
 - **Checks after last edit:** `gh pr view 37` (state MERGED, mergeCommit `76863bdca...`); `git fetch` origin/master
   `76863bd`; `plan-status.ps1 -Finish` exit 0; `plan-status.ps1` iimage re-read (done 234, blocked 0); dirty-tree
   status reads for the four pending repos.
+
+## 04:00-04:05
+
+- **Measured at start (12:00 UTC).** Held PR: iimage #38 `move-confirm-responsive-names-the-drawn-move-verb`
+  (head `e1bc30ec`, needs-human, **CONFLICTING/DIRTY**). Review PRs: none. iimage ledger: pending 0 | done 234 |
+  blocked 1 of 235 (blocked = PR #38 merge wait). Pending: harness-manager-android 1, 15ball-scoresheet 1,
+  musictag-lab 1 (Q70 dirty trees unchanged), diagram-bench 1 (Q71 frozen under `ai_bench` noRounds) - none
+  claimable. zimage-native blocked 1 (`port-gaps`, decide-fate). Host 36 GiB free physical, 43.7/72 GiB commit;
+  WSL **not running** (no output from `wsl -l --running`).
+- **PR #38 left held, not merged, not closed - CONFLICTING.** Body shows both lines: `Gate result: exit 0 - cargo
+  test -- --test-threads=1` and `Acceptance result: exit 0 - powershell -NoProfile -File
+  scripts/move-confirm-responsive.ps1`; files `Cargo.lock`, `Cargo.toml`, `README.md`,
+  `docs/evidence/...md`, `notes/...-worker.txt`, `scripts/move-confirm-responsive.ps1`; no visibility/licence/
+  AGENTS.md change; driver bump 0.241.1 -> 0.241.2 (fix). `git merge-tree` vs `origin/master` (`76863bd`) shows
+  CONFLICT in `README.md` because #37 already took `0.241.2` on trunk while #38's branch carries its own
+  `0.241.2: The move-confirm responsiveness check names the Move row the picture menu draws` commit (its README
+  Version line replaces trunk's title rule line). Contract: a conflicting PR is not merged or closed - report it.
+  Filed **Q72** in `docs/QUESTIONS-2026-12-20.md`.
+- **Steering comment pushed (`55dffa1` in iimage).** `manager.py --say iimage --row move-confirm-...` committed
+  `cb348d1` on local master, but its push failed non-fast-forward: local master sat at `3802faa` (the round's
+  `plan: bookkeeping (claim and turn note)` commit made on local master at 03:30:17, already inside PR #38's
+  branch) while origin/master was `76863bd`. Rebased both onto `76863bd` and pushed: `619be81` (claim note) +
+  `55dffa1` (comment), origin/master now `55dffa1`. Consequence: PR #38 now also shows an add/add conflict on
+  `notes/2026-12-20-move-confirm-responsive-names-the-drawn-move-verb-worker.txt` (master has the 12-line claim
+  note; branch has the 32-line worker note) besides README.md - recorded in Q72.
+- **Nothing merged, queued or fixed.** No checker defect proven; no prose-acceptance head row (`iimage` pending 0,
+  the four pending heads Q70/Q71 unchanged); `PLAN-BACKLOG.md` has no unqueued fresh row (only one stale `queued`
+  entry long done); no review PR. iimage nightly: `gate-bump-subject` fixed on trunk by #37 (next 02:30 sweep),
+  `gate-installed-binary` rebuilt 03:09, `move-confirm-responsive` awaits #38's merge.
+- **Left for Kevin:** Q72 PR #38 conflict (rebase onto `76863bd`/`55dffa1` and drop the branch's duplicate 0.241.2
+  bump commit; next landing re-bumps from 0.241.2); Q70 dirty main trees (harness-manager-android, 15ball,
+  musictag-lab); Q71 diagram-bench frozen; zimage-native `port-gaps` decide-fate.
+- **Checks after last edit:** `gh pr view 38` (mergeable CONFLICTING, head `e1bc30ec`); `git merge-tree` conflict
+  list; `plan-status.ps1` reads for iimage, harness-manager-android, 15ball-scoresheet, musictag-lab,
+  image-models-20261020, zimage-native; `git push origin master` 76863bd..55dffa1; `git rev-parse HEAD
+  origin/master` both `55dffa1`; `git status` harness-lab clean after commit.
