@@ -1,0 +1,12 @@
+# A one-time pairing code is minted by the manager, carried in a QR payload, and exchanged for a device token - manager-pairing-code-exchange
+
+Task: manager-pairing-code-exchange
+Started: 2026-12-20 11:29
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
