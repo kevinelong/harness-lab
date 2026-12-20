@@ -1,0 +1,12 @@
+# The overnight keeper logs a fleet-round launch that lost the lock as a gated skip instead of a round, so a collision cannot count as a stall or drop a project - the-overnight-keeper-treats-a-lock-collision-as-a-gated-skip
+
+Task: the-overnight-keeper-treats-a-lock-collision-as-a-gated-skip
+Started: 2026-12-20 10:29
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
