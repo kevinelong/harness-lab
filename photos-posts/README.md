@@ -13,6 +13,10 @@ Originals were not modified or deleted; nothing was uploaded.
 
 ## Status
 
+**2026-12-20:** the daily lab and harness scans now check this source every run (Google Photos
+Collections -> Screenshots & recordings, plus this queue's `TLDR.md` and untriaged `raw/NNN.jpg`);
+new AI/LLM captures get sidecars here and `[GP]` tags in the NEWS files.
+
 **12 of 85 triaged** (`001`-`012`): 3 non-AI SMS (see `SKIPPED.md`), 9 AI posts with sidecars.
 `TLDR.md` carries the synthesis and the table. **73 captures remain** (`013`-`085`).
 
