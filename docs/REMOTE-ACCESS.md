@@ -10,6 +10,7 @@ The answer is a capability, not an app, and the capability is deliberately seven
 | verb | method | effect |
 |---|---|---|
 `/` | GET | a static HTML page (no data, no token) that lets a browser paste a device token, read the queues and file work |
+`/pair` | POST | **one-time pairing exchange** (the one unauthenticated POST): a live unused code from `--pair-code` is exchanged once for a device token; see "One-time pairing codes" below |
 `/repos` | GET | per-repository row counts and the last round line |
 `/rows/<repo>?status=` | GET | rows, optionally filtered |
 `/last/<repo>` | GET | the last round's summary line |
@@ -67,6 +68,75 @@ manager-loop cycle age from `logs/manager-loop.log` in the room's `manager` fiel
 
 Refusals built in: no `MANAGER_TOKEN` and no device registry means it will not start; a non-loopback host needs
 `MANAGER_ALLOW_NONLOOPBACK=1` on purpose.
+
+## One-time pairing codes (added 2026-12-20)
+
+A phone pairs by scanning a QR payload instead of pasting a long-lived token. The desk mints a short, random,
+URL-safe code (11 chars from 64 bits of `secrets.token_urlsafe(8)`) with a TTL and a label; only the code's
+SHA-256, its expiry and its label are stored in `%LOCALAPPDATA%\omp\manager-pair-codes.json` (override:
+`MANAGER_PAIR_CODES`). The plaintext code is printed once and never written to disk, so a copy of the registry
+cannot be exchanged.
+
+The desk command prints the payload as JSON:
+
+```
+python tools\manager.py --pair-code [--label L] [--days N] [--ttl S] [--base URL]
+```
+
+```json
+{
+ "code": "<urlsafe code>",
+ "label": "phone",
+ "ttl": 300,
+ "days": 365,
+ "exp": 1790000000,
+ "base": "http://100.83.169.1:8765",
+ "url": "fleetcontrol://pair?base=http%3A%2F%2F100.83.169.1%3A8765&code=<code>&exp=1790000000"
+}
+```
+
+- `--ttl` is how long the code stays live in seconds (default `300`); `exp` is the unix expiry time carried in the
+  QR URL.
+- `--days` is the lifetime of the device token the exchange issues (default `365`; `0` means no expiry).
+- `--label` names the pairing and seeds the device id.
+- `--base` defaults to `MANAGER_PUBLIC_BASE` when set, else `http://<tailnet-ip>:8765` via `tailscale ip -4`,
+  else `http://127.0.0.1:8765`. The base is percent-encoded in `url`, which has the
+  `fleetcontrol://pair?base=...&code=...&exp=...` shape the Android `QrPairing` parser reads.
+
+The exchange is the one unauthenticated POST:
+
+```
+POST /pair
+Content-Type: application/json
+
+{"code": "<scanned code>"}
+```
+
+On a live, unused code it issues a new device token in the existing token registry (the value is returned once;
+only its hash is stored), consumes the code atomically under a lock, and answers:
+
+```
+200 {"token": "<token>", "device": "<id>", "expires": "<iso or null>"}
+```
+
+The device id is derived from the code's label (letters, digits, dot, dash, underscore after sanitising); if that
+id already has a token, it falls back to the first free `paired-<n>`. Subsequent calls use that token with
+`Authorization: Bearer <token>` exactly like any other device token.
+
+Failure modes, all `{"error": "..."}` and none with a token:
+
+| condition | status | error |
+|---|---|---|
+| missing or non-string `code`, or non-object body | 400 | `a pairing code is required` / `the body is a JSON object` |
+| unknown or wrong code | 403 | `unknown or wrong pairing code` |
+| code already exchanged | 409 | `pairing code already used` |
+| code past its `exp` | 410 | `pairing code expired` |
+| more than 10 attempts per minute from one source address | 429 | `too many pairing attempts from this address` |
+| pairing registry unreadable | 500 | `the pairing code registry is unreadable` |
+
+`/pair` is rate-limited per source address (10/min, separate from the per-device verb budget), and the code is
+single use: the second exchange of the same code is refused. `manager.py --selftest` pins all five cases: token
+yielded and working, single use, expired refused, wrong refused, and the pairing registry storing only a hash.
 
 
 ## The transport
