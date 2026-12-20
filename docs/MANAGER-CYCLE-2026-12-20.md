@@ -242,3 +242,31 @@
 - **Checks after last edit:** `gh pr view 38` (OPEN, CONFLICTING/DIRTY, head `e1bc30ec`); `gh pr list --state open`
   (1 PR); `plan-status.ps1` for all 24 devloop projects; 15ball heartbeat `alive: true`; host 34.1 GiB free
   physical, 46.8 GiB commit, WSL not running; `git push` harness-lab (this commit).
+
+## 12:15-12:30
+
+- **Measured at start.** Held PR: iimage #38 (head `e1bc30ec`, needs-human) **CONFLICTING/DIRTY** against trunk
+  (`55dffa1`, Q72 unchanged) - not merged, not closed. Review PRs: none. Blocked: iimage #38 merge wait;
+  zimage-native `port-gaps` (decide-fate); **15ball-scoresheet `current-winner-after-resubmit`** (`the gate did not
+  finish - the command never started - no marker was written`, 11:51). Pending: diagram-bench 1
+  (`recent-window-measurement`, frozen under `ai_bench` noRounds, Q71) only. Host 35.1 GiB free physical, 44.9/72.0
+  GiB commit; WSL not running; no round live (driver pid 96756 stale).
+- **15ball blocked row fixed as a CHECKER defect (harness-lab `devloop.json` + new `tools/gate-15ball.ps1`).** The
+  devloop `test`/`sweep` chain `node --test && cd server && go test ./...` was pasted into the driver's gate wrapper
+  and run by `powershell.exe` 5.1, which has no `&&` statement separator: `Parser::ParseInput` reports 2 parse errors,
+  so the wrapper exited before writing its start marker (`unfinished`, 0.2 s) in both the task tree and the master
+  smoke. Measured by hand in the kept worktree (`da6016c`) and in main: acceptance
+  `python tools/gate-current-winner.py` PASS, `node --test` 12/12 exit 0, `go test ./...` in `server` exit 0. New
+  `tools/gate-15ball.ps1` runs `node --test` then `go test ./...` in `server`; devloop `test` and `sweep` now call it;
+  measured wrapper exit 0 with cwd = kept worktree (1.9 s) and cwd = main (exit 0). New gate
+  `tools/test-devloop-gate-syntax.ps1` (5/5 PASS) parses all 54 devloop test/sweep commands under PowerShell 5.1 and
+  asserts the `&&` shape is rejected. Reset `current-winner-after-resubmit` to `pending` via `plan-state.ts set` (15ball
+  now pending 1 | done 0 | blocked 0 of 1); preflight `-Main main` says `released` (`FAIL: api tests do not define
+  TestCurrentResultVersionWinsAfterResubmit`).
+- **Nothing merged, no row queued.** #38 conflicts (Q72); zimage-native `port-gaps` decide-fate; diagram-bench frozen
+  (Q71); repair taken instead of fresh rows. harness-lab own gate (`check-docs.py` + `check-claims.py`) exit 0.
+- **Left for Kevin:** Q72 rebase PR #38 onto `55dffa1`; Q71 diagram-bench frozen; zimage-native `port-gaps`
+  decide-fate; Q73 android 0.1.5 bump/merge provenance.
+- **Checks after last edit:** `jq empty devloop.json`; `test-devloop-gate-syntax.ps1` 5/5 exit 0;
+  `tools/gate-15ball.ps1` exit 0 in kept worktree and in main; `plan-status.ps1` 15ball pending 1; preflight 15ball
+  `released`; harness-lab gate exit 0; `git push` harness-lab (this commit).

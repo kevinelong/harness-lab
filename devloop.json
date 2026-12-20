@@ -284,13 +284,13 @@
     {
       "name": "15ball-scoresheet",
       "path": "C:\\Users\\kevin\\score-ref\\15ball-scoresheet",
-      "test": "node --test && cd server && go test ./...",
+      "test": "powershell -NoProfile -File C:/Users/kevin/harness-lab/tools/gate-15ball.ps1",
       "version": "none",
       "budget": 45,
       "branch": "main",
       "requires": [],
-      "sweep": "node --test && cd server && go test ./...",
-      "note": "Registered 2026-12-19. node --test exits 0 (12 tests) and server go test ./... exits 0 (measured 2026-12-19). Row current-winner-after-resubmit is queued from server/OPEN-QUESTIONS.md."
+      "sweep": "powershell -NoProfile -File C:/Users/kevin/harness-lab/tools/gate-15ball.ps1",
+      "note": "Registered 2026-12-19; gate wrapped 2026-12-20 because `node --test && cd server && go test ./...` fails to parse under the driver's PowerShell 5.1 gate wrapper (round blocked `never started - no marker was written`). tools/gate-15ball.ps1 runs node --test then go test ./... in server."
     },
     {
       "name": "diagram-bench",
