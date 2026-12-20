@@ -1,13 +1,17 @@
 # Phone screenshots — TL;DR (work in progress)
 
-85 phone screenshots (2026-10-04 → 2026-11-11) pulled from Google Photos. **12 triaged so far**
-(`001`–`012`): 3 are non-AI SMS about k-ball tournament signups, **9 are AI/LLM posts**. The ratio
-is the inverse of the desktop screenshots folder, where 8 of 56 were AI-related.
+**187 phone captures** (2026-10-04 → 2026-12-19): the original 85-item window (Oct 4–Nov 11) was
+pulled 2026-11-12, and 102 more (Nov 12–Dec 19) were pulled 2026-12-20. **59 triaged** so far
+(`001`-`039` and `086`-`105`): 3 non-AI SMS + 34 skipped non-AI captures (see `SKIPPED.md`) and
+22 AI/LLM sidecars. **128 remain untriaged** (`040`-`085`, `106`-`187`).
+
+Numbering: `001`-`085` are newest-first within the Oct 4–Nov 11 pull; `086`-`187` are newest-first
+within the Nov 12–Dec 19 pull (appended so existing sidecars keep their numbers).
 
 Full index, provenance and per-item sidecars: one `<NNN>.md` per kept capture, transcription
 included. `SKIPPED.md` records what was rejected and why.
 
-## The nine, by what they're worth to us
+## The 22, by what they're worth to us
 
 | # | Who | The claim | Why it matters here |
 |---|---|---|---|
@@ -20,20 +24,33 @@ included. `SKIPPED.md` records what was rejected and why.
 | 012 | @olegbrovchenko | "Stop fighting the big labs — build a door so Claude Code, Codex and Grok Bot can use your tool" | MCP-as-distribution; testable as MCP server vs CLI wrapper |
 | 007 | @asmxes | C++ UI lib "with some help from AI agents", ~99,000x faster updates at 100k nodes | The ratio has **no named baseline**; 30 ms → 0.8 µs is the honest number |
 | 011 | @artem_karayanov | Claude + Blender/Unreal emits "completely terrible" 3D models — is it realistic? | Harnesses amplify existing capability; score on what the next stage needs |
+| 016 | @anjumovi | Harvard AI coding agents paper: 655 companies, 720K engineers; PRs opened +35.7%, resolved Jira issues +13.7%, review time +56% | Output/outcome gap in one line; the cost landed in review. Paper not yet read |
+| 020 | @lennox_saint | "Conductor" prompt: Fable 5.2 plans, one Opus 5.5 worker per task, main sits idle, "don't do their work for them" | The captain topology the queue's evals measure; duplicate-work rule |
+| 023 | (X post) | Claude Code status bar: model, context % (green/yellow/red), prompt cache countdown, plan usage, worktree, scratchpad | Cost-state instrument; cache expiry and context fill are the two levers measured elsewhere |
+| 024 | @lemmedecode thread | Local inference: RAM offload is the wall, fit in VRAM; dual 5060 Ti 18-25 tok/s at 200k; V100 45 tok/s; "context injection + thinking off" on 7-10B | Matches our measured envelope and the lab's VRAM rule |
+| 015 | @ashleyfoose | Vibe-coded apps lack data-retention rules: hard deletes, log pruning, temp cleanup, GDPR/CCPA masking, cold storage | A candidate deterministic gate for generated apps |
+| 087 | u/geminiwave (r/LocalLLM) | "Claude sabotages local LLM": orchestrator sent busy-work tests to local workers, admitted "maximum utilization" inference; Codex used them for real work | Delegation without a task-class metric manufactures busy work |
+| 088 | r/LocalLLM | 16 GB card + 65k context struggle; after 64 GB DDR5 6000: 750+ tok/s, 20k+ prefill, Qwen4 35B at 262k context | Context window is the felt bottleneck, not raw tok/s |
+| 089 | Google post | Gemini Titanium cybersecurity model, approved partners only via Fairwind Beacon | Watch item: gated access tier, no benchmarks shown |
+| 100 | @dev.jimmy.ai | 2-bit Qwen4-35b-a3b on 16 GB M4, 28-30 tok/s; numbers/names extracted deterministically, only sentiment/summary from the model | Tool-for-facts / model-for-judgement split at low quant |
+| 101 | @vaibhavsisinty | Hand-written C engine with Gemini Neon: Qwen4-35B on Galaxy Z Fold 8 NPU, 6 GB of 12 GB, ~520 tok/s read, 22 write | Extreme specialization datapoint; local watch list only |
+| 105 | @thedizstorder | Claim: Qwen4-35B-A3B compressed to 22.5 GB at 3-bit "performs at 4-bit quality" (Alethia) | Unverified vendor claim; watch for weights + reproducible runner |
 
 ## What crosses them
 
 1. **Silent configuration failures beat model failures.** 004 (advisor never invoked), 005
-   (4k context nobody noticed), 008 (true specs, unusable decode rate). All three look like
-   "the model is bad" from the outside.
-2. **Measure a rate over a fixed probe, or don't publish.** 008's `100/100 → 3` is the only
-   capability claim in the set that is stated as a measured rate. 007's `99,000x` and 010's
-   "disappointment" have no denominator.
-3. **Bounded autonomy plus an explicit human queue** shows up three times independently — 006's
-   "NEEDS YOU 1", 009's "list the rest for me to review", 004's advisor triggers. That is the
-   shape this lab should standardise on.
-4. **The tool amplifies competence rather than supplying it** — 011's replies, 007's shipped
-   artifact, 006's four months of building. Nobody in the set claims an agent did judgement.
+   (4k context nobody noticed), 008 (true specs, unusable decode rate), 087 (orchestrator
+   filling the worker's time). All look like "the model is bad" from the outside.
+2. **Measure a rate over a fixed probe, or don't publish.** 008's `100/100 → 3` is measured;
+   016's three numbers are secondary until the paper is read; 007's `99,000x` and 088's `750+ tok/s`
+   have no runner named.
+3. **Bounded autonomy plus an explicit human queue** shows up four times — 006's "NEEDS YOU 1",
+   009's "list the rest for me to review", 004's advisor triggers, 087's complaint that the
+   orchestrator decided on its own what "maximum utilization" meant.
+4. **The tool amplifies competence rather than supplying it.** 011, 007, 006; and 100 is the
+   constructive version: put exact facts in code and let the model do the soft call.
+5. **Context and cache are the harness's cost surface.** 023 (status bar) and 024/088 (context
+   window) point at the same two levers the news queue keeps measuring.
 
 ## Links
 
@@ -44,5 +61,6 @@ included. `SKIPPED.md` records what was rejected and why.
 
 ## Status
 
-`001`–`012` done. **`013`–`085` (73 captures) remain.** Nothing in Google Photos was modified;
-the album auto-archives after 30 days, so `raw/` is the durable copy.
+`001`-`039` and `086`-`105` done (59 captures: 22 sidecars, 37 skipped). **`040`-`085` (46) and
+`106`-`187` (82) remain** — 128 captures. Nothing in Google Photos was modified; the album
+auto-archives after 30 days, so `raw/` is the durable copy.

@@ -219,3 +219,11 @@ Dated, appended rather than woven into the rows above, so a row's original readi
   `ijson-pyodide 3.6.0.post1` (17:30Z) and `datasette-unsafe-root-for-all 0.1a0` (15:33Z). None is a
   test, gold case or control; row answered **no instrument** for the fourth scan running.
   `HARNESS-NEWS-2026-12-19.md` §6.
+- **2026-12-20 — Simon Willison: read, moved, still no instrument.** In-window items: *"How datasette.io
+  (and the Datasette advent calendar) are built on top of Datasette (Advent Day 19)"*
+  (`2026-12-19T23:56:01Z`, link blog + video) and *"Quoting Maciej Cegłowski"*
+  (`2026-12-19T21:53:24Z`). None is a test, gold case or control; row answered **no instrument** for the
+  fifth scan running. `HARNESS-NEWS-2026-12-20.md` §7.
+- **2026-12-20 — Böckeler's outlet (`martinfowler.com`): checked, nothing moved.** Feed `updated` is
+  still `2026-12-17T09:36-05:00` (Moghe guest piece, read in `17`); next items 2026-12-15 and
+  2026-12-05. No assess/adopt movement. `HARNESS-NEWS-2026-12-20.md` §7.

@@ -1,13 +1,24 @@
-# Phone screenshots from Google Photos — 2026-10 → 11
+# Phone screenshots from Google Photos — 2026-10 → 12
 
 Source: Google Photos → Collections → **Screenshots & recordings** (automatic album, archives
-after 30 days). Pulled 2026-11-12 via the OMP browser relay from the signed-in session.
+after 30 days). First pull 2026-11-12 via the OMP browser relay from the signed-in session; second
+pull 2026-12-20 the same way.
 
-- Album total: **462** items — **438 portrait (phone)** + 24 landscape (desktop captures).
-- Window captured here: **Oct 4 – Nov 11, 2026** → **85 items**, all portrait.
-- Downloaded at `=w1600` to `raw/NNN.jpg`, **23 MB**, with `raw/manifest.json` mapping each
-  number to its Google Photos capture timestamp (`Photo - Portrait - Nov 11, 2026, 7:03:08 PM`).
-- `NNN` runs **newest first**, so `001` = 2026-11-11 19:03 and `085` = 2026-10-04 15:47.
+- **Pull 1 (2026-11-12):** album total 462 (438 portrait), window Oct 4 – Nov 11, **85 items**
+  → `raw/001.jpg` … `raw/085.jpg`, downloaded at `=w1600`, manifest in `raw/manifest.json`
+  (`raw/manifest-part1..3.json` are the per-batch originals). `NNN` runs **newest first** in this
+  window, so `001` = 2026-11-11 19:03 and `085` = 2026-10-04 15:47.
+- **Pull 2 (2026-12-20):** album showed **541 photo anchors** (520–541 across scrolls; automatic
+  album retained older items despite the 30-day note). Window Nov 12 – Dec 19: **102 items** pulled
+  → `raw/086.jpg` … `raw/187.jpg`, same `=w1600` size, entries appended to `raw/manifest.json`
+  and kept in `raw/manifest-part4.json`. Numbered **newest first within the new window** (so `086` =
+  2026-12-19 13:48 and `187` = 2026-11-30 15:17), appended rather than inserted so sidecars
+  `001`-`012` keep their references. Two stacks in the new window (Nov 22 "9:20:57 PM - 3
+  photos", Nov 15 "2:27:47 PM - 2 photos") hold extra frames not individually listed; they were not
+  pulled.
+- Pull 2 needed a Chrome window: the relay was attached with **no open window** (targets empty,
+  "No current window"), so a Chrome window was opened on photos.google.com with Start-Process, after
+  which the relay opened a tab in the same profile.
 
 Originals were not modified or deleted; nothing was uploaded.
 
@@ -17,8 +28,9 @@ Originals were not modified or deleted; nothing was uploaded.
 Collections -> Screenshots & recordings, plus this queue's `TLDR.md` and untriaged `raw/NNN.jpg`);
 new AI/LLM captures get sidecars here and `[GP]` tags in the NEWS files.
 
-**12 of 85 triaged** (`001`-`012`): 3 non-AI SMS (see `SKIPPED.md`), 9 AI posts with sidecars.
-`TLDR.md` carries the synthesis and the table. **73 captures remain** (`013`-`085`).
+**59 of 187 triaged** (`001`-`039`, `086`-`105`): 3 non-AI SMS + 34 skipped non-AI captures
+(see `SKIPPED.md`), 22 AI/LLM posts with sidecars. `TLDR.md` carries the synthesis and the table.
+**128 captures remain** (`040`-`085`, `106`-`187`).
 
 Each kept item gets `<NNN>.md` alongside with transcription, notes, links and branches; non-AI
 items go to `SKIPPED.md` by number and category so coverage stays auditable.

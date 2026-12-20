@@ -7,6 +7,42 @@ Every number is accounted for. Anything not listed here has a sidecar `<NNN>.md`
 | 001 | 2026-11-11 19:03 | SMS thread, Jeremy Nelson signing up for the k-ball tournament, over-500 division, "thank you, 614" | business / tournament admin |
 | 002 | 2026-11-11 17:13 | same SMS thread, earlier view (1:48 PM, "this chat is now end-to-end encrypted") | duplicate |
 | 003 | 2026-11-11 17:12 | SMS thread with Travis Chaste(…): "only Tuesday tourney around is going away Jan 1st", "how are sign ups for Sunday looking?" | business / tournament admin |
+| 013 | 2026-11-10 23:26 | Thread @ruhani_gera "Something I've started realising as an AI engineer": reliability, tool failure, real-world problems — generic reflection, no testable claim | AI-adjacent reflection, no claim |
+| 014 | 2026-11-10 23:24 | Thread @mengto: landing page built with Opus 5.5 and Lottie AI; "card is 51 KB; one prompt in Lottie AI ... Turbo had it in about a minute" | creative-asset demo, no harness claim |
+| 017 | 2026-11-10 22:57 | Thread @provenanceof.design: ADHD designer, AI-assisted coding brought designs to life | personal anecdote |
+| 018 | 2026-11-10 22:48 | Thread @thisfriggen: local models (Nemotron, Gemma, Llama) on a Dell 2016 Inspiron, paid AI for hard problems, TolkienAI | hardware anecdote, no numbers |
+| 019 | 2026-11-10 22:44 | Thread @vivastory.lab: ComfyUI ControlNet scribble at 0.85 on RTX 3050 8GB, SDXL 30 steps 7 min, LoRA unnecessary | image generation technique, outside harness |
+| 021 | 2026-11-09 20:04 | Discord outreach (Dana Wyatt) for instructors: Marketing Cloud Next; Microsoft Copilot for Government GCC | training admin, not harness |
+| 022 | 2026-11-09 08:28 | Macy's order confirmation email, order # 4545123994 | personal email |
+| 025 | 2026-11-09 02:41 | Thread continuation of 024 (trevor_sovadac, emperorofrome13 on VRAM offload) | part of 024 |
+| 026 | 2026-11-09 02:39 | Thread continuation of 024 (father_of_1_fat_fish, 3060ti + V100 45 tok/s) | part of 024 |
+| 027 | 2026-11-06 23:59 | Thread: "just built my first software using Rust ... cargo clippy in CI catches a lot of easy mistakes" | no AI claim |
+| 028 | 2026-11-06 13:53 | Instagram Reels, glassface hardware rig, "I spent 10 years and $8,000..." | social media / hardware |
+| 029 | 2026-11-06 13:53 | Instagram Reels, "How long does it take to write an issue of Daredevil?" | creative process |
+| 030 | 2026-11-03 01:45 | Thread @syd.leigh: got a job after 16 months unemployed | personal |
+| 031 | 2026-11-01 18:28 | Amazon search results for "Dishwasher" | shopping |
+| 032 | 2026-11-01 18:25 | AI chat answer: Safeway dishwashing detergent recommendations | consumer product research |
+| 033 | 2026-11-01 18:23 | AI chat answer: eco-labeled dishwashing alternatives | consumer product research |
+| 034 | 2026-11-01 08:53 | Kodree ad (keyboard, code on screen) | advertisement |
+| 035 | 2026-10-31 12:36 | Robinhood account balance screenshot | personal finance |
+| 036 | 2026-10-28 18:42 | Preply ad served by OpenAI, "Company Size" sign-up | advertisement |
+| 037 | 2026-10-28 01:21 | Facebook "Photoshop Requests" post | social media |
+| 038 | 2026-10-26 19:18 | Columbia Tavern music queue app | non-AI |
+| 039 | 2026-10-24 14:52 | Image-generation UI (flux2 klein 4 steps, 512, euler) "nothing generated yet" | image generation UI, outside harness |
+| 086 | 2026-12-19 13:48 | Thread "Old gang, assemble" (classic software icons) | non-AI nostalgia |
+| 090 | 2026-12-16 16:14 | Blood-pressure monitor display (146/88, 72) | health photo |
+| 091 | 2026-12-16 06:12 | Black-and-white portrait photograph | photograph |
+| 092 | 2026-12-15 21:42 | 10 Ball Scotch Doubles Chip Tournament flyer (Dec 19 / Jan 2) | pool / tournament admin |
+| 093 | 2026-12-15 16:11 | "Play Better Pool" 13 tips card | non-AI |
+| 094 | 2026-12-13 12:18 | Black-and-white portrait photograph | photograph |
+| 095 | 2026-12-12 19:08 | "Official Rules of Cuesports International, 10-Ball" PDF page | non-AI |
+| 096 | 2026-12-12 15:29 | APA payment receipt, 2027 membership $30 | personal payment |
+| 097 | 2026-12-12 11:50 | Tournament details: "450 & Under 10 Ball Tournament 12/12/26", 32 players | pool / tournament admin |
+| 098 | 2026-12-12 07:28 | Portrait photograph | photograph |
+| 099 | 2026-12-12 06:14 | Old Computer Club post: Amstrad Joyce 8256 game screen | retro computing |
+| 102 | 2026-12-10 23:51 | Player search, Rishon Hall, Portland OR | pool app |
+| 103 | 2026-12-10 23:49 | CRT TV showing a game, "Radio Shack TRS-80" | retro computing |
+| 104 | 2026-12-10 17:04 | Pool cue butt with a screw, next to a quarter | photograph |
 
-**013–085: not yet triaged.** They are not skipped, only unprocessed; each will land here or
-get a sidecar. Do not read this table as a completeness claim.
+**Untriaged and accounted for by number, not yet read:** `040`–`085` (46 local captures) and
+`106`–`187` (82 new-window captures pulled 2026-12-20). Do not read this table as a completeness claim.
