@@ -5,8 +5,23 @@ Started: 2026-12-20 10:29
 
 ## What this turn changed
 
+tools/overnight.ps1: a fleet-round launcher line matching `^fleet-round: .*this launch does nothing` (another
+runner holds the lock, or could not acquire it) now sets `$skipped` like a `^skip: ` line, so the pass goes to the
+gated branch (gated note quoting the launcher's line, $skips++, GateSkipSleepSec or break under -Once), and never
+logs `round:`/`short round:`, never increments rounds or stalls, and never drops the project.
+Evidence: docs/evidence/the-overnight-keeper-treats-a-lock-collision-as-a-gated-skip.md.
+
 ## What was measured
+
+- powershell -NoProfile -File tools/test-overnight-lock-collision.ps1 -> checks: 5; failed: 0, exit 0 (baseline 5/5 failed).
+- powershell -NoProfile -File tools/test-overnight-stall.ps1 -> checks: 12; failed: 0, exit 0.
+- powershell -NoProfile -File tools/test-overnight-task.ps1 -> all passed, exit 0.
 
 ## Not done, and why
 
+Nothing in this row's scope left.
+
 ## What is now fragile
+
+A future fleet-round message for a no-op launch that does not end in "this launch does nothing" would not be
+recognised as gated and would count as a round again.
