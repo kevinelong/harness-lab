@@ -29,6 +29,9 @@ report per day, dated claims with sources), different subject.
   `docs/HARNESS-COMPARE-<date>.md`. The four-harness run is `docs/HARNESS-COMPARE-2026-12-05b.md` (attempts, not the
   task set, are the denominator): omp 11/12, claude 9/11, codex 6/10, opencode 3/7, with 8 of 48 attempts refused by
   name because the prompt outgrew the 32k context; Claude Code reaches the model through `tools/claude-bridge.py`.
+- `tools/manager.py` — the narrow remote manager over the loop ledgers (contract: `docs/REMOTE-ACCESS.md`).
+  `python tools/manager.py --pair-code` mints a one-time pairing code and prints the `fleetcontrol://pair?...` QR
+  payload; a phone exchanges that code once at `POST /pair` for a revocable per-device token.
 
 ## Rules the scan runs under
 

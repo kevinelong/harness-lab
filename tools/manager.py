@@ -100,6 +100,20 @@ MAX_BODY = 262144
 TOKENS_ENV = 'MANAGER_TOKENS'
 PER_DEVICE_PER_MINUTE = 60
 
+# --- one-time pairing codes ------------------------------------------------------------------
+#
+# Letting a phone pair without pasting a long-lived token: `--pair-code` mints a short random code
+# with a TTL and a label, stores only its SHA-256 (plus expiry and label) in the pairing registry,
+# and prints a `fleetcontrol://pair?...` payload for a QR screen to scan. The phone exchanges the
+# code once at POST /pair for a normal device token in the existing token registry. The plaintext
+# code is never written anywhere: a copy of the registry cannot be exchanged.
+
+PAIR_CODES_ENV = 'MANAGER_PAIR_CODES'
+PAIR_TTL_SECONDS = 300
+PAIR_TOKEN_DAYS = 365
+PAIR_PER_SOURCE_PER_MINUTE = 10
+_PAIR_LOCK = threading.Lock()
+
 # Request lines are written from the serving thread. The selftest runs 60 requests while its own PASS lines come from the
 # main thread, and on 2026-12-07 that interleaving split lines in the pipe: three runs of the same suite reported 17, 17
 # and 16 checks. A suite whose output cannot be counted is not evidence, so the suite silences the request log.
@@ -109,6 +123,158 @@ _REQUEST_LOG = True
 def tokens_path():
     return os.environ.get(TOKENS_ENV) or os.path.join(
         os.environ.get('LOCALAPPDATA') or os.path.expanduser('~'), 'omp', 'manager-tokens.json')
+
+
+def pair_codes_path():
+    return os.environ.get(PAIR_CODES_ENV) or os.path.join(
+        os.environ.get('LOCALAPPDATA') or os.path.expanduser('~'), 'omp', 'manager-pair-codes.json')
+
+
+def load_pair_codes(path=None):
+    path = path or pair_codes_path()
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding='utf-8') as fh:
+        data = json.load(fh)
+    codes = data.get('codes') if isinstance(data, dict) else None
+    return codes if isinstance(codes, list) else []
+
+
+def save_pair_codes(records, path=None):
+    path = path or pair_codes_path()
+    os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
+    tmp = path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8', newline='\n') as fh:
+        json.dump({'codes': records}, fh, indent=2)
+        fh.write('\n')
+    os.replace(tmp, path)
+    harden(path)
+
+
+def tailnet_address():
+    """The tailnet IPv4 this box answers on, via the tailscale CLI when it is installed."""
+    exe = shutil.which('tailscale')
+    if not exe and os.name == 'nt':
+        candidate = r'C:\Program Files\Tailscale\tailscale.exe'
+        if os.path.exists(candidate):
+            exe = candidate
+    if not exe:
+        return None
+    try:
+        proc = subprocess.run([exe, 'ip', '-4'], capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    for line in (proc.stdout or '').splitlines():
+        line = line.strip()
+        if re.fullmatch(r'\d+\.\d+\.\d+\.\d+', line):
+            return line
+    return None
+
+
+def default_public_base(port=8765):
+    """MANAGER_PUBLIC_BASE if set, else the tailnet address, else loopback."""
+    configured = (os.environ.get('MANAGER_PUBLIC_BASE') or '').strip()
+    if configured:
+        return configured.rstrip('/')
+    ip = tailnet_address()
+    if ip:
+        return 'http://%s:%d' % (ip, port)
+    return 'http://127.0.0.1:%d' % port
+
+
+def pairing_url(base, code, exp):
+    query = urllib.parse.urlencode(
+        {'base': base, 'code': code, 'exp': str(int(exp))}, quote_via=urllib.parse.quote)
+    return 'fleetcontrol://pair?' + query
+
+
+def mint_pair_code(label=None, ttl=PAIR_TTL_SECONDS, days=PAIR_TOKEN_DAYS, base=None):
+    """Mint one one-time pairing code; return the payload and store only its hash."""
+    label = (label or 'phone').strip() or 'phone'
+    ttl = PAIR_TTL_SECONDS if ttl is None else int(ttl)
+    days = PAIR_TOKEN_DAYS if days is None else int(days)
+    code = secrets.token_urlsafe(8)
+    now = time.time()
+    exp = int(now + ttl)
+    record = {
+        'hash': hash_token(code),
+        'label': label,
+        'expires': exp,
+        'days': days,
+        'created': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        'used': None,
+    }
+    with _PAIR_LOCK:
+        records = load_pair_codes()
+        cutoff = now - 86400
+        records = [r for r in records
+                   if not (isinstance(r.get('expires'), (int, float)) and r['expires'] < cutoff)]
+        records.append(record)
+        save_pair_codes(records)
+    base = (base or default_public_base()).rstrip('/')
+    return {
+        'code': code,
+        'label': label,
+        'ttl': ttl,
+        'days': days,
+        'exp': exp,
+        'base': base,
+        'url': pairing_url(base, code, exp),
+    }
+
+
+def pair_device_id(label):
+    """A new device id derived from the label, or paired-<n> when that id is taken."""
+    raw = (label or '').strip()
+    base = re.sub(r'[^A-Za-z0-9_.-]+', '-', raw).strip('.-_')[:48].strip('.-_')
+    existing = {r.get('id') for r in load_registry()}
+    if base and base not in existing:
+        return base
+    n = 1
+    while 'paired-%d' % n in existing:
+        n += 1
+    return 'paired-%d' % n
+
+
+def consume_pair_code(code):
+    """Exchange a live unused pairing code for a device token, consuming the code atomically."""
+    code = code.strip() if isinstance(code, str) else ''
+    if not code:
+        return 400, {'error': 'a pairing code is required'}
+    digest = hash_token(code)
+    with _PAIR_LOCK:
+        try:
+            records = load_pair_codes()
+        except (OSError, ValueError):
+            return 500, {'error': 'the pairing code registry is unreadable'}
+        match = None
+        for record in records:
+            if isinstance(record, dict) and hmac.compare_digest(digest, record.get('hash') or ''):
+                match = record
+                break
+        if match is None:
+            return 403, {'error': 'unknown or wrong pairing code'}
+        if match.get('used'):
+            return 409, {'error': 'pairing code already used'}
+        try:
+            expires = float(match.get('expires') or 0)
+        except (TypeError, ValueError):
+            expires = 0
+        if time.time() > expires:
+            return 410, {'error': 'pairing code expired'}
+        device = pair_device_id(match.get('label'))
+        days = match.get('days', PAIR_TOKEN_DAYS)
+        try:
+            token, record = issue_token(device, label=match.get('label') or device, days=days)
+        except SystemExit as exc:
+            return 500, {'error': 'could not issue a device token: %s' % exc}
+        match['used'] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        match['device'] = device
+        try:
+            save_pair_codes(records)
+        except OSError:
+            return 500, {'error': 'could not record the pairing code as used'}
+        return 200, {'token': token, 'device': device, 'expires': record.get('expires')}
 
 
 def note_refusal(presented):
@@ -280,12 +446,13 @@ class Tokens:
 
     def _refresh(self):
         try:
-            mtime = os.path.getmtime(self.path)
+            st = os.stat(self.path)
+            stamp = (st.st_mtime_ns, st.st_size)
         except OSError:
-            mtime = None
-        if mtime == self._mtime:
+            stamp = None
+        if stamp == self._mtime:
             return
-        self._mtime = mtime
+        self._mtime = stamp
         try:
             self._active = [r for r in load_registry(self.path) if is_live(r)]
         except (ValueError, OSError):
@@ -2168,6 +2335,29 @@ def make_handler(tokens):
             else:
                 self._send(400, {'error': 'unblock is a POST'})
         def do_POST(self):
+            path = self.path.split('?')[0]
+            if path in ('/pair', '/pair/'):
+                source = self.client_address[0] if self.client_address else 'unknown'
+                if not tokens.allow('pair:' + source, PAIR_PER_SOURCE_PER_MINUTE):
+                    self._send(429, {'error': 'too many pairing attempts from this address',
+                                     'per_minute': PAIR_PER_SOURCE_PER_MINUTE})
+                    return
+                n = int(self.headers.get('Content-Length') or 0)
+                if n > MAX_BODY:
+                    self._send(413, {'error': 'the body is larger than %d bytes' % MAX_BODY})
+                    return
+                body = {}
+                if n:
+                    try:
+                        body = json.loads(self.rfile.read(n).decode('utf-8'))
+                    except Exception:
+                        body = {}
+                if not isinstance(body, dict):
+                    self._send(400, {'error': 'the body is a JSON object'})
+                    return
+                code, answer = consume_pair_code(body.get('code'))
+                self._send(code, answer)
+                return
             if not self._auth():
                 return
             parts = [p for p in self.path.split('?')[0].split('/') if p]
@@ -2286,6 +2476,7 @@ def selftest():
     c.close()
     ROOTS['selftest-repo'] = d
     os.environ[TOKENS_ENV] = os.path.join(d, 'manager-tokens.json')
+    os.environ[PAIR_CODES_ENV] = os.path.join(d, 'manager-pair-codes.json')
     os.environ['MANAGER_STATE_DB'] = os.path.join(d, 'manager-state.db')
     ok = True
 
@@ -2307,6 +2498,18 @@ def selftest():
         if body is not None:
             req.data = json.dumps(body).encode()
             req.add_header('Content-Type', 'application/json')
+        try:
+            with urllib.request.urlopen(req, timeout=10) as r:
+                return r.status, json.loads(r.read().decode())
+        except urllib.error.HTTPError as e:
+            try:
+                return e.code, json.loads(e.read().decode())
+            except Exception:
+                return e.code, None
+
+    def post_anon(path, body):
+        req = urllib.request.Request(base + path, data=json.dumps(body).encode(), method='POST',
+                                     headers={'Content-Type': 'application/json'})
         try:
             with urllib.request.urlopen(req, timeout=10) as r:
                 return r.status, json.loads(r.read().decode())
@@ -2844,6 +3047,48 @@ def selftest():
           and tri[0]['dedupe_key'] == _triage_key('iimage', 'gate-bump-subject', 'abc123', ''),
           'tri=%r changed=%r' % (tri, changed))
 
+    # -- one-time QR pairing: mint with --pair-code, exchange once unauthenticated at POST /pair
+    pair_one = mint_pair_code(label='selftest-pair', ttl=300, days=7, base='http://127.0.0.1:8765')
+    s, paired = post_anon('/pair', {'code': pair_one['code']})
+    paired_token = (paired or {}).get('token') or ''
+    use_code, _ = get('/repos', paired_token)
+    check('a pairing code exchange yields a working device token',
+          s == 200 and bool(paired_token) and (paired or {}).get('device') == 'selftest-pair'
+          and bool((paired or {}).get('expires')) and use_code == 200,
+          'code=%s device=%r token_len=%d use=%s' % (s, (paired or {}).get('device'), len(paired_token), use_code))
+    s, again = post_anon('/pair', {'code': pair_one['code']})
+    check('a pairing code is single use',
+          s >= 400 and s < 500 and 'token' not in (again or {}),
+          'code=%s body=%r' % (s, again))
+    expired_pair = mint_pair_code(label='selftest-expired', ttl=-1, days=7, base='http://127.0.0.1:8765')
+    s, expired = post_anon('/pair', {'code': expired_pair['code']})
+    check('an expired pairing code is refused',
+          s == 410 and 'expired' in ((expired or {}).get('error') or '').lower()
+          and 'token' not in (expired or {}),
+          'code=%s body=%r' % (s, expired))
+    s, wrong = post_anon('/pair', {'code': 'not-a-real-pairing-code'})
+    check('a wrong pairing code is refused',
+          s == 403 and 'error' in (wrong or {}) and 'token' not in (wrong or {}),
+          'code=%s body=%r' % (s, wrong))
+    with open(pair_codes_path(), encoding='utf-8') as fh:
+        raw_pair_codes = fh.read()
+    with open(os.environ[TOKENS_ENV], encoding='utf-8') as fh:
+        raw_tokens = fh.read()
+    stored_codes = json.loads(raw_pair_codes).get('codes') or []
+    stored_hashes = [r.get('hash') for r in stored_codes]
+    check('the pairing code registry stores only a hash',
+          len(stored_codes) >= 2
+          and pair_one['code'] not in raw_pair_codes and expired_pair['code'] not in raw_pair_codes
+          and all('code' not in (r or {}) for r in stored_codes)
+          and all(isinstance(h, str) and re.fullmatch(r'[0-9a-f]{64}', h) for h in stored_hashes)
+          and hash_token(pair_one['code']) in stored_hashes
+          and paired_token not in raw_tokens,
+          'records=%d' % len(stored_codes))
+    pair_codes = [post_anon('/pair', {'code': 'still-wrong-%d' % i})[0]
+                  for i in range(PAIR_PER_SOURCE_PER_MINUTE + 2)]
+    check('the pairing endpoint is rate-limited per source address',
+          pair_codes[-1] == 429 and 403 in pair_codes, 'codes=%r' % (pair_codes,))
+
     srv.shutdown()
     print('capability: %s' % ', '.join(SAFE_VERBS))
     print('auth: %s' % tokens.describe())
@@ -2857,8 +3102,11 @@ def main():
     ap.add_argument('--host', default='127.0.0.1')
     ap.add_argument('--port', type=int, default=8765)
     ap.add_argument('--issue', metavar='DEVICE', help='mint a token for one device; the value is printed once')
+    ap.add_argument('--pair-code', action='store_true', help='mint a one-time pairing code and print the QR payload as JSON')
     ap.add_argument('--label', default=None)
-    ap.add_argument('--days', type=int, default=None, help='expiry in days (default: none)')
+    ap.add_argument('--days', type=int, default=None, help='expiry in days (default: none; 365 for --pair-code)')
+    ap.add_argument('--ttl', type=int, default=PAIR_TTL_SECONDS, help='with --pair-code: seconds the code stays live (default 300)')
+    ap.add_argument('--base', default=None, help='with --pair-code: public base URL (default: MANAGER_PUBLIC_BASE or tailnet address)')
     ap.add_argument('--rotate', action='store_true', help='replace an existing device token')
     ap.add_argument('--revoke', metavar='DEVICE', help='stop accepting this device on its next request')
     ap.add_argument('--list', action='store_true', dest='list_tokens')
@@ -2925,6 +3173,9 @@ def main():
         summary = drain_control(name, root)
         print(json.dumps(summary, indent=1))
         sys.exit(0 if summary.get('ok') else 1)
+    if a.pair_code:
+        print(json.dumps(mint_pair_code(a.label, a.ttl, a.days, a.base), indent=1))
+        return
     if a.issue:
         token, record = issue_token(a.issue, a.label, a.days, a.rotate)
         print('device %s issued - shown once, stored as a hash:' % record['id'])

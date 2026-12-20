@@ -5,8 +5,29 @@ Started: 2026-12-20 11:29
 
 ## What this turn changed
 
+- tools/manager.py: added one-time pairing codes (hash-only registry at %LOCALAPPDATA%\omp\manager-pair-codes.json,
+  env MANAGER_PAIR_CODES), --pair-code/--ttl/--base CLI printing the fleetcontrol://pair?... payload JSON,
+  unauthenticated rate-limited POST /pair that exchanges a live unused code atomically for a device token,
+  and six selftest checks (the five named + per-source rate limit).
+- docs/REMOTE-ACCESS.md: /pair row in the surface table plus the pairing contract, payload and failure table.
+- README.md: one bullet noting tools/manager.py --pair-code and POST /pair.
+- docs/evidence/manager-pairing-code-exchange.md: evidence record.
+
 ## What was measured
+
+- python tools/gate-pairing-code.py -> exit 0, PASS.
+- python tools/manager.py --selftest -> exit 0, 108 PASS, no FAIL (pairing PASS lines at 112-117).
+- CLI smoke: payload JSON and percent-encoded fleetcontrol://pair URL correct; plaintext code absent from registry;
+  default base resolved to http://100.83.169.1:8765 via tailscale ip -4.
+- python tools/check-docs.py --root . -> exit 0.
 
 ## Not done, and why
 
+- The live service on 100.83.169.1:8765 was not restarted; verification is via gate/selftest/CLI in this worktree.
+- Android repo left untouched (parallel row qr-pairing-scanner-screen).
+
 ## What is now fragile
+
+- POST /pair is deliberately unauthenticated (single-use, TTL, hashed at rest, 10/min per source); the pairing
+  code's 64 bits of entropy and the rate limit are the only brute-force barriers, so keep the rate limit.
+- Used/expired pairing records are pruned only once they are more than a day past expiry.
