@@ -145,3 +145,37 @@
 - **Checks after last edit:** `test-overnight-lock-collision.ps1` 5/5 fail at base (expected); `plan-state.ts sync`
   added 1; `plan-status.ps1 -Regenerate`; `run-plan.ps1 -Preflight -DryRun` released; `git push` harness-lab `b222628`;
   `plan-status.ps1` harness-lab `pending 1`; `gh pr view 38` CONFLICTING head `e1bc30ec`.
+
+## 10:45-11:00
+
+- **Measured at start.** Held PR: iimage #38 (head `e1bc30ec`, needs-human) **CONFLICTING/DIRTY** against
+  `origin/master` `55dffa1` (Q72 unchanged) - not merged, not closed. Review PRs: none. iimage ledger pending 0 |
+  done 234 | blocked 1 (PR #38 merge wait). zimage-native blocked 1 (`port-gaps`, decide-fate, repo stops per
+  RESUME). 15ball-scoresheet pending 1 (`current-winner-after-resubmit`); diagram-bench pending 1 (Q71 frozen under
+  `ai_bench` noRounds); harness-manager-android running 1 (`qr-pairing-payload-parser`, driver pid 108132, claimed
+  10:44:23 - live, left alone); harness-lab pending 0. All other readable queues pending 0. Host 32.6 GiB free
+  physical, 47.8 GiB commit headroom; WSL not running.
+- **harness-lab's lock-collision row landed while this cycle queued.** The row queued at 10:15 merged at 10:35 (merge
+  `5dbfea7`, measured 6.02 min; gates `test-overnight-lock-collision.ps1` 5/5, `test-overnight-stall.ps1` 12/12,
+  `test-overnight-task.ps1` pass). harness-lab ledger now done 67/67, pending 0, tree clean. Fix measured live
+  5 minutes later: `overnight-20261220.log:152` now shows `gated: 15ball-scoresheet - fleet-round: another runner
+  holds fleet-round.lock (pid 111452) - this launch does nothing` (the scheduled tick's round was running in
+  harness-manager-android) instead of a 2 s `round:` line.
+- **Q70 verified cleared; 15ball is claimable again (no repair needed).** 15ball tree clean at `74fb35e`;
+  `run-plan.ps1 -Repo ... -Main main -Preflight -DryRun` says `released` (`python tools/gate-current-winner.py`
+  exits 1 at base: `FAIL: api tests do not define TestCurrentResultVersionWinsAfterResubmit`); a `-DryRun -Max 1`
+  claims the row and builds the worktree plan (it releases again in the dry run; tree back clean at `74fb35e`). The
+  day's refusals (`runs.log`: `rounds.ps1 round refused - done=0` every 15 min, `nothing runnable (pending=1)`) were
+  `stopped before starting - the working tree is not clean` from before Q70 cleared at 10:03; no rotation has
+  reached 15ball since 09:59 (10:14 musictag, 10:29 harness-lab, 10:44 harness-manager-android). Next rotation picks
+  it up.
+- **Nothing merged, no checker defect, no row queued.** Only #38 is held and it conflicts; both blocked rows are
+  non-checker (PR wait, decide-fate); no prose-acceptance head row; `PLAN-BACKLOG.md` empty. iimage nightly's three
+  faults are addressed on trunk or await #38 (`gate-bump-subject` fixed by #37, `gate-installed-binary` rebuilt
+  03:09, `move-confirm-responsive` is #38); fc nightly passes since 2026-12-14 (its memo keys are historical folds).
+- **Left for Kevin:** Q72 rebase PR #38 onto `55dffa1`, drop the duplicate 0.241.2 bump commit, take the branch's
+  note copy; Q71 diagram-bench frozen; zimage-native `port-gaps` decide-fate.
+- **Checks after last edit:** `gh pr view 38` (OPEN, CONFLICTING/DIRTY, head `e1bc30ec`); `plan-status.ps1` for
+  iimage/harness-lab/harness-manager-android/15ball/musictag-lab/diagram-bench/zimage-native; `run-plan.ps1
+  -Preflight -DryRun -Main main` on 15ball `released`; `run-plan.ps1 -DryRun -Max 1` on 15ball claimed and
+  released; `git status --short` 15ball empty; `git status`/`git push` harness-lab.
