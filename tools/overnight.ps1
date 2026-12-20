@@ -162,7 +162,14 @@ while ($true) {
     $out = & powershell -NoProfile -ExecutionPolicy Bypass -File $FleetRound -Only $pick -Max 1 -MaxPending $MaxPending -Minutes $Minutes 2>&1
     $code = $LASTEXITCODE
     $text = ($out -join "`n")
-    $skipped = $text -match '(?m)^skip: '
+    # A launch that lost the lock to another runner never ran a round: fleet-round.ps1 prints
+    # `fleet-round: another runner holds fleet-round.lock (pid N) - this launch does nothing` (or `could not acquire`)
+    # and exits 0 in ~2 s (measured 2026-12-20 10:14:45, logs/overnight-20261220.log). Counting that as a round logged
+    # `round: ...` and `short round: ...` under a project that never ran; treating it as a gated skip names the
+    # collision and sleeps like any other gate, so it can never count as a stall or drop the project.
+    $skipLine = @($out | Where-Object { "$_" -match '^skip: ' }) | Select-Object -First 1
+    $lockLine = @($out | Where-Object { "$_" -match '^fleet-round: .*this launch does nothing' }) | Select-Object -First 1
+    $skipped = ($null -ne $skipLine) -or ($null -ne $lockLine)
     # The pin is consumed only by a round that actually starts; a gated skip left it in place so the next launch
     # tries the same project again.
     if ($pinned -and -not $skipped) { Remove-Item -LiteralPath $pinFile -ErrorAction SilentlyContinue }
@@ -171,7 +178,7 @@ while ($true) {
     $touched[$pick] = $true
 
     if ($skipped) {
-        $reason = (@($out | Where-Object { $_ -match '^skip: ' }) | Select-Object -First 1)
+        $reason = if ($null -ne $skipLine) { "$skipLine" } else { "$lockLine".Trim() }
         Note ('gated: {0} - {1}' -f $pick, $reason)
         $skips++
         if ($Once) { break }
