@@ -26,3 +26,11 @@ The manager did not merge, close or edit the branch (contract: a conflicting PR 
 Kevin: rebase `plan/move-confirm-responsive-names-the-drawn-move-verb` onto master, drop the branch's duplicate
 `0.241.2` bump commit (keeping the gate-script commit), resolve the note file by taking the branch's 32-line copy,
 and let the landing write the next version (0.241.3 for a fix).
+
+## Q70 resolved - the three dirty `main` trees were cleaned by the owner at 10:03 (measured 2026-12-20 10:15)
+
+`harness-manager-android` committed `WireTest.kt` (`5d1c4ab` 10:03:06), `15ball-scoresheet` gitignored `bin/` and
+`server/tmp-fixture/` (`74fb35e` 10:03:30), `musictag-lab` gitignored raw scanner dumps and fixed `apply_genre.py`
+(`4172d65`, `7a14121` 10:03:21). All three trees show `git status --short` empty; preflight with declared `-Main main`
+returns released for android `qr-pairing-payload-parser` and 15ball `current-winner-after-resubmit`. The musictag-lab
+round `ingest-by-album-artist` was claimed at 10:14:14 and is running.

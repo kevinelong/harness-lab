@@ -108,3 +108,40 @@
   list; `plan-status.ps1` reads for iimage, harness-manager-android, 15ball-scoresheet, musictag-lab,
   image-models-20261020, zimage-native; `git push origin master` 76863bd..55dffa1; `git rev-parse HEAD
   origin/master` both `55dffa1`; `git status` harness-lab clean after commit.
+
+## 10:15-10:20
+
+- **Measured at start.** Held PR: iimage #38 `move-confirm-responsive-names-the-drawn-move-verb` (head `e1bc30ec`,
+  needs-human) **unchanged and CONFLICTING/DIRTY** (Q72) - not merged, not closed, still for Kevin to rebase and drop
+  its duplicate 0.241.2 bump. Review PRs: none. iimage ledger: pending 0 | done 234 | blocked 1 of 235 (PR #38).
+  zimage-native blocked 1 (`port-gaps`, decide-fate, repo stops per RESUME). Pending: harness-manager-android 1
+  (`qr-pairing-payload-parser`), 15ball-scoresheet 1 (`current-winner-after-resubmit`), diagram-bench 1 (Q71 frozen
+  under `ai_bench` noRounds), harness-lab 1 (new row this cycle); musictag-lab running 1 (`ingest-by-album-artist`,
+  fleet-round tick claimed it at 10:14:14, worker session live - left alone). Host 34.3 GiB free physical, 72 GiB
+  commit total; WSL not running.
+- **Q70 cleared by the owner (measured 10:03).** All three dirty trees are clean: harness-manager-android committed
+  `WireTest.kt` (`5d1c4ab`, 10:03:06); 15ball-scoresheet gitignored `bin/` + `server/tmp-fixture/` (`74fb35e`, 10:03:30);
+  musictag-lab gitignored raw dumps and dropped `apply_genre.py`'s duplicate lines (`7a14121`, `4172d65`, 10:03:21).
+  Preflight re-run with the declared branch: `-Main main` for android gives `qr-pairing-payload-parser released`
+  (`gate-qr-pairing.py` exit 1: `QrPairing.kt is missing`); 15ball `-Main main` gives `current-winner-after-resubmit
+  released` (`gate-current-winner.py` exit 1: missing Go test). Both queues are claimable again - no repair row needed.
+- **New measured checker defect found; one row queued (harness-lab, `b222628` pushed).** At 10:14:45 the scheduled
+  tick's `fleet-round.ps1` held `logs/fleet-round.lock` (rotation musictag-lab, 10:14:13; lock file named pid 36872)
+  while `overnight.ps1` launched `fleet-round.ps1 -Only harness-manager-android`; the held-lock path
+  (`fleet-round.ps1:136-149`) prints `fleet-round: another runner holds ... - this launch does nothing` and exits 0,
+  and overnight recorded a 2 s exit 0 as `round: harness-manager-android exit 0 in 2 s, pending 1 -> 1` plus
+  `short round ... a refusal, not a stall`
+  (`logs/overnight-20261220.log:152`). overnight recognises a skip only by the `^skip: ` line. The fixture shows the
+  sharper case: a persistently colliding launcher logs `stalled: fixture twice with no row closed or claimed away` and
+  drops the project from scope.
+  - Gate `tools/test-overnight-lock-collision.ps1` committed at base, **5/5 checks fail at base** (exit 1).
+  - Row `the-overnight-keeper-treats-a-lock-collision-as-a-gated-skip` (small, fix, 25 min; files `tools/overnight.ps1`,
+    the gate) queued; store sync `{"added":1,"pruned":[]}`, view regenerated, preflight **released**
+    (`logs\preflight-20261220-101728-...log`). harness-lab ledger: pending 1 | done 66 | blocked 0 of 67.
+- **Nothing merged.** No PR qualifies (only #38, conflicting). No other repair needed. No backlog row queued besides the
+  one above (`docs/PLAN-BACKLOG.md` empty).
+- **Left for Kevin:** Q72 rebase PR #38; Q71 diagram-bench frozen; zimage-native `port-gaps` decide-fate. Q70 is
+  resolved (noted in `docs/QUESTIONS-2026-12-20.md`).
+- **Checks after last edit:** `test-overnight-lock-collision.ps1` 5/5 fail at base (expected); `plan-state.ts sync`
+  added 1; `plan-status.ps1 -Regenerate`; `run-plan.ps1 -Preflight -DryRun` released; `git push` harness-lab `b222628`;
+  `plan-status.ps1` harness-lab `pending 1`; `gh pr view 38` CONFLICTING head `e1bc30ec`.
