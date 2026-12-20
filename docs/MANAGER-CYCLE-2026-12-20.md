@@ -270,3 +270,24 @@
 - **Checks after last edit:** `jq empty devloop.json`; `test-devloop-gate-syntax.ps1` 5/5 exit 0;
   `tools/gate-15ball.ps1` exit 0 in kept worktree and in main; `plan-status.ps1` 15ball pending 1; preflight 15ball
   `released`; harness-lab gate exit 0; `git push` harness-lab (this commit).
+
+## 12:45-12:55
+
+- **Measured at start.** Held PR: iimage #38 (head `e1bc30ec`, needs-human) **CONFLICTING/DIRTY** against trunk
+  `55dffa1` (Q72 unchanged) - not merged, not closed. Review PRs: none. Blocked: iimage #38 merge wait; zimage-native
+  `port-gaps` (decide-fate, repo stops per docs/RESUME.md). Pending: diagram-bench 1 (`recent-window-measurement`,
+  frozen under `ai_bench` noRounds, Q71) only; its acceptance names `python tools/gate-recent-window.py` (not prose).
+  Every other readable queue is pending 0. 15ball-scoresheet `current-winner-after-resubmit` landed at 12:37
+  (`94259db`, done 1/1, 8 min, exit 0), confirming the 12:15 gate-wrapper fix (`tools/gate-15ball.ps1`) live.
+  Host 35.2 GiB free physical, 27.1/72.0 GiB commit headroom; WSL not running; no round live (`fleet-round` 12:44
+  `skip=true`, overnight 12:44 `stop: no project in scope has a pending row`).
+- **Nothing merged, no checker defect, no row queued.** Only #38 is held and it conflicts (contract: report, do not
+  merge or close); both blocked rows are non-checker (PR wait, decide-fate); the only pending head is on the frozen
+  Q71 repo; `docs/PLAN-BACKLOG.md` empty. Nothing in the record is row-shaped without Kevin's decisions.
+- **Left for Kevin:** Q72 rebase PR #38 onto `55dffa1`, drop the duplicate 0.241.2 bump commit, take the branch's
+  note copy; Q71 diagram-bench frozen; zimage-native `port-gaps` decide-fate; Q73 android 0.1.5 bump/merge
+  provenance.
+- **Checks after last edit:** `gh pr view 38` (OPEN, CONFLICTING/DIRTY, head `e1bc30ec`); `plan-status.ps1` on iimage
+  (`blocked 1`), 15ball (`done 1/1`), diagram-bench (`C:\Users\kevin\ai_bench\image-models-20261020`, `pending 1`),
+  zimage-native (`C:\Users\kevin\zimage\zimage-native`, `blocked 1`); `overnight-20261220.log` / `fleet-round.log`
+  tails; `git status` harness-lab clean; gate `check-docs.py + check-claims.py`; `git push` harness-lab (this commit).
