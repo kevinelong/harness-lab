@@ -34,3 +34,14 @@ and let the landing write the next version (0.241.3 for a fix).
 (`4172d65`, `7a14121` 10:03:21). All three trees show `git status --short` empty; preflight with declared `-Main main`
 returns released for android `qr-pairing-payload-parser` and 15ball `current-winner-after-resubmit`. The musictag-lab
 round `ingest-by-album-artist` was claimed at 10:14:14 and is running.
+
+## Q73 - harness-manager-android main carries a landed branch this loop never recorded, with a 0.1.5 patch bump on a feature row (measured 2026-12-20 11:19)
+
+At 11:17:17-11:17:28 `C:\Users\kevin\harness-manager-android` `main` gained merge `3679c11` (`Merge branch
+'plan/qr-pairing-payload-parser'`) and commit `f9741cb` (`0.1.5: QR pairing payload parser lands on main`, README +
+`app/build.gradle.kts` 0.1.4 -> 0.1.5, versionCode 4 -> 5), pushed to origin. No driver log, `runs.log` entry, or live
+process wrote it; the 10:44 round had blocked at 10:51:39 on the bare-gradle worktree gate and left row
+`qr-pairing-payload-parser` blocked. The manager recorded the row done at `f9741cb` after measuring acceptance
+`python tools/gate-qr-pairing.py` PASS on that trunk. Question for Kevin: was the merge+bump yours (and is 0.1.5 the
+intended number for a `kind: feature` row - the version rule says minor, i.e. 0.2.0 - or should the class of
+unrecorded merges be treated as a checker gap)?

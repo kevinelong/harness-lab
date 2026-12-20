@@ -179,3 +179,43 @@
   iimage/harness-lab/harness-manager-android/15ball/musictag-lab/diagram-bench/zimage-native; `run-plan.ps1
   -Preflight -DryRun -Main main` on 15ball `released`; `run-plan.ps1 -DryRun -Max 1` on 15ball claimed and
   released; `git status --short` 15ball empty; `git status`/`git push` harness-lab.
+
+## 11:15-11:20
+
+- **Measured at start.** Held PR: iimage #38 (head `e1bc30ec`, needs-human) **CONFLICTING/DIRTY** against
+  `origin/master` `55dffa1` (Q72) - not merged, not closed. Review PRs: none. Ledgers: iimage blocked 1 (#38 merge
+  wait); zimage-native blocked 1 (`port-gaps`, decide-fate); NEW blocks: harness-manager-android
+  `qr-pairing-payload-parser` (`gradle ... :app:testDebugUnitTest failed`, 10:51) and 15ball-scoresheet
+  `current-winner-after-resubmit` (`1 file(s) outside the declaration: server\internal\api\bracket_review_test.go`,
+  10:59). diagram-bench pending 1 (`recent-window-measurement`, Q71 frozen); musictag-lab done 1/1; harness-lab
+  pending 0 done 67. Other readable queues pending 0.
+- **Android gate fixed as a checker defect (`devloop.json` + `tools/gate-android-gradle.ps1`).** The driver's gate is
+  the registry `test`, run in the task worktree; the bare `D:\gradle\gradle-8.7\bin\gradle.bat --no-daemon
+  :app:testDebugUnitTest` failed there with `SDK location not found` (worktree has no gitignored `local.properties`,
+  `ANDROID_HOME` unset), while the worker's own `python tools/gate-qr-pairing.py` passed (ClientTest 5, QrPairingTest
+  8, WireTest 4; BUILD SUCCESSFUL 22 s). Measured 11:17-11:18: bare gradle exits 0 in main (which has
+  `local.properties`); with `ANDROID_HOME=D:/android-sdk` and `GRADLE_USER_HOME=D:/gradle-home` gradle exits 0 in the
+  kept worktree (8 s, UP-TO-DATE) and in main (19 s, BUILD SUCCESSFUL). New `tools/gate-android-gradle.ps1` sets those
+  env defaults and runs gradle; registry `test` and `sweep` for harness-manager-android now call it (committed with
+  this note).
+- **Main already carried the work before the reset.** At 11:17:17-28 android `main` gained merge `3679c11` + `f9741cb`
+  (`0.1.5: QR pairing payload parser lands on main`, 0.1.4 -> 0.1.5, pushed), written outside this cycle with no
+  driver log and no live driver (filed **Q73**). Acceptance `python tools/gate-qr-pairing.py` measured PASS on
+  `f9741cb` (preflight log `logs/preflight-20261220-111835-qr-pairing-payload-parser.log`); the road was blocked for
+  the worktree gate alone, so the manager recorded the row `done` at `verified_commit=f9741cb` (harness-manager-android
+  done 1/1, pending 0).
+- **15ball row spec fixed (scope check right, declaration incomplete).** Worker commit `02f5f8a` (8 tests, gate
+  `python tools/gate-current-winner.py`) updated `server/internal/api/bracket_review_test.go`, whose repair-path
+  assertion pinned the superseded winner, and added it to the branch's row JSON; the driver still blocked on the trunk
+  declaration. Added `server/internal/api/bracket_review_test.go` to `files` (and a note sentence) in
+  `docs/rows/current-winner-after-resubmit.json`, committed and pushed **`149256d`**, synced the store, reset
+  `current-winner-after-resubmit` to `pending`. Preflight `-Main main` says `released` (`FAIL: api tests do not define
+  TestCurrentResultVersionWinsAfterResubmit`). 15ball pending 1 of 1, claimable.
+- **Nothing merged, no row queued.** Only #38 is held and it conflicts; remaining blocks are PR wait / decide-fate /
+  frozen Q71; `PLAN-BACKLOG.md` empty.
+- **Left for Kevin:** Q72 rebase PR #38; Q71 diagram-bench frozen; zimage-native `port-gaps` decide-fate; Q73 android
+  0.1.5 bump/merge provenance.
+- **Checks after last edit:** `jq empty devloop.json` ok; wrapper exit 0 in kept worktree (8 s) and main (19 s);
+  `plan-state.ts set` 15ball pending / android done at `f9741cb`; `plan-status.ps1` 15ball `pending 1`, android
+  `done 1`; preflight 15ball `released`, android acceptance PASS at `f9741cb`; `git push` 15ball `149256d` and
+  harness-lab (this commit).

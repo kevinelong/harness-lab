@@ -251,13 +251,13 @@
     {
       "name": "harness-manager-android",
       "path": "C:\\Users\\kevin\\harness-manager-android",
-      "test": "D:\\gradle\\gradle-8.7\\bin\\gradle.bat --no-daemon :app:testDebugUnitTest",
+      "test": "powershell -NoProfile -File C:/Users/kevin/harness-lab/tools/gate-android-gradle.ps1",
       "version": "none",
       "budget": 45,
       "branch": "main",
       "requires": [],
-      "sweep": "D:\\gradle\\gradle-8.7\\bin\\gradle.bat --no-daemon :app:testDebugUnitTest",
-      "note": "Registered 2026-12-19. Gradle :app:testDebugUnitTest exits 0 (measured 2026-12-19: BUILD SUCCESSFUL in 1m 2s). Row qr-pairing-payload-parser is queued for one-time QR pairing."
+      "sweep": "powershell -NoProfile -File C:/Users/kevin/harness-lab/tools/gate-android-gradle.ps1",
+      "note": "Registered 2026-12-19. Gradle :app:testDebugUnitTest exits 0 (measured 2026-12-19: BUILD SUCCESSFUL in 1m 2s). 2026-12-20: the bare gradle command failed in a task worktree (no gitignored local.properties, no ANDROID_HOME); gate-android-gradle.ps1 sets ANDROID_HOME/GRADLE_USER_HOME and measured exit 0 in the worktree."
     },
     {
       "name": "stopmotion250",
