@@ -1,0 +1,14 @@
+{
+  "id": "the-overnight-keeper-treats-a-lock-collision-as-a-gated-skip",
+  "title": "The overnight keeper logs a fleet-round launch that lost the lock as a gated skip instead of a round, so a collision cannot count as a stall or drop a project",
+  "acceptance": "powershell -NoProfile -File tools/test-overnight-lock-collision.ps1 must exit 0: given a throwaway devloop.json naming one project, a stand-in plan-status.ps1 printing `pending 1`, and a stand-in fleet-round.ps1 that prints `fleet-round: another runner holds fleet-round.lock (pid 4242) - this launch does nothing` and exits 0, tools/overnight.ps1 -Once prints no `round: fixture` or `short round: fixture` line, prints a `gated: fixture - ... another runner holds` line, and its end line reads `end: 0 round(s) ran, 1 gated skip(s)`; without -Once until 00:20 it gates at least 3 passes with 0 rounds, prints no `stalled: fixture` line, never prints `stop: no project in scope has a pending row`, and stops at the deadline; and powershell -NoProfile -File tools/test-overnight-stall.ps1 still exits 0. Measured at base: 5 of 5 checks fail in test-overnight-lock-collision.ps1.",
+  "note": "Measured 2026-12-20 10:14:45 (logs/overnight-20261220.log): the scheduled tick's fleet-round held logs/fleet-round.lock (rotation musictag-lab, logs/fleet-round.log 10:14:13) when overnight.ps1 launched fleet-round.ps1 for harness-manager-android. The launcher printed `fleet-round: another runner holds fleet-round.lock (pid ...) - this launch does nothing` and exited 0 in 2 s; overnight only recognises a skip by the `^skip: ` line, so it logged `round: harness-manager-android exit 0 in 2 s, pending 1 -> 1` and `short round: ... a refusal, not a stall` - a round that never ran, under a project that never ran. The gate fixture shows the sharper consequence: a launch that keeps colliding increments `rounds`, logs `stalled: fixture twice with no row closed or claimed away`, and drops the project from scope. Treat fleet-round output matching `^fleet-round: (another runner holds|could not acquire)` as a gated skip: log `gated: <pick> - <the line>`, increment the skip count instead of the round count, sleep GateSkipSleepSec and continue (or break under -Once). New gate tools/test-overnight-lock-collision.ps1 is committed at base and fails 5/5 there; do not change the launcher's lock behaviour.",
+  "files": [
+    "tools/overnight.ps1",
+    "tools/test-overnight-lock-collision.ps1"
+  ],
+  "kind": "fix",
+  "size": "small",
+  "budget": 25,
+  "origin": "manager"
+}
