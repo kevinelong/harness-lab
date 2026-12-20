@@ -1,0 +1,16 @@
+{
+  "id": "manager-pairing-code-exchange",
+  "title": "A one-time pairing code is minted by the manager, carried in a QR payload, and exchanged for a device token",
+  "acceptance": "python tools/gate-pairing-code.py must exit 0: manager.py has --pair-code and POST /pair, manager.py --selftest passes with the pairing PASS lines (token yielded, single use, expired refused, wrong code refused, registry stores only a hash), and docs/REMOTE-ACCESS.md documents the pairing contract",
+  "note": "Let the phone pair without pasting a long-lived token. Mint a one-time pairing code (short random, e.g. 8-12 url-safe chars) with a TTL (default 300 s) and a label; store only its SHA-256 with its expiry and label in %LOCALAPPDATA%\\omp\\manager-pair-codes.json (never the plaintext). `python tools/manager.py --pair-code [--label L] [--days N] [--ttl S] [--base URL]` prints the pairing payload as JSON with a pairing URL in the shape QrPairing already parses: fleetcontrol://pair?base=<percent-encoded base>&code=<code>&exp=<unix seconds>. Default base is the manager's tailnet address (reuse the configured public base or http://<tailnet-ip>:8765). Add an unauthenticated POST /pair with JSON {\"code\":\"...\"}: on a live unused code, issue a device token for a new device id derived from the label (or paired-<n>), consume the code atomically (single use), and answer 200 {\"token\":\"<token>\",\"device\":\"<id>\",\"expires\":\"<iso>\"} — the token is returned once and only its hash is stored in the existing token registry. Refuse with 4xx {\"error\":\"...\"} for unknown/wrong, already-used, and expired codes, and rate-limit /pair per source like the other verbs. Keep the existing Bearer auth and verbs unchanged; /pair must never return a token except on a valid first exchange. Add selftest cases named exactly: 'a pairing code exchange yields a working device token', 'a pairing code is single use', 'an expired pairing code is refused', 'a wrong pairing code is refused', 'the pairing code registry stores only a hash'. Document the CLI, the POST /pair contract and the failure modes in docs/REMOTE-ACCESS.md, and note it in README.md. Android side scans the QR and calls POST /pair in the parallel row qr-pairing-scanner-screen — do not edit the Android repo here.",
+  "files": [
+    "tools/manager.py",
+    "tools/gate-pairing-code.py",
+    "docs/REMOTE-ACCESS.md",
+    "README.md"
+  ],
+  "kind": "feature",
+  "size": "medium",
+  "budget": 60,
+  "origin": "manager"
+}
