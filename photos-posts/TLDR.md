@@ -1,17 +1,19 @@
 # Phone screenshots — TL;DR (work in progress)
 
-**187 phone captures** (2026-10-04 → 2026-12-19): the original 85-item window (Oct 4–Nov 11) was
-pulled 2026-11-12, and 102 more (Nov 12–Dec 19) were pulled 2026-12-20. **59 triaged** so far
-(`001`-`039` and `086`-`105`): 3 non-AI SMS + 34 skipped non-AI captures (see `SKIPPED.md`) and
-22 AI/LLM sidecars. **128 remain untriaged** (`040`-`085`, `106`-`187`).
+**201 phone captures** (2026-10-04 → 2026-12-21): the original 85-item window (Oct 4–Nov 11) was
+pulled 2026-11-12, 102 more (Nov 12–Dec 19) were pulled 2026-12-20, and 14 more (Dec 20–21) were
+pulled 2026-12-21. **85 triaged** so far (`001`-`039`, `086`-`117`, `188`-`201`): 3 non-AI SMS +
+53 skipped non-AI captures (see `SKIPPED.md`) and **29** AI/LLM sidecars. **116 remain untriaged**
+(`040`-`085`, `118`-`187`).
 
 Numbering: `001`-`085` are newest-first within the Oct 4–Nov 11 pull; `086`-`187` are newest-first
-within the Nov 12–Dec 19 pull (appended so existing sidecars keep their numbers).
+within the Nov 12–Dec 19 pull; `188`-`201` are newest-first within the Dec 20–21 pull (appended
+so existing sidecars keep their numbers).
 
 Full index, provenance and per-item sidecars: one `<NNN>.md` per kept capture, transcription
 included. `SKIPPED.md` records what was rejected and why.
 
-## The 22, by what they're worth to us
+## The 29, by what they're worth to us
 
 | # | Who | The claim | Why it matters here |
 |---|---|---|---|
@@ -35,6 +37,15 @@ included. `SKIPPED.md` records what was rejected and why.
 | 100 | @dev.jimmy.ai | 2-bit Qwen4-35b-a3b on 16 GB M4, 28-30 tok/s; numbers/names extracted deterministically, only sentiment/summary from the model | Tool-for-facts / model-for-judgement split at low quant |
 | 101 | @vaibhavsisinty | Hand-written C engine with Gemini Neon: Qwen4-35B on Galaxy Z Fold 8 NPU, 6 GB of 12 GB, ~520 tok/s read, 22 write | Extreme specialization datapoint; local watch list only |
 | 105 | @thedizstorder | Claim: Qwen4-35B-A3B compressed to 22.5 GB at 3-bit "performs at 4-bit quality" (Alethia) | Unverified vendor claim; watch for weights + reproducible runner |
+| 188 | comment on @repochad video | Hermes orchestrator (deepseek flash API) + abliterated Qwen4 as 256k local coding worker | Delegation split: cloud planner, local worker; failure version is 087 |
+| 192 | @emersondowanto | Spec-first (`SPEC.md` + `/grill-with-docs`) + conventional React stack = less hallucination, lower token burn, faster shipping | Claim is untested here; the spec-interrogation step is the cheap half to try |
+| 193 | @poxnatarolas | NVIDIA open-sourced NOCA computer-use agent: any model, local models, Apache 2.0, no lock-in | Primary paper arXiv 2612.29645 (12-17): proposal separated from authority |
+| 197 | @hasantoxr | Delete the proxy: MLX server speaking Anthropic API directly made Claude Code 7.5x faster (133s -> 17.6s) locally | Our `harness-compare.py` reaches Claude Code through `claude-bridge.py`; bridge latency vs model latency |
+| 200 | @nramos10 | Plannotator Inbox: attention queue showing the question each blocked agent waits on | Same pattern as 006's NEEDS YOU and our manager board (116/117) |
+| 108 | @vaisov | Qwen4 uncensored local model via Basalt + OpenCode; "might be too slow for multiple agents running on it" | Local single-stream speed does not support parallel agents |
+| 113 | @korsar4eg | GLCcede Rust IDE 0.1.x: 440 ms first frame, built-in MCP server, Linux/WSL2 first | MCP as editor/context distribution surface |
+| 116 | our manager page | harness-lab rows at 11:41: seven `done · w1`, one `pending · null`, `Unblock` shown on done rows | Our own UI: empty worker and impossible action on done rows |
+| 117 | our Fleet page | Per-repo totals (harness-lab 25 done; iimage 3 blocked/1 pending/175 done) with summary counters all zero | Our own UI: summary line may be per-cycle; label it or compute from ledger |
 
 ## What crosses them
 
@@ -61,6 +72,6 @@ included. `SKIPPED.md` records what was rejected and why.
 
 ## Status
 
-`001`-`039` and `086`-`105` done (59 captures: 22 sidecars, 37 skipped). **`040`-`085` (46) and
-`106`-`187` (82) remain** — 128 captures. Nothing in Google Photos was modified; the album
-auto-archives after 30 days, so `raw/` is the durable copy.
+`001`-`039`, `086`-`117` and `188`-`201` done (85 captures: 29 sidecars, 56 skipped; the prior 22/37 split was a miscount of the same 59 files).
+**`040`-`085` (46) and `118`-`187` (70) remain** — 116 captures. Nothing in Google Photos was
+modified; the album auto-archives after 30 days, so `raw/` is the durable copy.

@@ -2,7 +2,7 @@
 
 Source: Google Photos → Collections → **Screenshots & recordings** (automatic album, archives
 after 30 days). First pull 2026-11-12 via the OMP browser relay from the signed-in session; second
-pull 2026-12-20 the same way.
+pull 2026-12-20 and third pull 2026-12-21 the same way.
 
 - **Pull 1 (2026-11-12):** album total 462 (438 portrait), window Oct 4 – Nov 11, **85 items**
   → `raw/001.jpg` … `raw/085.jpg`, downloaded at `=w1600`, manifest in `raw/manifest.json`
@@ -19,6 +19,11 @@ pull 2026-12-20 the same way.
 - Pull 2 needed a Chrome window: the relay was attached with **no open window** (targets empty,
   "No current window"), so a Chrome window was opened on photos.google.com with Start-Process, after
   which the relay opened a tab in the same profile.
+- **Pull 3 (2026-12-21):** the album showed 14 newer items (Dec 20–21), downloaded to
+  `raw/188.jpg` … `raw/201.jpg` at `=w1600` via the relay tab's `fetchFile`; entries appended to
+  `raw/manifest.json` and kept in `raw/manifest-part5.json`. Numbered **newest first** within the
+  new window (`188` = 2026-12-21 6:17 AM, `201` = 2026-12-20 4:31 PM). The same Chrome-window
+  setup was needed.
 
 Originals were not modified or deleted; nothing was uploaded.
 
@@ -28,9 +33,12 @@ Originals were not modified or deleted; nothing was uploaded.
 Collections -> Screenshots & recordings, plus this queue's `TLDR.md` and untriaged `raw/NNN.jpg`);
 new AI/LLM captures get sidecars here and `[GP]` tags in the NEWS files.
 
-**59 of 187 triaged** (`001`-`039`, `086`-`105`): 3 non-AI SMS + 34 skipped non-AI captures
-(see `SKIPPED.md`), 22 AI/LLM posts with sidecars. `TLDR.md` carries the synthesis and the table.
-**128 captures remain** (`040`-`085`, `106`-`187`).
+**2026-12-21:** third pull took the 14 newer Dec 20–21 items; triage continued through
+`106`-`117` (4 kept, 8 skipped) and all 14 new items (5 kept, 9 skipped).
+
+**85 of 201 triaged** (`001`-`039`, `086`-`117`, `188`-`201`): 3 non-AI SMS + 51 skipped non-AI
+captures (see `SKIPPED.md`), 29 AI/LLM posts with sidecars. `TLDR.md` carries the synthesis and
+the table. **116 captures remain** (`040`-`085`, `118`-`187`).
 
 Each kept item gets `<NNN>.md` alongside with transcription, notes, links and branches; non-AI
 items go to `SKIPPED.md` by number and category so coverage stays auditable.

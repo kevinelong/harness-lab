@@ -43,6 +43,23 @@ Every number is accounted for. Anything not listed here has a sidecar `<NNN>.md`
 | 102 | 2026-12-10 23:51 | Player search, Rishon Hall, Portland OR | pool app |
 | 103 | 2026-12-10 23:49 | CRT TV showing a game, "Radio Shack TRS-80" | retro computing |
 | 104 | 2026-12-10 17:04 | Pool cue butt with a screw, next to a quarter | photograph |
+| 106 | 2026-12-10 07:42 | IBM punch-card / employee photo badge (Diane E. Holmes, Federal Systems Division) | historical photo |
+| 107 | 2026-12-09 10:56 | YouTube feed: Orange hardware repair + "Qwen 4 80% Faster at Long Context" video thumbnail | local model speed thumbnail, no harness claim |
+| 109 | 2026-12-09 09:20 | Google AI answer about industrial amber/TFEL display options and retro shaders | display hardware research |
+| 110 | 2026-12-09 08:42 | LinkedIn post: TryTami short-session instructor scheduling | business software / no AI claim |
+| 111 | 2026-12-08 16:58 | Daredevil comic cover photo (Marvel Milestone #4) | comic / photograph |
+| 112 | 2026-12-08 16:58 | Daredevil #232 production art photo | comic / photograph |
+| 114 | 2026-12-08 08:11 | Thread: job benefits (Career Advice) + OpenAI Business ad | career advice / advertisement |
+| 115 | 2026-12-08 01:02 | Vintage photo of people at computer terminals | historical photo |
+| 189 | 2026-12-21 04:20 | Thread: ADHD drug approval news (Simtriyo/centanafadine) | health news |
+| 190 | 2026-12-21 04:14 | Thread asking about llama.cpp stack (continuum engine, sticky kv slots, DRY, best of N, AST inspection) | local inference stack question, no claim |
+| 191 | 2026-12-21 03:57 | Thread: SSH/Tailscale/Cloudflare hardening checklist | security / non-AI |
+| 194 | 2026-12-21 03:28 | Thread: Qwen4 model layer visualisation (axel-labs.com/prism) | model visualisation |
+| 195 | 2026-12-21 03:26 | Thread: Mistral 422B MoE dead-neuron pruning claim (~34 GB collapsed in first 16 layers) | local model pruning claim, not harness |
+| 196 | 2026-12-21 03:17 | Thread: Qwen4-35B-A3B on RX 580 8 GB Vulkan tuning (23 -> 38-39 tok/s) | local inference tuning |
+| 198 | 2026-12-21 02:50 | Thread: list of local AI models for ASR, TTS, music, images, LLM, video | local model list |
+| 199 | 2026-12-21 02:49 | Developers.Net ad: 7 senior-developer interview questions | advertisement |
+| 201 | 2026-12-20 16:31 | SMS: APA pool league $43/player calendar-year dues | pool / tournament admin |
 
 **Untriaged and accounted for by number, not yet read:** `040`–`085` (46 local captures) and
-`106`–`187` (82 new-window captures pulled 2026-12-20). Do not read this table as a completeness claim.
+`118`–`187` (70 from the Nov 12–Dec 19 pull). Do not read this table as a completeness claim.

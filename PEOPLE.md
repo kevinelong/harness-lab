@@ -227,3 +227,15 @@ Dated, appended rather than woven into the rows above, so a row's original readi
 - **2026-12-20 — Böckeler's outlet (`martinfowler.com`): checked, nothing moved.** Feed `updated` is
   still `2026-12-17T09:36-05:00` (Moghe guest piece, read in `17`); next items 2026-12-15 and
   2026-12-05. No assess/adopt movement. `HARNESS-NEWS-2026-12-20.md` §7.
+- **2026-12-21 — Simon Willison: read, moved, still no instrument.** In-window: *"The
+  `<datasette-lite>` Web Component (Datasette Advent Day 20)"* (**2026-12-20T22:50:17Z**,
+  posted 10:50 pm), a link blog about an npm package and configuration tool that turns
+  Datasette Lite into a reusable Web Component. No test, gold case, control or measured
+  comparison; row answered **no instrument** for the sixth scan running.
+  `HARNESS-NEWS-2026-12-21.md` §2.
+- **2026-12-21 — swyx / Latent Space: read, moved in window, no harness pattern readable.**
+  *"How Y Combinator Reinvented Itself for AI — Jared Friedman | Forward Deployed"*
+  (**Dec 21, 69 min**) — the readable intro says YC's AI-native reinvention is told from the
+  inside and that *"AI coding changed YC itself"*; the transcript body was not in the page
+  text fetched (paywall/dynamic), so no claim beyond the intro is attributed. Row's question
+  answered **no new harness pattern** from the readable part. `HARNESS-NEWS-2026-12-21.md` §2.
