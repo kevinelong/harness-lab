@@ -36,9 +36,13 @@ new AI/LLM captures get sidecars here and `[GP]` tags in the NEWS files.
 **2026-12-21:** third pull took the 14 newer Dec 20–21 items; triage continued through
 `106`-`117` (4 kept, 8 skipped) and all 14 new items (5 kept, 9 skipped).
 
-**85 of 201 triaged** (`001`-`039`, `086`-`117`, `188`-`201`): 3 non-AI SMS + 51 skipped non-AI
-captures (see `SKIPPED.md`), 29 AI/LLM posts with sidecars. `TLDR.md` carries the synthesis and
-the table. **116 captures remain** (`040`-`085`, `118`-`187`).
+**2026-12-22:** album checked through the relay (tab already open); newest tile is still Dec 21
+6:17:11 AM = `raw/188.jpg` — **no new captures**. Triage continued through `118`-`129` (12 local
+items, all skipped non-AI).
+
+**97 of 201 triaged** (`001`-`039`, `086`-`117`, `118`-`129`, `188`-`201`): 3 non-AI SMS + 65
+skipped non-AI captures (see `SKIPPED.md`), 29 AI/LLM posts with sidecars. `TLDR.md` carries the
+synthesis and the table. **104 captures remain** (`040`-`085`, `130`-`187`).
 
 Each kept item gets `<NNN>.md` alongside with transcription, notes, links and branches; non-AI
 items go to `SKIPPED.md` by number and category so coverage stays auditable.

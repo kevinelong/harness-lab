@@ -60,6 +60,18 @@ Every number is accounted for. Anything not listed here has a sidecar `<NNN>.md`
 | 198 | 2026-12-21 02:50 | Thread: list of local AI models for ASR, TTS, music, images, LLM, video | local model list |
 | 199 | 2026-12-21 02:49 | Developers.Net ad: 7 senior-developer interview questions | advertisement |
 | 201 | 2026-12-20 16:31 | SMS: APA pool league $43/player calendar-year dues | pool / tournament admin |
+| 118 | 2026-12-06 10:23 | Vintage laptop (green LCD, beige) photo | retro computing |
+| 119 | 2026-12-06 09:33 | Group photo at a bar | photograph |
+| 120 | 2026-12-06 06:47 | NeXT laptop photo | retro computing |
+| 121 | 2026-12-04 10:28 | TikTok "Rating classic goth jams" list | music / social |
+| 122 | 2026-12-03 15:45 | Pool league match schedule 2026-27 | pool / league admin |
+| 123 | 2026-12-03 00:09 | SAIT "Study, live, and work in Canada" ad | advertisement |
+| 124 | 2026-12-02 21:32 | Pool Players Tips and Tricks: "Titanium" tool post | pool / social |
+| 125 | 2026-12-02 21:28 | Facebook pool team / tournament post (Kamichia Rudnick) | pool / social |
+| 126 | 2026-12-02 21:02 | Pool player stats, week 6 | pool / league admin |
+| 127 | 2026-12-02 21:02 | Pool team stats, week 6 | pool / league admin |
+| 128 | 2026-12-02 11:47 | Instagram reel arguing AI is "just y = wx + b" (ReLU/attention replies) | general AI/ML opinion, no agent/harness claim |
+| 129 | 2026-12-01 23:10 | Vintage circuit-board (core memory) photo | retro computing |
 
 **Untriaged and accounted for by number, not yet read:** `040`–`085` (46 local captures) and
-`118`–`187` (70 from the Nov 12–Dec 19 pull). Do not read this table as a completeness claim.
+`130`–`187` (58 from the Nov 12–Dec 19 pull). Do not read this table as a completeness claim.

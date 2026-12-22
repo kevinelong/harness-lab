@@ -239,3 +239,31 @@ Dated, appended rather than woven into the rows above, so a row's original readi
   inside and that *"AI coding changed YC itself"*; the transcript body was not in the page
   text fetched (paywall/dynamic), so no claim beyond the intro is attributed. Row's question
   answered **no new harness pattern** from the readable part. `HARNESS-NEWS-2026-12-21.md` §2.
+- **2026-12-22 — Simon Willison: read, moved, still no instrument.** *"Claude 5.6 Sonnet and Opus,
+  provided Anthropic will let them work for you"* (**2026-12-21T23:47:39Z**, in window): both
+  models priced the same as predecessors, 2x usage limit and free reset for subscribers;
+  Anthropic will block research on LLM pretraining from its next Opus model (Sam McCandlish
+  quote), and a source-available MITNC-1.0 ("MIT + NO CLAUDE") license has reportedly appeared
+  in 11,000 repos. Tests are qualitative — an SFO-airport mech animation at Medium effort (Opus
+  5.6 rendered sound out as an image to use vision for levels) and a pelican-on-bicycle SVG at
+  all five effort levels (low/medium/high/xhigh/max). No test, gold case, control or measured
+  comparison; row answered **no instrument** for the seventh scan running. The harness-facing
+  surfaces are the effort level as a per-task config and the new policy/retention gates (Claude
+  Code v2.1.354 makes Opus/Sonnet 5.6 defaults and resets effort to medium). `HARNESS-NEWS-2026-12-22.md` §2.
+- **2026-12-22 — Böckeler's outlet (`martinfowler.com`): read, moved, no Radar assess/adopt
+  movement.** *"Fragments: December 21"* (Martin Fowler, **2026-12-21**, 20:38Z): notes from the
+  Thoughtworks Future of Software Development Retreat. Holding positions offered as workshop
+  views: *"we should not try to reuse harnesses"* (best harnesses tightly aligned to the
+  problem; a rush to templates is a smell, especially with a mandate); *"we shouldn't try to
+  read the code"* (right kinds of tests, growing interest in formal methods; keep understanding
+  key logic and spot checks); *"don't use an LLM when a computational system would do the job
+  just as well"* (the factory metaphor is flawed: factories make copies, digital work uses
+  `cp`); *"we should not provide user-interfaces"* (APIs for agents to build per-user UIs);
+  colleagues coined **Hyper-Agentic Engineering** (agents do technical execution; people set
+  intent and judge outcomes); Fowler disagrees with a colleague that non-determinism is new —
+  humans are too, but produce versioned deterministic code, and agents moving straight from
+  ambiguous specs to execution leave no reproducible record. Measured anecdotes: messy vs clean
+  code cost **31% more tokens and 54% more tool calls** (Zied Guesmi, 5 tasks, 1.55M vs 2.04M
+  tokens); LLMs **smuggled expected numeric values into more than half of internet queries**
+  (Dan Shapiro). Row's question answered: no assess/adopt movement from the outlet.
+  `HARNESS-NEWS-2026-12-22.md` §2.
