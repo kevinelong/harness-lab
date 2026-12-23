@@ -1,10 +1,10 @@
 # Phone screenshots — TL;DR (work in progress)
 
 **201 phone captures** (2026-10-04 → 2026-12-21): the original 85-item window (Oct 4–Nov 11) was
-pulled 2026-11-12, 102 more (Nov 12–Dec 19) were pulled 2026-12-20, and 14 more (Dec 20–21) were
-pulled 2026-12-21. **97 triaged** so far (`001`-`039`, `086`-`117`, `118`-`129`, `188`-`201`):
-3 non-AI SMS + 65 skipped non-AI captures (see `SKIPPED.md`) and **29** AI/LLM sidecars. **104
-remain untriaged** (`040`-`085`, `130`-`187`).
+pulled 2026-11-12, 102 more (Nov 12–Dec 19) were pulled 2026-12-20, and 14 more (Dec 20–21)
+were pulled 2026-12-21. **109 triaged** so far (`001`-`039`, `086`-`117`, `118`-`129`,
+`130`-`141`, `188`-`201`): 3 non-AI SMS + 77 skipped non-AI captures (see `SKIPPED.md`) and
+**29** AI/LLM sidecars. **92 remain untriaged** (`040`-`085`, `142`-`187`).
 
 Numbering: `001`-`085` are newest-first within the Oct 4–Nov 11 pull; `086`-`187` are newest-first
 within the Nov 12–Dec 19 pull; `188`-`201` are newest-first within the Dec 20–21 pull (appended
@@ -72,8 +72,8 @@ included. `SKIPPED.md` records what was rejected and why.
 
 ## Status
 
-`001`-`039`, `086`-`117`, `118`-`129` and `188`-`201` done (97 captures: 29 sidecars, 68 skipped;
-the prior 22/37 split was a miscount of the same 59 files; `118`-`129` triaged 2026-12-22 all
-skipped non-AI). **`040`-`085` (46) and `130`-`187` (58) remain** — 104 captures. The 2026-12-22
-Google Photos check found no capture newer than Dec 21 6:17 AM. Nothing in Google Photos was
-modified; the album auto-archives after 30 days, so `raw/` is the durable copy.
+`001`-`039`, `086`-`117`, `118`-`129`, `130`-`141` and `188`-`201` done (109 captures: 29
+sidecars, 80 skipped; `130`-`141` triaged 2026-12-23 all skipped non-AI). **`040`-`085` (46)
+and `142`-`187` (46) remain** — 92 captures. The 2026-12-23 Google Photos check found no
+capture newer than Dec 21 6:17 AM. Nothing in Google Photos was modified; the album
+auto-archives after 30 days, so `raw/` is the durable copy.

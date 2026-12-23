@@ -267,3 +267,17 @@ Dated, appended rather than woven into the rows above, so a row's original readi
   tokens); LLMs **smuggled expected numeric values into more than half of internet queries**
   (Dan Shapiro). Row's question answered: no assess/adopt movement from the outlet.
   `HARNESS-NEWS-2026-12-22.md` §2.
+- **2026-12-23 — Simon Willison: read, moved, no instrument.** In-window is a quote of Boris
+  Cherny, *"We are entering the software singularity"* (**2026-12-23**, 10:29 am link post):
+  Claude wrote a low single-digit percentage of Anthropic's merged code in February 2025, more
+  than **80%** fifteen months later and *"nearly 100%"* today, with no hand-written line in
+  over a year; six-month roadmaps compressed 4-6 months -> 2-3 -> 1 month -> *"given up on
+  long-term roadmapping"* in favour of improving the process for iterating. Self-reported
+  vendor quote, no control or measurement design. Also: OpenTelemetry-in-Datasette link blog
+  (12-22), `datasette-export-database 0.3a3` security fix spotted by Claude Opus 5.6,
+  `llm-anthropic 0.32`, and a 12-21 safehttpx evaluation report run by Codex + GPT-6.3 Astra
+  (agent-run library evaluation, no test/control). Row's question answered **no instrument**
+  for the eighth scan running. `HARNESS-NEWS-2026-12-23.md` §2.
+- **2026-12-23 — Armin Ronacher: checked, nothing moved.** Newest post is still *"A Language
+  For Nobody"* (**2026-12-13**, read 12-15 for the oracles answer); *"Debugging Routers"*
+  (12-12) is not a harness claim. No new post in window. `HARNESS-NEWS-2026-12-23.md` §2.

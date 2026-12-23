@@ -72,6 +72,18 @@ Every number is accounted for. Anything not listed here has a sidecar `<NNN>.md`
 | 127 | 2026-12-02 21:02 | Pool team stats, week 6 | pool / league admin |
 | 128 | 2026-12-02 11:47 | Instagram reel arguing AI is "just y = wx + b" (ReLU/attention replies) | general AI/ML opinion, no agent/harness claim |
 | 129 | 2026-12-01 23:10 | Vintage circuit-board (core memory) photo | retro computing |
+| 130 | 2026-12-01 16:25 | Facebook event "Tammy's 50th SURPRISE party" | social event |
+| 131 | 2026-11-30 20:28 | Pool-hall photograph | photograph |
+| 132 | 2026-11-30 19:22 | Facebook events list (Code & Coffee, Live Figure Drawing) | social events |
+| 133 | 2026-11-30 08:10 | Red Sonja comic page scan | comic |
+| 134 | 2026-11-28 09:53 | Olivetti M24 DB25->VGA video-converter pinout page | retro computing |
+| 135 | 2026-11-27 20:54 | Boot.dev "All Courses On Sale 45% off" ad listing Learn AI Coding | advertisement |
+| 136 | 2026-11-27 20:21 | CyberRisk Collaborative Portland Leadership Exchange event ad | advertisement / event |
+| 137 | 2026-11-27 20:20 | University of Oregon online master's program ad | advertisement |
+| 138 | 2026-11-27 20:20 | Russian pool-training video | pool / social |
+| 139 | 2026-11-27 18:18 | 1201 Computer Repair ad | advertisement |
+| 140 | 2026-11-27 14:31 | Stephanie Phillips comic video | creative / social |
+| 141 | 2026-11-27 14:31 | Comments on a retro-computing post | social / non-AI |
 
 **Untriaged and accounted for by number, not yet read:** `040`–`085` (46 local captures) and
-`130`–`187` (58 from the Nov 12–Dec 19 pull). Do not read this table as a completeness claim.
+`142`–`187` (46 from the Nov 12–Dec 19 pull). Do not read this table as a completeness claim.
