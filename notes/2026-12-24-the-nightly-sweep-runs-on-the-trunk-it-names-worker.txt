@@ -1,0 +1,12 @@
+# The nightly sweep fast-forwards a project's trunk before sweeping it, and names a tree it cannot fast-forward - the-nightly-sweep-runs-on-the-trunk-it-names
+
+Task: the-nightly-sweep-runs-on-the-trunk-it-names
+Started: 2026-12-24 03:44
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
