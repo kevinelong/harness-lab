@@ -5,8 +5,31 @@ Started: 2026-12-24 03:44
 
 ## What this turn changed
 
+- `tools/nightly.ps1`: added a trunk preflight (`Invoke-GitRead`, `Get-TrunkState`, `Invoke-TrunkUpdate`,
+  `Write-NightlyLine`) before either sweep kind. A git project whose branch is strictly behind its upstream is
+  fetched and fast-forwarded (`git merge --ff-only @{u}`); the line naming the fast-forward goes to the summary and
+  the project's `logs/nightly.log`. A tree that cannot be fast-forwarded (local commits diverging from upstream,
+  failed fetch, detached HEAD) is skipped by name in both and its sweep is not run. Non-git, no-upstream and
+  up-to-date/ahead trees sweep as before.
+- `docs/MANAGER-CYCLE.md`: new section 'The nightly sweep runs on the trunk it names' with the measured iimage case
+  and the gate.
+- `docs/evidence/the-nightly-sweep-runs-on-the-trunk-it-names.md`: before/after gate runs and the PowerShell
+  `Select-Object -First 1` pitfall.
+
 ## What was measured
+
+- `python tools/gate-nightly-stale-trunk.py` before: exit 1, 0/5 (both fixtures swept stale).
+- `python tools/gate-nightly-stale-trunk.py` after: exit 0, 5/5 (behind fast-forwarded and swept fresh with the
+  fast-forward line; locked skipped by name and never swept).
+- PowerShell parser reports no errors in `tools/nightly.ps1`.
+- `Select-Object -First 1` on a git pipeline gave `$LASTEXITCODE = -1` even when git printed `true`; full-output
+  capture fixed the classification.
 
 ## Not done, and why
 
+- Nothing deferred; the row's acceptance is the gate, passing.
+
 ## What is now fragile
+
+- A project whose branch is `ahead` of its upstream (unpushed local commits, no upstream movement) is still swept
+  as-is; only diverged/behind-unfastforwardable trees are skipped. That matches the row (stale = behind upstream).

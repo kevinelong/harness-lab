@@ -148,6 +148,29 @@ The gate is `python tools/gate-nightly-triage.py`. Its revision check had an inv
 changed-revision case requires `==`, so a correct implementation failed and a constant key passed); corrected in the
 same change.
 
+## The nightly sweep runs on the trunk it names (measured 2026-12-24 03:44)
+
+`tools/nightly.ps1` ran each project's sweep in its working tree as it found it. Measured 2026-12-24 03:31-03:55:
+iimage's local `master` was at `be19bda`, two commits behind `origin/master` (`6b0e1ae`, PR #39 merged 2026-12-23
+23:15), so the 02:30 sweep ran the old `scripts/gates.ps1` and logged `gate-press-queue FAIL` with no output while the
+pulled trunk measures PASS in 114 s.
+
+Before either sweep kind, the script now runs a trunk preflight on the project directory:
+
+- **Fast-forward when strictly behind**: `git fetch` of the branch's remote, then `git merge --ff-only @{u}` when
+  `HEAD` is an ancestor of its upstream. The line `YYYY-MM-DDTHH:MM:SS <name>: fast-forward <branch> <old> -> <new>
+  from <upstream>` goes to the project's `logs/nightly.log` and the summary, then the sweep runs on the new tree.
+- **Skip by name when it cannot fast-forward**: local commits diverging from the upstream, a failed fetch, or a
+  detached HEAD write `<name>: skipped - cannot fast-forward ...; sweep not run` to the summary and the project's
+  `logs/nightly.log`, and neither sweep kind runs. Skip is not a failure (exit stays 0 when everything that ran
+  passed); a tree behind its upstream is never swept.
+- **Unchanged**: not a git repository, or a branch with no upstream -> swept as before; `HEAD` equal to or ahead of
+  its upstream -> swept as before (not stale).
+
+The gate is `python tools/gate-nightly-stale-trunk.py`: a fixture one commit behind its bare origin must be
+fast-forwarded and swept fresh (log line naming the fast-forward), and a fixture with a local commit must be skipped
+by name in summary and log without its sweep running. Measured 5/5 after the change (0/5 before).
+
 ## A cycle's notes are a dirty tree for the next round (measured 2026-12-14 02:15)
 
 A cycle that edits `docs/MANAGER-CYCLE-<date>.md`, `docs/STATE-<date>.md` or `docs/QUESTIONS-<date>.md` and has not yet
