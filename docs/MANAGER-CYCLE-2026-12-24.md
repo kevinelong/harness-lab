@@ -35,4 +35,4 @@
   `bun plan-state.ts sync --repo harness-lab` -> `{"added":1}`; `plan-status.ps1 -Regenerate`;
   `scripts/gates.ps1 -Only gate-press-queue` -> PASS 114 s on pulled iimage trunk (`C:\Users\kevin\iimage` at `6b0e1ae`);
   `node tools/checks.mjs --only class-e2e` -> ok 12.9 s; `gh pr view 38` -> OPEN CONFLICTING/DIRTY head `e1bc30ec`;
-  preflight of the row after the push; `git push` harness-lab (this commit).
+  preflight of the row after the push -> `the-nightly-sweep-runs-on-the-trunk-it-names released - FAIL behind: nightly exits 0 after fast-forwarding the tree :: exit=1` (the gate exists at base and fails there, so the row is claimable); `git push` harness-lab `01c4404`.
