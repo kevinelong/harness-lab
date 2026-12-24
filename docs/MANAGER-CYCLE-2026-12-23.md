@@ -137,3 +137,26 @@
 - **Checks after last edit:** `gh pr view 39` (body both exit 0), `gh pr merge 39 --merge` -> `6b0e1ae`;
   `plan-state finish` iimage; `check-goals-doc --selftest/--root`; `check-docs`; `check-claims`; `gate-row-acceptance`
   5/5; `manager --selftest` 109 PASS; `plan-status.ps1 -Regenerate` harness-lab; pushes harness-lab `51d7298`,`6cbc356`.
+
+## 23:45 (cycle 1 of 1, 20 min budget)
+
+- **Measured at start.** Held PR: iimage **#38** `move-confirm-responsive-names-the-drawn-move-verb` (head `e1bc30ec`,
+  needs-human) OPEN, **CONFLICTING/DIRTY**, updated 2026-12-20T11:40:56Z, body Gate exit 0 + Acceptance exit 0;
+  Q72 stands (rebase onto trunk, drop duplicate 0.241.2 bump) - not merged, not closed. Review PRs: none (`gh pr list
+  --state open` shows #38 only). iimage ledger pending 0 | running 0 | done 236 | blocked 1 of 237 (#38 merge wait);
+  zimage-native pending 0 | done 1 | blocked 1 of 2 (`port-gaps` decide-fate, preflight unclassified 12-14); harness-lab
+  pending 0 | done 69 | blocked 0; diagram-bench pending 1 (`recent-window-measurement`) frozen under `noRounds`
+  `C:\Users\kevin\ai_bench` (Q71); every other readable queue pending 0. Unreadable quotes/micro/tek-tube/goproverbs/
+  ace-shot-diagrams: no ledger (micro has no `docs/`). No round live (`logs/run-plan.pid` absent everywhere; fleet-round
+  23:44 `skip=true`, only diagram-bench had a row and it is frozen). Nightly newest entry 2026-12-23 02:30; fc sweep
+  `app-api-e2e` FAIL 12-23 measured 1/1 ok by hand at the 03:31 cycle (transient); no new nightly since. Host 26.9 GiB
+  free physical, ~52 GiB commit headroom; WSL stopped; scheduled tasks Ready (manager-cycle = this session).
+- **Nothing merged, nothing fixed.** #38 conflicts (contract: report, do not merge or close); both blocked rows are
+  non-checker; no bounceable head row (diagram-bench is frozen).
+- **Nothing queued.** All readable queues are empty or frozen; no fresh row from the fleet's record this cycle.
+- **Left for Kevin:** Q72 rebase PR #38; Q71 diagram-bench frozen; zimage-native `port-gaps` decide-fate; Q73 android
+  0.1.5 provenance; Q74 score routing (score registered, queue empty).
+- **Checks after last edit:** `gh pr view 38` (OPEN, CONFLICTING/DIRTY, head `e1bc30ec`); `gh pr list --state open`;
+  `plan-status.ps1` iimage (pending 0 | done 236 | blocked 1 of 237), harness-lab (pending 0 | done 69 | blocked 0),
+  zimage-native (blocked 1 of 2), diagram-bench (pending 1); `tail logs/nightly.log` iimage/fc/zimage-native/
+  diagram-bench; scheduled-task states; `wsl -l -v` (Stopped); `git push` harness-lab (this commit).
