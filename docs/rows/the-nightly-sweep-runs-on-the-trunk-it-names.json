@@ -1,0 +1,16 @@
+{
+    "id": "the-nightly-sweep-runs-on-the-trunk-it-names",
+    "title": "The nightly sweep fast-forwards a project's trunk before sweeping it, and names a tree it cannot fast-forward",
+    "acceptance": "python tools/gate-nightly-stale-trunk.py must exit 0: a fixture project whose working tree is one commit behind its bare origin is fast-forwarded by tools/nightly.ps1 before its sweep runs (sweep sees the upstream marker, nightly exits 0, logs/nightly.log carries a line naming the fast-forward), and a fixture project with a local commit of its own is skipped by name (summary and logs/nightly.log) instead of being swept stale",
+    "note": "Measured 2026-12-24 03:31-03:55: iimage's working tree C:\\Users\\kevin\\iimage was on master at be19bda, two commits behind origin/master (6b0e1ae, PR #39 the-failed-gate-keeps-its-output merged 2026-12-23 23:15). The 02:30 nightly sweep ran scripts/gates.ps1 from that old tree: gates.ps1 there still discards a failed gate's output, so the 2026-12-24 sweep logged 'FAIL gate-press-queue 264s exit 1' with no reason, and gate-installed-binary/other nightly lines for 12-21..12-23 had the same cause on the stale checkout. On the pulled trunk the same gate measures PASS in 114s by hand (scripts/gates.ps1 -Only gate-press-queue, 2026-12-24 03:44), and once PR #39's capture is live a real failure will be written to logs/gate-<name>-<ts>.log. No tool fast-forwards a project's trunk: tools/manager.py and tools/manager-loop.ps1 merge pull requests on GitHub only, tools/nightly.ps1 sweeps whatever the working tree holds, and nothing checks whether HEAD is behind its upstream - the loop spent 2026-12-21..24 reporting gate-press-queue red on a tree that predated the diagnostic built for it. Fix: before running a project's sweep kinds, tools/nightly.ps1 fetches and fast-forwards a git tree behind its upstream (naming the old and new commit in logs/nightly.log), and when the tree cannot fast-forward (local commits, dirty conflict) it skips that project's sweeps with a named line rather than measuring old code. Gate tools/gate-nightly-stale-trunk.py is committed red at base.",
+    "files": [
+        "tools/nightly.ps1",
+        "tools/gate-nightly-stale-trunk.py",
+        "docs/MANAGER-CYCLE.md"
+    ],
+    "kind": "fix",
+    "size": "small",
+    "budget": null,
+    "origin": "manager",
+    "position": 76
+}
