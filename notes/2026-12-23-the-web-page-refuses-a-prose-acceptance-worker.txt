@@ -5,8 +5,21 @@ Started: 2026-12-23 22:44
 
 ## What this turn changed
 
+- tools/manager.py: add_row now rejects an acceptance for which _acceptance_command() returns None, 400 naming 'runnable command', before writing anything.
+- tools/manager.py selftest: new PASS check for the prose acceptance 'New apk publicly visible on github'; other add-row fixtures switched to runnable python acceptances so they still exercise their own refusal path.
+- docs/evidence/the-web-page-refuses-a-prose-acceptance.md: gate red/green and selftest measurements.
+- docs/REMOTE-ACCESS.md already described the refusal at base; no edit made.
+
 ## What was measured
+
+- Gate at base: 3 of 5 failed (prose row filed 200, spec written, selftest had no PASS line).
+- Gate after change: 5 of 5 PASS, exit 0.
+- python tools/manager.py --selftest: exit 0, 109 PASS, 0 FAIL, includes the prose refusal PASS line.
 
 ## Not done, and why
 
+Nothing outstanding.
+
 ## What is now fragile
+
+The extractor only recognises powershell/pwsh -File, or cargo/dotnet/npm/pnpm/yarn/npx/node/python/py/uv/bun/pytest at a command position; a genuinely runnable command with another runner would be refused until the runner list is extended.
