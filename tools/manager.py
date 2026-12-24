@@ -1318,6 +1318,12 @@ def add_row(root, body, who):
         return 400, {'ok': False, 'error': 'refused: a row needs some text - a title, or the work in your words'}
     if not acceptance:
         return 400, {'ok': False, 'error': 'refused: a row needs an acceptance - the command or observation that proves it is done'}
+    # Measured 2026-12-23: the web page filed "New apk publicly visible on github" into iimage and the fleet tick claimed
+    # it, because a non-empty acceptance was all this door checked. A prose acceptance leaves the driver nothing to
+    # verify, so the filing door uses the same extractor as unblock and refuses an acceptance naming no runnable command.
+    if not _acceptance_command(acceptance):
+        return 400, {'ok': False, 'error': ('refused: a row acceptance names no runnable command - give a command a '
+                                            'machine can run and check, like a python or powershell gate: %r' % acceptance[:160])}
     kind = str(body.get('kind') or 'none').strip().lower()
     if kind not in ROW_KINDS:
         return 400, {'ok': False, 'error': "refused: kind %r is not one of fix|feature|none" % kind}
@@ -2740,21 +2746,21 @@ def selftest():
     check('the queued row is audited once, under the device that made it',
           len(add_audit) == 1 and 'manager/selftest-phone' in add_audit[0], 'lines=%d' % len(add_audit))
     different = dict(good)
-    different['acceptance'] = 'a different gate for the same title'
+    different['acceptance'] = 'python tools/another-gate.py must exit 0'
     s, _ = get('/repos/selftest-repo/add', phone, 'POST', different)
     check('a different row under the same title is refused', s == 409, 'code=%d' % s)
     s, refused = get('/repos/selftest-repo/add', phone, 'POST',
-                     {'title': 'x' * (MAX_TITLE + 1), 'acceptance': 'the check exits 0'})
+                     {'title': 'x' * (MAX_TITLE + 1), 'acceptance': 'python tools/check.py must exit 0'})
     check('an overlong row title is refused by length', s == 400 and 'title' in ((refused or {}).get('error') or ''))
     s, refused = get('/repos/selftest-repo/add', phone, 'POST',
-                     {'title': 'An overlong note', 'acceptance': 'the check exits 0', 'note': 'y' * (MAX_NOTE + 1)})
+                     {'title': 'An overlong note', 'acceptance': 'python tools/check.py must exit 0', 'note': 'y' * (MAX_NOTE + 1)})
     check('an overlong row note is refused by length', s == 400 and 'note' in ((refused or {}).get('error') or ''))
     s, refused = get('/repos/selftest-repo/add', phone, 'POST',
                      {'title': 'An overlong acceptance', 'acceptance': 'z' * (MAX_ACCEPTANCE + 1)})
     check('an overlong row acceptance is refused by length',
           s == 400 and 'acceptance' in ((refused or {}).get('error') or ''))
     s, refused = get('/repos/selftest-repo/add', phone, 'POST',
-                     {'title': 'A row naming a path outside the tree', 'acceptance': 'the check exits 0',
+                     {'title': 'A row naming a path outside the tree', 'acceptance': 'python tools/check.py must exit 0',
                       'files': '../outside.py'})
     check('a row files entry that escapes the repository is refused by name',
           s == 400 and 'repository-relative' in ((refused or {}).get('error') or ''))
@@ -2762,17 +2768,21 @@ def selftest():
     check('a non-object JSON body is refused', s == 400 and 'JSON object' in ((refused or {}).get('error') or ''))
     s, refused = get('/repos/selftest-repo/add', phone, 'POST', {'title': 'A row with no gate'})
     check('a row with no acceptance is refused by name', s == 400 and 'acceptance' in ((refused or {}).get('error') or ''))
+    s, refused = get('/repos/selftest-repo/add', phone, 'POST',
+                     {'title': 'A prose row', 'acceptance': 'New apk publicly visible on github'})
+    check('a prose acceptance naming no runnable command is refused by name',
+          s == 400 and 'runnable command' in ((refused or {}).get('error') or ''), 'code=%s %r' % (s, refused))
     s, derived = get('/repos/selftest-repo/add', phone, 'POST',
-                     {'note': 'A derived title from the first line\n\nMore detail below.', 'acceptance': 'the check exits 0'})
+                     {'note': 'A derived title from the first line\n\nMore detail below.', 'acceptance': 'python tools/check.py must exit 0'})
     check('a title is derived from the work text', s == 200 and (derived or {}).get('row') == 'a-derived-title-from-the-first-line',
           'code=%s %r' % (s, derived))
-    s, refused = get('/repos/selftest-repo/add', phone, 'POST', {'acceptance': 'the check exits 0'})
+    s, refused = get('/repos/selftest-repo/add', phone, 'POST', {'acceptance': 'python tools/check.py must exit 0'})
     check('a row with no text at all is refused', s == 400 and 'some text' in ((refused or {}).get('error') or ''))
     s, refused = get('/repos/selftest-repo/add', phone, 'POST',
-                     {'title': 'A bad kind', 'acceptance': 'x' * 20, 'kind': 'research'})
+                     {'title': 'A bad kind', 'acceptance': 'python tools/check.py must exit 0', 'kind': 'research'})
     check('an invalid kind is refused by name', s == 400 and 'fix|feature|none' in ((refused or {}).get('error') or ''))
     s, refused = get('/repos/selftest-repo/add', phone, 'POST',
-                     {'id': '../evil', 'title': 'traversal', 'acceptance': 'x' * 20})
+                     {'id': '../evil', 'title': 'traversal', 'acceptance': 'python tools/check.py must exit 0'})
     check('a path-shaped id is refused', s == 400, 'code=%d' % s)
     s, _ = get('/repos/nope/add', phone, 'POST', good)
     check('filing to an unknown repository is refused', s == 404, 'code=%d' % s)
@@ -2845,7 +2855,7 @@ def selftest():
     check('a comment is refused while a round is live, and names the row',
           s == 409 and (refused or {}).get('live_row') == 'a-live-row', 'code=%s %r' % (s, refused))
     s, refused = get('/repos/selftest-repo/add', phone, 'POST',
-                     {'title': 'A row filed while a round runs', 'acceptance': 'the check exits 0'})
+                     {'title': 'A row filed while a round runs', 'acceptance': 'python tools/check.py must exit 0'})
     check('a row is refused while a round is live, and names the row',
           s == 409 and (refused or {}).get('live_row') == 'a-live-row', 'code=%s %r' % (s, refused))
     check('a write refused while a round is live leaves no file behind',
