@@ -68,3 +68,37 @@
   harness-lab (pending 1 | done 68); gate at base 2/5 (exit 1, expected); `check-claims.py` ok; `check-docs.py`
   fails only on the unrelated uncommitted `score` entry; store sync added 1; `plan-status.ps1 -Regenerate`;
   preflight released; `git push` harness-lab `2d138a3`.
+
+## 22:51 (cycle 1 of 1, 20 min budget)
+
+- **Measured at start.** Held PR: iimage #38 `move-confirm-responsive-names-the-drawn-move-verb` (head `e1bc30ec`,
+  needs-human) OPEN, **CONFLICTING/DIRTY**; body Gate result exit 0 + Acceptance result exit 0; Q72 stands (rebase onto
+  trunk, drop the duplicate 0.241.2 bump) - not merged, not closed. Review PRs: none. Blocked: iimage
+  `move-confirm-...` (PR #38 merge wait), zimage-native `port-gaps` (decide-fate, preflight unclassified, work handed to
+  iimage) - neither a checker defect. Queues: iimage pending 1 | done 235 | blocked 1 of 237 (after this cycle's row);
+  harness-lab **running 1** - the 22:15 repair row `the-web-page-refuses-a-prose-acceptance` was claimed at 22:44:24 by
+  fleet-round (driver pid 111352, 25-min budget, live worktree, log `plan-20261223-224433-...log`) and was left alone;
+  score pending 0 | done 1; diagram-bench pending 1 (frozen under `ai_bench` noRounds, Q71); every other queue empty.
+  Host 26.8 GiB free physical, 52.6 GiB commit headroom; `nvidia-smi` answered; WSL not running. Newest nightly
+  entries are 2026-12-23 02:30 (unchanged since the 03:31 cycle).
+- **Nothing merged, no checker fix.** #38 conflicts (contract: report, do not merge or close); both blocked rows are
+  non-checker; no bouncing head row (harness-lab's head was the repair row and fleet-round claimed it; diagram-bench's
+  head row's `python tools/gate-recent-window.py` exists at base).
+- **One fresh row queued in iimage (`87b5008`, pushed).** `the-failed-gate-keeps-its-output` (kind none, small):
+  nightly `gate-press-queue` FAILed 12-21/12-22/12-23 (265s/257s/265s) with no reason in `logs/nightly.log`, because
+  `scripts/gates.ps1` runs every gate with `*> $null` and prints only the `FAIL <gate> <s>s exit 1` summary; the 03:31
+  cycle re-ran the gate by hand on the trunk and got 7/7 PASS in 111s, so the record cannot diagnose the red. Row asks
+  for `-Only <gate>` selection in `gates.ps1`, the failed gate's output printed in the sweep and kept in a named log
+  file printed as `full output: <path>`. Check `scripts/check-gates-keep-failure-output.ps1` committed red at base
+  (**exit 1**, `FAIL gates.ps1 declares a -Only <gate> selection switch`, fast-fail: a first draft invoked the sweep
+  with an unknown `-Only`, which PowerShell passed in `$args` and the whole 50-minute sweep started - killed, fixture
+  removed, guard added). Store sync `{"added":1,"pruned":[]}`; `-Regenerate` done; preflight **released** (red at base,
+  log `logs\preflight-20261223-225011-the-failed-gate-keeps-its-output.log`). Score's README "next phase" was read and
+  rejected as a candidate: its text ("Nothing stubs INTERNET/VIEW") is stale against the 1.6 manifest, and Q74's routing
+  question is open.
+- **Left for Kevin:** Q72 rebase PR #38; Q71 diagram-bench frozen; zimage-native `port-gaps` decide-fate; Q73 android
+  0.1.5 provenance; Q74 live-round/score routing (that iimage round ended and landed 22:34, `0c872d4`/`14f0384`).
+- **Checks after last edit:** `gh pr view 38` (OPEN, CONFLICTING/DIRTY, head `e1bc30ec`); `plan-status.ps1` iimage
+  (pending 1 | done 235 | blocked 1 of 237), harness-lab (running 1 | done 68), zimage-native (blocked 1 of 2), score
+  (done 1), diagram-bench (pending 1); red check at base exit 1; `plan-state.ts sync` added 1; `-Regenerate`;
+  preflight released; iimage `git push` `87b5008`; harness-lab `git push` this commit.
