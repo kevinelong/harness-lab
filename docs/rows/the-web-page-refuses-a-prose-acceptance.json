@@ -1,0 +1,16 @@
+{
+    "id": "the-web-page-refuses-a-prose-acceptance",
+    "title": "The web-page row filing refuses an acceptance that names no runnable command",
+    "acceptance": "python tools/gate-row-acceptance.py must exit 0: tools/manager.py add_row (the web-page row filing) refuses an acceptance that names no runnable command ('New apk publicly visible on github' returns 400 whose error names 'runnable command' and writes no docs/rows/<id>.json) while a powershell or python acceptance still files, and python tools/manager.py --selftest exits 0 printing a PASS line for the refused prose acceptance",
+    "note": "Measured 2026-12-23 22:13-22:14: the web page filed row find-the-score-apk-github-repo-and-create-new-project-and-ag into iimage (commit 4ac4131) with acceptance 'New apk publicly visible on github', files [] (claim defaults to src\\view.rs) and kind none; fleet-round rotated to iimage at 22:14:14 and claimed it at 22:14:24 (driver pid 5816, 40-minute budget), before this cycle began at 22:15:03. add_row only checked the acceptance was non-empty, so a prose acceptance entered the queue; MANAGER-CYCLE.md already says a queued row carries an acceptance a machine can run, and the manager screens prose head rows by preflight. The gate tools/gate-row-acceptance.py is committed red at base. Fix: validate in add_row (the filing door) with a conservative runner-token screen so prose is refused 400 with a message naming the runnable command it needs, update the selftest with the prose-refusal PASS line, and document the refusal in docs/REMOTE-ACCESS.md.",
+    "files": [
+        "tools/manager.py",
+        "tools/gate-row-acceptance.py",
+        "docs/REMOTE-ACCESS.md"
+    ],
+    "kind": "fix",
+    "size": "small",
+    "budget": null,
+    "origin": "manager",
+    "position": 75
+}

@@ -29,7 +29,9 @@ steering verbs take a JSON object only (a non-object body is refused) and name o
 `docs/reviews` in their answer: a `row` id on a comment must exist in the ledger or under `docs/rows`, and neither a
 path-shaped id nor a `files` entry escaping the repository (`..`, absolute, drive letter) is accepted. `add` accepts
 only the fields it understands, caps the title (1-160), note (at most 8000), acceptance (at most 4000) and `files`
-list (at most 40), refuses a missing acceptance or a bad `kind` by name, derives or checks the id (refusing one
+list (at most 40), refuses a missing acceptance, an acceptance that names no runnable command (refused 400 naming
+`runnable command`; measured 2026-12-23 when the web page filed "New apk publicly visible on github" and the fleet
+tick claimed the row), or a bad `kind` by name, derives or checks the id (refusing one
 already in the ledger), and cannot overwrite an existing row. `comment` caps its text at 4000 characters. Each write
 commits exactly its one path with `git commit --only -- docs/rows/<id>.json` or `docs/reviews/<name>.md`, retrying an
 index lock 40 x 250 ms and rolling the file back if the commit cannot be made - a row that is in the queue but absent
