@@ -313,6 +313,21 @@
       "requires": [],
       "sweep": "python -m py_compile album_split.py ingest.py",
       "note": "Registered 2026-12-19. The repository has no test suite; py_compile of the two main scripts exits 0 (measured 2026-12-19). Row ingest-by-album-artist is queued from README.md 'Known gap'."
+    },
+    {
+      "name": "score",
+      "path": "C:\\Users\\kevin\\score",
+      "test": "powershell -NoProfile -File scripts/gates.ps1",
+      "version": "none",
+      "budget": 30,
+      "branch": "main",
+      "requires": [],
+      "dependencyStores": [
+        "toolchain",
+        "dl"
+      ],
+      "sweep": "powershell -NoProfile -File scripts/gates.ps1",
+      "note": "Registered 2026-12-23 together with the project's agent workflow (AGENTS.md, docs/rows, scripts/gates.ps1, state note CONTINUE-HERE.md). gates.ps1 runs the row-spec check, tools/check-race.sh (149 assertions), tools/check-scores.sh (27 assertions) and tools/check-release.sh offline; measured 2026-12-23: exit 0 in 3 s with the local toolchain and out/ built. dependencyStores toolchain+dl because the JDK/SDK are git-ignored 7 GiB stores linked into a worktree. version: none because the number lives in build.sh (major.minor scheme, mirrored in the manifest and asserted by check-release.sh) and the driver must not bump it. The public distribution repository kevinelong/score-android is not a separate loop project; releases are published from score-dist by hand."
     }
   ]
 }
