@@ -1,0 +1,12 @@
+# The web-page row filing refuses an acceptance that names no runnable command - the-web-page-refuses-a-prose-acceptance
+
+Task: the-web-page-refuses-a-prose-acceptance
+Started: 2026-12-23 22:44
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
