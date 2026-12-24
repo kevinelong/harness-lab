@@ -84,6 +84,14 @@ Every number is accounted for. Anything not listed here has a sidecar `<NNN>.md`
 | 139 | 2026-11-27 18:18 | 1201 Computer Repair ad | advertisement |
 | 140 | 2026-11-27 14:31 | Stephanie Phillips comic video | creative / social |
 | 141 | 2026-11-27 14:31 | Comments on a retro-computing post | social / non-AI |
+| 143 | 2026-11-25 09:20 | Instagram reel frame: GitHub repo page codextron-dev/weather-backend (companion to 144) | repo page / companion |
+| 145 | 2026-11-24 09:46 | Tkach Kristina athlete profile page (pool) | athlete profile |
+| 146 | 2026-11-24 07:16 | TikTok cafe interior video (bri.nitaa, "crema coffee") | social / video |
+| 147 | 2026-11-24 06:26 | TikTok reel: Waveshare ESP32-C6-LCD board (Como Lo Hice Inventor) | electronics / hobby |
+| 149 | 2026-11-22 21:21 | Pool-hall photograph (man holding the 1-ball) | photograph |
+| 150 | 2026-11-22 20:21 | Google search "tile based ai dsl" -> TileLang repo / arXiv / Emergent Mind | AI kernel DSL, not agent/harness |
+| 151 | 2026-11-22 16:40 | Amazon "Buy it again" supplement list (Thorne, B12, etc.) | shopping / personal |
+| 152 | 2026-11-22 16:18 | Pool tournament bracket on a laptop screen | pool / league admin |
 
 **Untriaged and accounted for by number, not yet read:** `040`–`085` (46 local captures) and
-`142`–`187` (46 from the Nov 12–Dec 19 pull). Do not read this table as a completeness claim.
+`154`–`187` (34 from the Nov 12–Dec 19 pull). Do not read this table as a completeness claim.

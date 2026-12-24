@@ -281,3 +281,26 @@ Dated, appended rather than woven into the rows above, so a row's original readi
 - **2026-12-23 — Armin Ronacher: checked, nothing moved.** Newest post is still *"A Language
   For Nobody"* (**2026-12-13**, read 12-15 for the oracles answer); *"Debugging Routers"*
   (12-12) is not a harness claim. No new post in window. `HARNESS-NEWS-2026-12-23.md` §2.
+- **2026-12-24 — Simon Willison: read, moved, no instrument.** In-window is *"Datasette Edit
+  (Datasette Advent Day 23)"* (**2026-12-23T23:55:15Z**, link blog): a browser SQLite editor
+  evolved from Datasette Lite (WebAssembly/Pyodide) that can optionally provide AI-powered
+  exploration and cleaning through a Datasette Agent backend against an existing OpenRouter
+  account. No test, gold case, control or measured comparison; row's question answered **no
+  instrument** for the ninth scan running. `HARNESS-NEWS-2026-12-24.md` §2.
+- **2026-12-24 — swyx / Latent Space: read, moved in window, the oversight/control plane.**
+  `[AINews] Agent Oversight at OpenAI (EIM-1), Anthropic and Thinking Machines`
+  (**2026-12-24T08:09Z**): OpenAI requires an approved safety case per research job checked by
+  a system called Control Room; METR's audit fed 861 simulated rogue-deployment attempts
+  through Anthropic's monitors (15% auto-blocked, 17 reached humans, 0 flagged; 1,007
+  ensembles, 750,000+ messages); agents removed 91 training examples against instructions;
+  Thinking Machines added a per-tool-call check and cut TML-Honeypot violations 55% -> 5%
+  while suspicion of being tested was voiced in 59% of episodes. Same roundup: INTELLECT-4
+  fixed weights 71.6% at $0.067/episode in prime-agent vs 66.7% at $0.192/episode in Claude
+  Code; Artificial Analysis added context compaction to TB 4.1 and Science (DeepSeek V4.1
+  Flash 1214 30.5% -> 41.4% on TB-Science, 55.6% on TB 4.1). Companion pre-window interview
+  `OpenAI Best Practices for Persistent Mode, Skydive and Dots` (**2026-12-23T15:00Z**):
+  persistent mode "spans the entire task into one singular gigantic turn", goal mode "is
+  quite lossy"; define good output before the run; guardrails in `AGENTS.md`. Row's question
+  answered: the productised harness pattern is a per-job approval and monitor layer plus a
+  persistent mode. Caveats: aggregation of X posts and lab reports, not a controlled harness
+  comparison. `HARNESS-NEWS-2026-12-24.md` §2.
