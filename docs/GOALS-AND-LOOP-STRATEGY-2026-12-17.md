@@ -58,6 +58,7 @@ The work is a measured, unattended software and research factory on this machine
 | **15ball-scoresheet** | `C:\Users\kevin\score-ref\15ball-scoresheet` | Pool scoresheet web app plus Go server (`node --test && cd server && go test ./...`). Registered 2026-12-19. |
 | **musictag-lab** | `C:\Users\kevin\musictag-lab` | Music tagging experiments (gate `python -m py_compile album_split.py ingest.py`). Registered 2026-12-19. |
 | **diagram-bench** | `C:\Users\kevin\ai_bench\image-models-20261020` | Image-models benchmark workbench; its path sits under the `ai_bench` `noRounds` prefix, so it is frozen evidence and not an active rotation project. Registered 2026-12-19. |
+| **score** | `C:\Users\kevin\score` | Android score app (race and scores checks, release check; gate `powershell -NoProfile -File scripts/gates.ps1`). Registered 2026-12-23 with its agent workflow; `C:\Users\kevin\score` has no `noRounds` prefix, so the rotation runs it. |
 
 `tools/check-goals-doc.py --root .` keeps this table and `devloop.json` in step: it fails when an active project in
 the rotation is missing from this doc or when a backticked absolute path named here does not exist.
