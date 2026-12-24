@@ -102,3 +102,38 @@
   (pending 1 | done 235 | blocked 1 of 237), harness-lab (running 1 | done 68), zimage-native (blocked 1 of 2), score
   (done 1), diagram-bench (pending 1); red check at base exit 1; `plan-state.ts sync` added 1; `-Regenerate`;
   preflight released; iimage `git push` `87b5008`; harness-lab `git push` this commit.
+
+## 23:15 (cycle 1 of 1, 20 min budget)
+
+- **Measured at start.** Held PRs: iimage **#39** `the-failed-gate-keeps-its-output` (head `9a806d28`, needs-human,
+  MERGEABLE/CLEAN, body `Gate result: exit 0 - cargo test -- --test-threads=1`, `Acceptance result: exit 0 - powershell
+  -NoProfile -File scripts/check-gates-keep-failure-output.ps1`, `version: nothing to bump`) and iimage **#38**
+  (`move-confirm-...`, head `e1bc30ec`, still UNKNOWN/conflicting, Q72). Review PRs: none. Ledgers at start: iimage
+  pending 0 | done 235 | blocked 2 of 237; harness-lab pending 0 | done 68 | **blocked 1 of 69**
+  (`the-web-page-refuses-a-prose-acceptance` - its gate `check-docs` failed on **check-goals-doc: active project score
+  (C:\Users\kevin\score) is not named in docs/GOALS-AND-LOOP-STRATEGY-2026-12-17.md**, the doc lagging score's 12-23
+  registration `a0817fe`); zimage-native blocked 1 (port-gaps decide-fate); diagram-bench pending 1 frozen (Q71); score
+  done 1. No round live, no `logs/run-plan.pid`.
+- **Merged PR #39 (`6b0e1ae`, iimage).** Checked: both result lines exit 0; files touched only
+  `scripts/gates.ps1` (+52/-20), `docs/evidence/the-failed-gate-keeps-its-output.md`, `notes/...worker.txt`; no
+  visibility/licence/AGENTS.md; version unchanged at **0.241.2** (kind none, no surface bumped). Diff read: `-Only
+  <gate>` validated against `scripts/<gate>.ps1` (exit 2 otherwise), gate output captured instead of `*> $null`, failing
+  gate prints last 40 lines + `full output: <root>\logs\gate-<name>-<ts>.log`, passing gates unchanged; row marked done
+  by `plan-state finish` at merge `6b0e1ae`. iimage ledger now pending 0 | done 236 | blocked 1 of 237 (#38 only).
+- **Fixed the harness-lab blocked row's false block (two commits, pushed).** Its own work was sound (worktree branch
+  `2f368b5`: `add_row` refuses a prose acceptance 400 naming 'runnable command', selftest 109 PASS, gate-row-acceptance
+  5/5); the block was `check-docs` failing on score missing from the goals doc.
+  - `51d7298` names `C:\Users\kevin\score` in the goals doc table (`check-goals-doc --selftest` ok + ok, `check-docs` ok
+    618 md, `check-claims` ok).
+  - `6cbc356` merges `plan/the-web-page-refuses-a-prose-acceptance`; on the merged tree `check-docs` ok (619 md),
+    `check-claims` ok, `tools/gate-row-acceptance.py` 5/5, `tools/manager.py --selftest` 109 PASS. Row set `done` with
+    `verified_commit=6cbc356`; worktree removed, merged branch deleted. harness-lab ledger pending 0 | done 69 | blocked
+    0 of 69.
+- **Nothing queued.** All readable queues empty or frozen (diagram-bench, Q71); remaining blocked rows are #38 (Q72) and
+  zimage-native `port-gaps` (decide-fate), neither a checker defect. No new nightly entries since 12-23 02:30. No new
+  question for Kevin.
+- **Left for Kevin:** Q72 rebase PR #38; Q71 diagram-bench frozen; zimage-native `port-gaps`; Q73 android 0.1.5; Q74
+  score routing (score registered; its queue empty).
+- **Checks after last edit:** `gh pr view 39` (body both exit 0), `gh pr merge 39 --merge` -> `6b0e1ae`;
+  `plan-state finish` iimage; `check-goals-doc --selftest/--root`; `check-docs`; `check-claims`; `gate-row-acceptance`
+  5/5; `manager --selftest` 109 PASS; `plan-status.ps1 -Regenerate` harness-lab; pushes harness-lab `51d7298`,`6cbc356`.
