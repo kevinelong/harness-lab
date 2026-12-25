@@ -92,6 +92,15 @@ Every number is accounted for. Anything not listed here has a sidecar `<NNN>.md`
 | 150 | 2026-11-22 20:21 | Google search "tile based ai dsl" -> TileLang repo / arXiv / Emergent Mind | AI kernel DSL, not agent/harness |
 | 151 | 2026-11-22 16:40 | Amazon "Buy it again" supplement list (Thorne, B12, etc.) | shopping / personal |
 | 152 | 2026-11-22 16:18 | Pool tournament bracket on a laptop screen | pool / league admin |
+| 156 | 2026-11-21 09:18 | Threads ad: CyberRisk Collaborative "Portland Leadership Exchange" (Dec 3, 2026) | advertisement / event |
+| 157 | 2026-11-21 00:44 | TV screen: Paramount+ activation code UVWYNCY | personal / entertainment |
+| 158 | 2026-11-21 00:35 | Facebook ad: Covlant AI "Software engineering leaders" (release-test selection) | advertisement |
+| 159 | 2026-11-20 23:13 | Facebook photo: "Third grade at Davis Elementary" (Rosita Amaya) | personal photo |
+| 161 | 2026-11-20 21:04 | APA 8-Ball league standings page (One More Shot, Chalk is Cheap, Week 12) | pool / league admin |
+| 162 | 2026-11-20 13:03 | Facebook comments: debate over "Claude Code makes coding quicker" (no numbers) | general AI opinion, no harness claim |
+| 163 | 2026-11-20 12:57 | Gemini Hydrogen chat: travel-planner build, model asks destination/companions while "Writing code..." | consumer code-gen demo, no testable claim |
+| 164 | 2026-11-20 11:14 | Android notification shade: Google Gemini "Plan an interactive trip" suggestion + shopping/news notifications | notification UI / non-AI |
+| 165 | 2026-11-20 11:14 | Billiards "Race Calculator" app (ratings 443 vs 414, race charts) | pool / league admin |
 
 **Untriaged and accounted for by number, not yet read:** `040`–`085` (46 local captures) and
-`154`–`187` (34 from the Nov 12–Dec 19 pull). Do not read this table as a completeness claim.
+`166`–`187` (22 from the Nov 12–Dec 19 pull). Do not read this table as a completeness claim.

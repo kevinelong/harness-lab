@@ -304,3 +304,29 @@ Dated, appended rather than woven into the rows above, so a row's original readi
   answered: the productised harness pattern is a per-job approval and monitor layer plus a
   persistent mode. Caveats: aggregation of X posts and lab reports, not a controlled harness
   comparison. `HARNESS-NEWS-2026-12-24.md` §2.
+- **2026-12-25 — Simon Willison: read, moved, still no instrument.** In-window items:
+  *"Sharing SQLite databases with others on dbshare.town (Datasette Advent Day 24)"*
+  (**2026-12-24T22:58:15Z**, link blog): Alex Garcia's project publishes SQLite databases over
+  the AT Protocol that backs Bluesky, with Datasette Lite integration and no file hosting by
+  the service operator; and *"How I build and release Datasette plugins (Datasette Advent Day
+  25)"* (**2026-12-25T11:31:54Z**, link blog + video): the full process for building and
+  shipping a plugin with the cookiecutter template, GitHub Actions, and *"a little bit of
+  help from Claude Code"*, producing `datasette-sparklines`. No test, gold case, control or
+  measured comparison; row answered **no instrument** for the tenth scan running.
+  `HARNESS-NEWS-2026-12-25.md` §8.
+- **2026-12-25 — swyx / Latent Space: read, moved in window, the reviewer's own scoring
+  triple.** *"The Death of Human Code Review? — Greptile CEO Daksh Gupta"*
+  (**2026-12-24T19:22:22Z**, 1:24:52; show notes and chapters read, transcript not read):
+  *"Greptile's customers gave the bot permission to merge pull requests before Greptile
+  did"*; Greptile v6, on its own **Validation Bench**, reports the **$1 Base review caught
+  69.8% of severe and critical bugs**. The harness-relevant distinctions: a bad comment
+  costs an agent more than a human (*"An agent might dutifully rewrite working code"*), so a
+  reviewer is scored on **precision** (was the suggestion worth acting on), **recall** (turn
+  reasoning down to get an $8 review to 50 cents and which bugs slip through) and
+  **independence** (*"Will a second agent catch the mistake the first one made?"*); the
+  reviewer wired back into the coding agent shipped as **Grep Loop** (flag -> agent pushes a
+  fix -> reviewer checks again); chapters on pricing and auto-merge (58:51) and software
+  factories (1:15:21). Vendor-run benchmark, single-vendor claims, no independent control.
+  Row's question answered: the productised pattern is **review-as-a-loop with precision,
+  recall and independence columns**, and the cost model is the unit of the comment.
+  `HARNESS-NEWS-2026-12-25.md` §8.

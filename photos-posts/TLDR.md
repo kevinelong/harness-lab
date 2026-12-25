@@ -2,9 +2,9 @@
 
 **201 phone captures** (2026-10-04 → 2026-12-21): the original 85-item window (Oct 4–Nov 11) was
 pulled 2026-11-12, 102 more (Nov 12–Dec 19) were pulled 2026-12-20, and 14 more (Dec 20–21)
-were pulled 2026-12-21. **121 triaged** so far (`001`-`039`, `086`-`117`, `118`-`129`,
-`130`-`141`, `142`-`153`, `188`-`201`): 3 non-AI SMS + 85 skipped non-AI captures (see `SKIPPED.md`) and
-**33** AI/LLM sidecars. **80 remain untriaged** (`040`-`085`, `154`-`187`).
+were pulled 2026-12-21. **133 triaged** so far (`001`-`039`, `086`-`117`, `118`-`129`,
+`130`-`141`, `142`-`165`, `188`-`201`): 3 non-AI SMS + 94 skipped non-AI captures (see `SKIPPED.md`) and
+**36** AI/LLM sidecars. **68 remain untriaged** (`040`-`085`, `166`-`187`).
 
 Numbering: `001`-`085` are newest-first within the Oct 4–Nov 11 pull; `086`-`187` are newest-first
 within the Nov 12–Dec 19 pull; `188`-`201` are newest-first within the Dec 20–21 pull (appended
@@ -13,7 +13,7 @@ so existing sidecars keep their numbers).
 Full index, provenance and per-item sidecars: one `<NNN>.md` per kept capture, transcription
 included. `SKIPPED.md` records what was rejected and why.
 
-## The 33, by what they're worth to us
+## The 36, by what they're worth to us
 
 | # | Who | The claim | Why it matters here |
 |---|---|---|---|
@@ -50,6 +50,9 @@ included. `SKIPPED.md` records what was rejected and why.
 | 144 | Codextron reel (GitMCP) | GitMCP auto-generates a hosted docs MCP server for any GitHub repo; URL `https://gitmcp.io/codextron-dev/weather-backend` and 8 client configs | MCP as distribution and as a supply-chain URL in agent config |
 | 148 | its.bk.k (AI Threads) | REA Ghidra MCP discovered 263 tools for a local Muse-Glimmer:30B on 16 GB VRAM; reply "No tools called" | Tool exposure vs loading: 263 described tools on a local 30B; ties to H10 discovery-vs-load and gaia `search_tools` |
 | 153 | malinafaoh (X) | llama.cpp b12063 vs b12619 on dual RTX 3060: long-context prefill +19.7% (878.82 -> 1,051.88 tok/s), decode same, +18 MiB | A/B claim on our own engine; prefill is the long-context lever (cf 005/088/024) |
+| 154 | velimmotions / Thinking Machines | Inkling 2 Mini: 26B looped transformer, "small enough to run on your laptop", 20.1 on AA Index; reposter says 16 GB RAM "codes like sonnet 4.5" | Local watch item; vendor claim vs reposter framing; companion to 155 |
+| 155 | pixelshipper | Inkling 2 Mini: 26.4B, Apache 2.0, 20.2 GB download, 32 GB Mac; 3.4B active per token, middle layers looped 3x; beats Qwen3.8-27B 2 of 3 on vendor coding numbers | Testable local envelope (licence, size, active params); vendor-reported wins |
+| 160 | tino_swe | $24 VM + tmux + Claude Code software factory: Linear `factory` backlog, timer claims issues in priority order within a budget, one `claude -p` session per task, draft PR for review; "integrate" re-runs checks after each merge | Same loop shape as run-plan.ps1; draft-PR handoff and per-session cost line we lack |
 
 ## What crosses them
 
@@ -76,8 +79,9 @@ included. `SKIPPED.md` records what was rejected and why.
 
 ## Status
 
-`001`-`039`, `086`-`117`, `118`-`129`, `130`-`141`, `142`-`153` and `188`-`201` done (121
-captures: 33 sidecars, 88 skipped; `142`-`153` triaged 2026-12-24: 4 kept, 8 skipped).
-**`040`-`085` (46) and `154`-`187` (34) remain** — 80 captures. The 2026-12-24 Google Photos
+`001`-`039`, `086`-`117`, `118`-`129`, `130`-`141`, `142`-`165` and `188`-`201` done (133
+captures: 36 sidecars, 97 skipped; `142`-`153` triaged 2026-12-24: 4 kept, 8 skipped;
+`154`-`165` triaged 2026-12-25: 3 kept — 154, 155, 160 — 9 skipped).
+**`040`-`085` (46) and `166`-`187` (22) remain** — 68 captures. The 2026-12-25 Google Photos
 check found no capture newer than Dec 21 6:17 AM. Nothing in Google Photos was modified; the album
 auto-archives after 30 days, so `raw/` is the durable copy.
