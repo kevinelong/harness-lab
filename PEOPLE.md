@@ -330,3 +330,36 @@ Dated, appended rather than woven into the rows above, so a row's original readi
   Row's question answered: the productised pattern is **review-as-a-loop with precision,
   recall and independence columns**, and the cost model is the unit of the comment.
   `HARNESS-NEWS-2026-12-25.md` §8.
+- **2026-12-26 — Simon Willison: read, moved, still no instrument — but a testable claim about
+  rule accumulation.** In-window: *"Quoting Sholto Douglas, Anthropic"*
+  (**2026-12-26T05:10:47Z**, a quote post, 5.6 = the model discussed in 12-22's Claude 5.6
+  post): *"5.6 is spiky - it is the smartest model available, but it is also too paranoid
+  about rules, laws and guardrails. This obsession is the single greatest thing holding back
+  our internal productivity (see pic 2) - we are making progress, but haven't fixed the issue
+  yet. To get the most out of it, you need to regularly clean out the rules it makes for
+  itself, and get it to check that it isn't over-complying with some random constraint you
+  mentioned in passing."* Also the 12-25 link items read yesterday (Day 24/25). No test, gold
+  case, control or measurement; the row's question (*any new instrument?*) answered **no
+  instrument** for the eleventh scan running. The claim is testable here: a model writes
+  rules for itself and over-complies with a constraint mentioned in passing, so instruction
+  files need periodic pruning — the same direction as gstack #5889 on 12-26 (54,797 -> 4,703
+  bytes) and our own 596-line / 42,727-byte `AGENTS.md`. `HARNESS-NEWS-2026-12-26.md` §8.
+- **2026-12-26 — Kent Beck: read, moved, no measurement.** *"Genie Session Recap: Using
+  Google's Antigravity to Search for Beauty"* (**2026-12-22**, video + transcript; Google
+  Antigravity sponsored the newsletter for December, disclosed): a full day of augmented
+  development left him *"drained. Numb."*; *"Other times you spend hours arguing with it—
+  'Do the thing.' 'I did the thing.' 'No, you didn't.'—over something you could have written
+  by hand in five minutes"*; *"More and more, we're being asked to give up our human needs so
+  the genie can get its needs met. What would our tools look like if the genie adapted to
+  human needs, instead of the other way around?"* The session (~300 attendees) used
+  Antigravity on his sixth iteration of a Rust B+ tree (one-shotted with Gemini Neon, tuned
+  against the standard library's BTreeMap) to hunt beauty and ugliness: quarantining unsafe
+  raw-pointer math into one node module, cache-line packing, fast-path leaf insertions that
+  skip parent tracking 19 of 20 times, a 5-word `RawCursor` wrapped by thin permission
+  types; asked *"What's the ugliest code left in this codebase?"* and it named nested inline
+  drop-guard soup in `drop_nodes`/`clone_tree`, replaced by two primitives and pushed. No
+  numbers, no control, one session, sponsored. Row's question (*is "augmented coding"
+  producing a measurable practice?*) answered **not yet**; the two practices worth copying
+  are the false-completion claim to check for ("I did the thing" / "No, you didn't") and
+  asking the agent to rank ugliness instead of lecturing it on aesthetics.
+  `HARNESS-NEWS-2026-12-26.md` §8.

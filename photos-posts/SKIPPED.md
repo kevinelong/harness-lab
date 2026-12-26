@@ -101,6 +101,16 @@ Every number is accounted for. Anything not listed here has a sidecar `<NNN>.md`
 | 163 | 2026-11-20 12:57 | Gemini Hydrogen chat: travel-planner build, model asks destination/companions while "Writing code..." | consumer code-gen demo, no testable claim |
 | 164 | 2026-11-20 11:14 | Android notification shade: Google Gemini "Plan an interactive trip" suggestion + shopping/news notifications | notification UI / non-AI |
 | 165 | 2026-11-20 11:14 | Billiards "Race Calculator" app (ratings 443 vs 414, race charts) | pool / league admin |
+| 166 | 2026-11-19 10:24 | Facebook comment: Grace Peace aphorisms ("Fear shows you what matters...") | general / mindfulness quote |
+| 168 | 2026-11-18 19:28 | Facebook ad: ShawnCraftshop "Funny Poodle Playing Drums T-shirt" | advertisement |
+| 169 | 2026-11-17 23:21 | LinkedIn ad: University of Oregon "1-Year Online AR/VR MS" | advertisement / education |
+| 171 | 2026-11-17 13:45 | Facebook ad: Jewels Yes "A Little Frog. A Lot of Character." ring | advertisement |
+| 172 | 2026-11-17 11:24 | Rose City Billiards "450 & Under" 10-ball tournament flyer (Dec 12, $40 entry, $500 added) | pool / league admin |
+| 173 | 2026-11-16 18:14 | Instagram reel: "3 ways to get your body lower" pool stance instruction | pool instruction / non-AI |
+| 174 | 2026-11-16 16:39 | Instagram reel quoting X: "System Design in 12 lines" (read/write scaling list) | general engineering / non-AI |
+| 175 | 2026-11-16 16:35 | Instagram reel quoting X: DevOps fundamentals ("Learn Linux before Docker..." etc.) | general engineering / non-AI |
+| 176 | 2026-11-15 14:23 | Pool-hall photograph: two men holding the 1-ball and 2-ball | photograph |
+| 177 | 2026-11-14 21:12 | Salotto goPro app: Quick Match, FargoRate toggle, join QR code | pool / league admin |
 
 **Untriaged and accounted for by number, not yet read:** `040`–`085` (46 local captures) and
-`166`–`187` (22 from the Nov 12–Dec 19 pull). Do not read this table as a completeness claim.
+`178`–`187` (10 from the Nov 12–Dec 19 pull). Do not read this table as a completeness claim.

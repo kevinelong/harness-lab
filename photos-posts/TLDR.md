@@ -2,9 +2,9 @@
 
 **201 phone captures** (2026-10-04 → 2026-12-21): the original 85-item window (Oct 4–Nov 11) was
 pulled 2026-11-12, 102 more (Nov 12–Dec 19) were pulled 2026-12-20, and 14 more (Dec 20–21)
-were pulled 2026-12-21. **133 triaged** so far (`001`-`039`, `086`-`117`, `118`-`129`,
-`130`-`141`, `142`-`165`, `188`-`201`): 3 non-AI SMS + 94 skipped non-AI captures (see `SKIPPED.md`) and
-**36** AI/LLM sidecars. **68 remain untriaged** (`040`-`085`, `166`-`187`).
+were pulled 2026-12-21. **145 triaged** so far (`001`-`039`, `086`-`117`, `118`-`129`,
+`130`-`141`, `142`-`177`, `188`-`201`): 3 non-AI SMS + 104 skipped non-AI captures (see `SKIPPED.md`) and
+**38** AI/LLM sidecars. **56 remain untriaged** (`040`-`085`, `178`-`187`).
 
 Numbering: `001`-`085` are newest-first within the Oct 4–Nov 11 pull; `086`-`187` are newest-first
 within the Nov 12–Dec 19 pull; `188`-`201` are newest-first within the Dec 20–21 pull (appended
@@ -13,7 +13,7 @@ so existing sidecars keep their numbers).
 Full index, provenance and per-item sidecars: one `<NNN>.md` per kept capture, transcription
 included. `SKIPPED.md` records what was rejected and why.
 
-## The 36, by what they're worth to us
+## The 38, by what they're worth to us
 
 | # | Who | The claim | Why it matters here |
 |---|---|---|---|
@@ -53,6 +53,8 @@ included. `SKIPPED.md` records what was rejected and why.
 | 154 | velimmotions / Thinking Machines | Inkling 2 Mini: 26B looped transformer, "small enough to run on your laptop", 20.1 on AA Index; reposter says 16 GB RAM "codes like sonnet 4.5" | Local watch item; vendor claim vs reposter framing; companion to 155 |
 | 155 | pixelshipper | Inkling 2 Mini: 26.4B, Apache 2.0, 20.2 GB download, 32 GB Mac; 3.4B active per token, middle layers looped 3x; beats Qwen3.8-27B 2 of 3 on vendor coding numbers | Testable local envelope (licence, size, active params); vendor-reported wins |
 | 160 | tino_swe | $24 VM + tmux + Claude Code software factory: Linear `factory` backlog, timer claims issues in priority order within a budget, one `claude -p` session per task, draft PR for review; "integrate" re-runs checks after each merge | Same loop shape as run-plan.ps1; draft-PR handoff and per-session cost line we lack |
+| 167 | rifaldyelninoru (Threads > AI Threads) | Qwen 3.6 35B-A3B on one RTX 5090: 1 user 542 tok/s, 64 users 4,025 tok/s aggregate; 4-bit MoE, 8K prompt + 4K answer; `kuru` 2.1–3.1x llama.cpp, 1.5–2.7x vLLM, 1.6–2.9x SGLang | Concurrency axis on a consumer GPU: the shape a local worker pool would need; engine-vs-engine table, vendor-adjacent, no scripts |
+| 170 | LinkedIn post (rust-anything) | Record the original CLI's outputs on many inputs, shim dispatch, coding agent ports command by command, switch to Rust only when it reproduces every recorded result; repo claims 38,251 cases / 0 mismatches, v1.1.0, MIT | Per-command record-replay equivalence gate with a live fallback, the shape our `acceptance` text lacks; promo numbers unverified |
 
 ## What crosses them
 
@@ -69,6 +71,9 @@ included. `SKIPPED.md` records what was rejected and why.
    constructive version: put exact facts in code and let the model do the soft call.
 5. **Context and cache are the harness's cost surface.** 023 (status bar) and 024/088 (context
    window) point at the same two levers the news queue keeps measuring.
+6. **A proof gate beats a review.** 170 records the original's behaviour on many inputs and
+   switches one command at a time only when every recorded case matches — the same move as
+   our merge-equivalence gate, and the answer to a reviewer that approves wrong work.
 
 ## Links
 
@@ -79,9 +84,10 @@ included. `SKIPPED.md` records what was rejected and why.
 
 ## Status
 
-`001`-`039`, `086`-`117`, `118`-`129`, `130`-`141`, `142`-`165` and `188`-`201` done (133
-captures: 36 sidecars, 97 skipped; `142`-`153` triaged 2026-12-24: 4 kept, 8 skipped;
-`154`-`165` triaged 2026-12-25: 3 kept — 154, 155, 160 — 9 skipped).
-**`040`-`085` (46) and `166`-`187` (22) remain** — 68 captures. The 2026-12-25 Google Photos
+`001`-`039`, `086`-`117`, `118`-`129`, `130`-`141`, `142`-`177` and `188`-`201` done (145
+captures: 38 sidecars, 107 skipped; `142`-`153` triaged 2026-12-24: 4 kept, 8 skipped;
+`154`-`165` triaged 2026-12-25: 3 kept — 154, 155, 160 — 9 skipped; `166`-`177` triaged
+2026-12-26: 2 kept — 167, 170 — 10 skipped).
+**`040`-`085` (46) and `178`-`187` (10) remain** — 56 captures. The 2026-12-26 Google Photos
 check found no capture newer than Dec 21 6:17 AM. Nothing in Google Photos was modified; the album
 auto-archives after 30 days, so `raw/` is the durable copy.

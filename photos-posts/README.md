@@ -52,10 +52,14 @@ items: 4 kept — 142, 144, 148, 153 — and 8 skipped).
 6:17:11 AM = `raw/188.jpg` — **no new captures**. Triage continued through `154`-`165` (12 local
 items: 3 kept — 154, 155, 160 — and 9 skipped).
 
-**133 of 201 triaged** (`001`-`039`, `086`-`117`, `118`-`129`, `130`-`141`, `142`-`165`,
-`188`-`201`): 3 non-AI SMS + 94 skipped non-AI captures (see `SKIPPED.md`), 36 AI/LLM posts with
-sidecars. `TLDR.md` carries the synthesis and the table. **68 captures remain** (`040`-`085`,
-`166`-`187`).
+**2026-12-26:** album checked through the relay (tab already open); newest anchor aria-label is
+still **Dec 21 2026, 6:17:11 AM** = `raw/188.jpg` — **no new captures** (Dec 22-26 empty). Triage
+continued through `166`-`177` (12 local items: 2 kept — 167, 170 — and 10 skipped).
+
+**145 of 201 triaged** (`001`-`039`, `086`-`117`, `118`-`129`, `130`-`141`, `142`-`177`,
+`188`-`201`): 3 non-AI SMS + 104 skipped non-AI captures (see `SKIPPED.md`), 38 AI/LLM posts with
+sidecars. `TLDR.md` carries the synthesis and the table. **56 captures remain** (`040`-`085`,
+`178`-`187`).
 
 Each kept item gets `<NNN>.md` alongside with transcription, notes, links and branches; non-AI
 items go to `SKIPPED.md` by number and category so coverage stays auditable.
