@@ -111,6 +111,14 @@ Every number is accounted for. Anything not listed here has a sidecar `<NNN>.md`
 | 175 | 2026-11-16 16:35 | Instagram reel quoting X: DevOps fundamentals ("Learn Linux before Docker..." etc.) | general engineering / non-AI |
 | 176 | 2026-11-15 14:23 | Pool-hall photograph: two men holding the 1-ball and 2-ball | photograph |
 | 177 | 2026-11-14 21:12 | Salotto goPro app: Quick Match, FargoRate toggle, join QR code | pool / league admin |
+| 178 | 2026-11-14 08:12 | Google search "opposite of Allegro" (musical tempo definitions) | general knowledge query |
+| 179 | 2026-11-13 13:22 | Kevin's own one-page resume / CV render (PDF) | personal document |
+| 180 | 2026-11-12 18:05 | YouTube comments: learning to code like learning an instrument (no numbers) | general AI opinion, no harness claim |
+| 182 | 2026-12-08 08:19 | Threads `josec.6`: UI/UX pattern list — layout & UX patterns (Claude tag, no claim) | design reference list / non-harness |
+| 183 | 2026-12-08 08:19 | Threads `josec.6`: scrolling & typography pattern list (Claude tag) | design reference list / non-harness |
+| 184 | 2026-12-08 08:19 | Threads `josec.6`: animation & mouse interaction pattern list (Claude tag) | design reference list / non-harness |
+| 185 | 2026-12-08 08:19 | Threads `josec.6`: visual styles & lighting/texture list (Claude tag) | design reference list / non-harness |
+| 186 | 2026-11-30 15:18 | Threads `alienmaxua`: Unreal Engine material render (retro tech in a game) | 3D / creative, non-AI |
 
-**Untriaged and accounted for by number, not yet read:** `040`–`085` (46 local captures) and
-`178`–`187` (10 from the Nov 12–Dec 19 pull). Do not read this table as a completeness claim.
+**Untriaged and accounted for by number, not yet read:** `042`–`085` (44 local captures).
+Do not read this table as a completeness claim.

@@ -2,9 +2,9 @@
 
 **201 phone captures** (2026-10-04 → 2026-12-21): the original 85-item window (Oct 4–Nov 11) was
 pulled 2026-11-12, 102 more (Nov 12–Dec 19) were pulled 2026-12-20, and 14 more (Dec 20–21)
-were pulled 2026-12-21. **145 triaged** so far (`001`-`039`, `086`-`117`, `118`-`129`,
-`130`-`141`, `142`-`177`, `188`-`201`): 3 non-AI SMS + 104 skipped non-AI captures (see `SKIPPED.md`) and
-**38** AI/LLM sidecars. **56 remain untriaged** (`040`-`085`, `178`-`187`).
+were pulled 2026-12-21. **157 triaged** so far (`001`-`039`, `040`-`041`, `086`-`117`, `118`-`129`,
+`130`-`141`, `142`-`177`, `178`-`187`, `188`-`201`): 3 non-AI SMS + 113 skipped non-AI captures (see `SKIPPED.md`) and
+**41** AI/LLM sidecars. **44 remain untriaged** (`042`-`085`).
 
 Numbering: `001`-`085` are newest-first within the Oct 4–Nov 11 pull; `086`-`187` are newest-first
 within the Nov 12–Dec 19 pull; `188`-`201` are newest-first within the Dec 20–21 pull (appended
@@ -13,7 +13,7 @@ so existing sidecars keep their numbers).
 Full index, provenance and per-item sidecars: one `<NNN>.md` per kept capture, transcription
 included. `SKIPPED.md` records what was rejected and why.
 
-## The 38, by what they're worth to us
+## The 41, by what they're worth to us
 
 | # | Who | The claim | Why it matters here |
 |---|---|---|---|
@@ -55,6 +55,10 @@ included. `SKIPPED.md` records what was rejected and why.
 | 160 | tino_swe | $24 VM + tmux + Claude Code software factory: Linear `factory` backlog, timer claims issues in priority order within a budget, one `claude -p` session per task, draft PR for review; "integrate" re-runs checks after each merge | Same loop shape as run-plan.ps1; draft-PR handoff and per-session cost line we lack |
 | 167 | rifaldyelninoru (Threads > AI Threads) | Qwen 3.6 35B-A3B on one RTX 5090: 1 user 542 tok/s, 64 users 4,025 tok/s aggregate; 4-bit MoE, 8K prompt + 4K answer; `kuru` 2.1–3.1x llama.cpp, 1.5–2.7x vLLM, 1.6–2.9x SGLang | Concurrency axis on a consumer GPU: the shape a local worker pool would need; engine-vs-engine table, vendor-adjacent, no scripts |
 | 170 | LinkedIn post (rust-anything) | Record the original CLI's outputs on many inputs, shim dispatch, coding agent ports command by command, switch to Rust only when it reproduces every recorded result; repo claims 38,251 cases / 0 mismatches, v1.1.0, MIT | Per-command record-replay equivalence gate with a live fallback, the shape our `acceptance` text lacks; promo numbers unverified |
+| 181 | `vlad.apps` (Threads) | Add one line — "you are the owner and long-term maintainer of this codebase and its design is up to you" — and Fable 5.2 cleans up duplicate code ~7x more often instead of piling new code on top | One-sentence persona lever with a rate claim; same family as gstack-evals #672's one-sentence 0/8→12/12; no baseline/test in post |
+| 187 | `theultronai` (X) | MiniMax H3 (unquantized) via ncNN Vulkan runs on "4GB RAM + 6GB VRAM" for video + stereo audio; repo card says 14 GiB memory budget at 832x480 / 124 frames | Local-inference watch item (image/video track, not LLM); post and card numbers disagree — settle before any run |
+| 040 | r/ClaudeAI post | Unattended brief: pure-JS animation, OpenRouter key in `.env`, "use any tools … resources on the internet", "work autonomously until done", "max OpenRouter spend is $10" | Budget stated in prose + spendable key readable by the agent; same unattended shape as `run-plan.ps1` (no hard spend stop); no output shown |
+| 041 | r/ClaudeAI reply | "Claude isn't a text-to-video model; it's a code generator"; secret sauce is an OpenRouter key in `.env` so another model (Gemini) generates assets and "acts as a director critiquing its own work"; ~$3 per video, budget $5-$10 | Cross-model critic/director loop through a spendable key with a per-outcome cost; no control; companion to 040 |
 
 ## What crosses them
 
@@ -84,10 +88,11 @@ included. `SKIPPED.md` records what was rejected and why.
 
 ## Status
 
-`001`-`039`, `086`-`117`, `118`-`129`, `130`-`141`, `142`-`177` and `188`-`201` done (145
-captures: 38 sidecars, 107 skipped; `142`-`153` triaged 2026-12-24: 4 kept, 8 skipped;
-`154`-`165` triaged 2026-12-25: 3 kept — 154, 155, 160 — 9 skipped; `166`-`177` triaged
-2026-12-26: 2 kept — 167, 170 — 10 skipped).
-**`040`-`085` (46) and `178`-`187` (10) remain** — 56 captures. The 2026-12-26 Google Photos
-check found no capture newer than Dec 21 6:17 AM. Nothing in Google Photos was modified; the album
-auto-archives after 30 days, so `raw/` is the durable copy.
+`001`-`039`, `040`-`041`, `086`-`117`, `118`-`129`, `130`-`141`, `142`-`177`, `178`-`187` and
+`188`-`201` done (157 captures: 41 sidecars, 116 skipped; `142`-`153` triaged 2026-12-24: 4
+kept, 8 skipped; `154`-`165` triaged 2026-12-25: 3 kept — 154, 155, 160 — 9 skipped;
+`166`-`177` triaged 2026-12-26: 2 kept — 167, 170 — 10 skipped; `178`-`187` and `040`-`041`
+triaged 2026-12-27: 4 kept — 181, 187, 040, 041 — 8 skipped).
+**`042`-`085` (44) remain** — 44 captures. The 2026-12-27 Google Photos check found no capture
+newer than Dec 21 6:17 AM. Nothing in Google Photos was modified; the album auto-archives
+after 30 days, so `raw/` is the durable copy.

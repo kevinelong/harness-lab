@@ -363,3 +363,28 @@ Dated, appended rather than woven into the rows above, so a row's original readi
   are the false-completion claim to check for ("I did the thing" / "No, you didn't") and
   asking the agent to rank ugliness instead of lecturing it on aesthetics.
   `HARNESS-NEWS-2026-12-26.md` §8.
+- **2026-12-27 — Armin Ronacher: read, moved, no instrument.** *"Endings and Beginnings"*
+  (**2026-12-27**, lucumr.pocoo.org, read in full) is a year retrospective on the row's
+  checkability question without a new check. Claims: he was *"very wrong"* in January that
+  models had peaked; the human is no longer the bottleneck — **"our inefficient systems"**
+  are (*"it takes us minutes to verify instead of milliseconds where we want to land"*);
+  languages and tooling are being built for agents — **Blood is 1.5 million lines written in
+  two months**, compiler output *"minimal and largely human unreadable but perfect for an
+  agent to work with"*, docs *"hill climbed"* for agents; some projects are *"impenetrable to
+  people who do not use those tools"* and their own creators cannot contribute without agents
+  because *"script runners, makefiles and build setups are no longer maintained or might not
+  even exist"*; in three months he built a Python, a JS (djs), several languages, router
+  firmware, an OS on an old iPhone and an agent on a CarPlay adapter, yet his answer to what
+  moved the needle is **Pi and Roam** (*"there is not much of an audience"* for the rest). No
+  numbers beyond two sizes, no control. What transfers: the checkability risk is that the
+  build/run surface itself stops being human-readable, so a record outside the agent's
+  reachable toolchain (our `notes/` + git history) is the part that stays auditable. The
+  row's question stays on `08`/`15`'s oracle reading. `HARNESS-NEWS-2026-12-27.md` §10.
+- **2026-12-27 — Simon Willison: read, moved, still no instrument.** In-window: *"Endings
+  and Beginnings"* (**2026-12-27T11:54:04Z**, a link to Ronacher's essay, read primary
+  above); *"Publishing Git repos with a static site generator"* (**12:25:25Z**, link to Alex
+  Chan moving public projects off GitHub via Git's dumb protocol and static hosting — no
+  test, gold case, control or measurement); *"You Can't Force People to Fix Things: An
+  Interview with Colin Percival"* (**10:05:56Z**, an HN link, tags technical-debt /
+  coding-agents). The row's question (*any new instrument?*) is answered **no instrument**
+  for the twelfth scan running. `HARNESS-NEWS-2026-12-27.md` §8.
