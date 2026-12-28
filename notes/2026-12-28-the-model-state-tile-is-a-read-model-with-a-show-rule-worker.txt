@@ -5,8 +5,33 @@ Started: 2026-12-28 11:29
 
 ## What this turn changed
 
+- Added `tools/model_state.py` (stdlib only): pure parsers for `/metrics` gauges, `nvidia-smi` CSV,
+  `llama_moe_cache` hit-rate lines, `/slots` + `/props` context fill, and a bounded last-8 request
+  ring; `--selftest`, `--from-fixture <fixture.json>`, `--url` live collect. Show rule: an
+  unavailable field is JSON null with a named reason, never 0.
+- Wired `GET /api/v1/model-state` in `tools/manager.py` (bearer-token protected), built from
+  `MODEL_STATE_FIXTURE` else live `MODEL_STATE_URL` + `nvidia-smi` + `MODEL_STATE_MOE_LOG`;
+  added manager selftest checks for auth and the null-with-reason tile.
+- Added `docs/evidence/the-model-state-tile-is-a-read-model-with-a-show-rule.md` with the show
+  rule, source 052 citation, field table and measured fixture outputs.
+
 ## What was measured
+
+- `python tools/model_state.py --selftest` exit 0, prints the 9 tile field names.
+- `python tools/gate-model-state-tile.py` exit 0: full fixture generating/933.0/45.4/11674/12227/
+  1.4648/74.08/1 request; bare idle + null + reasons naming metrics, nvidia-smi, llama_moe_cache;
+  11 requests keep the last 8 (newest last).
+- `python tools/manager.py --selftest` exit 0, 0 FAIL; model-state API 401 without token, 200
+  with null+reasons for the bare fixture.
+- `python tools/check-docs.py --root .` exit 0 (343 markdown files).
 
 ## Not done, and why
 
+- No live llama-server started and no model loaded (the row's gate is the fixture); `--url` is
+  written but only the fixture path is measured here.
+
 ## What is now fragile
+
+- `context_fill_pct` is 0.0 in the bare fixture because `/slots` reports 0/8192 tokens - a real
+  supplied zero, not a missing value; if a future source omits `n_ctx` it becomes null with a reason.
+- `expert_cache_hit_pct` stays null until a clean context free prints the `llama_moe_cache` line.
