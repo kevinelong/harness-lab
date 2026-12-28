@@ -1,0 +1,17 @@
+{
+  "id": "control-panel-model-state-tile",
+  "title": "Fleet Control's room shows the model-state tile from /api/v1/model-state: GPU utilisation, temperature and power, the request queue, KV-cache reuse and model identity, each null shown with its reason and never 0",
+  "acceptance": "python tools/gate-model-state-tile-ui.py must exit 0: tools/control_ui.html fetches /api/v1/model-state and renders it into an element id=\"modelTile\" inside the room, names gpu_utilization_pct, gpu_temperature_c, gpu_power_w, requests_processing, requests_deferred, n_busy_slots_per_decode, kv_cache_cached_tokens, model_path, build_info and n_ctx, reads the tile's reasons object and shows a reason or 'not reported' for a missing field, and never coerces a tile numeric field to 0; tools/manager.py still serves /api/v1/model-state and python tools/manager.py --selftest exits 0; docs/evidence/control-panel-model-state-tile.md exists and states the room tile, the endpoint, the show rule and the candidates record it follows; python tools/check-docs.py --root . exits 0.",
+  "note": "source: docs/evidence/model-state-tile-dashboard-candidates.md (2026-12-28, landed e3f4d45: a model tile is one more read-model endpoint, not a new page) and the two landed tile rows (the-model-state-tile-is-a-read-model-with-a-show-rule at 11:36, the-model-state-tile-reports-gpu-queue-and-kv-reuse at 13:07) whose read model tools/model_state.py and /api/v1/model-state in tools/manager.py have no UI consumer (tools/control_ui.html names neither /api/v1/model-state nor any of the fields). Show the tile inside the project room using the existing bearer fetch, with the landed show rule intact: a null field prints its named reason (or 'not reported'), never 0. files: tools/control_ui.html, tools/manager.py (only if the endpoint needs a room-scoped read), tools/gate-model-state-tile-ui.py, docs/evidence/control-panel-model-state-tile.md.",
+  "files": [
+    "tools/control_ui.html",
+    "tools/manager.py",
+    "tools/gate-model-state-tile-ui.py",
+    "docs/evidence/control-panel-model-state-tile.md"
+  ],
+  "kind": "feature",
+  "size": "medium",
+  "budget": 45,
+  "origin": "manager",
+  "status": "pending"
+}
