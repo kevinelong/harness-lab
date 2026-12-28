@@ -1,0 +1,18 @@
+{
+  "id": "harness-compare-writes-attention-fields-into-attempts",
+  "title": "harness-compare writes interruptions and review_minutes into each attempt record from a transcript count and a named review sidecar",
+  "acceptance": "python tools/gate-attention-fields.py must exit 0: tools/attention-fields.py --selftest exits 0 and prints interruptions and review_minutes; --interruptions <transcript> prints one JSON integer counting the lines matching the documented prompt-marker regex (0 for an existing transcript with none) and exits non-zero naming the file when the transcript is missing; --review-minutes <sidecar.json> --key <harness/task/session> prints a JSON number, or JSON null with the key named when the key is absent; tools/harness-compare.py loads tools/attention-fields.py, carries --review-minutes <sidecar.json>, and writes interruptions and review_minutes into the attempt record; docs/evidence/harness-compare-writes-attention-fields-into-attempts.md states the prompt markers, the sidecar schema and what stays not captured; python tools/check-docs.py --root . must exit 0",
+  "note": "source: docs/evidence/harness-compare-reports-interruptions-and-review-time.md (2026-12-28, landed c45c697f8) - the two attention columns exist in the report, but 'What this does not prove' records that neither field is in the attempt schema, so every real row prints `not captured`. Close that gap: add tools/attention-fields.py (stdlib only) that counts approval/check-in prompt lines in one attempt transcript (the transcripts harness-compare already writes as <harness>-<task>-s<session>.txt; marker regex (?i)\\b(approve|approval|allow this command|permission request)\\b, 0 is a measured count for an existing transcript, a missing transcript is a named refusal and never 0), and reads post-hoc review minutes from a hand-recorded sidecar JSON object keyed <harness>/<task>/s<session> (absent key returns JSON null naming the key, never an invented 0). Wire both into tools/harness-compare.py: Results.attempt records carry interruptions and review_minutes, --review-minutes <sidecar.json> names the sidecar on the command line, and the report's existing compare-attention-metrics columns then print the numbers instead of not captured when present. Evidence doc states the markers, the sidecar schema, what the bypassed-approval arms measure (a real 0) and what still prints not captured. No model run; selftest and the stub matrix only. Do not change tools/compare-attention-metrics.py's aggregation contract unless a test shows it wrong.",
+  "files": [
+    "tools/gate-attention-fields.py",
+    "tools/attention-fields.py",
+    "tools/harness-compare.py",
+    "docs/evidence/harness-compare-writes-attention-fields-into-attempts.md"
+  ],
+  "kind": "feature",
+  "size": "medium",
+  "budget": 45,
+  "origin": "manager",
+  "status": "pending",
+  "position": 82
+}
