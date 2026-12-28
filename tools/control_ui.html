@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e1116">
+<link rel="manifest" href="/app/manifest.webmanifest">
 <title>Fleet Control</title>
 <style>
 :root{
@@ -125,6 +127,38 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
 .auth button{padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--accent);color:white}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:8px 12px;border-radius:9px;z-index:50;font-size:13px;display:none;max-width:90vw}
 .drag{opacity:.45}
+.switcher{display:none;align-items:center;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:8px;padding:6px 10px}
+.switcher-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--urgent);color:#fff;font-size:11px;font-weight:700;margin-left:5px}
+.switcher-panel{position:fixed;inset:0;z-index:30;background:rgba(8,10,14,.72);display:flex;flex-direction:column;justify-content:flex-end}
+.switcher-sheet{background:var(--panel);border-top:1px solid var(--line);border-radius:14px 14px 0 0;max-height:78vh;overflow:auto;padding:12px 14px 20px;box-shadow:var(--shadow)}
+.switcher-sheet h3{margin:10px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.switcher-head{display:flex;align-items:center;gap:10px}
+.switcher-head h2{margin:0;font-size:16px}
+.switcher-head button{margin-left:auto;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:8px;padding:5px 10px}
+.switcher-row{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:9px;padding:9px 10px;margin:6px 0}
+.switcher-row.current{border-color:var(--accent)}
+.switcher-row .sname{font-weight:650}
+.switcher-row .swhy{color:var(--muted);font-size:12px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:62vw}
+.switcher-row .scount{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap}
+.compact-summary{display:none}
+@media (max-width:480px){
+  body{font-size:14px}
+  .top{padding:8px 12px;gap:8px}
+  .top h1{font-size:15px}
+  .switcher{display:inline-flex}
+  main{padding:10px 10px 26px}
+  .grid{grid-template-columns:1fr;gap:10px}
+  .roombar{position:static;padding:8px 12px;gap:8px}
+  .roombar h2{font-size:16px}
+  .roombody{padding:8px 10px calc(170px + env(safe-area-inset-bottom))}
+  #compactSummary{position:sticky;top:0;z-index:4;display:block;margin:0 0 10px;border-radius:0;border-left:0;border-right:0;border-top:0;background:rgba(21,26,34,.97);backdrop-filter:blur(6px);padding:9px 12px;font-size:13px}
+  #compactSummary .cs-line{margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #compactSummary .cs-top{display:flex;align-items:center;gap:7px}
+  #composerCard{position:fixed;left:0;right:0;bottom:0;z-index:6;margin:0;border-radius:14px 14px 0 0;border-bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px rgba(0,0,0,.4)}
+  #composerCard textarea{min-height:44px}
+  .toast{bottom:calc(118px + env(safe-area-inset-bottom))}
+  .kv{grid-template-columns:96px 1fr}
+}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -143,6 +177,7 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
 </main>
 <section class="overlay" id="room" hidden aria-label="Project room">
   <div class="roombar">
+    <button id="switcher" class="switcher" type="button" aria-label="Project switcher" aria-expanded="false" aria-controls="switcherPanel">☰<span class="switcher-badge" id="switcherBadge" hidden>0</span></button>
     <button id="back" type="button">← Grid</button>
     <h2 id="rTitle">Project</h2>
     <span class="badge" id="rState"></span>
@@ -150,6 +185,7 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
     <button id="rRefresh" type="button">Refresh</button>
   </div>
   <div class="roombody">
+    <div class="card compact-summary" id="compactSummary" aria-label="Compact summary"></div>
     <div class="roomgrid">
       <div>
         <div class="card"><h3>Now</h3><div id="rNow"></div></div>
@@ -178,6 +214,13 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
     </div>
   </div>
 </section>
+<div class="switcher-panel" id="switcherPanel" hidden aria-label="Project switcher">
+  <div class="switcher-sheet" role="dialog" aria-modal="true" aria-label="Project switcher">
+    <div class="switcher-head"><h2>Projects</h2><button id="switcherClose" type="button">Close</button></div>
+    <div id="switcherNeeds"></div>
+    <div id="switcherAll"></div>
+  </div>
+</div>
 <div class="auth" id="auth" hidden>
   <form class="box" id="authForm">
     <h2 style="margin:0 0 6px">Fleet Control</h2>
@@ -284,7 +327,36 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
     }
     if (focusRepo) { const el = grid.querySelector('[data-repo="' + CSS.escape(focusRepo) + '"]'); if (el) el.focus(); }
     $('stamp').textContent = 'updated ' + new Date().toLocaleTimeString();
+    updateSwitcherBadge();
+    if (!$('switcherPanel').hidden) renderSwitcher();
   }
+  function needsYou(p) { return p && p.state && ['urgent', 'error', 'steer', 'review'].includes(p.state.state); }
+  function attentionCount() { return state.projects.filter(p => needsYou(p) && p.repo !== state.roomRepo).length; }
+  function updateSwitcherBadge() {
+    const n = attentionCount(); const b = $('switcherBadge');
+    b.textContent = String(n); b.hidden = n <= 0;
+    $('switcher').setAttribute('aria-expanded', $('switcherPanel').hidden ? 'false' : 'true');
+  }
+  function renderSwitcher() {
+    const row = (p) => {
+      const st = p.state; const bl = (p.blocked_detail || [])[0];
+      const why = (st.reason || '') + (bl && bl.action ? ' · ' + bl.action : '');
+      const count = p.rows.pending + ' pending · ' + p.rows.blocked + ' blocked';
+      return '<button type="button" class="switcher-row' + (state.roomRepo === p.repo ? ' current' : '') + '" data-repo="' + esc(p.repo) + '">'
+        + glyph(st.state) + '<span><span class="sname">' + esc(p.repo) + '</span><span class="swhy">' + esc(why) + '</span></span>'
+        + '<span class="scount">' + esc(count) + '</span></button>';
+    };
+    const needs = state.projects.filter(needsYou);
+    $('switcherNeeds').innerHTML = '<h3>Needs you</h3>'
+      + (needs.length ? needs.map(row).join('') : '<div class="empty">All quiet — no project needs you.</div>');
+    $('switcherAll').innerHTML = '<h3>All projects</h3>'
+      + (state.projects.length ? state.projects.map(row).join('') : '<div class="empty">No projects.</div>');
+    document.querySelectorAll('#switcherPanel [data-repo]').forEach(b => {
+      b.onclick = () => { closeSwitcher(); openRoom(b.getAttribute('data-repo')); };
+    });
+  }
+  function openSwitcher() { renderSwitcher(); $('switcherPanel').hidden = false; updateSwitcherBadge(); }
+  function closeSwitcher() { $('switcherPanel').hidden = true; updateSwitcherBadge(); }
   function moveFocus(repo, delta) {
     const idx = state.projects.findIndex(p => p.repo === repo); if (idx < 0) return;
     const next = state.projects[(idx + delta + state.projects.length) % state.projects.length];
@@ -302,6 +374,7 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
   async function openRoom(repo) {
     state.roomRepo = repo; state.focused = repo;
     $('room').hidden = false; document.body.style.overflow = 'hidden';
+    updateSwitcherBadge();
     await loadRoom(); $('back').focus();
   }
   function closeRoom() {
@@ -361,6 +434,18 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
     $('rTitle').textContent = d.repo + (d.version ? ' · v' + d.version : '');
     $('rState').innerHTML = badgeHtml(d.state);
     $('rState').className = 'badge state-' + d.state.state;
+    const lastRes = (d.results || [])[0];
+    const cs = $('compactSummary');
+    cs.innerHTML = '<div class="cs-top">' + badgeHtml(d.state) + '<strong>' + esc(d.repo) + '</strong></div>'
+      + '<div class="cs-line">' + (d.current
+        ? '<span class="rowid">' + esc(d.current.row) + '</span>' + (d.current.owner ? ' · ' + esc(d.current.owner) : '')
+          + ' · heartbeat ' + ageText(d.heartbeat.age_seconds) + (d.heartbeat.stale ? ' (stale)' : '')
+        : esc(d.state.reason)) + '</div>'
+      + '<div class="cs-line counts"><span><b>' + d.rows.pending + '</b> pending</span><span><b>' + d.rows.blocked + '</b> blocked</span><span><b>' + d.rows.done + '</b> done</span></div>'
+      + (lastRes ? '<div class="cs-line"><button type="button" class="linkbtn" data-csart="' + esc(lastRes.path) + '">' + esc(lastRes.title) + '</button></div>' : '');
+    const csArt = cs.querySelector('[data-csart]');
+    if (csArt) csArt.onclick = () => openArtifact(d.repo, csArt.dataset.csart);
+    updateSwitcherBadge();
     const blockers = (d.blocked_detail || []).map(blockerHtml).join('');
     const edgeList = (d.blocking_edges && d.blocking_edges.edges) || [];
     $('rEdges').innerHTML = edgeList.length
@@ -454,10 +539,13 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
           catch (_) {}
         }
       }
-    } catch (e) { if (e.name !== 'AbortError') { $('conn').textContent = 'polling'; setTimeout(loadProjects, 2000); } }
+    } catch (e) { if (e.name !== 'AbortError') { $('conn').textContent = navigator.onLine ? 'polling' : 'offline'; setTimeout(loadProjects, 2000); } }
     if (state.token && !document.hidden) setTimeout(connectStream, 4000);
   }
   $('refresh').onclick = () => { loadProjects(); if (state.roomRepo) loadRoom(); };
+  $('switcher').onclick = () => { if ($('switcherPanel').hidden) openSwitcher(); else closeSwitcher(); };
+  $('switcherClose').onclick = closeSwitcher;
+  $('switcherPanel').addEventListener('click', (ev) => { if (ev.target === $('switcherPanel')) closeSwitcher(); });
   $('rRefresh').onclick = loadRoom;
   $('orderReset').onclick = () => { state.order = []; localStorage.removeItem('fleet-order'); applyOrder(state.projects); saveOrder(); render(); };
   $('back').onclick = closeRoom;
@@ -466,8 +554,16 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
   $('authForm').onsubmit = (ev) => { ev.preventDefault(); state.token = $('token').value.trim(); if (!state.token) return; sessionStorage.setItem('fleet-token', state.token); $('auth').hidden = true; loadProjects(); connectStream(); };
   document.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape' && !$('room').hidden) { ev.preventDefault(); closeRoom(); }
+    else if (ev.key === 'Escape' && !$('switcherPanel').hidden) { ev.preventDefault(); closeSwitcher(); }
   });
+  window.addEventListener('offline', () => { $('conn').textContent = 'offline'; });
+  window.addEventListener('online', () => {
+    $('conn').textContent = 'live'; toast('Reconnected — refreshing');
+    loadProjects(); if (state.roomRepo) loadRoom(); connectStream();
+  });
+  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/app/sw.js', {scope: '/app'}).catch(() => {}); }
   if (state.token) { loadProjects(); connectStream(); } else showAuth();
+  if (!navigator.onLine) $('conn').textContent = 'offline';
 })();
 </script>
 </body>

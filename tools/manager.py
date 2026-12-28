@@ -1411,6 +1411,53 @@ def add_row(root, body, who):
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONTROL_UI_PATH = os.path.join(HERE, 'control_ui.html')
+# Phase 3 of docs/PROJECT-CONTROL-UX-PLAN-2026-12-19.md: the installable offline shell. The manifest, icon and
+# service worker are static shell metadata served without a token (like /app itself): they hold no project data,
+# and the service worker caches only /app* so every /api call stays live and authenticated.
+CONTROL_MANIFEST = {
+    'name': 'Fleet Control',
+    'short_name': 'Fleet',
+    'start_url': '/app',
+    'scope': '/app',
+    'display': 'standalone',
+    'background_color': '#0e1116',
+    'theme_color': '#0e1116',
+    'icons': [{'src': '/app/icon.svg', 'sizes': 'any', 'type': 'image/svg+xml', 'purpose': 'any'}],
+}
+CONTROL_ICON_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+    '<rect width="64" height="64" rx="12" fill="#0e1116"/>'
+    '<rect x="10" y="12" width="44" height="10" rx="3" fill="#3b82f6"/>'
+    '<rect x="10" y="28" width="20" height="10" rx="3" fill="#e7edf5"/>'
+    '<rect x="34" y="28" width="20" height="10" rx="3" fill="#2E9E5B"/>'
+    '<rect x="10" y="44" width="44" height="10" rx="3" fill="#6B7280"/>'
+    '</svg>\n'
+)
+CONTROL_SW_JS = """const CACHE = 'fleet-control-shell-v1';
+const SHELL = ['/app', '/app/', '/app/manifest.webmanifest', '/app/icon.svg'];
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (event) => {
+  event.waitUntil(caches.keys()
+    .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin || !url.pathname.startsWith('/app')) return;
+  event.respondWith(
+    fetch(req)
+      .then((res) => {
+        if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((cache) => cache.put(req, copy)); }
+        return res;
+      })
+      .catch(() => caches.match(req).then((hit) => hit || caches.match('/app')))
+  );
+});
+"""
 ARTIFACT_PREFIXES = ('docs/rows/', 'docs/reviews/', 'docs/evidence/', 'docs/questions/', 'docs/STATE.md', 'README.md')
 MAX_ARTIFACT = 2 * 1024 * 1024
 HEARTBEAT_STALE_SECONDS = 180
@@ -2325,11 +2372,13 @@ def make_handler(tokens):
                 ua = (self.headers.get('User-Agent') or '-')[:40]
                 print(request_note(self.command, self.path, code, getattr(self, 'device', None), ua,
                                    time.strftime('%H:%M:%S')), flush=True)
-        def _send_raw(self, code, body, ctype):
+        def _send_raw(self, code, body, ctype, headers=None):
             self.send_response(code)
             self.send_header('Content-Type', ctype)
             self.send_header('Content-Length', str(len(body)))
             self.send_header('Cache-Control', 'no-store')
+            for k, v in (headers or {}).items():
+                self.send_header(k, v)
             self.end_headers()
             self.wfile.write(body)
             if _REQUEST_LOG:
@@ -2377,6 +2426,19 @@ def make_handler(tokens):
                         self._send_html(200, fh.read())
                 except OSError:
                     self._send(404, {'error': 'the control UI file is missing'})
+                return
+            if path == '/app/manifest.webmanifest':
+                self._send_raw(200, json.dumps(CONTROL_MANIFEST, indent=1).encode('utf-8'),
+                               'application/manifest+json; charset=utf-8')
+                return
+            if path == '/app/sw.js':
+                # Service-Worker-Allowed widens the worker's scope from /app/ to /app so the page served at
+                # /app (the manifest start_url) is controlled and the offline shell answers that navigation.
+                self._send_raw(200, CONTROL_SW_JS.encode('utf-8'), 'text/javascript; charset=utf-8',
+                               headers={'Service-Worker-Allowed': '/app'})
+                return
+            if path == '/app/icon.svg':
+                self._send_raw(200, CONTROL_ICON_SVG.encode('utf-8'), 'image/svg+xml')
                 return
             if path == '/favicon.ico':
                 self.send_response(204)
@@ -2769,6 +2831,31 @@ def selftest():
     s, ctype, html = fetch('/app')
     check('the static control page is served and names Fleet Control',
           s == 200 and 'text/html' in ctype and 'Fleet Control' in html, 'code=%s' % s)
+    s, ctype, mbody = fetch('/app/manifest.webmanifest')
+    try:
+        manifest = json.loads(mbody)
+    except ValueError:
+        manifest = {}
+    check('the PWA manifest is served without a token and names standalone display',
+          s == 200 and 'manifest+json' in ctype and manifest.get('start_url') == '/app'
+          and manifest.get('display') == 'standalone'
+          and isinstance(manifest.get('icons'), list) and len(manifest['icons']) >= 1
+          and manifest['icons'][0].get('src') == '/app/icon.svg',
+          'code=%s type=%r' % (s, ctype))
+    s, ctype, swbody = fetch('/app/sw.js')
+    check('the service worker is served without a token and caches the app shell',
+          s == 200 and 'javascript' in ctype and "addEventListener('install'" in swbody
+          and 'addAll(' in swbody and "'/app'" in swbody
+          and "addEventListener('fetch'" in swbody,
+          'code=%s type=%r' % (s, ctype))
+    req = urllib.request.Request(base + '/app/sw.js')
+    with urllib.request.urlopen(req, timeout=10) as r:
+        sw_allowed = r.headers.get('Service-Worker-Allowed', '')
+    check('the service worker allows the /app scope the page is served under',
+          sw_allowed == '/app', 'allowed=%r' % sw_allowed)
+    s, ctype, icon = fetch('/app/icon.svg')
+    check('the manifest icon is served without a token',
+          s == 200 and 'image/svg+xml' in ctype and '<svg' in icon, 'code=%s type=%r' % (s, ctype))
     s, ctype, body = fetch('/api/v1/projects/selftest-repo/artifacts?path=docs/rows/a-blocked-row.json', ctrl)
     check('an allowed docs artifact is served to an authenticated caller',
           s == 200 and 'a-blocked-row' in body, 'code=%s' % s)
