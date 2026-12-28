@@ -6,7 +6,7 @@ Attention is encoded the way desktop operating systems have learned to encode it
 redundantly, calmly, and only when it is actually useful.
 
 Status: **Phase 0, Phase 1 and Phase 2 implemented 2026-12-19** (`tools/manager.py`, `tools/control_ui.html`,
-`tools/manager-loop.ps1`). Phase 3 (full mobile switcher/PWA) and Phase 4 (hardening) remain queued as rows.
+`tools/manager-loop.ps1`); **Phase 3 implemented 2026-12-28**. Phase 4 (hardening) remains queued as rows.
 
 ## 1. What we already have
 
@@ -327,11 +327,19 @@ data is visible (the current dashboard's "Data" column idea).
   selftest fixture root, and the composer check).
 - Worker-brief steering lines remain for Phase 3+; they are not needed for the commented audit trail.
 
-### Phase 3 — Mobile + PWA
+### Phase 3 — Mobile + PWA (implemented 2026-12-28)
 - Mobile layout, hamburger switcher with badge, sticky compact summary, bottom
   composer, offline shell/reconnect.
-- Gate: 390×844 viewport shows summary without scrolling; switcher reachable;
-  keyboard-open layout keeps composer visible.
+- Implemented: a `@media (max-width:480px)` phone layout makes `#compactSummary` a sticky compact summary card
+  (state, current row, heartbeat, counts, latest result) and `#composerCard` a fixed bottom composer above the
+  keyboard; `#switcher` with `#switcherBadge` opens a bottom-sheet project switcher with a "Needs you" section
+  pinned above the stable project list; `<link rel="manifest" href="/app/manifest.webmanifest">` and
+  `navigator.serviceWorker.register('/app/sw.js')` install the PWA shell. `manager.py` serves
+  `/app/manifest.webmanifest` (standalone display, start_url `/app`), `/app/sw.js` (install handler caching the
+  app shell, fetch handler, network-first for `/app*` only) and `/app/icon.svg` without a token; the page's
+  `offline` / `online` listeners flip the connection chip and re-fetch the snapshot and stream on reconnect.
+- Gate: `python tools/gate-control-phase3.py` (static phone-layout, switcher, summary, composer, manifest and
+  service-worker checks plus the `manager.py --selftest` PWA PASS lines and `docs/evidence/control-panel-phase-3-mobile-pwa.md`).
 
 ### Phase 4 — Attention polish + operational hardening
 - Transition motion, reduced-motion, optional haptics/sound, deep links, tailnet

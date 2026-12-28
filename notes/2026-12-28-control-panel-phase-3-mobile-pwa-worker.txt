@@ -2,11 +2,34 @@
 
 Task: control-panel-phase-3-mobile-pwa
 Started: 2026-12-28 13:17
+Finished: 2026-12-28 13:25
 
 ## What this turn changed
+- tools/control_ui.html: @media (max-width:480px) phone layout; #compactSummary sticky summary card; #composerCard
+  fixed bottom:0; #switcher (in the room bar) with #switcherBadge opening #switcherPanel (Needs you + All projects);
+  manifest link; navigator.serviceWorker.register('/app/sw.js', {scope:'/app'}); offline/online listeners; conn chip
+  says offline rather than polling when navigator.onLine is false.
+- tools/manager.py: serves /app/manifest.webmanifest (standalone, start_url /app, icon), /app/sw.js (install +
+  activate + network-first fetch for /app*, Service-Worker-Allowed: /app), /app/icon.svg, all without a token;
+  _send_raw accepts optional headers; selftest adds 4 checks (manifest, sw, sw scope, icon).
+- docs/evidence/control-panel-phase-3-mobile-pwa.md: behaviour, checks, and headless Chromium 390x844 probe output.
+- docs/PROJECT-CONTROL-UX-PLAN-2026-12-19.md: status line and Phase 3 section marked implemented 2026-12-28.
 
 ## What was measured
+- python tools/gate-control-phase3.py -> gate: OK (exit 0)
+- python tools/manager.py --selftest -> exit 0, 120 PASS, 0 FAIL, incl. both required PWA PASS lines and the scope check
+- python tools/gate-control-phase2.py -> PASS (exit 0)
+- python tools/check-docs.py --root . -> ok (345 md files, exit 0)
+- node --check on extracted script -> ok
+- Headless Chromium 390x844: summary fully in viewport (y=97.6, h=101.9), composer pinned at 629.9+214.1=844 and
+  stays pinned when #room scrolls, summary sticky at y=0, switcher badge 1 -> opens beta room -> badge 0 hidden,
+  offline chip 'offline' then 'live', SW scope /app with controller, offline reload serves cached shell.
 
 ## Not done, and why
+- Virtual-keyboard resize was not simulated (no device keyboard in headless Chromium); composer is position:fixed
+  bottom:0 as the plan's keyboard-open contract asks.
 
 ## What is now fragile
+- The switcher button lives in the room bar, not the grid header: on the phone grid the grid itself is the switcher.
+- The service worker scope is /app only thanks to Service-Worker-Allowed: /app; dropping that header silently breaks
+  offline control of the /app start_url.
