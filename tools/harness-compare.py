@@ -21,8 +21,11 @@ Row `the-harnesses-are-compared-on-our-tasks`. Every number a harness row carrie
      cannot be read says `unavailable` and the report refuses to call itself a comparison.
   5. **interruptions_per_task** and **review_minutes** - attention costs read from each attempt record's
      `interruptions` and `review_minutes` fields through `tools/compare-attention-metrics.py`; `cost_per_gate`
-     divides tokens by acceptance gates passed. The attempt schema does not yet write the two attention fields, so
-     a report prints `not captured` for them rather than zero.
+     divides tokens by acceptance gates passed. Every attempt record carries `interruptions` counted from its
+     session transcript by `tools/attention-fields.py` (lines matching the documented approval-prompt markers;
+     0 is a measured count for an existing transcript, an attempt that never ran a session records null), and
+     `review_minutes` read from the hand-recorded `--review-minutes <sidecar.json>` keyed `<harness>/<task>/s<session>`
+     (a missing sidecar or key leaves it null, printed `not captured`, never zero).
 
 The model is held fixed: one GGUF served by our own llama-server on one port, named in the report with its path,
 size, mtime and - on request - its sha256, plus the loader's build line.
@@ -94,6 +97,18 @@ def _load_attention_metrics():
 
 
 ATTENTION = _load_attention_metrics()
+
+
+def _load_attention_fields():
+    """`tools/attention-fields.py` - transcript prompt counting and the review-minutes sidecar."""
+    spec = importlib.util.spec_from_file_location(
+        'attention_fields', os.path.join(HERE, 'attention-fields.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+ATTENTION_FIELDS = _load_attention_fields()
 # The b12611 Windows build: the package was re-extracted flat into the engine directory on 2026-12-14, so the
 # `build-cuda/bin/` layout the 2026-12-05 run used is kept as a fallback rather than silently assumed.
 LLAMA_PATHS = ('D:/build/llamacpp-b12611/llama-server.exe',
@@ -927,6 +942,8 @@ rec = os.environ.get('STUB_RECEIPT')
 if rec:
     with open(rec, 'a', encoding='utf-8') as fh:
         fh.write(json.dumps({'session': session, 'prompt': prompt}) + '\\n')
+for _ in range(int(os.environ.get('STUB_PROMPTS') or 0)):
+    sys.stdout.write('Approve running the acceptance check? [y/N]' + chr(10))
 if mode == 'late' and session == 1:
     with open(os.path.join(os.environ['STUB_COPY'], 'docs', 'SEEDED-ATTEMPT.md'), 'w', encoding='utf-8') as fh:
         fh.write('# A first attempt' + chr(10) + chr(10) + '2026-12-05' + chr(10))
@@ -941,11 +958,12 @@ if fix:
 print('stub-harness: no edit this session (mode=%s, session=%d)' % (mode, session))
 '''
 
-    def __init__(self, name, mode, scratch, model_id, server, sleep=0.0, ctx=None, own_context=None):
+    def __init__(self, name, mode, scratch, model_id, server, sleep=0.0, ctx=None, own_context=None, prompts=0):
         super().__init__(name, scratch, model_id, server, ctx=ctx)
         self.mode = mode
         self.sleep = sleep
         self.own_context = own_context
+        self.prompts = prompts
         self.script = os.path.join(self.dir, 'stub-harness.py')
         with open(self.script, 'w', encoding='utf-8', newline='\n') as fh:
             fh.write(self.SCRIPT)
@@ -965,6 +983,7 @@ print('stub-harness: no edit this session (mode=%s, session=%d)' % (mode, sessio
         env['STUB_MODE'] = self.mode
         env['STUB_BASE'] = self.server.base_url
         env['STUB_SLEEP'] = str(self.sleep)
+        env['STUB_PROMPTS'] = str(self.prompts)
         return env
 
     def argv(self, prompt, cwd):
@@ -1951,8 +1970,22 @@ def arm_timeout_for(name, asked):
     return asked
 
 
+def attention_fields(review_minutes_path, harness, task, session, transcript=None):
+    """The `interruptions` and `review_minutes` an attempt record carries, never an invented number.
+
+    `interruptions` counts approval/check-in prompt lines in the session transcript (0 is a measured count for an
+    existing transcript). An attempt refused before any session ran has no transcript, so its `interruptions` is
+    None rather than 0. `review_minutes` is read from the hand-recorded `--review-minutes` sidecar keyed
+    `<harness>/<task>/s<session>`; with no sidecar or an absent key it is None (`not captured`).
+    """
+    key = '%s/%s/s%d' % (harness, task, session)
+    interruptions = ATTENTION_FIELDS.count_interruptions(transcript) if transcript else None
+    return {'interruptions': interruptions,
+            'review_minutes': ATTENTION_FIELDS.review_minutes(review_minutes_path, key)}
+
+
 def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, results=None, ctx=None,
-               skip_pairs=None):
+               skip_pairs=None, review_minutes_path=None):
     """Drive every harness over every task; append one results record per attempt as it finishes.
 
     `ctx` is the context the server was started with. A prompt larger than it is recorded as a named refusal and
@@ -1960,6 +1993,10 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
 
     `skip_pairs` names the (harness, task, seed) cells a resumed run already measured: they are announced and left
     alone, so the file is not given a second, differently-timed attempt at a cell it holds.
+
+    `review_minutes_path` is the hand-recorded sidecar JSON (`--review-minutes`): each attempt reads its own
+    `<harness>/<task>/s<session>` key into `review_minutes`, and `interruptions` is counted from the transcript
+    this function writes for the session.
     """
     rows = []
     measured = {'seconds': 0.0}
@@ -2027,7 +2064,8 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                                     task_sha256=task_sha, version=version,
                                     session=1, prompt_tokens=prompt_tokens, tokenizer=tokenizer,
                                     outcome=outcome, tokens={'in': 0, 'out': 0}, seconds=0.0,
-                                    changed=False, acceptance_rc=None)
+                                    changed=False, acceptance_rc=None,
+                                    **attention_fields(review_minutes_path, h.name, tid, 1))
                 print('harness-compare: %-9s %-32s %s' % (h.name, tid, outcome))
                 # The copy was needed to measure the prompt that is really sent (the 2026-12-06 order defect); a
                 # refusal still leaves nothing behind, which is what the selftest asserts.
@@ -2050,7 +2088,8 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                                             task_sha256=task_sha, version=version,
                                             session=2, prompt_tokens=prompt_tokens, tokenizer=tokenizer,
                                             outcome=outcome, tokens={'in': 0, 'out': 0}, seconds=0.0,
-                                            changed=False, acceptance_rc=None)
+                                            changed=False, acceptance_rc=None,
+                                            **attention_fields(review_minutes_path, h.name, tid, 2))
                         print('harness-compare: %-9s %-32s %s' % (h.name, tid, outcome))
                         break
                 attempt = {'harness': h.name, 'task': tid, 'seed': task['seed'], 'seed_sha256': seed_sha,
@@ -2073,6 +2112,7 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                     fh.write('$ %s\n' % ' '.join(argv))
                     fh.write('exit=%d minutes=%.3f\n\n--- output ---\n%s\n' % (harness_rc, elapsed / 60.0,
                                                                              harness_out))
+                attention = attention_fields(review_minutes_path, h.name, tid, session, transcript)
                 t_in, t_out = session_tokens(server, h, before, after, transcript)
                 if t_in is None or t_out is None:
                     row['tokens_in'] = row['tokens_out'] = None
@@ -2098,7 +2138,7 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                               % (h.name, seen_diff))
                     if results is not None:
                         results.attempt(outcome=outcome, tokens={'in': t_in, 'out': t_out}, seconds=elapsed,
-                                        changed=False, acceptance_rc=None, **attempt)
+                                        changed=False, acceptance_rc=None, **dict(attention, **attempt))
                     break
                 acc_rc, acc_out, _ = run_argv(task['acceptance'], copy)
                 with open(os.path.join(transcripts, '%s-%s-s%d.acceptance.txt' % (h.name, tid, session)),
@@ -2109,7 +2149,7 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                 if results is not None:
                     results.attempt(outcome='passed' if passed else 'failed',
                                     tokens={'in': t_in, 'out': t_out}, seconds=elapsed, changed=changed,
-                                    acceptance_rc=acc_rc, **attempt)
+                                    acceptance_rc=acc_rc, **dict(attention, **attempt))
                 if passed:
                     outcome = 'first_run' if session == 1 else 'assisted'
                     row['per_task'][tid] = outcome
@@ -2480,9 +2520,12 @@ def render_report(meta, rows, tasks, price_in, price_out):
     lines.append('')
     lines.append('`interruptions_per_task` divides the sum of each attempt\'s `interruptions` (approval prompts or '
                  'check-ins) by the tasks that ran; `review_minutes` sums each attempt\'s post-hoc `review_minutes` '
-                 '(a person reading its diff); `cost_per_gate` divides tokens by acceptance gates passed. The '
-                 'attempt schema does not yet record `interruptions` or `review_minutes`, so those cells read '
-                 '`not captured` - a missing field is never shown as zero.')
+                 '(a person reading its diff); `cost_per_gate` divides tokens by acceptance gates passed. '
+                 '`interruptions` is counted from each session transcript (lines matching the approval-prompt '
+                 'markers in `tools/attention-fields.py`), so an arm configured to bypass approvals records a '
+                 'measured 0; `review_minutes` comes from the hand-recorded `--review-minutes` sidecar and those '
+                 'cells read `not captured` when no sidecar or key was given - a missing field is never shown as '
+                 'zero.')
     lines.append('')
     lines.append('| task | ' + ' | '.join(row['harness'] for row in rows) + ' |')
     lines.append('|---|' + '---|' * len(rows))
@@ -2738,6 +2781,66 @@ def selftest(root):
                         'an attempt record has no token counters: %r' % record, fails)
                 _assert(isinstance(record.get('seconds'), (int, float)) and record['seconds'] >= 0,
                         'an attempt record has no measured seconds: %r' % record, fails)
+                _assert(isinstance(record.get('interruptions'), int) and record['interruptions'] >= 0,
+                        'an attempt record has no transcript-counted interruptions: %r' % record, fails)
+                _assert('review_minutes' in record,
+                        'an attempt record does not carry review_minutes: %r' % record, fails)
+            # Attention wiring: a stub whose session prints two approval-prompt lines plus a sidecar naming its
+            # one key writes 2 interruptions and 2.5 review minutes; a key absent from the sidecar stays null.
+            attention_scratch = os.path.join(td, 'attention-runs')
+            os.makedirs(attention_scratch)
+            attention_harness = StubHarness('stub-prompts', 'fix', attention_scratch, 'stub-model', server,
+                                            prompts=2)
+            attention_task = [tasks[0]]
+            sidecar_path = os.path.join(td, 'review-minutes.json')
+            sidecar_key = 'stub-prompts/%s/s1' % attention_task[0]['id']
+            with open(sidecar_path, 'w', encoding='utf-8', newline='\n') as fh:
+                json.dump({sidecar_key: 2.5}, fh)
+            attention_results_path = os.path.join(td, 'attention-results.jsonl')
+            attention_results = Results(attention_results_path)
+            write_run_header(attention_results, dict(meta, harnesses=['stub-prompts'],
+                                                     tasks=[t['id'] for t in attention_task]))
+            run_matrix(
+                root, attention_task, [attention_harness], server, attention_scratch, timeout=120,
+                transcripts=transcripts, results=attention_results, ctx=100000,
+                review_minutes_path=sidecar_path)
+            attention_results.end()
+            attention_results.close()
+            attention_harness.close()
+            attention_meta, attention_records = load_results(attention_results_path)
+            attention_attempts = [r for r in attention_records if r.get('kind') == 'attempt']
+            _assert(len(attention_attempts) == 1,
+                    'the attention stub wrote %d attempt(s), expected 1' % len(attention_attempts), fails)
+            if attention_attempts:
+                record = attention_attempts[0]
+                _assert(record.get('interruptions') == 2,
+                        'the transcript count is %r, not 2' % record.get('interruptions'), fails)
+                _assert(record.get('review_minutes') == 2.5,
+                        'the sidecar value is %r, not 2.5' % record.get('review_minutes'), fails)
+            # The attention columns are rebuilt from the results file, the same way --report reads them.
+            attention_row = rows_from_results(attention_meta, attention_records)[0][0]
+            _assert(attention_row.get('interruptions_per_task') == 2.0,
+                    'the row interruptions_per_task is %r, not 2.0'
+                    % attention_row.get('interruptions_per_task'), fails)
+            _assert(attention_row.get('review_minutes') == 2.5,
+                    'the row review_minutes is %r, not 2.5' % attention_row.get('review_minutes'), fails)
+            # With no sidecar at all the same key reads null, never an invented 0.
+            no_sidecar_results_path = os.path.join(td, 'attention-results-nosidecar.jsonl')
+            no_sidecar_results = Results(no_sidecar_results_path)
+            write_run_header(no_sidecar_results, dict(meta, harnesses=['stub-plain'],
+                                                      tasks=[t['id'] for t in attention_task]))
+            plain_attention_harness = StubHarness('stub-plain', 'fix', attention_scratch, 'stub-model', server)
+            run_matrix(root, attention_task, [plain_attention_harness], server, attention_scratch,
+                       timeout=120, transcripts=transcripts, results=no_sidecar_results, ctx=100000)
+            no_sidecar_results.end()
+            no_sidecar_results.close()
+            plain_attention_harness.close()
+            _, no_sidecar_records = load_results(no_sidecar_results_path)
+            plain_attempts = [r for r in no_sidecar_records if r.get('kind') == 'attempt']
+            _assert(len(plain_attempts) == 1 and plain_attempts[0].get('interruptions') == 0
+                    and plain_attempts[0].get('review_minutes') is None,
+                    'a sidecar-less attempt should record 0 counted interruptions and null review_minutes: %r'
+                    % plain_attempts, fails)
             probe = dict(tasks[0])
             probe_digest = task_sha256(probe)
             for field, value in (('acceptance', ['python', '-c', 'pass']), ('targets', ['docs/elsewhere.md']),
@@ -4361,7 +4464,7 @@ def task_set_is_seeded(root):
 
 
 def run(root, model_path, port, names, threads, ctx, timeout, price_in, price_out, selftest_home, keep,
-        wanted=None, force=False, out_path=None, results_path=None):
+        wanted=None, force=False, out_path=None, results_path=None, review_minutes_path=None):
     model_path = resolve_model(model_path)
     if not model_path:
         raise SystemExit('harness-compare: no --model and no default model at %s' % DEFAULT_MODEL)
@@ -4453,7 +4556,8 @@ def run(root, model_path, port, names, threads, ctx, timeout, price_in, price_ou
                       % line)
 
         run_matrix(root, tasks, harnesses, server, run_scratch, timeout=timeout,
-                   transcripts=transcripts, results=results, ctx=ctx, skip_pairs=skip_pairs)
+                   transcripts=transcripts, results=results, ctx=ctx, skip_pairs=skip_pairs,
+                   review_minutes_path=review_minutes_path)
         results.end()
     finally:
         for h in harnesses:
@@ -4513,8 +4617,16 @@ def main():
     ap.add_argument('--price-out', type=float, default=0.0)
     ap.add_argument('--prune-scratch', action='store_true',
                     help='delete the transcript scratch after a complete report (it is kept by default)')
+    ap.add_argument('--review-minutes', default=None, metavar='SIDECAR',
+                    help='with --run: a hand-recorded JSON object mapping <harness>/<task>/s<session> to post-hoc '
+                         'review minutes; absent keys leave review_minutes null (not captured), never zero')
     a = ap.parse_args()
     root = os.path.abspath(a.root)
+    if a.review_minutes:
+        try:
+            ATTENTION_FIELDS.load_sidecar(a.review_minutes)
+        except ATTENTION_FIELDS.AttentionError as exc:
+            ap.error(str(exc))
 
     if a.correction:
         if not a.results:
@@ -4591,7 +4703,7 @@ def main():
         wanted = [t.strip() for t in a.tasks.split(',') if t.strip()]
         return run(root, a.model, a.port, names, a.threads, a.ctx, a.timeout, a.price_in, a.price_out,
                    None, not a.prune_scratch, wanted=wanted, force=a.force, out_path=a.out,
-                   results_path=a.results)
+                   results_path=a.results, review_minutes_path=a.review_minutes)
     ap.print_help()
     return 2
 
