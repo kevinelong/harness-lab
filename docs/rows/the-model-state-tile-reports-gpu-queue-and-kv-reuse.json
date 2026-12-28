@@ -1,0 +1,17 @@
+{
+  "id": "the-model-state-tile-reports-gpu-queue-and-kv-reuse",
+  "title": "Fleet Control's model-state tile reports GPU utilisation, temperature and power, the request queue, KV-cache reuse and the model identity, each null with a reason when its source is absent",
+  "acceptance": "python tools/gate-model-state-gpu-queue.py must exit 0: tools/model_state.py --selftest still exits 0 and prints the tile field names including the new ones; --from-fixture <fixture.json> prints one JSON object extending the landed tile with gpu_name, gpu_utilization_pct, gpu_temperature_c, gpu_power_w (from the nvidia-smi CSV), requests_processing, requests_deferred, n_busy_slots_per_decode (from the llamacpp: Prometheus gauges), kv_cache_cached_tokens (from llamacpp:prompt_tokens_cached_total) and model_path, build_info, n_ctx (from /props); the full gate fixture yields gpu_name NVIDIA GeForce RTX 5070, utilization 100.0, temperature 86.0, power 169.0, requests_processing 1, requests_deferred 2, n_busy_slots_per_decode 1, kv_cache_cached_tokens 512, model_path C:/models/qwen/qwen3-30b-a3b-q4_k_m.gguf, build_info b13385-451ada1, n_ctx 8192 with decode_tps 45.4 unchanged; the bare fixture (no /metrics, no nvidia-smi, /props without model_path/build_info/n_ctx) yields JSON null with a named reason for every one of those fields, never 0, reasons naming nvidia-smi, metrics and props; a zero fixture with llamacpp:requests_processing 0 prints 0 (a supplied zero, not null) while requests_deferred with no gauge is null with a reason; docs/evidence/the-model-state-tile-reports-gpu-queue-and-kv-reuse.md states the show rule, the fields, their sources and cites docs/evidence/model-state-tile-dashboard-candidates.md; python tools/check-docs.py --root . must exit 0",
+  "note": "source: docs/evidence/model-state-tile-dashboard-candidates.md (2026-12-28, landed e3f4d45, photos-posts/052.md) fields 1 (Model - /props model_path, build_info, n_ctx), 6 (GPU - utilisation %, temperature C, power W from NVML/nvidia-smi, the photo's GPU load 100 %, 86 C, 169 W trio), 8 (KV cache reuse - llamacpp:prompt_tokens_cached_total) and 10 (Queue - requests_processing, requests_deferred, n_busy_slots_per_decode); the landed tile row's own Limit and what is next: the nvidia-smi parser already reads utilization/temperature/power but build_tile drops them, and the tile stops at the 7 headline fields. Metric names verified in the local llama.cpp b13385 source (tools/server/server-task.cpp to_metrics: prompt_tokens_cached_total, requests_processing, requests_deferred, n_busy_slots_per_decode; tools/server/server-context.cpp /props: model_path, build_info; n_ctx via default_generation_settings). Extend tools/model_state.py (stdlib only, no server started, no model loaded): add the 11 fields to build_tile/selftest, keep the landed field names and values unchanged (decode_tps still 45.4 on the full fixture), keep the show rule (absent source = JSON null + named reason naming nvidia-smi/metrics/props, never 0; a supplied 0 prints 0), and add the fields to the selftest fixture checks. The gate tools/gate-model-state-gpu-queue.py fails at base because the tile has none of these fields.",
+  "files": [
+    "tools/gate-model-state-gpu-queue.py",
+    "tools/model_state.py",
+    "docs/evidence/the-model-state-tile-reports-gpu-queue-and-kv-reuse.md"
+  ],
+  "kind": "feature",
+  "size": "medium",
+  "budget": 45,
+  "origin": "manager",
+  "status": "pending",
+  "position": 84
+}
