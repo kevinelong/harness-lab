@@ -120,5 +120,44 @@ Every number is accounted for. Anything not listed here has a sidecar `<NNN>.md`
 | 185 | 2026-12-08 08:19 | Threads `josec.6`: visual styles & lighting/texture list (Claude tag) | design reference list / non-harness |
 | 186 | 2026-11-30 15:18 | Threads `alienmaxua`: Unreal Engine material render (retro tech in a game) | 3D / creative, non-AI |
 
-**Untriaged and accounted for by number, not yet read:** `042`–`085` (44 local captures).
-Do not read this table as a completeness claim.
+| 042 | 2026-10-21 22:53 | Messenger thread (Tammy Furman): two YouTube music links ('You Go Down Smooth', 'Help Is On the Way') | personal chat / music |
+| 045 | 2026-10-19 19:25 | 'Player Search' app, query 'aaron wallace', one result | pool / league app |
+| 046 | 2026-10-19 19:25 | 'Player Search' app, query 'jammie lile' | pool / league app |
+| 047 | 2026-10-19 19:16 | 'Player Search' app, query 'de broaddus' | pool / league app |
+| 048 | 2026-10-19 19:15 | 'Player Search' app, query 'jeff hamilton' (two entries) | pool / league app |
+| 049 | 2026-10-19 19:13 | 'Player Search' app, query 'neidigh' | pool / league app |
+| 050 | 2026-10-19 08:03 | 'Legal Threads' post: 'No Kings' videos, class action against Mark Zuckerberg / Meta, Minneapolis, Philadelphia, Washington D.C., Chicago, New York City, San Diego, Boston | politics / legal, non-AI |
+| 054 | 2026-10-11 16:59 | LinkedIn profile: Eric Schnell, SQL Developer (Nike, Utah State), activity posts about SQL | professional networking / non-AI |
+| 055 | 2026-10-11 10:45 | AliExpress product page: A9 HD WiFi Surveillance Camera, $1.09 welcome deal | shopping |
+| 056 | 2026-10-10 17:28 | Email 'Sunday Sept 27th Results': pool tournament results and standings | pool / league admin |
+| 058 | 2026-10-08 23:26 | Instagram reel 'build in parallel' (bendoescareer): dark blurry node-graph screen, no legible claim | no legible claim |
+| 059 | 2026-10-08 17:16 | 'Your September activity' subscription billing: Ollama $20, OpenAI $100 + $20, Intch $39.99, Perplexity AI $20 | billing / finance |
+| 060 | 2026-10-08 17:15 | LinkedIn recruiter message 'Lets Connect : 100% Remote' (Prachi Anand, Talent Software Services) | recruiting / non-AI |
+| 061 | 2026-10-08 17:13 | YouTube video + comment thread 'The Software Developer Role That Has Grown 729%' (Startup Hakk): Anthropic $100M, Forward Deployed Engineer | AI industry news, no testable claim (same story as 062-063) |
+| 062 | 2026-10-08 17:10 | Gemini 'Ask anything' summary: Anthropic Claude Frontier Academy, 12-week residency, Claude Frontier Deployed Engineer certification | AI industry news, no testable claim |
+| 063 | 2026-10-08 17:10 | Gemini 'Ask anything' summary part 1: Anthropic $100M Claude Frontier Academy, 10,000 corporate developers | AI industry news, same story as 062 |
+| 064 | 2026-10-08 12:57 | YouTube ad 'Stop Missing Easy Shots': Cue Control Compass billiards training aid | ad / product |
+| 065 | 2026-10-08 12:57 | Same Cue Control Compass ad, second view | ad / product |
+| 066 | 2026-10-08 11:27 | 'Player Search' app, query 'cody johnson' | pool / league app |
+| 067 | 2026-10-08 11:20 | Facebook post: pool tournament photo (Kamichia Rudnick), '22 players tonight' | pool / social |
+| 068 | 2026-10-08 11:19 | LinkedIn teacher inquiry (WebAuthn API / ForceRook SDK topics) + Postman ad 'The 90-Day AI Readiness Playbook' | training inquiry / ad |
+| 069 | 2026-10-08 11:00 | Google AI overview: ADHD medications (off-label non-stimulants, clonidine ER, guanfacine ER) | medical / personal query |
+| 070 | 2026-10-08 11:00 | Same ADHD medication answer, second view | medical / personal query |
+| 071 | 2026-10-08 10:58 | Same ADHD medication answer continued (norepinephrine reuptake inhibitors, Strattera, Qelbree) | same answer continued |
+| 072 | 2026-10-07 21:28 | SMS thread (Cody Johnson) about tournament signup | personal chat |
+| 073 | 2026-10-06 19:32 | X thread: job-search advice (Wellfound / YC apply to startups), mixed reviews | job searching / non-AI |
+| 074 | 2026-10-06 19:21 | X thread: 'Laid off' -> new remote role announcement (amandafaye_) | job searching / non-AI |
+| 075 | 2026-10-06 00:08 | Challenge pool bracket (Finals, Losers Round 4) | pool / league app |
+| 076 | 2026-10-05 17:46 | Facebook ad 'Interview Kickstart - Forward Deployed Engineers' masterclass | ad / recruiting |
+| 077 | 2026-10-05 17:44 | Movie poster grid (Stranger Days, A Stranger in the Woods, A Scanner Darkly, Dredd, Gattaca, The Rover, ...) | movies / personal |
+| 078 | 2026-10-04 22:39 | Google AI overview: domain name list (Actalio.com, Ahospia.com, ...) | domain search query |
+| 079 | 2026-10-04 22:39 | Same domain list, second view | duplicate |
+| 080 | 2026-10-04 22:33 | Google AI overview: domain verification, Hospio.com taken since 2018 (GoDaddy) | domain search query |
+| 081 | 2026-10-04 22:33 | Google AI overview: option 1 (Hospito.com, Akteano.com, Actalio.com) / option 2 shift to .ai | domain search query |
+| 082 | 2026-10-04 22:32 | Google AI overview: 'Option 1: 7-Letter Fake Latin syllables (.com)' | domain search query |
+| 083 | 2026-10-04 22:18 | Google AI overview: .ai domain list (Hospitator.ai, Histrion.ai, ...) | domain search query |
+| 084 | 2026-10-04 22:15 | Google AI overview: 'companion' word list (Akteur, actor, intelligent agent, ...) | domain search query |
+| 085 | 2026-10-04 15:47 | Digital Pool app: tournament results page (Carter G. & Stacie L. 1st, $480) | pool / league app |
+
+**All 201 captures are triaged** (`001`-`201`): 47 kept with sidecars, 154 skipped here.
+`042`-`085` triaged 2026-12-28 (38 skipped, 6 kept: 043, 044, 051, 052, 053, 057).

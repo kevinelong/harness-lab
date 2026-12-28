@@ -2,9 +2,8 @@
 
 **201 phone captures** (2026-10-04 → 2026-12-21): the original 85-item window (Oct 4–Nov 11) was
 pulled 2026-11-12, 102 more (Nov 12–Dec 19) were pulled 2026-12-20, and 14 more (Dec 20–21)
-were pulled 2026-12-21. **157 triaged** so far (`001`-`039`, `040`-`041`, `086`-`117`, `118`-`129`,
-`130`-`141`, `142`-`177`, `178`-`187`, `188`-`201`): 3 non-AI SMS + 113 skipped non-AI captures (see `SKIPPED.md`) and
-**41** AI/LLM sidecars. **44 remain untriaged** (`042`-`085`).
+were pulled 2026-12-21. **All 201 triaged** (`001`-`201`): 3 non-AI SMS + 150 skipped non-AI captures (see `SKIPPED.md`) and
+**48** AI/LLM sidecars. **0 remain untriaged** (`042`-`085` cleared 2026-12-28: 6 kept, 38 skipped).
 
 Numbering: `001`-`085` are newest-first within the Oct 4–Nov 11 pull; `086`-`187` are newest-first
 within the Nov 12–Dec 19 pull; `188`-`201` are newest-first within the Dec 20–21 pull (appended
@@ -59,6 +58,12 @@ included. `SKIPPED.md` records what was rejected and why.
 | 187 | `theultronai` (X) | MiniMax H3 (unquantized) via ncNN Vulkan runs on "4GB RAM + 6GB VRAM" for video + stereo audio; repo card says 14 GiB memory budget at 832x480 / 124 frames | Local-inference watch item (image/video track, not LLM); post and card numbers disagree — settle before any run |
 | 040 | r/ClaudeAI post | Unattended brief: pure-JS animation, OpenRouter key in `.env`, "use any tools … resources on the internet", "work autonomously until done", "max OpenRouter spend is $10" | Budget stated in prose + spendable key readable by the agent; same unattended shape as `run-plan.ps1` (no hard spend stop); no output shown |
 | 041 | r/ClaudeAI reply | "Claude isn't a text-to-video model; it's a code generator"; secret sauce is an OpenRouter key in `.env` so another model (Gemini) generates assets and "acts as a director critiquing its own work"; ~$3 per video, budget $5-$10 | Cross-model critic/director loop through a spendable key with a per-outcome cost; no control; companion to 040 |
+| 043 | edlish (Skool > AI Threads) | Agents control HUD WIP: talking with 5–6 agents at once, building a "whole game HUD like control panel"; workflow tool mounted as navigation map to keep agents "on the leash" | Same architecture as our manager board; concurrency envelope and a navigation-map idea |
+| 044 | TikTok comments (try_breakpoint) | Qwen3.8-Flash-Next: Q2 "lobotomized", NVFP4 "solid", **Q3 ~99% of the bench quality of Q4** | Testable quant ladder (Q2→Q3→Q4) on a model we track |
+| 051 | X thread (kiggle / boris_cherny) | Claude Code `/config outputStyle=proactive` — "do more and pester less often"; reply: fewer check-ins for more diff review; "takes a couple of days to notice" | Named harness lever with a stated cost shift (check-ins → post-hoc diff review) |
+| 052 | X reply (hnh092) | RTX 3060 12 GB + i9 + 64 GB running a local LLM: decode 45.4 t/s, prefill 933 t/s, VRAM 11.9/12 GB, 3,307 experts cached, context 24%; "long context slow, coding okay"; dashboard table with VRAM hit rate | Local envelope + a serving dashboard field list; long-context prefill wall |
+| 053 | X post (ponkcoding) | Strata 0.1.44.1, Qwen3.8-Flash-Next-IQ3_S, RTX 5080: decode 124.8–134.6 t/s, prefill 3,324–3,860 t/s at 4K–128K, TTFT 1.27–33.45 s, expert cache hit 0.84–0.89, MTP drafts accepted 73–84%; reply: "it's the time to first token" | Complete engine table (MTP acceptance + expert cache hit + TTFT) we can A/B on our own pack |
+| 057 | Instagram reel (rupanayism) | "run an 80B model in 4.3 GB of RAM": expert weights stream off disk, Qwen3-Next-80B 4-bit = 4.3 GB RAM + 42 GB disk, 35B on iPhone 17 ~1 tok/s, ~3B params fire per token | Disk-streamed MoE envelope and the "writes big, recalls small" generation-vs-recall claim |
 
 ## What crosses them
 
@@ -88,11 +93,11 @@ included. `SKIPPED.md` records what was rejected and why.
 
 ## Status
 
-`001`-`039`, `040`-`041`, `086`-`117`, `118`-`129`, `130`-`141`, `142`-`177`, `178`-`187` and
-`188`-`201` done (157 captures: 41 sidecars, 116 skipped; `142`-`153` triaged 2026-12-24: 4
+`001`-`201` done (**201 captures: 48 sidecars, 153 skipped**; `142`-`153` triaged 2026-12-24: 4
 kept, 8 skipped; `154`-`165` triaged 2026-12-25: 3 kept — 154, 155, 160 — 9 skipped;
 `166`-`177` triaged 2026-12-26: 2 kept — 167, 170 — 10 skipped; `178`-`187` and `040`-`041`
-triaged 2026-12-27: 4 kept — 181, 187, 040, 041 — 8 skipped).
-**`042`-`085` (44) remain** — 44 captures. The 2026-12-27 Google Photos check found no capture
+triaged 2026-12-27: 4 kept — 181, 187, 040, 041 — 8 skipped; `042`-`085` triaged 2026-12-28:
+6 kept — 043, 044, 051, 052, 053, 057 — 38 skipped).
+**0 remain untriaged.** The 2026-12-28 Google Photos check found no capture
 newer than Dec 21 6:17 AM. Nothing in Google Photos was modified; the album auto-archives
 after 30 days, so `raw/` is the durable copy.
