@@ -1,0 +1,12 @@
+# Fleet Control shows which rows block which: blocking edges over the tile grid from shared declared files and depends_on - fleet-control-shows-the-blocking-edge
+
+Task: fleet-control-shows-the-blocking-edge
+Started: 2026-12-28 09:29
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
