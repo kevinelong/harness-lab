@@ -96,3 +96,40 @@
   output above; iimage `plan-status.ps1` -> pending 0 | done 237 | blocked 0 of 237, `awaiting review: none`;
   `run-plan.ps1 -Preflight -DryRun` on local-llm-lab -> released; harness-lab `plan-status.ps1` -> pending 3 |
   running 1 | done 71 | driver alive pid 115200 (untouched while live).
+
+## Manager cycle 09:30 (local-llm-lab queue went dry: one fresh row queued)
+
+- **Measured at start.** Held PRs: none. Review PRs: none. Ledgers (`plan-status.ps1`): harness-lab pending 1 |
+  running 1 | done 73 | blocked 0 of 75 - `model-state-tile-dashboard-candidates` landed 09:22 (`e3f4d45`, done 72
+  -> 73) and `fleet-control-shows-the-blocking-edge` was claimed 09:29:52 by fleet-round (driver pid 16172, worktree
+  `plan/fleet-control-shows-the-blocking-edge`, budget 60 m; untouched while live); local-llm-lab pending 0 | done 32
+  | blocked 0 of 32 at the start - the queue went dry at 09:14 when `disk-streamed-moe-rss-and-recall-probe` landed
+  (`1d54629`); iimage pending 0 | done 237 | blocked 0 of 237; zimage-native blocked 1 of 2 (`port-gaps`
+  decide-fate, unchanged); diagram-bench pending 1 frozen under `noRounds` `C:\Users\kevin\ai_bench` (Q71); every
+  other readable queue pending 0; unreadable unchanged (quotes, micro, tek-tube, goproverbs, ace-shot-diagrams). Host
+  34.28 GiB free physical (35,939,300 KB), C: 232.8 GiB, D: 30.6 GiB free; WSL no running distributions.
+- **Nightly 2026-12-28** unchanged from the 08:30 read (iimage wheel-storm flake, fourth consecutive night;
+  every other readable project pass). No new finding.
+- **No merge, no checker fix, no repair row.** No held or review PR; the only blocked row is zimage-native
+  `port-gaps` (decide-fate, not a checker defect). Claimability: `run-plan.ps1 -Repo C:/Users/kevin/harness-lab -Main
+  master -Preflight -DryRun` -> `harness-compare-reports-interruptions-and-review-time released - gate: FAIL -
+  tools/compare-attention-metrics.py is missing` (gate exists at base, red at base) -> claimable; no head row is
+  prose.
+- **Decided: queue ONE fresh row, in local-llm-lab, because its queue ran dry today.** From that repo's own record
+  (`docs/evidence/expert-cache-hit-and-ttft.md`, 2026-12-28: our llama.cpp b13418/b13515 exposes means only, no
+  TTFT and no latency percentile, so a p50 needs client-side SSE arrival timestamps; `PROCESS-AND-RECOMMENDATIONS-
+  2026-12-28.md` item 8) queued `the-ttft-probe-measures-first-response-latency-and-inter-delta-p50` (origin
+  manager, position 29, kind feature, size medium, budget 45) with gate `tools/gate-ttft-probe.py` in commit
+  `88547c7`, pushed to `origin/main`. Gate fails at base (`tools/ttft-latency-probe.py is missing`); acceptance
+  replays a synthetic JSONL SSE capture (request 0 ms, five deltas 120..160 ms, done 170) expecting `ttft_ms` 120,
+  `itl_p50_ms` 10, `tokens` 5 within 1 ms, plus evidence naming the three fields (a live probe is optional, subject
+  to the lab memory gates, record blocked if it does not fit; D: 30.6 GiB free). Row id deliberately avoids the
+  substring `token`: local-llm-lab `.gitignore` line 5 `*token*` silently ignored the first filename (caught by
+  check-docs' stale index).
+- **Checks after last edit:** `python tools/gate-ttft-probe.py` at base -> `gate: FAIL - tools/ttft-latency-probe.py
+  is missing`, exit 1; `python tools/check-docs.py --root .` -> 33 rows, PLAN.json agrees, ok; `plan-status.ps1
+  -Regenerate` rewrote the git-ignored view; `git push` -> `1d54629..88547c7 main -> main`; preflight -> `released -
+  gate: FAIL - tools/ttft-latency-probe.py is missing`.
+- **Left for Kevin:** Q71 diagram-bench frozen; zimage-native `port-gaps` decide-fate; Q73 android 0.1.5
+  provenance; Q74 score routing; iimage wheel-storm wall-clock assertions (`events >= 200`, `longest < 100 ms`,
+  `cached >= 40`, src/view.rs:67630 - still no deterministic red-at-base acceptance).
