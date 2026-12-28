@@ -457,3 +457,40 @@
 - **Checks after last edit:** `python tools/gate-model-state-tile-ui.py` at base -> gate: FAIL exit 1 (15 items);
   `python tools/check-docs.py --root .` -> 688 md ok exit 0; `run-plan.ps1 -Preflight -DryRun` -> released;
   `plan-status.ps1` -> harness-lab pending 1 | done 80 of 81; `git push` -> `1962cc5 master`.
+
+## Manager cycle 15:15 (STOP CONDITION: commit headroom 1.07 GiB from a dead round's llama-server; reported, not proceeded)
+
+- **Measured at start.** Held PRs: none (`gh pr list --state open` -> `[]` on harness-lab, local-llm-lab, iimage,
+  zimage-native). Review PRs: none. Ledgers (`plan-status.ps1`): harness-lab pending 1 | running 0 | done 80 | blocked 0
+  of 81 (head `control-panel-model-state-tile` preflight **released** at 14:45, claimable); local-llm-lab pending 1 |
+  running 0 | done 41 | blocked 1 of 43 (head `qwen4-35b-a3b-iq2-xxs-quality-battery` preflight **released** 15:16 -
+  `results/qwen4-35b-a3b-iq2-xxs-quality-2026-12-29.json` missing; blocked `nemochonk-nano-95b-a7b-uncensored-iq2-xxs-
+  quality-battery` - "the session recorded a result but committed nothing"); iimage pending 0 | done 237 | blocked 0;
+  zimage-native pending 0 | done 1 | blocked 1 of 2 (`port-gaps` decide-fate, unchanged); diagram-bench frozen (Q71);
+  every other readable queue pending 0. Host: free physical 12.21 GiB; **commit headroom 1.07 GiB** (Get-Counter: limit
+  79.16 GiB, committed 78.09 GiB); `nvidia-smi` answered twice 5 s apart (0 %, 6603 then 6591 of 12227 MiB - not
+  wedged); WSL not checked; tasks `omp-fleet-round`/`omp-nightly-loop` Ready, `omp-manager-cycle` Running (this cycle).
+- **Blocked row `nemochonk-nano-95b-a7b-uncensored-iq2-xxs-quality-battery` is NOT a checker defect.** Round ran
+  14:56:54-15:12:04 (905.4 s of its 90 min budget); the driver ended the session after 5 quiet minutes ("the tree is
+  clean and neither it nor the transcript (3 file(s)) has been written for 301 s"). The kept work tree is clean (32 MB,
+  `git status --porcelain` empty). Its outputs are outside the tree at
+  `C:/Users/kevin/ai_bench/nemochonk-quality-20261229/` (battery-base.log, quality-base.json 15:04, server-base2.log 0 B
+  15:07). The acceptance names `python tools/gate-nemochonk-quality.py`, which exists and fails at base for the missing
+  `results/` file. Left blocked.
+- **STOP CONDITION - report, do not proceed.** Commit headroom 1.07 GiB is under the 4 GiB threshold. Cause: a
+  `llama-server.exe` pid 118896 (started 15:07:00) answering 200 on `http://127.0.0.1:8080/health`, serving
+  `D:/models/nemochonk-gguf/NemoChonk-Nano-95B-A7B-Preview-UD-IQ2_XXS.gguf` - the dead round's own restarted base
+  server, running as omp service `llama-quality-base2` under `~/.omp/run/daemon/services/dda0f27e5aefe042/` behind the
+  shell worker `omp.exe` pid 19824; its owning worker session ended 15:12. Working set 7.56 GB, private 27.34 GB.
+  `fleet-round.log` 15:14:15 and 15:14:44 skipped: "commit headroom 2.01 GiB is under the 8 GiB gate; a model server is
+  resident: llama-server(118896)". **Nothing killed** (not this cycle's process; `o2ctl services list` shows only this
+  session's services). Every fleet round is refused while it lives, so the fleet is stalled until it is stopped. Filed
+  **Q76**.
+- No merge, no checker fix, no repair row, no fresh rows (stop condition; both live queues already have claimable head
+  rows anyway). Nightly unchanged (iimage wheel-storm flake, 4th night).
+- Left for Kevin: **Q76** (may the manager stop a model server whose owning session has exited?), Q71, Q73, Q74,
+  zimage-native `port-gaps`, iimage wheel-storm wall-clock assertions.
+- Field note: the 5-quiet-minute watchdog ended a session whose own llama-server service was still starting
+  (server-base2.log 0 B after 5 min); a battery row that waits on a service readiness check crosses that rule.
+- **Checks after last edit:** `python tools/check-docs.py --root .` -> 689 md ok exit 0; `git status --porcelain` clean
+  before the notes; notes committed and pushed to `origin/master`.

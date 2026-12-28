@@ -20,3 +20,27 @@ the reversible candidates named in the 2026-12-07 disk note)?
 (116 GiB; local-llm-lab commit `3af0747` "archive moved to C:/Users/kevin/models-archive in Plan 1 disk cleanup (D: 237
 GiB free)"). `D:` is now **236.41 GiB free** (Win32_LogicalDisk at 12:01), so the NemoChonk pack and the new 198.85 GiB
 DeepSeek V4.1 Flash 1214 Uncensored IQ2_XXS row (queued `c33fe39`, claimed 12:01) both fit. Closed.
+
+## Q76 - a dead round's llama-server holds commit headroom at 1.07 GiB and refuses every fleet round (measured 2026-12-28 15:20)
+
+The local-llm-lab round `nemochonk-nano-95b-a7b-uncensored-iq2-xxs-quality-battery` ran 14:56:54-15:12:04 and was ended
+by the 5-quiet-minute watchdog with nothing committed. At 15:07 it had restarted its base server as an omp service:
+`llama-server.exe` pid 118896 (child of the shell worker `omp.exe` pid 19824) from
+`~/.omp/run/daemon/services/dda0f27e5aefe042/llama-quality-base2/shell.sh`, serving
+`D:/models/nemochonk-gguf/NemoChonk-Nano-95B-A7B-Preview-UD-IQ2_XXS.gguf` and answering 200 on
+`http://127.0.0.1:8080/health`. Its owning session is gone; the service is still running (7.56 GB working set,
+27.34 GB private).
+
+Measured 15:20: `Get-Counter` commit limit 79.16 GiB, committed 78.09 GiB -> **commit headroom 1.07 GiB** (the
+manager's stop threshold is 4 GiB; free physical 12.21 GiB is above the 6 GiB threshold). `fleet-round.log` at
+15:14:15 and 15:14:44 skipped with "commit headroom 2.01 GiB is under the 8 GiB gate; a model server is resident:
+llama-server(118896)" - so every round in every project is refused while this process lives, and the overnight loop
+(until 2026-12-29 07:00) only logs skips.
+
+The manager contract lists no action for stopping a process, and the stop-condition clause says report, do not
+proceed, so this cycle killed nothing and left it running.
+
+Question for Kevin: may the manager stop a model server whose owning session has exited (here: service
+`llama-quality-base2`, the whole tree - shell worker 19824 and child 118896, because a service pid is the wrapper, not
+the process tree - 2026-11-18)? If yes, a cycle can restore headroom and let `fleet-round` run; if no, the fleet is
+stalled until a person stops it.
