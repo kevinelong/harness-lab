@@ -31,6 +31,8 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
 .rail-quiet{color:var(--muted);font-size:13px;padding:7px 2px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
 .tile{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 12px 11px;display:flex;flex-direction:column;gap:8px;min-height:168px;box-shadow:var(--shadow);position:relative;cursor:pointer}
+.rail-card{transition:border-color .18s ease,background-color .18s ease}
+.tile{transition:border-color .18s ease,box-shadow .18s ease,outline-color .18s ease}
 .tile:hover,.tile:focus{border-color:#506078}
 .tile.focused{outline:2px solid var(--accent);outline-offset:1px}
 .tile[data-state="urgent"]{border-top:4px solid var(--urgent)}
@@ -51,7 +53,12 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
 .glyph.active,.state-active .glyph{background:var(--active);border-radius:50%;animation:breathe 2.4s ease-in-out infinite}
 .glyph.idle,.state-idle .glyph{border-radius:50%;border:2px solid var(--idle)}
 @keyframes breathe{0%,100%{opacity:1}50%{opacity:.55}}
-@media (prefers-reduced-motion:reduce){.state-active .glyph{animation:none}}
+@keyframes room-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .state-active .glyph{animation:none}
+  .overlay{animation:none}
+}
 .now{color:var(--text);font-size:13px;min-height:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .now .rowid{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}
 .blocked-line{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--text)}
@@ -75,7 +82,7 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
 .chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:2px 7px;font-size:11px;color:var(--muted)}
 .chip.urgent{border-color:var(--urgent);color:#ffd5d5}
 .chip.steer{border-color:var(--steer);color:#ffe2ad}
-.overlay{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;padding:0 0 32px}
+.overlay{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;padding:0 0 32px;animation:room-in .18s ease-out}
 .roombar{position:sticky;top:0;z-index:2;background:rgba(14,17,22,.96);border-bottom:1px solid var(--line);padding:10px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .roombar h2{margin:0;font-size:19px}
 .roombar .spacer{margin-left:auto}
@@ -121,6 +128,17 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
 .composer-row button:disabled{opacity:.55;cursor:default}
 .hint{color:var(--muted);font-size:12px;margin-top:6px}
 .empty{color:var(--muted);font-size:13px;padding:6px 0}
+.audit-view{position:fixed;inset:0;z-index:45;background:rgba(8,10,14,.8);display:flex;align-items:center;justify-content:center;padding:16px}
+.audit-sheet{width:min(760px,100%);max-height:80vh;overflow:auto;margin:0}
+.audit-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.audit-head h2{margin:0;font-size:17px}
+.audit-head button{margin-left:auto;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:8px;padding:5px 10px}
+.audit-list{display:flex;flex-direction:column;gap:7px;margin-top:8px}
+.audit-row{border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--panel2);font-size:13px}
+.audit-row .averb{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;border:1px solid var(--line);border-radius:999px;padding:1px 7px;margin-right:6px;color:var(--text)}
+.audit-row .awho{color:var(--muted);font-size:12px}
+.audit-row .atarget{color:var(--muted);font-size:12px;margin-top:4px;overflow-wrap:anywhere}
+.audit-row .anote{color:var(--text);margin-top:4px;overflow-wrap:anywhere}
 .auth{position:fixed;inset:0;background:rgba(8,10,14,.8);z-index:40;display:flex;align-items:center;justify-content:center;padding:16px}
 .auth .box{width:min(460px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
 .auth input{width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);margin:8px 0}
@@ -158,6 +176,8 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
   #composerCard textarea{min-height:44px}
   .toast{bottom:calc(118px + env(safe-area-inset-bottom))}
   .kv{grid-template-columns:96px 1fr}
+  .audit-view{padding:8px}
+  .audit-sheet{max-height:86vh}
 }
 [hidden]{display:none!important}
 </style>
@@ -168,6 +188,8 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
   <span class="chip" id="conn">connecting…</span>
   <button id="refresh" type="button">Refresh</button>
   <button id="orderReset" type="button">Reset order</button>
+  <button id="auditBtn" type="button" aria-label="Open the audit view of manager writes">Audit</button>
+  <button id="rotateToken" type="button" aria-label="Rotate this tab's device token">Rotate token</button>
   <button id="forget" type="button">Forget token</button>
   <span class="sub" id="stamp"></span>
 </header>
@@ -228,6 +250,16 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
     <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="device token">
     <button type="submit">Use token</button>
   </form>
+</div>
+<div class="audit-view" id="auditView" hidden role="dialog" aria-modal="true" aria-label="Audit view of manager writes">
+  <div class="card audit-sheet">
+    <div class="audit-head">
+      <h2>Audit</h2>
+      <button id="auditClose" type="button">Close</button>
+    </div>
+    <p class="hint">Every manager write on record, newest first.</p>
+    <div id="auditList" class="audit-list" aria-live="polite"></div>
+  </div>
 </div>
 <div class="toast" id="toast"></div>
 <script>
@@ -371,14 +403,45 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (e) { toast(e.message); }
   }
-  async function openRoom(repo) {
+  function roomFromHash() {
+    const raw = (location.hash || '').replace(/^#/, '');
+    if (!raw) return null;
+    let value = raw;
+    if (value.indexOf('room/') === 0) value = value.slice(5);
+    else if (value.indexOf('room=') === 0) value = value.slice(5);
+    try { value = decodeURIComponent(value); } catch (_) {}
+    return value || null;
+  }
+  function syncHash(repo) {
+    const want = repo ? '#room/' + encodeURIComponent(repo) : '';
+    if ((location.hash || '') === want) return;
+    const base = location.pathname + location.search;
+    try { history.replaceState(null, '', want ? base + want : base); }
+    catch (_) { if (want) location.hash = want; }
+  }
+  function applyHash() {
+    const repo = roomFromHash();
+    if (!repo) { if (state.roomRepo) closeRoom(); return; }
+    if (state.projects.length && !state.projects.some(p => p.repo === repo)) { toast('No project named ' + repo); syncHash(null); return; }
+    if (repo !== state.roomRepo) openRoom(repo, {fromHash: true});
+  }
+  async function openRoom(repo, opts) {
+    opts = opts || {};
+    if (state.projects.length && !state.projects.some(p => p.repo === repo)) {
+      toast('No project named ' + repo);
+      if (opts.fromHash) syncHash(null);
+      return;
+    }
     state.roomRepo = repo; state.focused = repo;
     $('room').hidden = false; document.body.style.overflow = 'hidden';
+    if (!opts.fromHash) syncHash(repo);
     updateSwitcherBadge();
     await loadRoom(); $('back').focus();
   }
   function closeRoom() {
-    $('room').hidden = true; document.body.style.overflow = ''; state.roomRepo = null; state.roomData = null; render();
+    $('room').hidden = true; document.body.style.overflow = ''; state.roomRepo = null; state.roomData = null;
+    syncHash(null);
+    render();
   }
   function clientId() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -515,6 +578,7 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
     try {
       const d = await api('/api/v1/projects');
       applyOrder(d.projects || []); render(); $('conn').textContent = 'live';
+      applyHash();
       if (state.roomRepo) loadRoom();
     } catch (e) { $('conn').textContent = 'offline'; toast(e.message); }
   }
@@ -542,6 +606,39 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
     } catch (e) { if (e.name !== 'AbortError') { $('conn').textContent = navigator.onLine ? 'polling' : 'offline'; setTimeout(loadProjects, 2000); } }
     if (state.token && !document.hidden) setTimeout(connectStream, 4000);
   }
+  async function loadAudit() {
+    const list = $('auditList');
+    list.innerHTML = '<div class="empty">Loading the audit log…</div>';
+    try {
+      const d = await api('/api/v1/audit');
+      const rows = (d && d.entries) || [];
+      if (!rows.length) { list.innerHTML = '<div class="empty">No manager writes yet.</div>'; return; }
+      list.innerHTML = rows.map(e => '<div class="audit-row">'
+        + '<span class="averb">' + esc(e.verb) + '</span>'
+        + '<span class="awho">' + esc(e.who) + ' · ' + esc(e.at) + '</span>'
+        + '<div class="atarget">' + esc(e.repo || '') + (e.row ? ' · ' + esc(e.row) : '') + '</div>'
+        + (e.note ? '<div class="anote">' + esc(e.note) + '</div>' : '')
+        + '</div>').join('');
+    } catch (e) { list.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+  }
+  function openAudit() { $('auditView').hidden = false; $('auditClose').focus(); loadAudit(); }
+  function closeAudit() { $('auditView').hidden = true; }
+  $('auditBtn').onclick = openAudit;
+  $('auditClose').onclick = closeAudit;
+  $('auditView').addEventListener('click', (ev) => { if (ev.target === $('auditView')) closeAudit(); });
+  $('rotateToken').onclick = async () => {
+    if (!state.token) { showAuth(); return; }
+    if (!window.confirm('Rotate this device token? The old value stops working immediately and this tab switches to the new one.')) return;
+    try {
+      const j = await postJson('/api/v1/token/rotate', {});
+      if (!j || !j.token) throw new Error('the server returned no token');
+      state.token = j.token;
+      sessionStorage.setItem('fleet-token', j.token);
+      if (state.streamAbort) state.streamAbort.abort();
+      connectStream();
+      toast('Token rotated — the previous value is refused');
+    } catch (e) { toast(e.message); }
+  };
   $('refresh').onclick = () => { loadProjects(); if (state.roomRepo) loadRoom(); };
   $('switcher').onclick = () => { if ($('switcherPanel').hidden) openSwitcher(); else closeSwitcher(); };
   $('switcherClose').onclick = closeSwitcher;
@@ -553,9 +650,11 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
   $('forget').onclick = () => { state.token = ''; sessionStorage.removeItem('fleet-token'); if (state.streamAbort) state.streamAbort.abort(); $('grid').innerHTML = ''; showAuth(); };
   $('authForm').onsubmit = (ev) => { ev.preventDefault(); state.token = $('token').value.trim(); if (!state.token) return; sessionStorage.setItem('fleet-token', state.token); $('auth').hidden = true; loadProjects(); connectStream(); };
   document.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape' && !$('room').hidden) { ev.preventDefault(); closeRoom(); }
+    if (ev.key === 'Escape' && !$('auditView').hidden) { ev.preventDefault(); closeAudit(); }
     else if (ev.key === 'Escape' && !$('switcherPanel').hidden) { ev.preventDefault(); closeSwitcher(); }
+    else if (ev.key === 'Escape' && !$('room').hidden) { ev.preventDefault(); closeRoom(); }
   });
+  window.addEventListener('hashchange', applyHash);
   window.addEventListener('offline', () => { $('conn').textContent = 'offline'; });
   window.addEventListener('online', () => {
     $('conn').textContent = 'live'; toast('Reconnected — refreshing');

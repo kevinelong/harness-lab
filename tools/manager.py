@@ -16,7 +16,10 @@ GET / is a static page (no data, no token) that lets a browser paste a device to
 (2026-12-19) serves the read-only Fleet Control grid/room and the /api/v1 read model described in
 docs/PROJECT-CONTROL-UX-PLAN-2026-12-19.md; the static page and app are shells only, every data/write call needs the
 Bearer token. /api/v1/model-state (2026-12-28) is the model-state tile read model built by tools/model_state.py,
-which shows null with a named reason for any field its sources cannot supply, never 0.
+which shows null with a named reason for any field its sources cannot supply, never 0. Phase 4 (2026-12-28) of the
+same plan adds the operational hardening: POST /api/v1/token/rotate retires the caller's token and hands back the new
+value once, GET /api/v1/audit lists the manager writes (both bearer-gated), and an over-rate caller is answered 429
+with a Retry-After header naming how long the window stays closed.
 
     python tools/manager.py --selftest                    # proves auth, the verbs, idempotent writes, no shell path
     python tools/manager.py --unblock <repo> --row <id> --text "why"   # the desk unblock, no HTTP and no token
@@ -416,6 +419,26 @@ def issue_token(device, label=None, days=None, rotate=False):
     return token, record
 
 
+def rotate_device_token(device):
+    """Replace the live token for one device and return the new value once.
+
+    Used by POST /api/v1/token/rotate: the caller proves who it is with the token it is about to retire, only the new
+    value's hash is stored, the device keeps its label and expiry, and the previous value is refused on the very next
+    request because its hash is no longer in the registry.
+    """
+    device = (device or '').strip()
+    records = load_registry()
+    mine = [r for r in records if r.get('id') == device]
+    if not device or not mine:
+        return None
+    token = secrets.token_urlsafe(32)
+    record = {'id': device, 'label': mine[-1].get('label') or device, 'hash': hash_token(token),
+              'created': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              'expires': mine[-1].get('expires'), 'revoked': None}
+    save_registry([r for r in records if r.get('id') != device] + [record])
+    return token, record
+
+
 def revoke_token(device):
     records = load_registry()
     hit = False
@@ -496,6 +519,17 @@ class Tokens:
             count += 1
             self.hits[device] = (start, count)
             return count <= per_minute
+
+    def retry_after(self, device):
+        """Seconds until this device's current one-minute window closes, at least 1.
+
+        Sent as the Retry-After header on the 429 so a refused client is told how long the window stays closed
+        instead of retrying blindly into it.
+        """
+        with self.lock:
+            start, _ = self.hits.get(device, (time.time(), 0))
+            remaining = 60.0 - (time.time() - start)
+        return max(1, int(remaining) + 1)
 
 
 def ledger(root):
@@ -876,18 +910,53 @@ def unblock(root, row_id, note, who):
             'measurement': measure_note, 'trunk': measured.get('trunk')}
 
 
+def audit_path():
+    return os.path.join(os.path.dirname(tokens_path()) or '.', 'manager-audit.log')
+
+
 def audit(verb, repo, row, note, who):
     """Every write leaves a line next to the token registry, so 'who filed this' outlives one ledger database."""
     stamp = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
     line = '%s\t%s\t%s\t%s\t%s\t%s\n' % (stamp, who, verb, repo, row,
                                          ' '.join(str(note or '').split())[:300])
-    path = os.path.join(os.path.dirname(tokens_path()) or '.', 'manager-audit.log')
+    path = audit_path()
     try:
         os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
         with open(path, 'a', encoding='utf-8', newline='\n') as fh:
             fh.write(line)
     except OSError as e:
         print('audit: could not write %s - %s' % (path, e), flush=True)
+
+
+MAX_AUDIT_ROWS = 200
+
+
+def audit_entries(limit=MAX_AUDIT_ROWS):
+    """The manager writes on record, newest first, straight from the audit log.
+
+    Every write verb appends one line through audit() - the committed comments and filed rows included - so the audit
+    view reads that same file rather than a second ledger that could drift from it. Repository paths are shown under
+    the fleet name where the path is one this process knows.
+    """
+    try:
+        with open(audit_path(), encoding='utf-8') as fh:
+            lines = fh.read().splitlines()
+    except OSError:
+        return []
+    names = {os.path.normcase(os.path.abspath(root)): name for name, root in ROOTS.items()}
+    entries = []
+    for line in lines[-limit:][::-1]:
+        parts = line.split('\t')
+        if len(parts) < 6:
+            continue
+        repo = parts[3]
+        entries.append({
+            'at': parts[0], 'who': parts[1], 'verb': parts[2],
+            'repo': names.get(os.path.normcase(os.path.abspath(repo)), repo) if repo else '',
+            'row': '' if parts[4] in ('None', '') else parts[4],
+            'note': '\t'.join(parts[5:]),
+        })
+    return entries
 
 
 def _slug(text):
@@ -2349,11 +2418,13 @@ def make_handler(tokens):
         server_version = 'manager/0.3'
         def log_message(self, fmt, *a):
             pass
-        def _send(self, code, payload):
+        def _send(self, code, payload, headers=None):
             body = json.dumps(payload, indent=1).encode('utf-8')
             self.send_response(code)
             self.send_header('Content-Type', 'application/json; charset=utf-8')
             self.send_header('Content-Length', str(len(body)))
+            for k, v in (headers or {}).items():
+                self.send_header(k, v)
             self.end_headers()
             self.wfile.write(body)
             if _REQUEST_LOG:
@@ -2412,7 +2483,8 @@ def make_handler(tokens):
                 return None
             self.device = device
             if not tokens.allow(device):
-                self._send(429, {'error': 'too many requests for this device', 'per_minute': PER_DEVICE_PER_MINUTE})
+                self._send(429, {'error': 'too many requests for this device', 'per_minute': PER_DEVICE_PER_MINUTE},
+                           headers={'Retry-After': str(tokens.retry_after(device))})
                 return None
             return device
         def do_GET(self):
@@ -2475,6 +2547,9 @@ def make_handler(tokens):
                                  '.json': 'application/json; charset=utf-8'}.get(ext, 'text/plain; charset=utf-8')
                         self._send_raw(200, body, ctype)
                         return
+                if len(parts) == 3 and parts[1] == 'v1' and parts[2] == 'audit':
+                    self._send(200, {'entries': audit_entries(), 'updated': _now_iso()})
+                    return
                 if len(parts) == 3 and parts[1] == 'v1' and parts[2] == 'model-state':
                     self._send(200, model_state_tile())
                     return
@@ -2511,7 +2586,8 @@ def make_handler(tokens):
                 source = self.client_address[0] if self.client_address else 'unknown'
                 if not tokens.allow('pair:' + source, PAIR_PER_SOURCE_PER_MINUTE):
                     self._send(429, {'error': 'too many pairing attempts from this address',
-                                     'per_minute': PAIR_PER_SOURCE_PER_MINUTE})
+                                     'per_minute': PAIR_PER_SOURCE_PER_MINUTE},
+                               headers={'Retry-After': str(tokens.retry_after('pair:' + source))})
                     return
                 n = int(self.headers.get('Content-Length') or 0)
                 if n > MAX_BODY:
@@ -2590,6 +2666,21 @@ def make_handler(tokens):
                     return
                 code, answer = comment(root, body, 'manager/' + str(self.device))
                 self._send(code, answer)
+            elif len(parts) == 4 and parts[0] == 'api' and parts[1] == 'v1' and parts[2] == 'token' and parts[3] == 'rotate':
+                device = getattr(self, 'device', None)
+                if not device or device == 'legacy':
+                    self._send(409, {'ok': False, 'error': 'the shared MANAGER_TOKEN has no device record to rotate; '
+                                                           'issue a device token with --issue'})
+                    return
+                fresh = rotate_device_token(device)
+                if not fresh:
+                    self._send(404, {'ok': False, 'error': 'no token record for %s' % device})
+                    return
+                new_value, record = fresh
+                audit('rotate', 'manager', device, 'token rotated; the previous value is refused',
+                      'manager/' + str(device))
+                self._send(200, {'ok': True, 'device': device, 'token': new_value,
+                                 'expires': record.get('expires')})
             else:
                 self._send(404, {'error': 'not a verb this surface has'})
     return H
@@ -2720,6 +2811,28 @@ def selftest():
                 return r.status, r.headers.get('Content-Type', ''), r.read().decode('utf-8')
         except urllib.error.HTTPError as e:
             return e.code, e.headers.get('Content-Type', ''), e.read().decode('utf-8')
+
+    def call(path, token, method='GET', body=None):
+        """Like get(), also returning the response headers so Retry-After can be checked."""
+        req = urllib.request.Request(base + path, headers={'Authorization': 'Bearer ' + token}, method=method)
+        if body is not None:
+            req.data = json.dumps(body).encode()
+            req.add_header('Content-Type', 'application/json')
+        try:
+            with urllib.request.urlopen(req, timeout=10) as r:
+                return r.status, dict(r.headers.items()), json.loads(r.read().decode())
+        except urllib.error.HTTPError as e:
+            try:
+                payload = json.loads(e.read().decode())
+            except Exception:
+                payload = None
+            return e.code, dict(e.headers.items()), payload
+
+    def header(headers, name):
+        for k, v in (headers or {}).items():
+            if k.lower() == name.lower():
+                return v
+        return None
 
     try:
         urllib.request.urlopen(base + '/repos', timeout=10)
@@ -3222,11 +3335,43 @@ def selftest():
         registry_text = fh.read()
     check('the registry stores hashes only, never a token', rotated not in registry_text and phone not in registry_text)
 
-    # a per-device rate limit, on its own device so the others' quota is untouched
+    # a per-device rate limit, on its own device so the others' quota is untouched; the refusal names the wait
     burst, _ = issue_token('burst')
-    codes = [get('/repos', burst)[0] for _ in range(PER_DEVICE_PER_MINUTE + 1)]
+    burst_replies = [call('/repos', burst) for _ in range(PER_DEVICE_PER_MINUTE + 1)]
+    codes = [r[0] for r in burst_replies]
     check('the per-device rate limit refuses past its window', codes[0] == 200 and codes[-1] == 429,
           'first=%d last=%d' % (codes[0], codes[-1]))
+    wait_header = header(burst_replies[-1][1], 'Retry-After')
+    check('an excessive request rate is answered 429 with Retry-After',
+          codes[-1] == 429 and wait_header is not None
+          and wait_header.strip().isdigit() and 1 <= int(wait_header) <= 61,
+          'code=%d retry_after=%r' % (codes[-1], wait_header))
+
+    # Phase 4: the audit view reads the manager's own write log behind the bearer token; the rotation endpoint
+    # replaces a device's token and the value that called is refused on the next request.
+    auditor, _ = issue_token('selftest-auditor', label='selftest auditor', days=7)
+    s, _, audited = call('/api/v1/audit', auditor)
+    audit_list = (audited or {}).get('entries') or []
+    committed = [e for e in audit_list if e.get('verb') == 'comment' and e.get('repo') == 'selftest-repo']
+    s_bad, _, _ = call('/api/v1/audit', 'not-a-token')
+    check('the audit view lists the committed manager writes and refuses a bad token',
+          s == 200 and bool(committed)
+          and any('Please keep the card concise.' in str(e.get('note') or '') for e in committed)
+          and any(str(e.get('verb') or '') == 'add' for e in audit_list)
+          and s_bad == 401,
+          'code=%s comments=%d bad=%s' % (s, len(committed), s_bad))
+    rot_device = 'selftest-rotate'
+    rot_old, _ = issue_token(rot_device, label='selftest rotate', days=7)
+    s, _, rotated_body = call('/api/v1/token/rotate', rot_old, 'POST', {})
+    new_value = (rotated_body or {}).get('token') or ''
+    s_new, _, _ = call('/repos', new_value)
+    s_old, _, _ = call('/repos', rot_old)
+    s_anon, _, _ = call('/api/v1/token/rotate', 'not-a-token', 'POST', {})
+    check('the token rotation endpoint issues a new token and refuses the old one',
+          s == 200 and bool(new_value) and new_value != rot_old
+          and (rotated_body or {}).get('device') == rot_device
+          and s_new == 200 and s_old == 401 and s_anon == 401,
+          'code=%s new=%s old=%s anon=%s' % (s, s_new, s_old, s_anon))
 
     s, _ = get('/exec', rotated)
     check('there is no shell verb even for an authorised caller', s == 404, 'code=%d' % s)
