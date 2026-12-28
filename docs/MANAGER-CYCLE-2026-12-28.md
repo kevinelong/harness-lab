@@ -219,3 +219,39 @@
   `git push` -> `c45c697..c3ee7d0 master -> master`; `run-plan.ps1 -Main master -Preflight -DryRun` -> released;
   `plan-status.ps1` on harness-lab (pending 1 | done 75 of 76) and local-llm-lab (running 1); `gh pr list --state
   open` -> `[]`; D: measured with `Get-PSDrive` and the 26.96 GiB file named by mtime.
+
+## Manager cycle 11:00 (both live queues dry after their 10:30/10:45 rows landed: one fresh row queued in each)
+
+- **Measured at start.** Held PRs: none (`gh pr list --state open` -> `[]` on harness-lab, local-llm-lab, iimage,
+  zimage-native). Review PRs: none. Ledgers (`plan-status.ps1`): harness-lab pending 0 | running 0 | done 76 | blocked 0
+  of 76 (`harness-compare-writes-attention-fields-into-attempts` landed 3fa761d); local-llm-lab pending 0 | running 0 |
+  done 35 | blocked 0 of 35 (`the-moe-cache-hit-line-is-parsed-from-a-clean-exit` landed 00566d3; NemoChonk uncensored
+  test commit 65e84f2 also in the tree); iimage pending 0 | done 237 | blocked 0 of 237; zimage-native
+  (`C:\Users\kevin\zimage\zimage-native`) pending 0 | done 1 | blocked 1 of 2 (`port-gaps` decide-fate, not a checker
+  defect); diagram-bench (`C:\Users\kevin\ai_bench\image-models-20261020`) pending 1 frozen under `noRounds` (Q71);
+  every other readable queue pending 0; unreadable unchanged. Host 33.99 GiB free physical, 47.51 GiB commit headroom;
+  C: 231.8 GiB, D: 3.68 GiB; WSL not started; driver processes none for the two dry repos.
+- **Nightly 2026-12-28** unchanged from the 08:30-10:30 reads: iimage wheel-storm flake, fourth consecutive night.
+- **No merge, no checker fix, no repair row** (no held/review PR; the only blocked row is the decide-fate one).
+- **Decided: queue ONE fresh row in each dry queue from its own landed record (2 of the 1-3 allowed).**
+  - harness-lab: `the-model-state-tile-is-a-read-model-with-a-show-rule` (position 83, feature, medium, budget 45) +
+    `tools/gate-model-state-tile.py`, commit `4533643` pushed. From
+    `docs/evidence/model-state-tile-dashboard-candidates.md` (landed e3f4d45): build `tools/model_state.py` as the
+    pure read model over llama-server `/health`, `/props`, `/slots`, `/metrics`, `nvidia-smi` CSV and the
+    `llama_moe_cache` line, with the show rule (null + named reason, never 0; recent_requests keeps the last 8), and
+    expose `/api/v1/model-state` in `tools/manager.py`. Gate fails at base (`tools/model_state.py is missing`).
+  - local-llm-lab: `the-ttft-probe-aggregates-across-requests` (position 36, feature, small, budget 30) +
+    `tools/gate-ttft-aggregate.py`, commit `46aa950` pushed. From the landed probe's own Limitations: add
+    `--aggregate <file> ...` to `tools/ttft-latency-probe.py` (captures or result JSON -> run_count, runs,
+    ttft_ms mean/p50/min/max, itl_p50_ms min/max/p50). Gate fails at base (no `--aggregate` option).
+- **Ledgers now:** harness-lab pending 1 | done 76 | blocked 0 of 77; local-llm-lab pending 1 | done 35 | blocked 0 of
+  36. Both preflights -> `released - gate: FAIL ...` (runnable, red at base).
+- **Left for Kevin:** Q71 diagram-bench frozen; Q73 android 0.1.5 provenance; Q74 score routing; Q75 D: 3.68 GiB free
+  and the 26.96 GiB NemoChonk pack; zimage-native `port-gaps` decide-fate; iimage wheel-storm wall-clock assertions;
+  the 763B DeepSeek V4.1 Flash 1214 Uncensored (198.8 GiB, no destination) named by the NemoChonk row's leaderboard
+  finding.
+- **Checks after last edit:** `python tools/gate-model-state-tile.py` at base -> `gate: FAIL - tools/model_state.py is
+  missing`, exit 1; `python tools/check-docs.py --root .` -> 675 md, ok; `plan-status.ps1 -Regenerate`; `git push` ->
+  `3fa761d..4533643 master`; preflight -> released. local-llm-lab: `python tools/gate-ttft-aggregate.py` at base ->
+  `gate: FAIL - tools/ttft-latency-probe.py has no --aggregate option`, exit 1; `check-docs --root .` -> 36 rows,
+  PLAN.json agrees, ok; `git push` -> `00566d3..46aa950 main`; preflight -> released.
