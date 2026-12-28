@@ -5,8 +5,22 @@ Started: 2026-12-28 09:29
 
 ## What this turn changed
 
+- tools/manager.py: added `blocking_edges(root, row_records=None)` (with `_declared_files`, `_row_queue_key`), computing per unfinished row `blocked_by`, `blocks` and `via` reasons from `depends_on` and shared declared files; shared-file direction follows queue order (declared `position`, then id); done rows never block. Snapshot (`project_snapshot`) now carries `blocking_edges`; `project_room` inherits it.
+- tools/manager.py selftest: 5 new fixture rows (`e-done-row`, `e-share-one`, `e-share-two`, `e-base-row`, `e-wait-row`) and 5 blocking-edge PASS lines plus room check; desk sum updated 5 -> 10.
+- tools/control_ui.html: tile adds ` · blocked by <row>` to the blocked-row line and lists up to three edges; room gains a "Blocking edges" card.
+- docs/evidence/fleet-control-shows-the-blocking-edge.md: measurement record.
+
 ## What was measured
+
+- `python tools/manager.py --selftest` exit 0; PASS lines `blocking edge: a depends_on row ...`, `blocking edge: two rows sharing a declared file ...`, `blocking edge: a finished row blocks nothing ...`, `blocking edge: the snapshot carries blocking_edges ...`, `the room payload carries the blocking edges too`.
+- `python tools/gate-control-blocking-edge.py` exit 0: `gate: OK - blocking edges computed, exposed and rendered`.
+- `python tools/check-docs.py --root .` exit 0: `check-docs: ok`.
+- Read-only scale check over 75 row specs: 228 shared-file pairs total before excluding done rows.
 
 ## Not done, and why
 
+Nothing outstanding for this row. Dispatch policy unchanged.
+
 ## What is now fragile
+
+Nothing known; edges are recomputed per snapshot read from docs/rows specs + ledger, O(shared-file pairs).

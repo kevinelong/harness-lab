@@ -1600,6 +1600,88 @@ def blocked_rows_detail(root):
     return out
 
 
+def _declared_files(spec):
+    """Normalised declared file paths from one row spec; a missing or malformed list is empty."""
+    raw = spec.get('files') if isinstance(spec, dict) else None
+    if isinstance(raw, str):
+        raw = [raw]
+    out = []
+    if isinstance(raw, list):
+        for item in raw:
+            if not isinstance(item, str):
+                continue
+            norm = item.strip().replace('\\', '/').strip('/')
+            if norm and norm not in out:
+                out.append(norm)
+    return out
+
+
+def _row_queue_key(spec, row_id):
+    """Queue order for shared-file edges: declared position first, then id; a row with no position follows."""
+    pos = spec.get('position') if isinstance(spec, dict) else None
+    if isinstance(pos, (int, float)) and not isinstance(pos, bool):
+        return (0, pos, row_id)
+    return (1, 0, row_id)
+
+
+def blocking_edges(root, row_records=None):
+    """Directed blocking edges between unfinished rows.
+
+    Row B is blocked by row A when A is not done and either A is named in B's depends_on, or A and B declare a
+    shared file and A sits earlier in the queue (declared position, then id) so B waits for A to release it.
+    Returns {'rows': {id: {'blocked_by': [...], 'blocks': [...], 'via': {blocker: [reasons]}}},
+             'edges': [{'row': B, 'blocked_by': A, 'via': [reasons]}]}; done rows carry empty lists.
+    """
+    records = row_records if row_records is not None else row_details(root)
+    specs = {}
+    status = {}
+    for r in records:
+        rid = r.get('id')
+        if not rid:
+            continue
+        status[rid] = r.get('status')
+        spec = _row_spec(root, rid)
+        specs[rid] = spec if isinstance(spec, dict) else {}
+    active = [rid for rid in status if status[rid] != 'done']
+    active.sort(key=lambda rid: _row_queue_key(specs.get(rid), rid))
+    rank = {rid: i for i, rid in enumerate(active)}
+    outgoing = {}
+
+    def add(blocker, blocked, reason):
+        if blocker == blocked or blocker not in rank or blocked not in rank:
+            return
+        reasons = outgoing.setdefault((blocker, blocked), [])
+        if reason not in reasons:
+            reasons.append(reason)
+
+    for blocked in active:
+        deps = specs.get(blocked, {}).get('depends_on')
+        if isinstance(deps, str):
+            deps = [deps]
+        if isinstance(deps, list):
+            for blocker in deps:
+                if isinstance(blocker, str) and blocker in rank:
+                    add(blocker, blocked, 'depends_on')
+    by_file = {}
+    for rid in active:
+        for f in _declared_files(specs.get(rid)):
+            by_file.setdefault(f, []).append(rid)
+    for f, holders in by_file.items():
+        holders.sort(key=lambda rid: rank[rid])
+        for i, blocker in enumerate(holders):
+            for blocked in holders[i + 1:]:
+                add(blocker, blocked, 'shared file ' + f)
+    rows_out = {rid: {'blocked_by': [], 'blocks': [], 'via': {}} for rid in status}
+    edges = []
+    for (blocker, blocked), reasons in sorted(outgoing.items(),
+                                             key=lambda kv: (rank[kv[0][1]], rank[kv[0][0]])):
+        rows_out[blocked]['blocked_by'].append(blocker)
+        rows_out[blocked]['via'][blocker] = reasons
+        rows_out[blocker]['blocks'].append(blocked)
+        edges.append({'row': blocked, 'blocked_by': blocker, 'via': reasons})
+    return {'rows': rows_out, 'edges': edges}
+
+
 def recent_results(root, limit=3):
     out = []
     for r in row_details(root, 'done'):
@@ -1738,6 +1820,7 @@ def project_snapshot(name, root):
         'heartbeat': hb,
         'state': state,
         'blocked_detail': blocked_rows,
+        'blocking_edges': blocking_edges(root, rs),
         'questions': {'open': len(open_q), 'urgent': sum(1 for q in open_q if q['urgency'] == 'urgent'),
                       'steer': sum(1 for q in open_q if q['urgency'] == 'steer')},
         'results': recent_results(root),
@@ -2449,20 +2532,41 @@ def selftest():
         fh.write("import sys\nprint('FAIL: the red gate is still red')\nsys.exit(1)\n")
     fixture_rows = [
         ('a-blocked-row', 'blocked', 'acceptance fails on the branch: python tools/gate_green.py',
-         'python tools/gate_green.py must exit 0'),
+         'python tools/gate_green.py must exit 0', {}),
         ('a-pending-row', 'pending', None,
-         'python tools/gate_green.py must exit 0'),
+         'python tools/gate_green.py must exit 0', {}),
         ('a-red-row', 'blocked', 'acceptance fails on the branch: python tools/gate_red.py',
-         'python tools/gate_red.py must exit 0'),
+         'python tools/gate_red.py must exit 0', {}),
         ('a-scope-row', 'blocked', '2 file(s) outside the declaration: spec\\sdk\\export-test.mjs',
-         'python tools/gate_green.py must exit 0'),
+         'python tools/gate_green.py must exit 0', {}),
         ('a-cli-row', 'blocked', 'acceptance fails on the branch: python tools/gate_green.py',
-         'python tools/gate_green.py must exit 0'),
+         'python tools/gate_green.py must exit 0', {}),
+        # blocking-edge fixture: e-done-row is finished so it blocks nothing; e-wait-row names e-base-row in
+        # depends_on; e-share-one and e-share-two declare the same file and queue order makes e-share-one first.
+        ('e-done-row', 'done', None,
+         'python tools/gate_green.py must exit 0',
+         {'files': ['tools/shared_only.py'], 'position': 5}),
+        ('e-share-one', 'pending', None,
+         'python tools/gate_green.py must exit 0',
+         {'files': ['tools/shared_only.py'], 'position': 10}),
+        ('e-share-two', 'pending', None,
+         'python tools/gate_green.py must exit 0',
+         {'files': ['tools/shared_only.py'], 'position': 20}),
+        ('e-base-row', 'pending', None,
+         'python tools/gate_green.py must exit 0',
+         {'files': ['tools/base_only.py'], 'position': 30}),
+        ('e-wait-row', 'pending', None,
+         'python tools/gate_green.py must exit 0',
+         {'files': ['tools/wait_only.py'], 'position': 40, 'depends_on': ['e-base-row']}),
     ]
-    for rid, _, _, acceptance in fixture_rows:
+    for rid, _, _, acceptance, extra in fixture_rows:
         payload = {'id': rid, 'title': 'Fixture ' + rid, 'acceptance': acceptance, 'note': 'fixture row',
-                   'files': ['tools/gate_green.py'], 'kind': 'fix', 'size': 'small', 'budget': 5,
-                   'origin': 'selftest'}
+                   'files': extra.get('files', ['tools/gate_green.py']), 'kind': 'fix', 'size': 'small',
+                   'budget': 5, 'origin': 'selftest'}
+        if 'position' in extra:
+            payload['position'] = extra['position']
+        if 'depends_on' in extra:
+            payload['depends_on'] = extra['depends_on']
         with open(os.path.join(d, 'docs', 'rows', rid + '.json'), 'w', encoding='utf-8', newline='\n') as fh:
             json.dump(payload, fh, indent=4)
             fh.write('\n')
@@ -2476,7 +2580,7 @@ def selftest():
     db = os.path.join(d, 'logs', 'plan-state.db')
     c = sqlite3.connect(db)
     c.execute('create table plan_rows (id text primary key, status text, owner text, claimed text, finished text, result_note text)')
-    for rid, status, reason, _ in fixture_rows:
+    for rid, status, reason, _, _ in fixture_rows:
         c.execute('insert into plan_rows (id,status,result_note) values (?,?,?)', (rid, status, reason))
     c.commit()
     c.close()
@@ -2586,6 +2690,32 @@ def selftest():
           snap is not None and isinstance(snap.get('blocked_detail'), list) and len(snap['blocked_detail']) >= 1
           and snap['blocked_detail'][0].get('action') and snap['blocked_detail'][0].get('label'),
           'detail=%r' % (snap or {}).get('blocked_detail'))
+
+    # -- blocking edges: per row, what blocks it (depends_on or a shared declared file) and what it blocks.
+    be = blocking_edges(d)
+    check('blocking edge: a depends_on row is blocked by the row it waits on and blocks nothing back',
+          be['rows']['e-wait-row']['blocked_by'] == ['e-base-row']
+          and be['rows']['e-wait-row']['blocks'] == []
+          and be['rows']['e-base-row']['blocked_by'] == []
+          and be['rows']['e-base-row']['blocks'] == ['e-wait-row']
+          and be['rows']['e-wait-row']['via'].get('e-base-row') == ['depends_on'],
+          'wait=%r base=%r' % (be['rows']['e-wait-row'], be['rows']['e-base-row']))
+    check('blocking edge: two rows sharing a declared file are ordered by queue position',
+          be['rows']['e-share-two']['blocked_by'] == ['e-share-one']
+          and be['rows']['e-share-one']['blocks'] == ['e-share-two']
+          and 'shared file tools/shared_only.py' in be['rows']['e-share-two']['via'].get('e-share-one', []),
+          'two=%r one=%r' % (be['rows']['e-share-two'], be['rows']['e-share-one']))
+    check('blocking edge: a finished row blocks nothing through a shared file',
+          be['rows']['e-share-one']['blocked_by'] == []
+          and be['rows']['e-done-row']['blocked_by'] == [] and be['rows']['e-done-row']['blocks'] == []
+          and not any(e['blocked_by'] == 'e-done-row' for e in be['edges']),
+          'done=%r one=%r' % (be['rows']['e-done-row'], be['rows']['e-share-one']))
+    check('blocking edge: the snapshot carries blocking_edges with the depends_on edge',
+          snap is not None and isinstance(snap.get('blocking_edges'), dict)
+          and snap['blocking_edges'].get('rows', {}).get('e-wait-row', {}).get('blocked_by') == ['e-base-row']
+          and any(e.get('row') == 'e-wait-row' and e.get('blocked_by') == 'e-base-row'
+                  for e in snap['blocking_edges'].get('edges', [])),
+          'edges=%r' % ((snap or {}).get('blocking_edges') or {}).get('edges'))
     s, room = get('/api/v1/projects/selftest-repo', ctrl)
     check('the room includes question details and the message timeline',
           s == 200 and (room or {}).get('questions_detail') and (room or {}).get('questions_detail')[0]['id'] == 'q1'
@@ -2593,6 +2723,10 @@ def selftest():
     check('the room carries manager loop timing for queued acknowledgements',
           isinstance((room or {}).get('manager'), dict) and 'log_age_seconds' in room['manager'],
           'manager=%r' % (room or {}).get('manager'))
+    check('the room payload carries the blocking edges too',
+          isinstance((room or {}).get('blocking_edges'), dict)
+          and room['blocking_edges'].get('rows', {}).get('e-share-two', {}).get('blocked_by') == ['e-share-one'],
+          'room_edges=%r' % ((room or {}).get('blocking_edges') or {}).get('rows', {}).get('e-share-two'))
     s, ctype, html = fetch('/app')
     check('the static control page is served and names Fleet Control',
           s == 200 and 'text/html' in ctype and 'Fleet Control' in html, 'code=%s' % s)
@@ -2976,9 +3110,9 @@ def selftest():
     check('a refused request line carries no device',
           request_note('GET', '/repos', 401) == 'request GET /repos -> 401')
     desk = status_report(roots={'selftest-repo': d})
-    # five fixture rows exist; the refusals above left every status as it was, so the desk view read the ledger
+    # ten fixture rows exist; the refusals above left every status as it was, so the desk view read the ledger
     check('the desk view reads the ledger without HTTP or a token',
-          desk[0]['repo'] == 'selftest-repo' and sum(desk[0]['rows'].values()) == 5 and desk[0]['ledger'] is True)
+          desk[0]['repo'] == 'selftest-repo' and sum(desk[0]['rows'].values()) == 10 and desk[0]['ledger'] is True)
 
     # -- the manager loop's memo policy: the state the last session reasoned about is skipped, a different state is
     # run, a cut session's state is memorised only when it updated its cycle note inside its own window, and a later

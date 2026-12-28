@@ -54,6 +54,8 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
 .now .rowid{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}
 .blocked-line{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--text)}
 .blocked-line b{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-weight:600}
+.blocking-edge,.edge{font-size:12px;color:var(--muted);overflow-wrap:anywhere;line-height:1.4}
+.blocking-edge .rowid,.edge .rowid{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;color:var(--text)}
 .blocker{border:1px solid var(--urgent);border-left:4px solid var(--urgent);border-radius:9px;padding:9px 10px;margin:9px 0 0;background:var(--panel2)}
 .blocker .bkind{display:inline-flex;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#ffd5d5;border:1px solid var(--urgent);border-radius:999px;padding:1px 7px}
 .blocker .brow{font-weight:650;margin-left:6px}
@@ -151,6 +153,7 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
     <div class="roomgrid">
       <div>
         <div class="card"><h3>Now</h3><div id="rNow"></div></div>
+        <div class="card"><h3>Blocking edges</h3><div id="rEdges"></div></div>
         <div class="card"><h3>Recent results</h3><div id="rResults"></div></div>
         <div class="card"><h3>Questions</h3><div id="rQuestions"></div></div>
         <div class="card"><h3>Timeline</h3><div class="timeline" id="rTimeline"></div></div>
@@ -237,8 +240,15 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
       tile.className = 'tile state-' + p.state.state + (state.focused === p.repo ? ' focused' : '');
       tile.tabIndex = 0; tile.draggable = true; tile.dataset.repo = p.repo; tile.dataset.state = p.state.state;
       const bl = (p.blocked_detail || [])[0];
+      const edgeData = p.blocking_edges || {};
+      const edgeRows = edgeData.rows || {};
+      const blEdge = bl ? edgeRows[bl.id] : null;
+      const blBy = blEdge && blEdge.blocked_by && blEdge.blocked_by.length ? ' · blocked by ' + blEdge.blocked_by.join(', ') : '';
       const now = p.current ? '<span class="rowid">' + esc(p.current.row) + '</span>' + (p.current.owner ? ' · ' + esc(p.current.owner) : '')
-        : (bl ? '<span class="blocked-line"><b>' + esc(bl.id) + '</b> · ' + esc(bl.action) + '</span>' : '<span class="meta">' + esc(p.state.reason) + '</span>');
+        : (bl ? '<span class="blocked-line"><b>' + esc(bl.id) + '</b> · ' + esc(bl.action) + esc(blBy) + '</span>' : '<span class="meta">' + esc(p.state.reason) + '</span>');
+      const edgeLines = (edgeData.edges || []).slice(0, 3).map(e =>
+        '<div class="blocking-edge"><span class="rowid">' + esc(e.row) + '</span> blocked by <span class="rowid">' + esc(e.blocked_by) + '</span>'
+        + ((e.via && e.via.length) ? ' · ' + esc(e.via.join(', ')) : '') + '</div>').join('');
       const hb = p.current ? ' · heartbeat ' + ageText(p.heartbeat.age_seconds) + (p.heartbeat.stale ? ' (stale)' : '') : '';
       const last = p.results && p.results[0];
       const qchip = p.questions.open ? '<span class="chip ' + (p.questions.urgent ? 'urgent' : 'steer') + '">' + p.questions.open + ' question' + (p.questions.open === 1 ? '' : 's') + '</span>' : '';
@@ -246,6 +256,7 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
         '<div class="tile-head"><span class="tile-name">' + esc(p.repo) + '</span>' + (p.version ? '<span class="tile-ver">v' + esc(p.version) + '</span>' : '') +
         '<span class="badge">' + badgeHtml(p.state) + '</span></div>' +
         '<div class="now">' + now + '<span class="meta">' + hb + '</span></div>' +
+        (edgeLines ? '<div class="blocking-edges">' + edgeLines + '</div>' : '') +
         '<div class="counts"><span><b>' + p.rows.pending + '</b> pending</span><span><b>' + p.rows.blocked + '</b> blocked</span><span><b>' + p.rows.done + '</b> done</span>' + qchip + '</div>' +
         '<div class="tile-foot">' +
           (last ? '<button type="button" data-art="' + esc(last.path) + '">' + esc(last.title).slice(0, 38) + '</button>' : '<span>no results yet</span>') +
@@ -351,6 +362,11 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
     $('rState').innerHTML = badgeHtml(d.state);
     $('rState').className = 'badge state-' + d.state.state;
     const blockers = (d.blocked_detail || []).map(blockerHtml).join('');
+    const edgeList = (d.blocking_edges && d.blocking_edges.edges) || [];
+    $('rEdges').innerHTML = edgeList.length
+      ? edgeList.map(e => '<div class="edge"><span class="rowid">' + esc(e.row) + '</span> blocked by <span class="rowid">' + esc(e.blocked_by) + '</span>'
+          + ((e.via && e.via.length) ? ' · ' + esc(e.via.join(', ')) : '') + '</div>').join('')
+      : '<div class="empty">No blocking edges — no unfinished row waits on another.</div>';
     $('rNow').innerHTML = '<dl class="kv">' +
       '<dt>State</dt><dd>' + esc(d.state.label) + ' — ' + esc(d.state.reason) + '</dd>' +
       '<dt>Current row</dt><dd>' + (d.current ? '<span class="rowid">' + esc(d.current.row) + '</span>' + (d.current.owner ? ' · ' + esc(d.current.owner) : '') : 'none') + '</dd>' +
