@@ -1,0 +1,19 @@
+{
+  "id": "control-panel-phase-3-mobile-pwa",
+  "title": "Fleet Control Phase 3: the room is usable on a phone - mobile layout, project switcher with attention badge, sticky compact summary, bottom composer, and a PWA manifest with service worker offline shell and reconnect",
+  "acceptance": "python tools/gate-control-phase3.py must exit 0: tools/control_ui.html has a @media (max-width:480px) block making #composerCard position:fixed bottom:0 and #compactSummary sticky, a switcher button id=\"switcher\" with badge id=\"switcherBadge\", <link rel=\"manifest\" href=\"/app/manifest.webmanifest\">, navigator.serviceWorker.register('/app/sw.js'), and offline/online listeners; tools/manager.py --selftest exits 0 and prints PASS lines 'the PWA manifest is served without a token and names standalone display' and 'the service worker is served without a token and caches the app shell' (/app/manifest.webmanifest and /app/sw.js return 200 with a manifest naming start_url /app and display standalone, and a service worker with install and fetch handlers, both without a token); docs/evidence/control-panel-phase-3-mobile-pwa.md states the behaviour and cites the plan; python tools/check-docs.py --root . exits 0",
+  "note": "source: docs/PROJECT-CONTROL-UX-PLAN-2026-12-19.md section 7 'Phase 3 - Mobile + PWA' (says Phase 3 remains queued as rows; Phase 0/1/2 shipped 2026-12-19, Phase 2 row control-panel-phase-2-chat-and-questions) and the plan's gate: 390x844 viewport shows summary without scrolling, switcher reachable, keyboard-open layout keeps composer visible. Deliver the static and server halves the same repo checks (gate-control-phase2 checks html ids and manager --selftest PASS lines): mobile CSS, hamburger switcher with badge, sticky compact summary, bottom-anchored composer, PWA manifest served by manager.py at /app/manifest.webmanifest, a service worker at /app/sw.js caching the app shell, offline chip plus reconnect refresh. Do not weaken any existing manager selftest check; the two new PASS lines are added beside the existing /app check.",
+  "files": [
+    "tools/manager.py",
+    "tools/control_ui.html",
+    "tools/gate-control-phase3.py",
+    "docs/evidence/control-panel-phase-3-mobile-pwa.md",
+    "docs/PROJECT-CONTROL-UX-PLAN-2026-12-19.md"
+  ],
+  "kind": "feature",
+  "size": "medium",
+  "budget": 45,
+  "origin": "manager",
+  "status": "pending",
+  "position": 85
+}
