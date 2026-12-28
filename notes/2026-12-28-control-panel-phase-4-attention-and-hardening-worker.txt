@@ -1,0 +1,12 @@
+# Fleet Control Phase 4: deep links to a room, token rotation, request rate limiting, an audit view, and reduced-motion transitions with the security selftest - control-panel-phase-4-attention-and-hardening
+
+Task: control-panel-phase-4-attention-and-hardening
+Started: 2026-12-28 14:29
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
