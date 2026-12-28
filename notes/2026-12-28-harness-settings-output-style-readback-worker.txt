@@ -1,0 +1,12 @@
+# Harness output-style and approval settings are read back from config and a run log, not believed - harness-settings-output-style-readback
+
+Task: harness-settings-output-style-readback
+Started: 2026-12-28 08:59
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
