@@ -1,0 +1,19 @@
+{
+  "id": "control-panel-phase-4-attention-and-hardening",
+  "title": "Fleet Control Phase 4: deep links to a room, token rotation, request rate limiting, an audit view, and reduced-motion transitions with the security selftest",
+  "acceptance": "python tools/gate-control-phase4.py must exit 0: tools/control_ui.html reads location.hash/hashchange to open the linked room, has an id=\"rotateToken\" control calling /api/v1/token/rotate and an audit view calling /api/v1/audit, and its prefers-reduced-motion block sets transition:none; tools/manager.py serves /api/v1/token/rotate and /api/v1/audit, answers an excessive request rate with 429 and a Retry-After header, and python tools/manager.py --selftest exits 0 printing PASS lines 'the audit view lists the committed manager writes and refuses a bad token', 'the token rotation endpoint issues a new token and refuses the old one' and 'an excessive request rate is answered 429 with Retry-After'; python tools/check-docs.py --root . exits 0; docs/evidence/control-panel-phase-4-attention-and-hardening.md exists and states deep link, token rotation, rate limit, audit, reduced motion and the plan",
+  "note": "source: docs/PROJECT-CONTROL-UX-PLAN-2026-12-19.md section 7 'Phase 4 - Attention polish + operational hardening' (says Phase 4 remains queued as rows; Phase 3 landed 2026-12-28 as control-panel-phase-3-mobile-pwa at 601f24448) and its gate line: accessibility checklist (contrast, focus order, no colour-only encoding, screen-reader labels) and security selftest (loopback bind, bearer required, no shell path, CSRF/origin check). Deliver the four operational hardening items the plan names that the server and page do not yet have - deep links (location.hash/hashchange opens the named room), POST /api/v1/token/rotate with the old token refused, GET /api/v1/audit (the committed manager writes, bearer required), and a per-token request rate limit answering 429 + Retry-After - plus the transition:none half of the reduced-motion block. Do not weaken any existing manager.py --selftest PASS line or gate-control-phase2/phase3; keep the page usable without scripts erroring on a missing hash. Gate must fail at base: python tools/gate-control-phase4.py exits 1 naming the missing items.",
+  "files": [
+    "tools/manager.py",
+    "tools/control_ui.html",
+    "tools/gate-control-phase4.py",
+    "docs/evidence/control-panel-phase-4-attention-and-hardening.md",
+    "docs/PROJECT-CONTROL-UX-PLAN-2026-12-19.md"
+  ],
+  "kind": "feature",
+  "size": "medium",
+  "budget": 45,
+  "origin": "manager",
+  "status": "pending",
+  "position": 86
+}
