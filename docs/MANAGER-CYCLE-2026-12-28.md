@@ -303,3 +303,33 @@
   -DryRun` -> released; `plan-status.ps1` on harness-lab (pending 1 | done 77 of 78) and local-llm-lab (running 1,
   untouched); `gh pr list --state open` -> `[]` on four repos; disks via Win32_LogicalDisk (C: 120.66 GiB, D: 236.41
   GiB); `git push` -> `ee833a0..03a4600 master`.
+
+## Manager cycle 12:30 (nothing to do: both fed queues have claimable pending rows; archive row live)
+
+- **Measured at start.** Held PRs: none (`gh pr list` none per the launcher). Review PRs: none. Ledgers
+  (`plan-status.ps1`): harness-lab pending 1 | running 0 | done 77 | blocked 0 of 78 - head
+  `the-model-state-tile-reports-gpu-queue-and-kv-reuse`, preflight **released** (gate FAIL at base: selftest output
+  does not print gpu_name; `tools/gate-model-state-gpu-queue.py` exists); local-llm-lab pending 3 | running 1 | done 36
+  | blocked 0 of 40 - `deepseek-v4-1-flash-1214-uncensored-iq2-xxs-is-archived` live since 12:01:06 (driver pid
+  24796, worker pid 10888, heartbeat 12:31, elapsed 1793 s of 240 m budget; untouched), and 3 pending rows queued
+  12:25 in `8d9ba9a` by the news-scan session (b13759 stage pos 1; b13759 benchmark vs b13418, depends_on stage; b13759
+  declaration gate) - all three gates exist and exit 1 at base (`gate-b13759-stage.py` missing
+  `C:/Users/kevin/ai_bench/staged-llamacpp-b13759/STAGE.json`; `gate-b13759-results.py` no
+  `results/b13759/repack-pair.json`; `gate-llamacpp-b13759.py` missing b13759 in DECLARATION-TEMPLATE) -> claimable,
+  no repair row. iimage pending 0 | done 237 | blocked 0; zimage-native blocked 1 of 2 (`port-gaps` decide-fate, not a
+  checker defect); diagram-bench pending 1 frozen under `noRounds` (Q71); every other readable queue pending 0. Host
+  32.08 GiB free physical, 51.9 GiB commit headroom; C: 119.92 GiB, D: 88.01 GiB at 12:31 and 85.14 GiB at 12:35
+  (236.41 GiB at 12:01; the live archive download has written ~148 GiB of 198.85 GiB; ends near 37 GiB free); WSL
+  Ubuntu Stopped; `omp-manager-cycle` Running (this cycle), others Ready.
+- **Nightly 2026-12-28** unchanged from 08:30-12:00: iimage wheel-storm flake, fourth consecutive night; every other
+  readable project passed. No new failure.
+- **Decided: no merge, no checker fix, no repair row, no fresh rows.** No held or review PR; no block proven false
+  (the only blocked row is the decide-fate one); both live queues' head rows are claimable (runnable command exists
+  and fails at base) and both queues were fed within the last half hour (harness-lab 12:00 `03a4600`; local-llm-lab
+  12:25 `8d9ba9a`), so there is no dry queue to feed.
+- **Observation:** `8d9ba9a` (news-scan session, not this cycle) also appended 20 lines to local-llm-lab `AGENTS.md`
+  (b13759 tag, ladder dropped, breaking-news tier 0) and added tier 0 endpoints to `tools/scan-topics.md`; recorded as
+  Kevin's queue-priority change, not touched.
+- **Left for Kevin:** Q71 diagram-bench frozen; Q73 android 0.1.5 provenance; Q74 score routing; zimage-native
+  `port-gaps` decide-fate; iimage wheel-storm wall-clock assertions; the b13759 queue re-prioritization.
+- **Checks after last edit:** `python tools/check-docs.py --root .`; `git push` (harness-lab).
