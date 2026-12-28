@@ -178,3 +178,44 @@
   -Preflight -DryRun` -> released with the named missing tool; `plan-status.ps1` on harness-lab, local-llm-lab,
   iimage, zimage-native, image-models-20261020; `gh pr list --state open` -> `[]` on iimage, harness-lab,
   local-llm-lab, zimage-native; driver pid 75884 alive (harness-lab round untouched).
+
+## Manager cycle 10:30 (harness-lab went dry after its round landed: one fresh row queued)
+
+- **Measured at start.** Held PRs: none (`gh pr list --state open` -> `[]` on iimage, harness-lab, local-llm-lab,
+  zimage-native). Review PRs: none. Ledgers (`plan-status.ps1`): harness-lab pending 0 | running 0 | done 75 | blocked
+  0 of 75 (`harness-compare-reports-interruptions-and-review-time` landed 10:14 at `c45c697f8`, measured 15.07 min);
+  local-llm-lab pending 0 | running 1 | done 34 | blocked 0 of 35 - fleet-round (pid 65276) rotated to local-llm-lab
+  at 10:29 and claimed `the-moe-cache-hit-line-is-parsed-from-a-clean-exit` (driver pid 53392, live; untouched);
+  iimage pending 0 | done 237 | blocked 0 of 237; zimage-native blocked 1 of 2 (`port-gaps` decide-fate, not a
+  checker defect); diagram-bench pending 1 frozen under `noRounds` (Q71); every other readable queue pending 0;
+  unreadable unchanged (quotes, micro, tek-tube, goproverbs, ace-shot-diagrams). Host 34.3 GiB free physical
+  (35,964,464 KB), 23.9 GiB commit headroom (limit 77.26 GB, committed 51.59 GB); C: 231.99 GiB, **D: 3.68 GiB free**;
+  WSL Ubuntu Stopped; `omp-fleet-round` and `omp-manager-cycle` Running.
+- **Nightly 2026-12-28** unchanged from the 08:30/09:30/10:00 reads: iimage wheel-storm flake, fourth consecutive
+  night; every other readable project passed. No new failure.
+- **No merge, no checker fix, no repair row.** No held or review PR; the only blocked row is zimage-native
+  `port-gaps` (decide-fate).
+- **Decided: queue ONE fresh row in harness-lab, whose queue went dry at 10:14.** From the landed row's own evidence
+  (`docs/evidence/harness-compare-reports-interruptions-and-review-time.md`, "What this does not prove"): the report
+  prints `not captured` for both attention columns because neither field is in the attempt schema. Queued
+  `harness-compare-writes-attention-fields-into-attempts` (origin manager, position 82, kind feature, size medium,
+  budget 45) with gate `tools/gate-attention-fields.py`, commit `c3ee7d0`, pushed to `origin/master`. Gate fails at
+  base (`gate: FAIL - tools/attention-fields.py is missing`, exit 1). The row asks for `tools/attention-fields.py`
+  (count approval/check-in prompt lines in an attempt transcript under a stated marker regex, 0 measured for an
+  existing transcript, a missing transcript a named refusal; post-hoc review minutes from a hand-recorded sidecar
+  keyed `harness/task/session`, an absent key returning JSON null naming the key), wiring both into
+  `harness-compare.py`'s attempt records plus `--review-minutes <sidecar.json>`, and an evidence doc stating markers,
+  sidecar schema and what stays `not captured`. Ledger now pending 1 | running 0 | done 75 | blocked 0 of 76, next =
+  the new row; preflight -> `released - gate: FAIL - tools/attention-fields.py is missing`.
+- **D: dropped ~27 GiB in 30 minutes.** 3.68 GiB free (30.6 GiB at 10:00); cause is
+  `D:\models\nemochonk-uncensored-gguf\NemoChonk-Nano-95B-A7B-Preview-Uncensored-IQ2_XXS.gguf` (26.96 GiB, written
+  10:10:08) - not this cycle, not the live round, not a scheduled task. Filed as Q75 in
+  `docs/QUESTIONS-2026-12-28.md`; nothing deleted (`D:` eviction is Kevin's call). `D:\models` is now 454.45 GiB; the
+  quant ladder stays blocked.
+- **Left for Kevin:** Q71 diagram-bench frozen; Q73 android 0.1.5 provenance; Q74 score routing; Q75 D: space and
+  the NemoChonk GGUF; zimage-native `port-gaps` decide-fate; iimage wheel-storm wall-clock assertions.
+- **Checks after last edit:** `python tools/gate-attention-fields.py` at base -> `gate: FAIL - tools/attention-fields.py
+  is missing`, exit 1; `python tools/check-docs.py --root .` -> 671 markdown files, ok, exit 0;
+  `git push` -> `c45c697..c3ee7d0 master -> master`; `run-plan.ps1 -Main master -Preflight -DryRun` -> released;
+  `plan-status.ps1` on harness-lab (pending 1 | done 75 of 76) and local-llm-lab (running 1); `gh pr list --state
+  open` -> `[]`; D: measured with `Get-PSDrive` and the 26.96 GiB file named by mtime.
