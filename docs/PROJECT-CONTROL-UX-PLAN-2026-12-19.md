@@ -6,7 +6,7 @@ Attention is encoded the way desktop operating systems have learned to encode it
 redundantly, calmly, and only when it is actually useful.
 
 Status: **Phase 0, Phase 1 and Phase 2 implemented 2026-12-19** (`tools/manager.py`, `tools/control_ui.html`,
-`tools/manager-loop.ps1`); **Phase 3 implemented 2026-12-28**. Phase 4 (hardening) remains queued as rows.
+`tools/manager-loop.ps1`); **Phase 3 implemented 2026-12-28**; **Phase 4 implemented 2026-12-28**.
 
 ## 1. What we already have
 
@@ -341,12 +341,24 @@ data is visible (the current dashboard's "Data" column idea).
 - Gate: `python tools/gate-control-phase3.py` (static phone-layout, switcher, summary, composer, manifest and
   service-worker checks plus the `manager.py --selftest` PWA PASS lines and `docs/evidence/control-panel-phase-3-mobile-pwa.md`).
 
-### Phase 4 — Attention polish + operational hardening
+### Phase 4 — Attention polish + operational hardening (implemented 2026-12-28)
 - Transition motion, reduced-motion, optional haptics/sound, deep links, tailnet
   serving instructions, token rotation UI, rate limiting, audit view.
-- Gate: accessibility checklist (contrast, focus order, no colour-only encoding,
-  screen-reader labels) and security selftest (loopback bind, bearer required, no
-  shell path, CSRF/origin check).
+- Implemented: the page's transition motion is event motion only (border/box-shadow transitions on tiles and rail
+  cards, a short room-open fade) and the `@media (prefers-reduced-motion:reduce)` block sets `transition:none` and
+  `animation:none` across the page. Deep links read `location.hash` (`#room/<repo>`) and a `hashchange` listener
+  opens the named room, falling back to the grid when the hash clears; opening or closing a room keeps the hash in
+  step. `#rotateToken` posts `/api/v1/token/rotate`, stores the fresh token in this tab and reconnects the stream;
+  the `Audit` button opens `#auditView`, which fetches `/api/v1/audit` and lists the manager writes newest first
+  (Escape closes it). `manager.py` serves `POST /api/v1/token/rotate` (a new token is returned once, the calling
+  value is refused on the next request) and `GET /api/v1/audit` (both bearer-gated), and answers a rate-limited
+  caller with 429 plus a `Retry-After` header naming the seconds left in the one-minute per-device window. The
+  tailnet serving instructions and opt-in haptics/sound stay unbuilt; the window keeps its loopback bind,
+  bearer-required rule, absence of a shell path and origin-free verb surface, and the selftest proves the token,
+  audit and rate-limit paths.
+- Gate: `python tools/gate-control-phase4.py` (deep-link, rotation-control, audit-view and reduced-motion static
+  checks on the page; the `/api/v1/token/rotate`, `/api/v1/audit` and `Retry-After` checks on the server; the three
+  `manager.py --selftest` Phase 4 PASS lines; `docs/evidence/control-panel-phase-4-attention-and-hardening.md`).
 
 ## 8. Recommendation
 

@@ -5,8 +5,35 @@ Started: 2026-12-28 14:29
 
 ## What this turn changed
 
+- tools/manager.py: POST /api/v1/token/rotate (rotate_device_token: new value returned once, old hash gone, label
+  and expiry kept, audited as 'rotate'; legacy MANAGER_TOKEN refused by name), GET /api/v1/audit (audit_entries
+  reads manager-audit.log newest first, repo paths mapped to fleet names, bearer required), Retry-After on the
+  per-device and per-source 429s from Tokens.retry_after(), and three new --selftest PASS lines.
+- tools/control_ui.html: location.hash/hashchange deep link (#room/<repo>), id="rotateToken" control posting
+  /api/v1/token/rotate and switching this tab's stored token, an #auditView dialog fetching /api/v1/audit, event
+  transitions on tiles/rail/room with the prefers-reduced-motion block setting transition:none and animation:none.
+- docs/PROJECT-CONTROL-UX-PLAN-2026-12-19.md: status line and Phase 4 section marked implemented; tailnet serving
+  notes and haptics/sound recorded as unbuilt.
+- docs/evidence/control-panel-phase-4-attention-and-hardening.md: the record with the checklist and measurements.
+
 ## What was measured
+
+- python tools/gate-control-phase4.py -> exit 0 (gate: OK - Fleet Control Phase 4 ...).
+- python tools/manager.py --selftest -> exit 0, 123 PASS 0 FAIL; new lines: rate limit 429 with retry_after='59',
+  audit view comments=6 bad=401, rotation code=200 new=200 old=401 anon=401.
+- python tools/gate-control-phase2.py exit 0; gate-control-phase3.py exit 0; check-docs.py --root . ok.
+- Headless Chromium probe on the real /app: #room/beta opens beta, hashchange to #room/alpha opens alpha, Back
+  clears the hash; reduced motion -> transitionProperty 'none', transitionDuration '0s', overlay animation 'none';
+  audit view showed the audit row; rotateToken changed the stored token, old 401 new 200; no page errors.
+- node --check on the extracted <script> block: ok.
 
 ## Not done, and why
 
+- Tailnet serving instructions and opt-in haptics/sound from the plan's Phase 4 line: not in the row acceptance or
+  declared files (docs/REMOTE-ACCESS.md is outside the declaration); recorded in the plan as unbuilt.
+
 ## What is now fragile
+
+- The retry_after value in the selftest is bounded 1..61; a machine delayed more than a minute between the burst
+  and the check would see 60, not 59, which is inside the bound.
+- Rotation keeps the device's existing expiry, so a token that is about to expire stays about to expire.
