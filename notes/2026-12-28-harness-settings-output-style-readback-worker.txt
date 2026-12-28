@@ -5,8 +5,33 @@ Started: 2026-12-28 08:59
 
 ## What this turn changed
 
+- Wrote `docs/evidence/harness-settings-output-style-readback.md`: every output-style, approval and
+  interruption setting read back from its declaring file (omp `config.yml`, `run-plan.ps1`,
+  `manager-loop.ps1`, `harness-compare.py`, `~/.claude/settings.json`) with the driver/run log that shows
+  its effect or an explicit "no effect observed in this run" naming the log.
+- `tools/gate-harness-settings-readback.py` unchanged (it already existed at base and passes).
+
 ## What was measured
+
+- omp/19.8.15 has no `outputStyle` key: `omp config get outputStyle` -> `Unknown setting: outputStyle`;
+  `omp config list --json` has 728 keys, none matching outputstyle/output-style.
+- `tools.approvalMode: yolo` (`~/.omp/agent/config.yml:18`); `logs/manager-20261228-083011.out` (2.3 MB)
+  has 0 approval-prompt matches, .err 0 bytes; 08:30 manager cycle committed a33ecd9 unattended.
+- Driver argv has no approval/output-style flag: `run-plan.ps1:2195` passes `--cwd --thinking --brief
+  --session-dir`; `-Thinking` default `high` (line 142). This row's log line 2:
+  `engine=omp model=config-default thinking=high budget=20m`.
+- Only enforced interruption in the logs: manager-loop budget cut at 20 min, `logs/manager-loop.log:5737`.
+- Claude arm: `harness-compare.py:1349` passes `--permission-mode bypassPermissions`, no
+  `--output-style`; `~/.claude/settings.json` has `defaultMode: bypassPermissions`, no `outputStyle`.
+- `python tools/gate-harness-settings-readback.py` -> exit 0; `python tools/check-docs.py --root .` ->
+  337 markdown files, ok, exit 0.
 
 ## Not done, and why
 
+- No model run: row is edit-only; the interruption/review-time cost side is the sibling row
+  `harness-compare-reports-interruptions-and-review-time`.
+
 ## What is now fragile
+
+- Anything derived from `~/.omp/agent/config.yml` or the live `harness-lab/logs/` files is dated to
+  2026-12-28; the evidence names the paths and the observed lines so a later reader can re-check.
