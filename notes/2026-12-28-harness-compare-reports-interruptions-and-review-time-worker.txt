@@ -1,0 +1,12 @@
+# harness-compare reports interruptions per task and post-hoc review minutes as first-class columns - harness-compare-reports-interruptions-and-review-time
+
+Task: harness-compare-reports-interruptions-and-review-time
+Started: 2026-12-28 09:59
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
