@@ -12,7 +12,10 @@ missing --metrics flag or nvidia-smi is visible instead of a silently wrong dash
     python tools/model_state.py --url http://127.0.0.1:8080 [--moe-log <file>]
 
 Fields: state, prefill_tps, decode_tps, vram_used_mib, vram_total_mib,
-context_fill_pct, expert_cache_hit_pct, recent_requests, reasons.
+context_fill_pct, expert_cache_hit_pct, recent_requests,
+gpu_name, gpu_utilization_pct, gpu_temperature_c, gpu_power_w,
+requests_processing, requests_deferred, n_busy_slots_per_decode,
+kv_cache_cached_tokens, model_path, build_info, n_ctx, reasons.
 """
 import argparse
 import json
@@ -24,12 +27,20 @@ import urllib.error
 import urllib.request
 
 FIELDS = ('state', 'prefill_tps', 'decode_tps', 'vram_used_mib', 'vram_total_mib',
-          'context_fill_pct', 'expert_cache_hit_pct', 'recent_requests', 'reasons')
+          'context_fill_pct', 'expert_cache_hit_pct', 'recent_requests',
+          'gpu_name', 'gpu_utilization_pct', 'gpu_temperature_c', 'gpu_power_w',
+          'requests_processing', 'requests_deferred', 'n_busy_slots_per_decode',
+          'kv_cache_cached_tokens', 'model_path', 'build_info', 'n_ctx',
+          'reasons')
 
 RECENT_REQUESTS_MAX = 8
 
 METRIC_PREFILL = 'llamacpp:prompt_tokens_seconds'
 METRIC_DECODE = 'llamacpp:predicted_tokens_seconds'
+METRIC_REQUESTS_PROCESSING = 'llamacpp:requests_processing'
+METRIC_REQUESTS_DEFERRED = 'llamacpp:requests_deferred'
+METRIC_BUSY_SLOTS_PER_DECODE = 'llamacpp:n_busy_slots_per_decode'
+METRIC_TOKENS_CACHED_TOTAL = 'llamacpp:prompt_tokens_cached_total'
 
 _RE_METRIC_LINE = re.compile(r'^\s*([A-Za-z_:][A-Za-z0-9_:]*)(?:\{[^}]*\})?\s+'
                              r'([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)\s*$')
@@ -141,6 +152,16 @@ def _round(value, ndigits=4):
     return round(float(value), ndigits)
 
 
+def _num(value, ndigits=4):
+    """JSON number for a counter/gauge: int when integral, else rounded float."""
+    if value is None:
+        return None
+    v = float(value)
+    if v.is_integer():
+        return int(v)
+    return round(v, ndigits)
+
+
 def build_tile(health=None, props=None, slots=None, metrics=None,
                nvidia_smi=None, moe_cache_log=None, requests=None):
     """Build the tile JSON object from already-collected source bodies."""
@@ -173,7 +194,7 @@ def build_tile(health=None, props=None, slots=None, metrics=None,
         reasons['decode_tps'] = ('metrics: gauge %s absent (start llama-server with --metrics; '
                                  '/metrics not reachable or the gauge is missing)' % METRIC_DECODE)
 
-    # -- VRAM from nvidia-smi
+    # -- VRAM, GPU load/temperature/power from nvidia-smi
     gpu = parse_nvidia_smi(nvidia_smi)
     vram_used = gpu.get('vram_used_mib') if gpu else None
     vram_total = gpu.get('vram_total_mib') if gpu else None
@@ -183,6 +204,69 @@ def build_tile(health=None, props=None, slots=None, metrics=None,
     if vram_total is None:
         reasons['vram_total_mib'] = ('nvidia-smi: no memory.total reading (no GPU CSV line or '
                                      'nvidia-smi unavailable)')
+    gpu_name = gpu.get('gpu_name') if gpu else None
+    if not (isinstance(gpu_name, str) and gpu_name.strip()):
+        gpu_name = None
+        reasons['gpu_name'] = ('nvidia-smi: no GPU name reading (no GPU CSV line or '
+                               'nvidia-smi unavailable)')
+    gpu_util = gpu.get('utilization_pct') if gpu else None
+    if gpu_util is None:
+        reasons['gpu_utilization_pct'] = ('nvidia-smi: no utilization.gpu reading (no GPU CSV '
+                                          'line or nvidia-smi unavailable)')
+    gpu_temp = gpu.get('temperature_c') if gpu else None
+    if gpu_temp is None:
+        reasons['gpu_temperature_c'] = ('nvidia-smi: no temperature.gpu reading (no GPU CSV '
+                                        'line or nvidia-smi unavailable)')
+    gpu_power = gpu.get('power_w') if gpu else None
+    if gpu_power is None:
+        reasons['gpu_power_w'] = ('nvidia-smi: no power.draw reading (no GPU CSV line or '
+                                  'nvidia-smi unavailable)')
+
+    # -- request queue gauges and KV-cache reuse counter from /metrics
+    req_processing = gauges.get(METRIC_REQUESTS_PROCESSING)
+    if req_processing is None:
+        reasons['requests_processing'] = ('metrics: gauge %s absent (start llama-server with '
+                                          '--metrics; /metrics not reachable or the gauge is '
+                                          'missing)' % METRIC_REQUESTS_PROCESSING)
+    req_deferred = gauges.get(METRIC_REQUESTS_DEFERRED)
+    if req_deferred is None:
+        reasons['requests_deferred'] = ('metrics: gauge %s absent (start llama-server with '
+                                        '--metrics; /metrics not reachable or the gauge is '
+                                        'missing)' % METRIC_REQUESTS_DEFERRED)
+    busy_slots = gauges.get(METRIC_BUSY_SLOTS_PER_DECODE)
+    if busy_slots is None:
+        reasons['n_busy_slots_per_decode'] = ('metrics: gauge %s absent (start llama-server '
+                                              'with --metrics; /metrics not reachable or the '
+                                              'gauge is missing)'
+                                              % METRIC_BUSY_SLOTS_PER_DECODE)
+    kv_cached = gauges.get(METRIC_TOKENS_CACHED_TOTAL)
+    if kv_cached is None:
+        reasons['kv_cache_cached_tokens'] = ('metrics: counter %s absent (start llama-server '
+                                             'with --metrics; /metrics not reachable or the '
+                                             'counter is missing)' % METRIC_TOKENS_CACHED_TOTAL)
+
+    # -- model identity from /props
+    props_d = props if isinstance(props, dict) else {}
+    model_path = props_d.get('model_path')
+    if not (isinstance(model_path, str) and model_path.strip()):
+        model_path = None
+        reasons['model_path'] = ('props: /props reported no model_path (llama-server /props '
+                                 'unreachable or the field is missing)')
+    build_info = props_d.get('build_info')
+    if not (isinstance(build_info, str) and build_info.strip()):
+        build_info = None
+        reasons['build_info'] = ('props: /props reported no build_info (llama-server /props '
+                                 'unreachable or the field is missing)')
+    dgs = props_d.get('default_generation_settings')
+    dgs = dgs if isinstance(dgs, dict) else {}
+    model_n_ctx = None
+    for cand in (props_d.get('n_ctx'), dgs.get('n_ctx')):
+        if isinstance(cand, (int, float)) and not isinstance(cand, bool) and cand > 0:
+            model_n_ctx = float(cand)
+            break
+    if model_n_ctx is None:
+        reasons['n_ctx'] = ('props: /props reported no n_ctx (neither props.n_ctx nor '
+                            'default_generation_settings.n_ctx)')
 
     # -- context fill from /slots (+ /props n_ctx fallback)
     ctx_fill = None
@@ -227,6 +311,17 @@ def build_tile(health=None, props=None, slots=None, metrics=None,
         'context_fill_pct': _round(ctx_fill, 4) if ctx_fill is not None else None,
         'expert_cache_hit_pct': _round(moe_hit, 4) if moe_hit is not None else None,
         'recent_requests': recent,
+        'gpu_name': gpu_name,
+        'gpu_utilization_pct': _round(gpu_util, 4) if gpu_util is not None else None,
+        'gpu_temperature_c': _round(gpu_temp, 4) if gpu_temp is not None else None,
+        'gpu_power_w': _round(gpu_power, 4) if gpu_power is not None else None,
+        'requests_processing': _num(req_processing),
+        'requests_deferred': _num(req_deferred),
+        'n_busy_slots_per_decode': _num(busy_slots),
+        'kv_cache_cached_tokens': _num(kv_cached),
+        'model_path': model_path,
+        'build_info': build_info,
+        'n_ctx': _num(model_n_ctx),
         'reasons': reasons,
     }
 
@@ -325,20 +420,35 @@ def selftest():
            'hit rate = 74.08%, uploaded = 18339.75 MiB')
     full = build_tile(
         health={'status': 'ok'},
-        props={'total_slots': 1, 'default_generation_settings': {'n_ctx': 8192}},
+        props={'total_slots': 1, 'default_generation_settings': {'n_ctx': 8192},
+               'model_path': 'C:/models/qwen/qwen3-30b-a3b-q4_k_m.gguf',
+               'build_info': 'b13385-451ada1'},
         slots=[{'id': 0, 'is_processing': True, 'n_ctx': 8192,
                 'n_prompt_tokens': 100, 'n_decoded': 20}],
-        metrics='llamacpp:prompt_tokens_seconds 933.0\nllamacpp:predicted_tokens_seconds 45.4\n',
+        metrics=('llamacpp:prompt_tokens_seconds 933.0\n'
+                 'llamacpp:predicted_tokens_seconds 45.4\n'
+                 'llamacpp:requests_processing 1\n'
+                 'llamacpp:requests_deferred 2\n'
+                 'llamacpp:n_busy_slots_per_decode 1\n'
+                 'llamacpp:prompt_tokens_cached_total 512\n'),
         nvidia_smi='NVIDIA GeForce RTX 5070, 11674 MiB, 12227 MiB, 100 %, 86, 169.00 W',
         moe_cache_log=[moe],
         requests=[{'time': 't0'}],
     )
     bare = build_tile(
         health={'status': 'ok'},
-        props={'total_slots': 1, 'default_generation_settings': {'n_ctx': 8192}},
+        props={'total_slots': 1},
         slots=[{'id': 0, 'is_processing': False, 'n_ctx': 8192,
                 'n_prompt_tokens': 0, 'n_decoded': 0}],
         metrics=None, nvidia_smi=None, moe_cache_log=[], requests=[],
+    )
+    zero = build_tile(
+        health={'status': 'ok'},
+        props={'total_slots': 1, 'default_generation_settings': {'n_ctx': 8192}},
+        slots=[{'id': 0, 'is_processing': False, 'n_ctx': 8192,
+                'n_prompt_tokens': 0, 'n_decoded': 0}],
+        metrics='llamacpp:requests_processing 0\n',
+        nvidia_smi=None, moe_cache_log=[], requests=[],
     )
     many = build_tile(
         health={'status': 'ok'}, props={}, slots=[],
@@ -360,14 +470,33 @@ def selftest():
     check('full expert cache hit 74.08', full['expert_cache_hit_pct'] == 74.08)
     check('full keeps one request', len(full['recent_requests']) == 1)
     check('full has no reasons', full['reasons'] == {})
+    check('full gpu_name', full['gpu_name'] == 'NVIDIA GeForce RTX 5070')
+    check('full gpu_utilization_pct 100.0', full['gpu_utilization_pct'] == 100.0)
+    check('full gpu_temperature_c 86.0', full['gpu_temperature_c'] == 86.0)
+    check('full gpu_power_w 169.0', full['gpu_power_w'] == 169.0)
+    check('full requests_processing 1', full['requests_processing'] == 1)
+    check('full requests_deferred 2', full['requests_deferred'] == 2)
+    check('full n_busy_slots_per_decode 1', full['n_busy_slots_per_decode'] == 1)
+    check('full kv_cache_cached_tokens 512', full['kv_cache_cached_tokens'] == 512)
+    check('full model_path', full['model_path'] == 'C:/models/qwen/qwen3-30b-a3b-q4_k_m.gguf')
+    check('full build_info', full['build_info'] == 'b13385-451ada1')
+    check('full n_ctx 8192', full['n_ctx'] == 8192)
     check('bare state idle', bare['state'] == 'idle')
     for f in ('prefill_tps', 'decode_tps', 'vram_used_mib', 'vram_total_mib',
-              'expert_cache_hit_pct'):
+              'expert_cache_hit_pct', 'gpu_name', 'gpu_utilization_pct',
+              'gpu_temperature_c', 'gpu_power_w', 'requests_processing',
+              'requests_deferred', 'n_busy_slots_per_decode', 'kv_cache_cached_tokens',
+              'model_path', 'build_info', 'n_ctx'):
         check('bare %s is null (never 0)' % f, bare[f] is None)
         check('bare names a reason for %s' % f, bool(str(bare['reasons'].get(f) or '').strip()))
     joined = ' '.join(bare['reasons'].values()).lower()
-    for token in ('metric', 'nvidia', 'moe_cache'):
+    for token in ('metric', 'nvidia', 'moe_cache', 'props'):
         check('bare reasons name %r' % token, token in joined)
+    check('zero requests_processing is a supplied 0', zero['requests_processing'] == 0
+          and zero['requests_processing'] is not None)
+    check('zero requests_deferred is null', zero['requests_deferred'] is None)
+    check('zero names a reason for requests_deferred',
+          bool(str(zero['reasons'].get('requests_deferred') or '').strip()))
     check('many keeps last 8', len(many['recent_requests']) == 8)
     check('many newest last', many['recent_requests'][-1].get('time') == 't10')
 

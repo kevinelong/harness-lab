@@ -5,8 +5,30 @@ Started: 2026-12-28 12:59
 
 ## What this turn changed
 
+- tools/model_state.py: build_tile extends the tile with gpu_name, gpu_utilization_pct,
+  gpu_temperature_c, gpu_power_w (nvidia-smi CSV), requests_processing, requests_deferred,
+  n_busy_slots_per_decode (llamacpp: gauges), kv_cache_cached_tokens
+  (llamacpp:prompt_tokens_cached_total) and model_path, build_info, n_ctx (/props, with
+  default_generation_settings.n_ctx fallback). Each absent source is JSON null with a
+  reason naming nvidia-smi, metrics or props; a supplied 0 prints as 0. FIELDS and the
+  selftest print and assert the new fields.
+- docs/evidence/the-model-state-tile-reports-gpu-queue-and-kv-reuse.md: records the show
+  rule, the fields and sources, the measured selftest/fixture outputs, and cites
+  docs/evidence/model-state-tile-dashboard-candidates.md.
+
 ## What was measured
+
+- python tools/model_state.py --selftest -> exit 0, prints all 20 field names.
+- python tools/gate-model-state-gpu-queue.py -> gate: OK, exit 0 (full, bare and zero
+  fixtures match the row acceptance).
+- python tools/check-docs.py --root . -> ok, exit 0.
+- python tools/manager.py --selftest -> exit 0 (caller still passes).
 
 ## Not done, and why
 
+- Nothing loaded or started: fixture-driven only, as the row requires.
+
 ## What is now fragile
+
+- None known; the n_ctx local variable was renamed model_n_ctx because the context-fill
+  loop also assigns n_ctx.
