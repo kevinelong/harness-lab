@@ -5,8 +5,37 @@ Started: 2026-12-28 08:20
 
 ## What this turn changed
 
+- Added `tools/supervisor-envelope.py`: read-only over `logs/plan-state.db`. Reconstructs one interval per row with a
+  `claimed` stamp (claimed -> finished, or -> updated/now while running), sweeps the endpoints (ends before starts,
+  touching intervals not concurrent) and reports max concurrent rows seen, the current running count and the
+  declared cap 2. Also reports the sweep with minute-truncated `claimed` stamps taken at the end of their minute.
+  `--selftest` builds a synthetic sqlite fixture (9 rows, max 3) and runs 12 checks; `--repo [ROOT]` measures a tree;
+  a worktree with no `logs/` reports the ledger absent and still names the cap.
+- Wrote `docs/evidence/ledger-records-max-concurrent-agents-supervised.md` with the measured envelope (2 at
+  2026-12-14 16:40:00 of 75 rows, running now 1, declared cap 2) and the three sub-minute overlapping pairs.
+- `tools/gate-supervisor-envelope.py` was already in the tree and unchanged.
+
 ## What was measured
+
+- `python tools/supervisor-envelope.py --repo C:/Users/kevin/harness-lab` exits 0: max concurrent seen 2 at
+  2026-12-14 16:40:00 (upper bound, 69 minute-truncated claims), strict minute-end reading 1, running now 1, declared
+  cap 2, within cap. Ledger `logs/plan-state.db`: 75 rows, 69 intervals, 6 rows without a claimed stamp.
+- `python tools/supervisor-envelope.py --selftest` exits 0, 12 checks 0 failed, prints `max_concurrent=3 at
+  2026-01-01 10:55:00 ... declared cap 2`.
+- `python tools/gate-supervisor-envelope.py` exits 0: `gate: OK - supervisor envelope measured and recorded`.
+- `python tools/check-docs.py --root .` exits 0: `check-docs: 334 markdown file(s)`, `check-docs: ok`.
 
 ## Not done, and why
 
+- No policy change: the row asks for measurement only; the tool prints the cap and writes nothing to the ledger.
+- `docs/RESUME.md` and `docs/LINEAGE-PLAN.md` named in the brief do not exist in this repository and were not edited;
+  `docs/RESUME.md` is not declared for this entry.
+
 ## What is now fragile
+
+- The envelope is a reconstruction from the last status per row: a row reclaimed and re-run has one claimed/finished
+  pair, and 6 rows carry no claimed stamp. `claimed` is minute-precision in the live ledger while `finished`/`updated`
+  carry seconds, so the plain sweep counts up to a minute of false overlap for the later row; all three overlapping
+  pairs in the ledger are 9-17 s and vanish under the minute-end reading.
+- The gate's `--repo` check only needs the string `2` and `cap` in the output, so a missing ledger (fresh worktree)
+  passes the gate without measuring anything; the measured number is proved by `--selftest` and the evidence note.
