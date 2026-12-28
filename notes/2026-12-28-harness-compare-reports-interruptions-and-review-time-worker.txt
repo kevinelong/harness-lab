@@ -5,8 +5,33 @@ Started: 2026-12-28 09:59
 
 ## What this turn changed
 
+- Added `tools/compare-attention-metrics.py`: pure parse + `--selftest` over a synthetic attempt record reading
+  `interruptions` and `review_minutes`, deriving `cost_per_gate` (tokens / acceptance gates passed), excluding
+  `refused:` attempts, and keeping only the latest generation of a retried cell. Absent fields yield `None`
+  (`not captured`), never 0.
+- Wired `interruptions_per_task`, `review_minutes` and `cost_per_gate` into `tools/harness-compare.py`: loaded the
+  module via importlib, added the fields in `rows_from_results`, the three columns in `render_report`'s summary
+  table and explanation, `cell()` prints `not captured`, and selftest asserts the header and the not-captured cell.
+- Added `docs/evidence/harness-compare-reports-interruptions-and-review-time.md` naming where each key is captured
+  (cost_per_gate) or not captured (`interruptions` and `review_minutes` are not written by `run_matrix`; the
+  attempt schema does not carry them yet).
+
 ## What was measured
+
+- `python tools/compare-attention-metrics.py --selftest` -> exit 0:
+  `synthetic: interruptions_per_task=2.00 review_minutes=19.00 cost_per_gate=1800.00`.
+- `python tools/harness-compare.py --selftest` -> exit 0 (250.0 s).
+- `python tools/harness-compare.py --report docs/HARNESS-COMPARE-2026-12-06f.results.jsonl --out C:/tmp/attention-report-06f.md`
+  -> exit 1 from the existing unseparated-ranking rule; new columns read `not captured` / derived cost_per_gate.
+- `python tools/gate-compare-interruptions.py` -> gate: OK, exit 0.
+- `python tools/check-docs.py --root .` -> check-docs: ok, exit 0.
 
 ## Not done, and why
 
+- The attempt schema still does not write `interruptions` or `review_minutes`: arms run with approvals bypassed
+  (prompts zero by configuration) and post-hoc review is a human measurement, so no real run number is claimed.
+
 ## What is now fragile
+
+- `tools/harness-compare.py` loads `tools/compare-attention-metrics.py` by path at import time; moving or renaming
+  that file breaks `harness-compare.py` until the path here is updated.

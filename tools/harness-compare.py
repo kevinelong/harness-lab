@@ -19,6 +19,10 @@ Row `the-harnesses-are-compared-on-our-tasks`. Every number a harness row carrie
   4. **cost_usd** - tokens read from the server's own counters (`/metrics`) times a STATED tariff. A local
      llama-server has a zero tariff, so a zero here is a price, not a missing number; a harness whose tokens
      cannot be read says `unavailable` and the report refuses to call itself a comparison.
+  5. **interruptions_per_task** and **review_minutes** - attention costs read from each attempt record's
+     `interruptions` and `review_minutes` fields through `tools/compare-attention-metrics.py`; `cost_per_gate`
+     divides tokens by acceptance gates passed. The attempt schema does not yet write the two attention fields, so
+     a report prints `not captured` for them rather than zero.
 
 The model is held fixed: one GGUF served by our own llama-server on one port, named in the report with its path,
 size, mtime and - on request - its sha256, plus the loader's build line.
@@ -59,6 +63,7 @@ import argparse
 import contextlib
 import ctypes
 import hashlib
+import importlib.util
 import io
 import json
 import math
@@ -77,6 +82,18 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
+
+
+def _load_attention_metrics():
+    """`tools/compare-attention-metrics.py` - the pure parse + selftest for the attention-cost columns."""
+    spec = importlib.util.spec_from_file_location(
+        'compare_attention_metrics', os.path.join(HERE, 'compare-attention-metrics.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+ATTENTION = _load_attention_metrics()
 # The b12611 Windows build: the package was re-extracted flat into the engine directory on 2026-12-14, so the
 # `build-cuda/bin/` layout the 2026-12-05 run used is kept as a fallback rather than silently assumed.
 LLAMA_PATHS = ('D:/build/llamacpp-b12611/llama-server.exe',
@@ -1801,7 +1818,8 @@ def rows_from_results(meta, records):
         row = {'harness': name, 'version': ', '.join(versions_seen), 'versions': versions_seen, 'first_run': 0,
                'assisted': 0, 'minutes': 0.0, 'cost_usd': 0.0, 'tokens_in': 0, 'tokens_out': 0,
                'sessions': 0, 'per_task': {}, 'unavailable': known.get('unavailable'),
-               'ctx_config': known.get('ctx_config'), 'ctx_mismatch': known.get('ctx_mismatch')}
+               'ctx_config': known.get('ctx_config'), 'ctx_mismatch': known.get('ctx_mismatch'),
+               'interruptions_per_task': None, 'review_minutes': None, 'cost_per_gate': None}
         served_ctx = meta.get('ctx')
         if row['unavailable'] is None and not mine:
             row['unavailable'] = ('no attempt from this harness is in the results file - the run stopped before '
@@ -1809,10 +1827,12 @@ def rows_from_results(meta, records):
         tokens_ok = True
         row['attempted'] = 0
         row['refused'] = 0
+        row_attempts = []
         for task in tasks:
             # One cell, one measurement: a refusal retried by a resumed run leaves both generations in the file.
             task_attempts = sorted(latest_generation(mine.get(task['id'], [])),
                                    key=lambda a: a.get('session') or 0)
+            row_attempts.extend(task_attempts)
             for attempt in task_attempts:
                 row['minutes'] += float(attempt.get('seconds') or 0.0) / 60.0
                 row['sessions'] += 1
@@ -1844,6 +1864,12 @@ def rows_from_results(meta, records):
                 row['assisted'] += 1
             elif verdict == 'assisted':
                 row['assisted'] += 1
+        # Attention cost beside time and tokens: where an attempt record lacks `interruptions` or
+        # `review_minutes`, the metric is None (announced as `not captured`), never zero.
+        attention = ATTENTION.harness_attention(row_attempts, task_count=row['attempted'])
+        row['interruptions_per_task'] = attention['interruptions_per_task']
+        row['review_minutes'] = attention['review_minutes']
+        row['cost_per_gate'] = attention['cost_per_gate']
         if not tokens_ok:
             row['tokens_in'] = row['tokens_out'] = None
         if row['tokens_in'] is None:
@@ -2198,6 +2224,11 @@ def interval_cell(low, high):
 def cell(row, col, total_tasks):
     if row.get('unavailable'):
         return 'unavailable'
+    if col in ('interruptions_per_task', 'review_minutes', 'cost_per_gate'):
+        value = row.get(col)
+        if value is None:
+            return 'not captured'
+        return '%.0f' % value if col == 'cost_per_gate' else '%.2f' % value
     if col in ('minutes_per_solved', 'tokens_per_solved'):
         if not solved_tasks(row):
             return 'unavailable (0 solved)'
@@ -2406,8 +2437,8 @@ def render_report(meta, rows, tasks, price_in, price_out):
                      'every number below covers only the attempts that landed.')
     lines.append('')
     lines.append('| harness | version | attempted | first_run | assisted | minutes | min/solved task | cost_usd | '
-                 'tokens in/out | tokens/solved task |')
-    lines.append('|---|---|---|---|---|---|---|---|---|---|')
+                 'tokens in/out | tokens/solved task | interruptions_per_task | review_minutes | cost_per_gate |')
+    lines.append('|---|---|---|---|---|---|---|---|---|---|---|---|---|')
     for row in rows:
         tokens = ('unavailable' if row.get('tokens_in') is None
                   else '%d/%d' % (row['tokens_in'], row['tokens_out']))
@@ -2415,11 +2446,13 @@ def render_report(meta, rows, tasks, price_in, price_out):
         tried = ('%d/%d' % (attempted, len(tasks)) if attempted is not None else 'unavailable')
         if row.get('refused'):
             tried += ', %d refused' % row['refused']
-        lines.append('| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |'
+        lines.append('| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |'
                      % (row['harness'], row['version'], tried, cell(row, 'first_run', len(tasks)),
                         cell(row, 'assisted', len(tasks)), cell(row, 'minutes', len(tasks)),
                         cell(row, 'minutes_per_solved', len(tasks)), cell(row, 'cost_usd', len(tasks)),
-                        tokens, cell(row, 'tokens_per_solved', len(tasks))))
+                        tokens, cell(row, 'tokens_per_solved', len(tasks)),
+                        cell(row, 'interruptions_per_task', len(tasks)),
+                        cell(row, 'review_minutes', len(tasks)), cell(row, 'cost_per_gate', len(tasks))))
     lines.append('')
     lines.extend(ranking_lines(rows, len(tasks)))
     lines.append('')
@@ -2444,6 +2477,12 @@ def render_report(meta, rows, tasks, price_in, price_out):
                  '`min/solved task` and `tokens/solved task` divide those totals by the tasks the arm solved - '
                  'acceptance passing on either session - and a failed attempt stays in the numerator, so the arm '
                  'that needed a retry shows the retry.')
+    lines.append('')
+    lines.append('`interruptions_per_task` divides the sum of each attempt\'s `interruptions` (approval prompts or '
+                 'check-ins) by the tasks that ran; `review_minutes` sums each attempt\'s post-hoc `review_minutes` '
+                 '(a person reading its diff); `cost_per_gate` divides tokens by acceptance gates passed. The '
+                 'attempt schema does not yet record `interruptions` or `review_minutes`, so those cells read '
+                 '`not captured` - a missing field is never shown as zero.')
     lines.append('')
     lines.append('| task | ' + ' | '.join(row['harness'] for row in rows) + ' |')
     lines.append('|---|' + '---|' * len(rows))
@@ -2665,8 +2704,11 @@ def selftest(root):
                     'the stub model saw %d request(s) for %d live harness(es) x %d task(s) - they did not reach it'
                     % (server.count(), len(live), len(tasks)), fails)
             _assert('| harness | version | attempted | first_run | assisted | minutes | min/solved task | '
-                    'cost_usd | tokens in/out | tokens/solved task |' in text,
+                    'cost_usd | tokens in/out | tokens/solved task | interruptions_per_task | review_minutes | '
+                    'cost_per_gate |' in text,
                     'the report header lost a required column', fails)
+            _assert('interruptions_per_task' in text and 'review_minutes' in text and 'not captured' in text,
+                    'the report does not show the attention-cost columns as not captured', fails)
             _assert(('%d/%d (95%% CI ' % (len(tasks), len(tasks))) in text
                     and ('n=%d)' % len(tasks)) in text,
                     'the report table does not print a 95% interval and the task count beside each rate', fails)
@@ -3615,7 +3657,8 @@ def selftest(root):
             with open(per_report, encoding='utf-8') as fh:
                 per_text = fh.read()
             _assert('| harness | version | attempted | first_run | assisted | minutes | min/solved task | '
-                    'cost_usd | tokens in/out | tokens/solved task |' in per_text,
+                    'cost_usd | tokens in/out | tokens/solved task | interruptions_per_task | review_minutes | '
+                    'cost_per_gate |' in per_text,
                     'per-solved: the table header does not name the per-solved units', fails)
             atonce_line = next((line for line in per_text.splitlines() if line.startswith('| stub-atonce |')), '')
             onsecond_line = next((line for line in per_text.splitlines() if line.startswith('| stub-onsecond |')),
