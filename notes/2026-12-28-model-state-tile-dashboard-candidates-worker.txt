@@ -5,8 +5,37 @@ Started: 2026-12-28 09:14
 
 ## What this turn changed
 
+- Added `docs/evidence/model-state-tile-dashboard-candidates.md`: compares llama-server
+  (`--metrics` + `/slots` + `/props` + Llama Chat), LM Studio (REST v0/v1) and a custom
+  Fleet Control panel against the fields in `photos-posts/052.md` (prefill, decode, VRAM,
+  context fill, model state, per-request table, expert-cache hit rate), and recommends a
+  custom read-only "model" tile sourced from llama-server `--metrics` plus NVML, with the
+  exact 12 fields it would show and their endpoints.
+- `tools/gate-model-state-tile-candidates.py` was already in the tree and unchanged;
+  `tools/control_ui.html` untouched, no model loaded, nothing installed.
+
 ## What was measured
+
+- `D:/build/llamacpp-b12611/llama-server.exe` build 12611 (commit 690b87d88) `--help`:
+  `--metrics` default disabled, `--slots` default enabled, `--moe-cache-mib N`,
+  `--ui` (Llama Chat) default enabled.
+- `D:/build/llama.cpp-b13385-src` (tag b13385, HEAD 451ada1, 2026-12-16): `to_metrics()`
+  catalogue, `/slots`/`/props` JSON, metrics README, `llama_moe_cache` `log_stats()` line
+  printed at context free, router `/models` `memory` per-device bytes, Llama Chat context
+  gauge fields (prefill/decode speed, KV reuse, no VRAM/temp/expert hit).
+- `nvidia-smi` idle on this box: RTX 5070, 2048 MiB / 12227 MiB, 9 %, 38 C, 5.82 W.
+- LM Studio not installed here (checked `.lmstudio`, AppData paths, `where lms`); its row
+  is from lmstudio.ai developer docs fetched 2026-12-28 (v1 models/chat/streaming, v0
+  endpoints).
+- Prior local measurement read: `local-llm-lab/docs/evidence/expert-cache-hit-and-ttft.md`.
 
 ## Not done, and why
 
+No inference, server start, model download or install: the row is edit-only. No change to
+`tools/control_ui.html` or `tools/manager.py`: implementation is a later row.
+
 ## What is now fragile
+
+Nothing fragile. Note the tile depends on servers being started with `--metrics` (off by
+default) and on nvidia-smi/NVML for VRAM/temp/power; llama.cpp exposes no VRAM, GPU or
+expert-cache-hit HTTP field, so a tile built from HTTP alone would show blanks there.
