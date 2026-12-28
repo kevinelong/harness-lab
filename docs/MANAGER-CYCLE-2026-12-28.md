@@ -333,3 +333,47 @@
 - **Left for Kevin:** Q71 diagram-bench frozen; Q73 android 0.1.5 provenance; Q74 score routing; zimage-native
   `port-gaps` decide-fate; iimage wheel-storm wall-clock assertions; the b13759 queue re-prioritization.
 - **Checks after last edit:** `python tools/check-docs.py --root .`; `git push` (harness-lab).
+
+## Manager cycle 13:00 (harness-lab tile row live; one fresh row queued for its next slot)
+
+- **Measured at start.** Held PRs: none (`gh pr list` none per the launcher). Review PRs: none. Ledgers
+  (`plan-status.ps1`): harness-lab pending 0 | running 1 | done 77 | blocked 0 of 78 - `the-model-state-tile-reports-
+  gpu-queue-and-kv-reuse` claimed 12:59:25 by fleet-round (driver pid 73116 published in `logs/run-plan.pid`, worker
+  pid 83648, heartbeat 13:02, elapsed 197 s of 45 m budget; live, untouched); local-llm-lab pending 3 | running 0 | done
+  37 | blocked 0 of 40 - `the-latest-llamacpp-tag-b13759-is-staged-with-checksum-verified-assets`, `the-b13759-build-
+  is-benchmarked-on-the-qwen-pack` and `the-llamacpp-gate-names-b13759-and-its-readbacks` all preflight **released**
+  (runnable command exists, gate exits 1 at base: missing STAGE.json, no results/b13759/repack-pair.json, missing
+  b13759 in DECLARATION-TEMPLATE.md) -> claimable, no repair row; iimage pending 0 | done 237 | blocked 0; zimage-native
+  (`C:\Users\kevin\zimage\zimage-native`) pending 0 | done 1 | blocked 1 of 2 (`port-gaps` decide-fate - work already
+  handed to iimage, repo stops per docs/RESUME.md - not a checker defect); diagram-bench (`C:\Users\kevin\ai_bench\image-
+  models-20261020`) pending 1 frozen under `noRounds` (Q71); every other readable queue pending 0; unreadable unchanged
+  (quotes, micro, tek-tube, goproverbs, ace-shot-diagrams). Host 34.17 GiB free physical, 50.8 GiB commit headroom; C:
+  119.8 GiB, D: 37.6 GiB free (the 198.85 GiB DeepSeek archive row landed 12:45 at `71dfdb5`); WSL not checked this
+  cycle; `omp-manager-cycle` Running (this cycle).
+- **Nightly 2026-12-28** unchanged from 08:30-12:30: iimage wheel-storm flake, fourth consecutive night; every other
+  readable project passed.
+- **No merge, no checker fix, no repair row** - no held or review PR; the only blocked row is the decide-fate one;
+  local-llm-lab's head row is claimable.
+- **Decided: queue ONE fresh row in harness-lab** (its tile row is live and it would go pending-0 when that lands) from
+  `docs/PROJECT-CONTROL-UX-PLAN-2026-12-19.md` section 7 "Phase 3 - Mobile + PWA" (the plan says Phase 3 remains queued
+  as rows; none existed for it; Phase 2 landed as `control-panel-phase-2-chat-and-questions`). Queued
+  `control-panel-phase-3-mobile-pwa` (position 85, feature, medium, budget 45) with gate `tools/gate-control-phase3.py`
+  and row spec `docs/rows/control-panel-phase-3-mobile-pwa.json`, commit `e92bbb9`, pushed to `origin/master`. Gate
+  fails at base (exit 1, 11 named items): no `@media (max-width:480px)` block anchoring `#composerCard` position:fixed
+  bottom:0 and `#compactSummary` sticky; no `id="switcher"` button or `id="switcherBadge"`; no
+  `<link rel="manifest" href="/app/manifest.webmanifest">`; no `navigator.serviceWorker.register('/app/sw.js')`; no
+  offline/online listeners; manager.py --selftest prints none of the two expected PASS lines ('the PWA manifest is
+  served without a token and names standalone display'; 'the service worker is served without a token and caches the
+  app shell'); no `docs/evidence/control-panel-phase-3-mobile-pwa.md`. Acceptance names the runnable command; preflight
+  -> `released - gate: FAIL - control_ui.html has no @media (max-width:480px) phone layout`. Ledger after:
+  pending 1 | running 1 | blocked 0 of 79.
+- **Observation:** rounds.ps1 logged `view-lacks-row - harness-lab ... docs/PLAN.json does not list pending row(s) the
+  store holds: the-model-state-tile-reports-gpu-queue-and-kv-reuse` at 12:59:17 - the gitignored generated
+  `docs/PLAN.json` view predates the docs/rows split (ends at `the-watch-later-harvest-reports-a-stale-cookie-marker`);
+  the store is the record and the fleet plans from it. Left alone.
+- **Left for Kevin:** Q71 diagram-bench frozen; Q73 android 0.1.5 provenance; Q74 score routing; zimage-native
+  `port-gaps` decide-fate; iimage wheel-storm wall-clock assertions.
+- **Checks after last edit:** `python tools/gate-control-phase3.py` at base -> `gate: FAIL` exit 1 with 11 named
+  missing items; `python tools/check-docs.py --root .` -> 681 md, ok, exit 0; `python tools/check-claims.py --root .`
+  -> 27 claims, ok, exit 0; `run-plan.ps1 -Main master -Preflight -DryRun` -> released; `plan-status.ps1` harness-lab
+  (pending 1 | running 1 | done 77 of 79) and local-llm-lab (pending 3 | done 37 of 40); `git push` -> `e92bbb9 master`.
