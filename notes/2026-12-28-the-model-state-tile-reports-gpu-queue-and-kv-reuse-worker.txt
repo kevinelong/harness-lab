@@ -1,0 +1,12 @@
+# Fleet Control's model-state tile reports GPU utilisation, temperature and power, the request queue, KV-cache reuse and the model identity, each null with a reason when its source is absent - the-model-state-tile-reports-gpu-queue-and-kv-reuse
+
+Task: the-model-state-tile-reports-gpu-queue-and-kv-reuse
+Started: 2026-12-28 12:59
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
