@@ -427,3 +427,33 @@
   --root .` -> harness-lab 685 md ok exit 0, local-llm-lab 538 md / 41 rows ok exit 0; `run-plan.ps1 -Preflight
   -DryRun` -> **released** in both; `plan-status.ps1` -> harness-lab pending 1 | done 79 of 80, local-llm-lab pending 1
   | done 40 of 41; `git push` -> harness-lab `1e6abfe master`, local-llm-lab `b3b9fa0 main`.
+
+## Manager cycle 14:45 (harness-lab dry after the 14:29 Phase 4 landing: one fresh row queued)
+
+- **Measured at start.** Held PRs: none (`gh pr list --state open` -> `[]` on harness-lab, local-llm-lab, iimage).
+  Review PRs: none. Ledgers (`plan-status.ps1`): harness-lab pending 0 | running 0 | done 80 | blocked 0 of 80
+  (`control-panel-phase-4-attention-and-hardening` landed 14:29 at `a355e0dcf`); local-llm-lab pending 0 | running 1 |
+  done 40 | blocked 0 of 41 (`the-latest-llamacpp-tag-b13762-is-staged-with-checksum-verified-assets` live, driver pid
+  84928, untouched); iimage pending 0 | done 237 | blocked 0; zimage-native pending 0 | done 1 | blocked 1 of 2
+  (`port-gaps` decide-fate, work handed to iimage - not a checker defect); diagram-bench pending 1 frozen under
+  `noRounds` (Q71); every other readable queue pending 0. Host 34.52 GiB free physical, 22.83 GiB commit free;
+  C: 113.39 GiB, D: 37.56 GiB; WSL no running distributions; `omp-manager-cycle` Running (this cycle).
+- **Nightly 2026-12-28** unchanged: iimage wheel-storm flake, fourth night; harness-lab and local-llm-lab sweep pass.
+- **No merge, no checker fix, no repair row** - no held or review PR, the only blocked row is the decide-fate one, and
+  local-llm-lab's head row is running (nothing queued for this cycle).
+- **Decided: queue ONE fresh row in the dry harness-lab queue** from its own record: the model-state read model
+  (`tools/model_state.py`, `/api/v1/model-state`, landed 11:36 and 13:07) has no UI consumer (`tools/control_ui.html`
+  names neither the endpoint nor any field; `docs/evidence/model-state-tile-dashboard-candidates.md` says a model tile
+  is one more read-model endpoint, not a new page). Queued `control-panel-model-state-tile` (position 87, feature,
+  medium, budget 45) + `tools/gate-model-state-tile-ui.py`, commit `1962cc5` pushed to `origin/master`. Gate fails at
+  base (exit 1, 15 named items: no `/api/v1/model-state` fetch, no `id="modelTile"`, none of gpu_utilization_pct,
+  gpu_temperature_c, gpu_power_w, requests_processing, requests_deferred, n_busy_slots_per_decode,
+  kv_cache_cached_tokens, model_path, build_info, n_ctx, no `reasons` show-rule read, no 'not reported' placeholder,
+  no evidence file); it also rejects a tile numeric field coerced to 0. After `plan-state.ts sync` and
+  `plan-status.ps1 -Regenerate`: ledger pending 1 | done 80 | blocked 0 of 81; preflight **released** - gate: FAIL -
+  control_ui.html never fetches /api/v1/model-state.
+- **Left for Kevin:** Q71 diagram-bench frozen; Q73 android 0.1.5 provenance; Q74 score routing; zimage-native
+  `port-gaps` decide-fate; iimage wheel-storm wall-clock assertions.
+- **Checks after last edit:** `python tools/gate-model-state-tile-ui.py` at base -> gate: FAIL exit 1 (15 items);
+  `python tools/check-docs.py --root .` -> 688 md ok exit 0; `run-plan.ps1 -Preflight -DryRun` -> released;
+  `plan-status.ps1` -> harness-lab pending 1 | done 80 of 81; `git push` -> `1962cc5 master`.
