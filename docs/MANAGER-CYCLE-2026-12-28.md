@@ -61,3 +61,38 @@
   71), local-llm-lab (pending 3), aa/alien-alley (pending 0); `run-plan.ps1 -Main main -Preflight -DryRun` ->
   3 released with named missing files; `python tools/gate-harness-settings-readback.py` -> `gate: FAIL - ... is
   missing`; `python tools/manager.py --say iimage` -> committed `7c361a7`, pushed true.
+
+## Manager cycle 09:00 (Q72 closed: iimage PR #38 merged by Kevin at 16:38Z; row finished)
+
+- **Measured at start.** Held PRs: **none** (iimage `gh pr list --state open` -> `[]`; PR #39 MERGED 2026-12-24T07:15:35Z
+  at `6b0e1ae`; PR #38 MERGED 2026-12-28T16:38:33Z at `210b77e4a` by `kevinelong`). Review PRs none. Ledgers:
+  iimage pending 0 | done 236 -> **237** | blocked 1 -> **0** of 237 (after `-Finish` below); harness-lab pending 3 |
+  running 1 | done 71 | blocked 0 of 75 (round `harness-settings-output-style-readback`, driver pid 115200, claimed
+  08:59:20 by fleet-round, worktree `plan/harness-settings-output-style-readback`); local-llm-lab pending 1 | done 31 |
+  blocked 0 of 32 (head `disk-streamed-moe-rss-and-recall-probe`); zimage-native blocked 1 of 2 (`port-gaps`
+  decide-fate, unchanged); diagram-bench pending 1 frozen under `noRounds`; all other readable queues pending 0;
+  unreadable unchanged (quotes, micro, tek-tube, goproverbs, ace-shot-diagrams). Host 31,445,416 KB (~30 GiB) free
+  physical; WSL no running distributions; GPU 2,496 MiB used.
+- **Recorded a person's merge (contract 5, the write half).** `git fetch origin` on iimage showed `origin/master` at
+  `210b77e` (merge of #38). `plan-status.ps1 -Repo C:/Users/kevin/iimage -Main master -Finish
+  move-confirm-responsive-names-the-drawn-move-verb` -> "recorded: ... is done at 8ee488f7b, the merge commit
+  origin/master holds for pull/38". Ledger now pending 0 | done 237 | blocked 0 of 237; `awaiting review: none`.
+  Local iimage master fast-forwarded `7c361a7 -> 210b77e`. Version surfaces on the merged trunk agree: `Cargo.toml`
+  `0.241.2`, `Cargo.lock` `0.241.2`, README `Version 0.241.2` (the PR's declared `0.241.1 -> 0.241.2`, patch for a
+  fix). **Q72 is answered by this merge** - Kevin rebased and merged PR #38; no open question there any more.
+- **Claimability (step 3).** `run-plan.ps1 -Repo C:/Users/kevin/local-llm-lab -Main main -Preflight -DryRun`:
+  `disk-streamed-moe-rss-and-recall-probe released - gate: FAIL - results/moe-rss-recall-2026-12-28.json is missing`
+  -> claimable. harness-lab was not preflighted while its round was live; its claimed row was released at 08:30 and
+  the next two (`model-state-tile-dashboard-candidates`, etc.) were queued 08:17 with their gate scripts. No head row
+  is prose; no repair row needed.
+- **Decided: no merge, no checker fix, no repair row, no fresh row queued.** The only blocked row left is zimage-native
+  `port-gaps` (decide-fate, not a checker defect); both live queues were fed today (harness-lab `5364e2c` 08:17;
+  local-llm-lab 4 rows 08:44-08:59, one landed `cd1345f97`, one blocked by D: space); the one unfiled record candidate
+  (iimage wheel-storm flake, 4 nights) still has no deterministic red-at-base acceptance - steering already filed
+  (`iimage/docs/reviews/fleet-ed81f15e.md`, `7c361a7`).
+- **Left for Kevin:** Q71 diagram-bench frozen; zimage-native `port-gaps` decide-fate; Q73 android 0.1.5 provenance;
+  Q74 score routing; wheel-storm test wall-clock assertions (row candidate, gate undecided). Q72 closed.
+- **Checks after last edit:** `gh pr list --state all --limit 5` on iimage (38 and 39 MERGED); `plan-status.ps1 -Finish`
+  output above; iimage `plan-status.ps1` -> pending 0 | done 237 | blocked 0 of 237, `awaiting review: none`;
+  `run-plan.ps1 -Preflight -DryRun` on local-llm-lab -> released; harness-lab `plan-status.ps1` -> pending 3 |
+  running 1 | done 71 | driver alive pid 115200 (untouched while live).
