@@ -1,0 +1,12 @@
+# Fleet Control Phase 3: the room is usable on a phone - mobile layout, project switcher with attention badge, sticky compact summary, bottom composer, and a PWA manifest with service worker offline shell and reconnect - control-panel-phase-3-mobile-pwa
+
+Task: control-panel-phase-3-mobile-pwa
+Started: 2026-12-28 13:17
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
