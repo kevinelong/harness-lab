@@ -15,7 +15,8 @@ GET / is a static page (no data, no token) that lets a browser paste a device to
 2026-12-07 no stock browser could set an Authorization header, so the surface had no person-facing client. GET /app
 (2026-12-19) serves the read-only Fleet Control grid/room and the /api/v1 read model described in
 docs/PROJECT-CONTROL-UX-PLAN-2026-12-19.md; the static page and app are shells only, every data/write call needs the
-Bearer token.
+Bearer token. /api/v1/model-state (2026-12-28) is the model-state tile read model built by tools/model_state.py,
+which shows null with a named reason for any field its sources cannot supply, never 0.
 
     python tools/manager.py --selftest                    # proves auth, the verbs, idempotent writes, no shell path
     python tools/manager.py --unblock <repo> --row <id> --text "why"   # the desk unblock, no HTTP and no token
@@ -1828,6 +1829,21 @@ def project_snapshot(name, root):
     }
 
 
+def model_state_tile():
+    """Read model for Fleet Control's model-state tile (tools/model_state.py).
+
+    Read-only: built from MODEL_STATE_FIXTURE when set (the recorded gate fixture), else from
+    the live llama-server at MODEL_STATE_URL, with nvidia-smi and MODEL_STATE_MOE_LOG. Every
+    field a source cannot supply comes back null with a named reason, never 0 (the show rule).
+    """
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    import model_state
+    return model_state.collect(fixture=os.environ.get('MODEL_STATE_FIXTURE'),
+                               url=os.environ.get('MODEL_STATE_URL'),
+                               moe_log=os.environ.get('MODEL_STATE_MOE_LOG'))
+
+
 def project_list():
     out = []
     for name, root in sorted(ROOTS.items()):
@@ -2397,6 +2413,10 @@ def make_handler(tokens):
                                  '.json': 'application/json; charset=utf-8'}.get(ext, 'text/plain; charset=utf-8')
                         self._send_raw(200, body, ctype)
                         return
+                if len(parts) == 3 and parts[1] == 'v1' and parts[2] == 'model-state':
+                    self._send(200, model_state_tile())
+                    return
+
                 if len(parts) == 3 and parts[1] == 'v1' and parts[2] == 'stream':
                     self._stream_projects()
                     return
@@ -2680,6 +2700,25 @@ def selftest():
     check('attention: an empty queue is idle', attention_state({'blocked': 0})['state'] == 'idle')
     s, _ = get('/api/v1/projects', 'not-a-token')
     check('the project API refuses an unauthenticated caller', s == 401, 'code=%d' % s)
+    ms_fixture = os.path.join(d, 'model-state-fixture.json')
+    with open(ms_fixture, 'w', encoding='utf-8', newline='\n') as fh:
+        json.dump({'health': {'status': 'ok'},
+                   'props': {'total_slots': 1, 'default_generation_settings': {'n_ctx': 8192}},
+                   'slots': [{'id': 0, 'is_processing': False, 'n_ctx': 8192,
+                              'n_prompt_tokens': 0, 'n_decoded': 0}],
+                   'metrics': None, 'nvidia_smi': None, 'moe_cache_log': [], 'requests': []}, fh)
+    os.environ['MODEL_STATE_FIXTURE'] = ms_fixture
+    s, _ = get('/api/v1/model-state', 'not-a-token')
+    check('the model-state API refuses an unauthenticated caller', s == 401, 'code=%d' % s)
+    s, tile = get('/api/v1/model-state', ctrl)
+    os.environ.pop('MODEL_STATE_FIXTURE', None)
+    check('the model-state tile is served with null plus a reason, never 0',
+          s == 200 and isinstance(tile, dict) and tile.get('state') == 'idle'
+          and tile.get('decode_tps') is None and tile.get('vram_used_mib') is None
+          and tile.get('expert_cache_hit_pct') is None
+          and isinstance(tile.get('reasons'), dict) and 'decode_tps' in tile['reasons']
+          and 'vram_used_mib' in tile['reasons'] and 'expert_cache_hit_pct' in tile['reasons'],
+          'code=%s tile=%r' % (s, tile))
     s, snaps = get('/api/v1/projects', ctrl)
     snap = next((x for x in (snaps or {}).get('projects', []) if x['repo'] == 'selftest-repo'), None)
     check('the snapshot lists the selftest project with counts, state and questions',
