@@ -1,0 +1,12 @@
+# Fleet Control's model-state tile: local-serving dashboard candidates (llama-server, LM Studio, custom) compared on the fields they expose - model-state-tile-dashboard-candidates
+
+Task: model-state-tile-dashboard-candidates
+Started: 2026-12-28 09:14
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
