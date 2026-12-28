@@ -24,6 +24,13 @@ pull 2026-12-20 and third pull 2026-12-21 the same way.
   `raw/manifest.json` and kept in `raw/manifest-part5.json`. Numbered **newest first** within the
   new window (`188` = 2026-12-21 6:17 AM, `201` = 2026-12-20 4:31 PM). The same Chrome-window
   setup was needed.
+- **Pull 4 (2026-12-28):** the album showed **91 newer items** (Dec 21 07:40 → Dec 28 06:53),
+  downloaded to `raw/202.jpg` … `raw/292.jpg` at `=w1600` through the relay tab (photo page,
+  first `photos.fife.usercontent.google.com/pw/...` image at `=w1600`, in-page `fetch` with
+  credentials; each file checked for the JPEG magic `FF D8`). Entries appended to
+  `raw/manifest.json` and kept in `raw/manifest-part6.json`. Numbered **newest first** within the
+  new window (`202` = 2026-12-28 6:53 AM, `292` = 2026-12-21 7:40 AM). Needed a Chrome window
+  opened on `photos.google.com` because the attached relay profile had no window.
 
 Originals were not modified or deleted; nothing was uploaded.
 
@@ -65,9 +72,19 @@ and 8 skipped).
 (`raw/188.jpg`), no new captures. **Backlog cleared:** triaged `042`-`085` (44 captures:
 6 kept — 043, 044, 051, 052, 053, 057 — and 38 skipped).
 
-**201 of 201 triaged** (`001`-`201`): 3 non-AI SMS + 150 skipped non-AI captures (see
-`SKIPPED.md`), **48** AI/LLM posts with sidecars. `TLDR.md` carries the synthesis and the
-table. **0 captures remain untriaged.**
+**2026-12-28 (later run) — CORRECTION of the Dec 22-27 "no new captures" entries.** The album
+was re-read after opening a Chrome window on the relay (the attached profile had no window) and
+the newest tile is **Dec 28, 2026, 6:53:14 AM**; the anchor scan collected **91 captures** dated
+**Dec 21 07:40 → Dec 28 06:53**, i.e. everything after `raw/188.jpg` (Dec 21 6:17:11 AM). The
+Dec 22-27 checks reported no captures newer than Dec 21 6:17:11 AM; those captures are in the
+album. **Pull 4** downloaded all 91 to `raw/202.jpg` … `raw/292.jpg` at `=w1600` via the relay
+tab's in-page fetch (entries appended to `raw/manifest.json`, kept in `raw/manifest-part6.json`;
+numbered newest-first within the new window). Nothing in Google Photos was modified.
+Triage today covered `202`-`217` (16 captures: 2 kept — 204, 212 — and 14 skipped).
+
+**292 of 292 pulled; 217 triaged** (`001`-`217`): **50** AI/LLM sidecars and **167** skipped
+non-AI captures (see `SKIPPED.md`); **75 remain untriaged** (`218`-`292`). `TLDR.md` carries the
+synthesis and the table.
 
 Each kept item gets `<NNN>.md` alongside with transcription, notes, links and branches; non-AI
 items go to `SKIPPED.md` by number and category so coverage stays auditable.

@@ -159,5 +159,22 @@ Every number is accounted for. Anything not listed here has a sidecar `<NNN>.md`
 | 084 | 2026-10-04 22:15 | Google AI overview: 'companion' word list (Akteur, actor, intelligent agent, ...) | domain search query |
 | 085 | 2026-10-04 15:47 | Digital Pool app: tournament results page (Carter G. & Stacie L. 1st, $480) | pool / league app |
 
-**All 201 captures are triaged** (`001`-`201`): 47 kept with sidecars, 154 skipped here.
+| 202 | 2026-12-28 06:53 | challenge.com tournament standings (Daron Wallace rank 1, Chris Johnston 2, ...) | pool / league app |
+| 203 | 2026-12-28 06:30 | Google result: `rgstephens/fargo-skill` CLI for FargoRate ratings, `--json` output, Homebrew install | pool / league tool (structured CLI, no LLM claim) |
+| 205 | 2026-12-27 18:41 | challenge.com "Final Results": 1st Daron Wallace 5-1, 2nd Chris Johnston 3-1 | pool / league app |
+| 206 | 2026-12-27 18:18 | 'Player Search' app, query shows 2 players "Erica Hernandez" (Chicago IL 430; OR 479) | pool / league app |
+| 207 | 2026-12-27 12:03 | Facebook reel (Darian Williams): "One of the most famous trauma therapies ... found by accident on a walk in the park"; PTSD/ADHD + EMDR citations, 46K likes | medical / mental health |
+| 208 | 2026-12-27 12:03 | Same reel, second frame (Spencer et al. 2016 citation) | medical / mental health |
+| 209 | 2026-12-27 12:03 | Same reel, third frame (Bryant et al. 2023 exercise citation) | medical / mental health |
+| 210 | 2026-12-27 12:02 | Same reel, fourth frame (Nijdam et al. 2026 walk-and-talk RCT) | medical / mental health |
+| 211 | 2026-12-27 12:02 | Same reel, fifth frame (Shapiro 1989 EMDR citation) | medical / mental health |
+| 213 | 2026-12-26 17:35 | llama.cpp terminal, earlier frame of 212 (Gemma-4 E4B phone run) | duplicate view (see 212.md) |
+| 214 | 2026-12-26 17:30 | llama.cpp terminal, earlier frame of 212 (tail of the same session) | duplicate view (see 212.md) |
+| 215 | 2026-12-26 16:50 | Facebook ad: Rack Theory "Complete Pool System" $34 PDF download | advertisement |
+| 216 | 2026-12-26 15:56 | Facebook post (Kevin Ernest Long): Village Inn Sunday tournament Dec 27 2026 + comment | pool / social |
+| 217 | 2026-12-26 15:42 | Facebook ad: Rack Theory, second view | advertisement |
+
+**292 captures pulled; 217 triaged** (`001`-`217`): 50 kept with sidecars, 167 skipped here;
+**75 remain untriaged** (`218`-`292`, pulled 2026-12-28 as Pull 4).
 `042`-`085` triaged 2026-12-28 (38 skipped, 6 kept: 043, 044, 051, 052, 053, 057).
+`202`-`217` triaged 2026-12-28 (14 skipped, 2 kept: 204, 212).

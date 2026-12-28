@@ -388,3 +388,15 @@ Dated, appended rather than woven into the rows above, so a row's original readi
   Interview with Colin Percival"* (**10:05:56Z**, an HN link, tags technical-debt /
   coding-agents). The row's question (*any new instrument?*) is answered **no instrument**
   for the twelfth scan running. `HARNESS-NEWS-2026-12-27.md` §8.
+- **2026-12-28 — Simon Willison: checked, nothing in window, no instrument.** The feed's
+  newest entry is still 2026-12-27T12:25:25Z ("Publishing Git repos with a static site
+  generator"), with 11:54:04Z ("Endings and Beginnings") and 10:05:56Z (Colin Percival
+  interview) below it, all read on 12-27; nothing after the window start 16:15Z. Row's
+  question answered **no instrument** for the thirteenth scan running.
+  `HARNESS-NEWS-2026-12-28.md` §8.
+- **2026-12-28 — Kent Beck: read, moved, no claim readable.** The newsletter feed shows a new
+  post, "Human Need: Economics OrXX Through Humanity" (**2026-12-28T15:42:30Z**); the page
+  fetched (200) but its body is script-rendered/paywalled and no text was extracted, so no
+  claim is attributed and the row's question (*is "augmented coding" producing a measurable
+  practice?*) gains nothing measurable from this post. Earlier Beck findings stand (`12-14`,
+  `12-22`, `12-26`). `HARNESS-NEWS-2026-12-28.md` §8.

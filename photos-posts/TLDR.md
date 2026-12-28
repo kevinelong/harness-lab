@@ -1,13 +1,16 @@
 # Phone screenshots — TL;DR (work in progress)
 
-**201 phone captures** (2026-10-04 → 2026-12-21): the original 85-item window (Oct 4–Nov 11) was
-pulled 2026-11-12, 102 more (Nov 12–Dec 19) were pulled 2026-12-20, and 14 more (Dec 20–21)
-were pulled 2026-12-21. **All 201 triaged** (`001`-`201`): 3 non-AI SMS + 150 skipped non-AI captures (see `SKIPPED.md`) and
-**48** AI/LLM sidecars. **0 remain untriaged** (`042`-`085` cleared 2026-12-28: 6 kept, 38 skipped).
+**292 phone captures** (2026-10-04 → 2026-12-28): the original 85-item window (Oct 4–Nov 11) was
+pulled 2026-11-12, 102 more (Nov 12–Dec 19) were pulled 2026-12-20, 14 more (Dec 20–21)
+were pulled 2026-12-21, and **91 more (Dec 21 07:40 → Dec 28 06:53)** were pulled 2026-12-28 as
+Pull 4. **217 of 292 triaged** (`001`-`217`): **50** AI/LLM sidecars and **167** skipped non-AI
+captures (see `SKIPPED.md`); **75 remain untriaged** (`218`-`292`). `042`-`085` cleared 2026-12-28
+(6 kept, 38 skipped); `202`-`217` cleared 2026-12-28 (2 kept — 204, 212 — 14 skipped).
 
 Numbering: `001`-`085` are newest-first within the Oct 4–Nov 11 pull; `086`-`187` are newest-first
-within the Nov 12–Dec 19 pull; `188`-`201` are newest-first within the Dec 20–21 pull (appended
-so existing sidecars keep their numbers).
+within the Nov 12–Dec 19 pull; `188`-`201` are newest-first within the Dec 20–21 pull; `202`-`292`
+are newest-first within the Pull 4 window (Dec 21 07:40 → Dec 28 06:53), appended so existing
+sidecars keep their numbers.
 
 Full index, provenance and per-item sidecars: one `<NNN>.md` per kept capture, transcription
 included. `SKIPPED.md` records what was rejected and why.
@@ -64,6 +67,8 @@ included. `SKIPPED.md` records what was rejected and why.
 | 052 | X reply (hnh092) | RTX 3060 12 GB + i9 + 64 GB running a local LLM: decode 45.4 t/s, prefill 933 t/s, VRAM 11.9/12 GB, 3,307 experts cached, context 24%; "long context slow, coding okay"; dashboard table with VRAM hit rate | Local envelope + a serving dashboard field list; long-context prefill wall |
 | 053 | X post (ponkcoding) | Strata 0.1.44.1, Qwen3.8-Flash-Next-IQ3_S, RTX 5080: decode 124.8–134.6 t/s, prefill 3,324–3,860 t/s at 4K–128K, TTFT 1.27–33.45 s, expert cache hit 0.84–0.89, MTP drafts accepted 73–84%; reply: "it's the time to first token" | Complete engine table (MTP acceptance + expert cache hit + TTFT) we can A/B on our own pack |
 | 057 | Instagram reel (rupanayism) | "run an 80B model in 4.3 GB of RAM": expert weights stream off disk, Qwen3-Next-80B 4-bit = 4.3 GB RAM + 42 GB disk, 35B on iPhone 17 ~1 tok/s, ~3B params fire per token | Disk-streamed MoE envelope and the "writes big, recalls small" generation-vs-recall claim |
+| 204 | Threads `utkarsh.gen` (AI Threads) + reply `readcertain` | "3 labs dropped looped-layer models in 72 hours": NVIDIA Dory2.0 (4B) SWE-bench 47.1→65.5 by looping 4x, GLM-5.4 (28 layers twice), Neutrino-2 (4.8 GB); reply cites Epoch AI (22 Dec): open model that fits a 48 GB MacBook Pro takes 11.2 months to match the best, lag 6.3→16.2 months | Looped-depth architecture as a third envelope axis beside size and quantisation; same family as 154/155; vendor claims unlinked, reply secondary |
+| 212 | Android terminal (`llama.cpp` b0) | Gemma-4 E4B `Q4_K_M` on a phone: `-c 8192`, `-ctk/-ctv q8_0`, `--no-mmap`, `--reasoning off` + `enable_thinking=false`; one prompt at prompt 17.2→44.8 t/s and generation 3.2→4.4 t/s; the "reasoning off" reply still printed a Structure Plan | Phone-class local slot envelope and a flag that did not remove the visible reasoning; one prompt, one device, no grading |
 
 ## What crosses them
 
@@ -93,11 +98,14 @@ included. `SKIPPED.md` records what was rejected and why.
 
 ## Status
 
-`001`-`201` done (**201 captures: 48 sidecars, 153 skipped**; `142`-`153` triaged 2026-12-24: 4
-kept, 8 skipped; `154`-`165` triaged 2026-12-25: 3 kept — 154, 155, 160 — 9 skipped;
-`166`-`177` triaged 2026-12-26: 2 kept — 167, 170 — 10 skipped; `178`-`187` and `040`-`041`
-triaged 2026-12-27: 4 kept — 181, 187, 040, 041 — 8 skipped; `042`-`085` triaged 2026-12-28:
-6 kept — 043, 044, 051, 052, 053, 057 — 38 skipped).
-**0 remain untriaged.** The 2026-12-28 Google Photos check found no capture
-newer than Dec 21 6:17 AM. Nothing in Google Photos was modified; the album auto-archives
-after 30 days, so `raw/` is the durable copy.
+`001`-`217` done (**292 captures pulled: 50 sidecars, 167 skipped, 75 untriaged**; `142`-`153`
+triaged 2026-12-24: 4 kept, 8 skipped; `154`-`165` triaged 2026-12-25: 3 kept — 154, 155, 160 —
+9 skipped; `166`-`177` triaged 2026-12-26: 2 kept — 167, 170 — 10 skipped; `178`-`187` and
+`040`-`041` triaged 2026-12-27: 4 kept — 181, 187, 040, 041 — 8 skipped; `042`-`085` and
+`202`-`217` triaged 2026-12-28: 8 kept — 043, 044, 051, 052, 053, 057, 204, 212 — 52 skipped).
+**75 remain untriaged** (`218`-`292`). The 2026-12-28 Google Photos check found the album's
+newest tile at **Dec 28, 2026, 6:53:14 AM** — 91 captures dated Dec 21 07:40 → Dec 28 06:53,
+pulled as Pull 4. The Dec 22-27 checks had reported no captures newer than Dec 21 6:17:11 AM;
+those 91 are in the album now (corrected in the README, 2026-12-28).
+Nothing in Google Photos was modified; the album auto-archives after 30 days, so `raw/` is the
+durable copy.
