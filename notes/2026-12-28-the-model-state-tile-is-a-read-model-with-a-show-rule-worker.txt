@@ -1,0 +1,12 @@
+# Fleet Control's model-state tile: a read model over llama-server's /health, /props, /slots, /metrics and nvidia-smi that shows null with a reason, never 0 - the-model-state-tile-is-a-read-model-with-a-show-rule
+
+Task: the-model-state-tile-is-a-read-model-with-a-show-rule
+Started: 2026-12-28 11:29
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
