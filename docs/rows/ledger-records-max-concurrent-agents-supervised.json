@@ -1,0 +1,17 @@
+{
+  "id": "ledger-records-max-concurrent-agents-supervised",
+  "title": "The supervisor envelope is measured: max concurrent agents supervised per session and the policy cap recorded in evidence",
+  "acceptance": "python tools/gate-supervisor-envelope.py must exit 0: tools/supervisor-envelope.py --selftest exits 0 and prints a numeric max concurrency from a synthetic ledger fixture, --repo prints the running count with the declared cap 2, and docs/evidence/ledger-records-max-concurrent-agents-supervised.md records the measured number and names plan-state.db; python tools/check-docs.py --root . must exit 0",
+  "note": "source: photos-posts/043.md ('I'm kinda burnt out talking with 5~6 agents at the same time. I'm done with that.' - a supervisor envelope of 5-6 concurrent agents). Our two-worker cap is policy (AGENTS.md), not measured: nothing in the ledger reports how many agents were actually live at once. Add tools/supervisor-envelope.py that reads logs/plan-state.db (status='running' rows, claimed/updated stamps) and reports max concurrent running rows seen, the current running count and the declared cap 2, with a --selftest over a synthetic sqlite fixture; write the measured value into the evidence note. Read-only over the ledger; no policy change.",
+  "files": [
+    "tools/supervisor-envelope.py",
+    "tools/gate-supervisor-envelope.py",
+    "docs/evidence/ledger-records-max-concurrent-agents-supervised.md"
+  ],
+  "kind": "feature",
+  "size": "small",
+  "budget": 20,
+  "origin": "market",
+  "status": "pending",
+  "position": 78
+}

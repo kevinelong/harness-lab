@@ -1,0 +1,16 @@
+{
+  "id": "model-state-tile-dashboard-candidates",
+  "title": "Fleet Control's model-state tile: local-serving dashboard candidates (llama-server, LM Studio, custom) compared on the fields they expose",
+  "acceptance": "python tools/gate-model-state-tile-candidates.py must exit 0: docs/evidence/model-state-tile-dashboard-candidates.md cites source 052, considers llama-server, LM Studio and a custom panel, covers prefill, decode, VRAM and context fill, and states a recommendation; python tools/check-docs.py --root . must exit 0",
+  "note": "source: photos-posts/052.md (photo of a local-LLM dashboard: model state, decode 45.4 t/s, prefill 933 t/s, VRAM 11.9/12 GB, 3,307 experts cached, context fill 24%, per-request VRAM hit-rate/duration table). Fleet Control has no model-state tile yet. Edit-only row: compare llama-server --metrics + its webui, LM Studio, and a custom panel on which of those fields each exposes (read local docs/help; no installs), recommend one shape for a Fleet Control 'model' tile, and list the exact fields it would show. No model run and no change to control_ui.html in this row.",
+  "files": [
+    "tools/gate-model-state-tile-candidates.py",
+    "docs/evidence/model-state-tile-dashboard-candidates.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 20,
+  "origin": "market",
+  "status": "pending",
+  "position": 81
+}

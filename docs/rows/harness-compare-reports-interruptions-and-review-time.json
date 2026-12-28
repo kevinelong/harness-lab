@@ -1,0 +1,18 @@
+{
+  "id": "harness-compare-reports-interruptions-and-review-time",
+  "title": "harness-compare reports interruptions per task and post-hoc review minutes as first-class columns",
+  "acceptance": "python tools/gate-compare-interruptions.py must exit 0: tools/compare-attention-metrics.py --selftest exits 0 and prints interruptions_per_task and review_minutes from a synthetic attempt record, tools/harness-compare.py references both keys, and docs/evidence/harness-compare-reports-interruptions-and-review-time.md states where each is captured or not captured; python tools/check-docs.py --root . must exit 0",
+  "note": "source: photos-posts/051.md (reply: 'Proactive trades fewer check-ins for more diff review on your end, which is the right trade once you trust your review habit'). tools/harness-compare.py already records wall time, tokens and gates passed, but has no attention-cost columns: interruptions per task (approval prompts / check-ins) and post-hoc review minutes. Add tools/compare-attention-metrics.py (pure parse + selftest over a synthetic attempt record: count of interruptions, review minutes, cost per gate), wire those two keys into harness-compare.py's report, and record in evidence which record fields they read (or that the attempt schema does not yet carry them, naming the field). No model runs.",
+  "files": [
+    "tools/compare-attention-metrics.py",
+    "tools/harness-compare.py",
+    "tools/gate-compare-interruptions.py",
+    "docs/evidence/harness-compare-reports-interruptions-and-review-time.md"
+  ],
+  "kind": "feature",
+  "size": "medium",
+  "budget": 60,
+  "origin": "market",
+  "status": "pending",
+  "position": 80
+}

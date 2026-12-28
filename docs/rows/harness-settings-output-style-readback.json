@@ -1,0 +1,16 @@
+{
+  "id": "harness-settings-output-style-readback",
+  "title": "Harness output-style and approval settings are read back from config and a run log, not believed",
+  "acceptance": "python tools/gate-harness-settings-readback.py must exit 0: docs/evidence/harness-settings-output-style-readback.md has Setting | Value | Observed effect entries, names outputStyle/proactive and approvalMode, and names the config file and a run/driver log it read; python tools/check-docs.py --root . must exit 0",
+  "note": "source: photos-posts/051.md (X thread: Claude Code '/config outputStyle=proactive' - 'do more and pester less often'; reply: proactive trades fewer check-ins for more diff review on your end, 'taking a couple of days to notice is the tell'). Read-back row: inspect our harness config (omp config.yml, plan-loop driver args, harness-lab runner) for output-style / approval-mode / interruption settings, record each with where it is declared, its value, and what in a real run or driver log shows its effect (or state 'no effect observed in this run' with the log named). Edit-only, no model runs.",
+  "files": [
+    "tools/gate-harness-settings-readback.py",
+    "docs/evidence/harness-settings-output-style-readback.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 20,
+  "origin": "market",
+  "status": "pending",
+  "position": 79
+}

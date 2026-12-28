@@ -1,0 +1,17 @@
+{
+  "id": "fleet-control-shows-the-blocking-edge",
+  "title": "Fleet Control shows which rows block which: blocking edges over the tile grid from shared declared files and depends_on",
+  "acceptance": "python tools/gate-control-blocking-edge.py must exit 0: python tools/manager.py --selftest prints a PASS line containing 'blocking edge', tools/manager.py computes blocking_edges from declared files and depends_on and the snapshot carries it, tools/control_ui.html renders it, and python tools/check-docs.py --root . must exit 0",
+  "note": "source: photos-posts/043.md (Skool AI Threads post: agents control HUD WIP - 'The workflow tool is working and it can be mounted on to this system as the navigation map ( whenever one idea has the design blueprint) for keep these kids on the leash'). Our grid and room show a row's state (pending/running/blocked/done) but not the blocking edge: row B waits on row A through a shared declared file or depends_on. Add a blocking_edges computation in tools/manager.py (per row: blocked_by rows sharing a declared file or depends_on; and what it blocks), expose it in the project snapshot and room payload, render it on the tile (e.g. 'blocked by <row>') and in the room, and add a manager.py --selftest PASS line 'blocking edge ...'. No change to dispatch policy.",
+  "files": [
+    "tools/manager.py",
+    "tools/control_ui.html",
+    "tools/gate-control-blocking-edge.py"
+  ],
+  "kind": "feature",
+  "size": "medium",
+  "budget": 60,
+  "origin": "market",
+  "status": "pending",
+  "position": 77
+}
