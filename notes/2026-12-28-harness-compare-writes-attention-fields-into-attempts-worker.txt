@@ -1,0 +1,12 @@
+# harness-compare writes interruptions and review_minutes into each attempt record from a transcript count and a named review sidecar - harness-compare-writes-attention-fields-into-attempts
+
+Task: harness-compare-writes-attention-fields-into-attempts
+Started: 2026-12-28 10:44
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
