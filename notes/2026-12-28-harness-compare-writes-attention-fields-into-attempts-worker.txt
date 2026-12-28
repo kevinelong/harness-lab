@@ -5,8 +5,40 @@ Started: 2026-12-28 10:44
 
 ## What this turn changed
 
+- tools/attention-fields.py (new, stdlib only): --selftest; --interruptions <transcript> counts lines matching
+  (?i)\b(approve|approval|allow this command|permission request)\b and prints one JSON integer (0 for an existing
+  transcript with none; exit 2 naming the file when missing); --review-minutes <sidecar.json> --key
+  <harness/task/session> prints one JSON number, or JSON null naming the key on stderr when the key is absent
+  (missing/malformed sidecar exits 2 naming the file). Exports count_interruptions, load_sidecar, review_minutes.
+- tools/harness-compare.py: loads tools/attention-fields.py; adds --review-minutes <sidecar.json> (validated in
+  main, threaded through run() into run_matrix()); every kind: attempt record now carries interruptions (int from
+  the session transcript, null for a refusal before any session ran) and review_minutes (sidecar value or null);
+  docstring and report footnote updated; selftest asserts both fields on all attempts and runs a stub printing two
+  approval lines per session plus a sidecar key -> interrupts 2, review_minutes 2.5, row 2.0 / 2.5, and a
+  sidecar-less stub -> 0 / null.
+- docs/evidence/harness-compare-writes-attention-fields-into-attempts.md: prompt markers, sidecar schema, what
+  stays not captured, gate and selftest outputs.
+
 ## What was measured
+
+- python tools/attention-fields.py --selftest: ok; prints interruptions=3 review_minutes=4.5; exit 0.
+- CLI on temp files: none.txt -> 0, three.txt -> 3, sidecar present key -> 4.5, absent key -> null (exit 0,
+  key named on stderr).
+- python tools/harness-compare.py --selftest: selftest ok (12 tasks x 5 stub harnesses ...), exit 0 (~203 s).
+- python tools/gate-attention-fields.py: OK, exit 0.
+- python tools/gate-compare-interruptions.py: OK, exit 0.
+- python tools/compare-attention-metrics.py --selftest: ok, exit 0 (aggregation contract unchanged).
+- python tools/check-docs.py --root .: ok, exit 0.
 
 ## Not done, and why
 
+- No model run: the row's contract and evidence are the stub selftest and CLI on synthetic files.
+- Historical results files still print `not captured` for both columns (their attempt records predate these
+  fields); reports regenerated from them are unchanged.
+
 ## What is now fragile
+
+- Interruptions are a count of transcript lines, so a harness prompt that never enters the captured output
+  (e.g. an interactive terminal UI) is not counted; 0 for bypassed-approval arms is a measured 0 of transcript
+  prompt lines only.
+- review_minutes stays a human-recorded sidecar value; absent key/no sidecar is null (not captured), by design.
