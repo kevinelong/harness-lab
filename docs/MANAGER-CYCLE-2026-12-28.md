@@ -255,3 +255,51 @@
   `3fa761d..4533643 master`; preflight -> released. local-llm-lab: `python tools/gate-ttft-aggregate.py` at base ->
   `gate: FAIL - tools/ttft-latency-probe.py has no --aggregate option`, exit 1; `check-docs --root .` -> 36 rows,
   PLAN.json agrees, ok; `git push` -> `00566d3..46aa950 main`; preflight -> released.
+
+## Manager cycle 12:00 (local-llm-lab row live; harness-lab dry: one fresh row queued)
+
+- **Measured at start.** Held PRs: none (`gh pr list --state open` -> `[]` on iimage, harness-lab, local-llm-lab,
+  zimage-native). Review PRs: none. Ledgers (`plan-status.ps1`): harness-lab pending 0 | running 0 | done 77 | blocked 0
+  of 77 (`the-model-state-tile-is-a-read-model-with-a-show-rule` landed 11:36 at `ee833a0`); local-llm-lab pending 0 |
+  running 1 | done 36 | blocked 0 of 37 - a new row `deepseek-v4-1-flash-1214-uncensored-iq2-xxs-is-archived` (kind
+  none, size long, budget 240; archive-only, 198.85 GiB) was queued by the Plan 1 disk-cleanup session at 11:50 (row +
+  `tools/gate-deepseek-archive.py` + `docs/WATCH-LATER-TOPICS-2026-12-28.md` untracked at 12:00, committed `c33fe39`)
+  and claimed 12:01:06 by fleet-round (`logs/run-plan.pid`, worker omp pid 10888 started 12:01:10 in
+  `local-llm-lab-work\deepseek-v4-1-flash-1214-uncensored-iq2-xxs-is-archived`; live, untouched). Its 11:59:45 attempt
+  bounced `rounds=0 ... nothing runnable (done=36, pending=1)` while the row sat uncommitted in a dirty tree - the known
+  dirty-tree bounce, resolved when the writer committed, not a checker defect. iimage pending 0 | done 237 | blocked 0 of
+  237; zimage-native (`C:\Users\kevin\zimage\zimage-native`) pending 0 | done 1 | blocked 1 of 2 (`port-gaps`
+  decide-fate, not a checker defect); diagram-bench (`C:\Users\kevin\ai_bench\image-models-20261020`) pending 1 frozen
+  under `noRounds` (Q71); every other readable queue pending 0; unreadable unchanged (quotes, micro, tek-tube,
+  goproverbs, ace-shot-diagrams). Host 31.82 GiB free physical, 49.58 GiB commit headroom; C: 120.66 GiB, **D: 236.41
+  GiB free**; WSL not running; `omp-fleet-round` Ready (the live round runs outside the tick), `omp-manager-cycle`
+  Running (this cycle).
+- **Nightly 2026-12-28** unchanged from 08:30-11:00: iimage wheel-storm flake, fourth consecutive night; every other
+  readable project passed. No new failure.
+- **Q75 answered (not by a cycle).** Plan 1 disk cleanup moved the archive to `C:/Users/kevin/models-archive` (116 GiB;
+  local-llm-lab commit `3af0747`, "D: 237 GiB free"); `D:` 236.41 GiB free at 12:01, so the NemoChonk pack and the new
+  198.85 GiB DeepSeek archive row fit. Recorded in `docs/QUESTIONS-2026-12-28.md` as Answered and closed here.
+- **No merge, no checker fix, no repair row** (local-llm-lab's head row is claimable and running; the only blocked row
+  is the decide-fate one).
+- **Decided: queue ONE fresh row in harness-lab, which went dry at 11:36.** From the landed tile row's Limit ("the
+  nvidia-smi parser already reads utilization/temperature/power but build_tile drops them, and the tile stops at the 7
+  headline fields") and the candidates evidence fields 1, 6, 8, 10: queued
+  `the-model-state-tile-reports-gpu-queue-and-kv-reuse` (position 84, feature, medium, budget 45) with gate
+  `tools/gate-model-state-gpu-queue.py`, commit `03a4600`, pushed to `origin/master`. Gate fails at base (exit 1: 11
+  new fields absent from `--from-fixture` and `--selftest`: gpu_name, gpu_utilization_pct, gpu_temperature_c,
+  gpu_power_w, requests_processing, requests_deferred, n_busy_slots_per_decode, kv_cache_cached_tokens, model_path,
+  build_info, n_ctx). Full fixture expects util 100.0, temp 86.0, power 169.0, requests_processing 1,
+  requests_deferred 2, n_busy_slots_per_decode 1, kv_cache_cached_tokens 512, model_path
+  `C:/models/qwen/qwen3-30b-a3b-q4_k_m.gguf`, build_info `b13385-451ada1`, n_ctx 8192, decode_tps 45.4 unchanged; bare
+  fixture null + reasons naming nvidia-smi/metrics/props; a supplied `requests_processing 0` stays 0. Metric names
+  verified in the local llama.cpp b13385 source (`server-task.cpp` `to_metrics`: prompt_tokens_cached_total,
+  requests_processing, requests_deferred, n_busy_slots_per_decode; `server-context.cpp` `/props`: model_path,
+  build_info). Ledger now pending 1 | running 0 | done 77 | blocked 0 of 78; preflight -> `released - gate: FAIL -
+  selftest output does not print gpu_name`.
+- **Left for Kevin:** Q71 diagram-bench frozen; Q73 android 0.1.5 provenance; Q74 score routing; zimage-native
+  `port-gaps` decide-fate; iimage wheel-storm wall-clock assertions. Q75 closed.
+- **Checks after last edit:** `python tools/gate-model-state-gpu-queue.py` at base -> `gate: FAIL` exit 1 with the named
+  missing fields; `python tools/check-docs.py --root .` -> 678 md, ok, exit 0; `run-plan.ps1 -Main master -Preflight
+  -DryRun` -> released; `plan-status.ps1` on harness-lab (pending 1 | done 77 of 78) and local-llm-lab (running 1,
+  untouched); `gh pr list --state open` -> `[]` on four repos; disks via Win32_LogicalDisk (C: 120.66 GiB, D: 236.41
+  GiB); `git push` -> `ee833a0..03a4600 master`.
