@@ -377,3 +377,53 @@
   missing items; `python tools/check-docs.py --root .` -> 681 md, ok, exit 0; `python tools/check-claims.py --root .`
   -> 27 claims, ok, exit 0; `run-plan.ps1 -Main master -Preflight -DryRun` -> released; `plan-status.ps1` harness-lab
   (pending 1 | running 1 | done 77 of 79) and local-llm-lab (pending 3 | done 37 of 40); `git push` -> `e92bbb9 master`.
+
+## Manager cycle 14:15 (both live queues dry after the 13:21/14:09 rounds: one fresh row queued in each)
+
+- **Measured at start.** Held PRs: none (`gh pr list --state open` returned `[]` on ten repositories). Review PRs: none.
+  Ledgers (`plan-status.ps1`): harness-lab pending 0 | running 0 | done 79 | blocked 0 of 79 (Phase 3 row landed 13:21
+  at `601f24448`, tile row landed 13:07 at `8386ba0`); local-llm-lab pending 0 | running 0 | done 40 | blocked 0 of 40
+  (b13759 gate row landed 14:09 at `4320210e6`; the three b13759 rows all landed 13:21-14:09); iimage pending 0 |
+  running 0 | done 237 | blocked 0; zimage-native pending 0 | done 1 | blocked 1 of 2 (`port-gaps` decide-fate, work
+  handed to iimage - not a checker defect); diagram-bench pending 1 frozen under `noRounds` (Q71); every other readable
+  queue pending 0; unreadable unchanged. Host 35.89 GiB free physical, 8.5 GiB commit alloc (pagefile in use, commit
+  headroom fine); C: 115.06 GiB, D: 37.56 GiB; WSL no running distributions; `omp-manager-cycle` Running (this cycle);
+  `omp-fleet-round` last ran the local-llm-lab row at 14:09.
+- **Nightly 2026-12-28** unchanged: iimage wheel-storm flake, fourth night; harness-lab and local-llm-lab sweeps pass.
+- **No merge, no checker fix, no repair row** - no held or review PR, no blocked row proven false, no dry queue with a
+  prose head row.
+- **Decided: queue ONE fresh row in each dry queue (2 rows), both from the repos' own record, both committed and
+  pushed before this note:**
+  - harness-lab `control-panel-phase-4-attention-and-hardening` (position 86, feature, medium, budget 45) + gate
+    `tools/gate-control-phase4.py`, commit `1e6abfe` pushed to `origin/master`. From
+    `docs/PROJECT-CONTROL-UX-PLAN-2026-12-19.md` section 7 Phase 4 (says Phase 4 hardening remains queued as rows;
+    Phase 3 landed 13:21 as `601f24448`): deep links (location.hash / hashchange opens the linked room), token rotation
+    (`id="rotateToken"` -> POST /api/v1/token/rotate, old token refused), audit view (GET /api/v1/audit, bearer
+    required), per-token rate limit answering 429 + Retry-After, and `transition:none` in the prefers-reduced-motion
+    block. Three expected `manager.py --selftest` PASS lines named in the row: 'the audit view lists the committed
+    manager writes and refuses a bad token'; 'the token rotation endpoint issues a new token and refuses the old one';
+    'an excessive request rate is answered 429 with Retry-After'. Gate fails at base (exit 1, 13 named items:
+    no location.hash/hashchange, no id="rotateToken", no /api/v1/token/rotate, no /api/v1/audit references in the page
+    or the manager, no Retry-After, prefers-reduced-motion block lacks transition:none, none of the three PASS lines,
+    no evidence file). Ledger after: pending 1 | done 79 | blocked 0 of 80; preflight **released** - gate: FAIL -
+    control_ui.html has no deep link (never reads location.hash or location.search).
+  - local-llm-lab `the-latest-llamacpp-tag-b13762-is-staged-with-checksum-verified-assets` (position 36, kind none,
+    small, budget 20) + gate `tools/gate-b13762-stage.py`, commit `b3b9fa0` pushed to `origin/main`. The record: live
+    GitHub re-check at 22:20Z names release b13762 published 2026-12-28T21:49:10Z, commit
+    `5b90097e94a23f164010a16d061eb2eb60646785`, 36 assets (#35686 MiniCPM-o 5.5) - newest tag, b13760 has 0 assets;
+    b13759 was the staged tag. llama zip `llama-b13762-bin-win-cuda-13.5-x64.zip` 230,808,991 B sha256
+    `bfe7038508203c453f15a1e7b6f75c8c05102462f057679a28d20818f948f406`; cudart zip 426,314,199 B sha256
+    `c2bf4cc2...e9cba` (unchanged from b13759). Stage on C: (115 GiB free; D: 37.56 GiB). Gate fails at base (exit 1:
+    missing `C:/Users/kevin/ai_bench/staged-llamacpp-b13762/STAGE.json`). `plan-status.ps1 -Regenerate` rewrote the
+    gitignored `docs/PLAN.json` view (check-docs: 41 rows agree); ledger after: pending 1 | done 40 | blocked 0 of 41;
+    preflight **released** - gate-b13762-stage: FAIL missing STAGE.json.
+- **Observation:** local-llm-lab's `bun plan-state.ts sync` added the row to the store but wrote no view; only
+  `plan-status.ps1 -Regenerate` refreshed docs/PLAN.json, without which check-docs failed on the stale index. Worth
+  knowing for every hand-queued row in a repo whose check-docs validates the view.
+- **Left for Kevin:** Q71 diagram-bench frozen; Q73 android 0.1.5 provenance; Q74 score routing; zimage-native
+  `port-gaps` decide-fate; iimage wheel-storm wall-clock assertions.
+- **Checks after last edit:** `python tools/gate-control-phase4.py` at base -> `gate: FAIL` exit 1 with 13 named
+  items; `python tools/gate-b13762-stage.py` at base -> FAIL missing STAGE.json exit 1; `python tools/check-docs.py
+  --root .` -> harness-lab 685 md ok exit 0, local-llm-lab 538 md / 41 rows ok exit 0; `run-plan.ps1 -Preflight
+  -DryRun` -> **released** in both; `plan-status.ps1` -> harness-lab pending 1 | done 79 of 80, local-llm-lab pending 1
+  | done 40 of 41; `git push` -> harness-lab `1e6abfe master`, local-llm-lab `b3b9fa0 main`.
