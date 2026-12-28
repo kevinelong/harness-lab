@@ -133,3 +133,48 @@
 - **Left for Kevin:** Q71 diagram-bench frozen; zimage-native `port-gaps` decide-fate; Q73 android 0.1.5
   provenance; Q74 score routing; iimage wheel-storm wall-clock assertions (`events >= 200`, `longest < 100 ms`,
   `cached >= 40`, src/view.rs:67630 - still no deterministic red-at-base acceptance).
+
+## Manager cycle 10:00 (local-llm-lab dry again: one fresh row queued)
+
+- **Measured at start.** Held PRs: none. Review PRs: none. Ledgers (`plan-status.ps1`): harness-lab pending 0 |
+  running 1 | done 74 | blocked 0 of 75 - round `harness-compare-reports-interruptions-and-review-time` claimed by
+  fleet-round (driver pid 75884, worktree `plan/harness-compare-reports-interruptions-and-review-time`, live; tree
+  untouched while it ran) after `fleet-control-shows-the-blocking-edge` landed (`0379f0c`) and
+  `model-state-tile-dashboard-candidates` landed (`e3f4d45`, done 73); local-llm-lab pending 0 | done 33 | blocked 0
+  at the start - the queue went dry at ~10:06 when the-ttft-probe row landed (`891b20d`, merge
+  `plan/the-ttft-probe-measures-first-response-latency-and-inter-delta-p50`); iimage pending 0 | done 237 | blocked 0
+  of 237; zimage-native pending 0 | done 1 | blocked 1 of 2 (`port-gaps` decide-fate, unchanged, only
+  `logs/nightly.log` uncommitted); diagram-bench pending 1 frozen under `noRounds` `C:\Users\kevin\ai_bench` (Q71,
+  `recent-window-measurement`); all other readable queues pending 0; unreadable unchanged (quotes, micro, tek-tube,
+  goproverbs, ace-shot-diagrams). Host 33.8 GiB free physical (35,465,088 KB), 49.6 GiB commit headroom, C: 231.3
+  GiB, D: 30.6 GiB free; WSL Ubuntu Stopped; `omp-fleet-round` Running (the live round), `omp-manager-cycle` Running
+  (this cycle).
+- **Nightly 2026-12-28** unchanged from the 08:30/09:30 reads: iimage sweep FAIL 2887 s, `gate-press-queue` 247 s,
+  1011 passed / 1 failed (`view::decode_thread_tests::a_wheel_storm_on_999_slots_keeps_the_loop_and_keeps_what_it_decoded`),
+  fourth consecutive night at 02:30; app-driven `move-confirm-responsive` FAIL is the row PR #38 carried (landed);
+  every other readable project passed. No new failure.
+- **No merge, no checker fix, no repair row.** No held or review PR; the only blocked row is zimage-native
+  `port-gaps` (decide-fate, work handed to iimage per docs/RESUME.md - not a checker defect). No pending head row
+  in any readable queue needs a repair; harness-lab's live row was not touched.
+- **Decided: queue ONE fresh row in local-llm-lab because its queue ran dry again.** From the same 12-28 record
+  (`docs/evidence/expert-cache-hit-and-ttft.md`, `PROCESS-AND-RECOMMENDATIONS-2026-12-28.md` item 8): the ttft-probe
+  row covered `ttft_ms` and `itl_p50_ms`; the third quantity, the expert-cache hit rate, is still unparsed - llama.cpp
+  b13418/b13515 has no gauge in `--metrics` and prints `llama_moe_cache: ubatch <= 8: hits = 31053, misses = 10868
+  (0 on the CPU), hit rate = 74.08%, uploaded = 18339.75 MiB` plus `large batches: 56277 experts copied from the
+  cache, 31655.81 MiB` only at clean context free. Queued `the-moe-cache-hit-line-is-parsed-from-a-clean-exit`
+  (origin manager, position 30, kind feature, size small, budget 30) with gate `tools/gate-moe-cache-hit.py` in
+  commit `4975c76`, pushed to `origin/main`. Gate fails at base (`gate: FAIL - tools/moe-cache-hit.py is missing`,
+  exit 1); acceptance parses a synthetic clean-exit log to hits 31053, misses 10868, hit_rate_pct 74.08, uploaded_mib
+  18339.75, large_batch_experts 56277, large_batch_mib 31655.81, requires a named refusal when the line is absent,
+  plus evidence naming the four fields and `python tools/check-docs.py --root .`. A live clean-exit llama-cli run is
+  optional and subject to the memory gates; row id avoids `token` (local-llm-lab `.gitignore` `*token*`). Ledger now
+  pending 1 | done 33 | blocked 0 of 34; preflight -> `released - gate: FAIL - tools/moe-cache-hit.py is missing`.
+- **Left for Kevin:** Q71 diagram-bench frozen; zimage-native `port-gaps` decide-fate; Q73 android 0.1.5 provenance;
+  Q74 score routing; iimage wheel-storm wall-clock assertions (row candidate, gate undecided); D: 30.6 GiB free
+  blocks the quant ladder (eviction decision is Kevin's).
+- **Checks after last edit:** `python tools/gate-moe-cache-hit.py` at base -> `gate: FAIL - tools/moe-cache-hit.py is
+  missing`, exit 1; `python tools/check-docs.py --root .` -> 34 rows, PLAN.json agrees, ok; `plan-status.ps1
+  -Regenerate` rewrote the git-ignored view; `git push` -> `891b20d..4975c76 main -> main`; `run-plan.ps1 -Main main
+  -Preflight -DryRun` -> released with the named missing tool; `plan-status.ps1` on harness-lab, local-llm-lab,
+  iimage, zimage-native, image-models-20261020; `gh pr list --state open` -> `[]` on iimage, harness-lab,
+  local-llm-lab, zimage-native; driver pid 75884 alive (harness-lab round untouched).
