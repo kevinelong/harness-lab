@@ -494,3 +494,28 @@
   (server-base2.log 0 B after 5 min); a battery row that waits on a service readiness check crosses that rule.
 - **Checks after last edit:** `python tools/check-docs.py --root .` -> 689 md ok exit 0; `git status --porcelain` clean
   before the notes; notes committed and pushed to `origin/master`.
+
+## Manager cycle 23:00 (STOP CONDITION: commit headroom 0.94 GiB from the live round's own llama-server; reported, not proceeded)
+
+- **Measured at start.** Held PRs: none (`gh pr list --state open` -> `[]` on harness-lab, local-llm-lab, iimage,
+  zimage-native, plan-loop). Review PRs: none. Ledgers (`plan-status.ps1`): harness-lab pending 0 | running 0 | done 81
+  | blocked 0 of 81 (dry; `control-panel-model-state-tile` landed at `fe98716`); local-llm-lab pending 1 | running 1 |
+  done 41 | blocked 0 of 43 (`nemochonk-nano-95b-a7b-uncensored-iq2-xxs-quality-battery` re-claimed 22:48:50, driver pid
+  19932, worker pid 42592, heartbeat alive, elapsed 708 s of 300 m budget - live, untouched; `qwen4-35b-a3b-iq2-xxs-
+  quality-battery` pending behind it); iimage pending 0 | done 237; zimage-native blocked 1 of 2 (`port-gaps`
+  decide-fate, not a checker defect); diagram-bench pending 1 frozen under `noRounds` (Q71); every other readable queue
+  pending 0. Host: free physical 9.35 GiB; **commit headroom 0.94 GiB** (limit 80.98 GiB); C:/D: not re-measured this
+  cycle; WSL no running distributions; `omp-manager-cycle` Running (this cycle), `omp-fleet-round` Ready
+  (`fleet-round.log` 22:59:13 and 22:59:58 skipped: "a round already holds the driver pid local-llm-lab(19932)").
+- **STOP CONDITION - report, do not proceed.** Commit headroom 0.94 GiB is under the 4 GiB threshold. Cause this time is
+  the LIVE round's own model: `llama-server` pid 119900, started 22:58:25, 30.65 GB private / 24.53 GB working set,
+  `staged-llamacpp-b13762\bin\llama-server.exe` serving `D:/models/nemochonk-uncensored-gguf/NemoChonk-Nano-95B-A7B-
+  Preview-Uncensored-IQ2_XXS.gguf` port 8080. The dead round's 15:07 server (pid 118896, Q76) is gone. Nothing killed:
+  this is the round's intended resident model while a row runs, and the fleet-round gate refuses all rounds regardless
+  while a round is live. Addendum appended to Q76.
+- No merge, no checker fix, no repair row, no fresh rows (stop condition; harness-lab is dry and local-llm-lab has a
+  claimable pending row behind the live one). Nightly unchanged (iimage wheel-storm flake, 4th night).
+- Left for Kevin: Q76 addendum (live round's model is the headroom holder), Q71, Q73, Q74, zimage-native `port-gaps`,
+  iimage wheel-storm wall-clock assertions.
+- **Checks after last edit:** `python tools/check-docs.py --root .` -> ok exit 0; notes committed and pushed to
+  `origin/master`.

@@ -44,3 +44,11 @@ Question for Kevin: may the manager stop a model server whose owning session has
 `llama-quality-base2`, the whole tree - shell worker 19824 and child 118896, because a service pid is the wrapper, not
 the process tree - 2026-11-18)? If yes, a cycle can restore headroom and let `fleet-round` run; if no, the fleet is
 stalled until a person stops it.
+
+**Addendum 2026-12-28 23:05 (manager cycle):** pid 118896 is gone; the resident server is now pid 119900, started
+22:58:25 from `ai_bench\staged-llamacpp-b13762\bin\llama-server.exe` (model
+`D:/models/nemochonk-uncensored-gguf/NemoChonk-Nano-95B-A7B-Preview-Uncensored-IQ2_XXS.gguf`, template
+`ai_bench\nemochonk-quality-20261229-b\template-base.jinja`) and it belongs to the **live** local-llm-lab round
+`nemochonk-nano-95b-a7b-uncensored-iq2-xxs-quality-battery`, re-claimed 22:48:50 (driver pid 19932, worker pid 42592,
+heartbeat alive). Commit headroom 0.94 GiB (limit 80.98 GiB) - still under the manager's 4 GiB stop threshold, but a
+round's own resident model is the intended state during a row; the qwen4 row stays pending behind it.
