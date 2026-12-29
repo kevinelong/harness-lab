@@ -1,0 +1,16 @@
+{
+  "id": "key-shape-scan-of-notes-and-photos-posts",
+  "title": "A read-only key-shape scan of notes/, photos-posts/ and git log reports hits by path and pattern, and the destructive_guard posture is recorded",
+  "acceptance": "python tools/gate-key-shape-scan.py must exit 0: docs/evidence/key-shape-scan-2026-12-29.md records a read-only scan over notes/, photos-posts/ and git log for key/password shapes, gives hit counts by pattern and path (no secret value printed, redacted), states that no secret was printed, and records the destructive_guard / approvalMode: yolo note from gstack v1.116.1.0 (#5995, #5952); python tools/check-docs.py --root . must exit 0",
+  "note": "Source: HARNESS-NEWS-2026-12-29.md §5 shortlist item 1. Read-only: grep for key shapes (sk-, ghp_, github_pat_, AKIA, BEGIN PRIVATE KEY, password=) over notes/ and photos-posts/ and git log -p; report counts and paths only, never a matched value. Then record whether our approvalMode: yolo has any wipe guard (it has none) and the gstack default change.",
+  "files": [
+    "tools/gate-key-shape-scan.py",
+    "docs/evidence/key-shape-scan-2026-12-29.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager",
+  "status": "pending",
+  "position": 1
+}

@@ -1,0 +1,17 @@
+{
+  "id": "claim-vs-git-checker",
+  "title": "A cheap claim-vs-git checker verifies 'all code pushed' style claims against git ls-remote and has a selftest",
+  "acceptance": "python tools/gate-claim-git-check.py must exit 0: tools/claim-vs-git.py exists and its --selftest exits 0 (planted cases: a claim whose branch is not on origin fails, a pushed branch passes, a claim naming no repo is refused), and docs/evidence/claim-vs-git-checker.md records arXiv 2612.43023 (agent journals contradicted by system logs in 8 of 50 sampled incidents; an 'all code pushed' handoff had 2 of 3 repos unpushed) and what the checker reports on the active repos; python tools/check-docs.py --root . must exit 0",
+  "note": "Source: HARNESS-NEWS-2026-12-29.md §5 shortlist item 4 (arXiv 2612.43023). The tool reads git ls-remote and a local branch/commit claim; selftest uses a temp repo, no network beyond ls-remote of a local bare repo. Report only; do not push on the user's behalf.",
+  "files": [
+    "tools/gate-claim-git-check.py",
+    "tools/claim-vs-git.py",
+    "docs/evidence/claim-vs-git-checker.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 25,
+  "origin": "manager",
+  "status": "pending",
+  "position": 2
+}

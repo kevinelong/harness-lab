@@ -1,0 +1,16 @@
+{
+  "id": "code-enforcement-readback-1229",
+  "title": "The enforcement-in-code findings of arXiv 2612.45209 are read back against our gate inventory and the prose-only rules are listed",
+  "acceptance": "python tools/gate-code-enforcement-readback.py must exit 0: docs/evidence/code-enforcement-readback-2026-12-29.md records arXiv 2612.45209 (enforcement in code blocks every forbidden change; instructions alone left 55 of 480 episodes for smaller models; change control 0/64 vs 5/32 vs 12/32), lists our rules that are enforced in code (run-plan.ps1, gates) and the ones stated only in prose (AGENTS.md, briefs), and names any prose-only rule worth moving into a gate; python tools/check-docs.py --root . must exit 0",
+  "note": "Source: HARNESS-NEWS-2026-12-29.md §5 shortlist item 3. Read-only readback; no tool change in this row unless the note names a one-line gate to file as a follow-up row. Keep it short and concrete.",
+  "files": [
+    "tools/gate-code-enforcement-readback.py",
+    "docs/evidence/code-enforcement-readback-2026-12-29.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 15,
+  "origin": "manager",
+  "status": "pending",
+  "position": 4
+}
