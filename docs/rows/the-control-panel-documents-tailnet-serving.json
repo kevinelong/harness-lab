@@ -1,0 +1,16 @@
+{
+  "id": "the-control-panel-documents-tailnet-serving",
+  "title": "Fleet Control's docs say how to serve it on the tailnet: the loopback default, the non-loopback bind guard, the device-token and pairing flow, and who provides TLS",
+  "acceptance": "python tools/gate-control-tailnet-doc.py must exit 0: docs/CONTROL-PANEL-TAILNET.md exists and names the loopback default 127.0.0.1, --serve, --port 8765, MANAGER_ALLOW_NONLOOPBACK=1, tailscale ip -4, --issue, --pair-code, --list, --revoke, --rotate, the fleetcontrol://pair payload, MANAGER_PUBLIC_BASE, MANAGER_TOKEN, Authorization: Bearer, tailscale serve, the SAFE_VERBS boundary (no shell verb) and who provides TLS; the gate still finds those mechanics in tools/manager.py; docs/evidence/the-control-panel-documents-tailnet-serving.md records the measured invocation (--serve --host, MANAGER_ALLOW_NONLOOPBACK, exit 0); python tools/check-docs.py --root . exits 0",
+  "note": "source: docs/PROJECT-CONTROL-UX-PLAN-2026-12-19.md lines 344-358 (Phase 4 implemented 2026-12-28; the tailnet serving instructions and opt-in haptics/sound stay unbuilt). The mechanics already exist in tools/manager.py: default --host 127.0.0.1 and --port 8765, the refusal of a non-loopback bind without MANAGER_ALLOW_NONLOOPBACK=1 ('tailnet address recommended'), tailnet_address() via tailscale ip -4, default_public_base() honouring MANAGER_PUBLIC_BASE, --issue/--pair-code/--list/--revoke/--rotate, the fleetcontrol://pair payload, the legacy MANAGER_TOKEN and per-device bearer tokens, and SAFE_VERBS (repos, rows, last, report, unblock, add, comment - no shell). Write docs/CONTROL-PANEL-TAILNET.md with the concrete commands measured on this box: bind loopback by default; to serve on the tailnet bind the tailscale IPv4 with MANAGER_ALLOW_NONLOOPBACK=1; mint a device token or a one-time pairing code; state that manager.py itself serves plain HTTP on the bind and TLS/fronting is tailscale serve's or a proxy's job, to be named; probe the running service and record the measured HTTP answer and the sys.exit message for a guarded bind. Gate already committed (fails at base: both docs missing); acceptance names the same command.",
+  "files": [
+    "docs/CONTROL-PANEL-TAILNET.md",
+    "docs/evidence/the-control-panel-documents-tailnet-serving.md",
+    "tools/gate-control-tailnet-doc.py"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 30,
+  "origin": "manager",
+  "status": "pending"
+}
