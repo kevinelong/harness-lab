@@ -5,8 +5,40 @@ Started: 2026-12-29 00:44
 
 ## What this turn changed
 
+- Added `docs/CONTROL-PANEL-TAILNET.md` documenting the mechanics already in
+  `tools/manager.py`: loopback default `127.0.0.1:8765`, the
+  `MANAGER_ALLOW_NONLOOPBACK=1` non-loopback bind guard, `tailscale ip -4`,
+  `--issue`/`--list`/`--revoke`/`--rotate`, `--pair-code` and the
+  `fleetcontrol://pair` payload, `MANAGER_PUBLIC_BASE`, legacy `MANAGER_TOKEN`,
+  `Authorization: Bearer`, `tailscale serve` as the TLS front, and the
+  `SAFE_VERBS` boundary (repos, rows, last, report, unblock, add, comment - no
+  shell verb).
+- Added `docs/evidence/the-control-panel-documents-tailnet-serving.md` with
+  the measured commands and outputs.
+- `tools/gate-control-tailnet-doc.py` unchanged (already committed).
+
 ## What was measured
+
+- `python tools/gate-control-tailnet-doc.py` -> gate: OK, exit 0.
+- `python tools/check-docs.py --root .` -> check-docs: ok, exit 0.
+- `tailscale ip -4` -> 100.83.169.1.
+- Guarded bind `--serve --host 100.83.169.1 --port 8765` (no
+  `MANAGER_ALLOW_NONLOOPBACK`) -> refusal message, exit 1.
+- `MANAGER_ALLOW_NONLOOPBACK=1 python tools/manager.py --serve --host
+  100.83.169.1 --port 18766` -> started, GET /repos with Bearer 200 (probe
+  exit 0), then stopped.
+- Loopback `--serve --port 18765` -> /repos Bearer 200, no token 401, /shell
+  404 listing the seven SAFE_VERBS.
+- Token issue/list/revoke/rotate and pairing exchange measured live: old token
+  401 after rotate, new 200; pair exchange 1 200, second exchange 409.
+- Temp `MANAGER_TOKENS`/`MANAGER_PAIR_CODES` directories used so real
+  registries were untouched.
 
 ## Not done, and why
 
+Nothing outstanding for this row.
+
 ## What is now fragile
+
+Nothing: documentation-only change; gate cross-checks the named mechanics still
+exist in `tools/manager.py`.
