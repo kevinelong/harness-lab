@@ -16,7 +16,7 @@
 | harness | version | attempted | first_run | assisted | minutes | min/solved task | cost_usd | tokens in/out | tokens/solved task | interruptions_per_task | review_minutes | cost_per_gate |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | plain | plain arm (one minimal session loop, no tools) | 9/9 | 4/9 (95% CI 0.137-0.788, n=9) | 4/9 (95% CI 0.137-0.788, n=9) | 10.03 | 2.51 | $0.0000 | 4559/393 | 1238 | 0.00 | not captured | 1238 |
-| omp | omp/19.8.16 | 3/9 | 2/3 (95% CI 0.094-0.992, n=3) | 2/3 (95% CI 0.094-0.992, n=3) | 21.49 | 10.75 | $0.0000 | 756/714 | 735 | 0.00 | not captured | 735 |
+| omp | omp/19.8.16 | 3/9 | 3/3 (95% CI 0.292-1.000, n=3) | 3/3 (95% CI 0.292-1.000, n=3) | 13.95 | 4.65 | $0.0000 | 1181/716 | 632 | 0.00 | not captured | 632 |
 
 ## Ranking refused
 
@@ -32,7 +32,7 @@ How a number is made: `first_run` is the count of tasks whose acceptance command
 |---|---|---|
 | claims-gate-evidence-without-date | first_run | first_run |
 | claims-gate-missing-evidence | failed (no attempt) | first_run |
-| claims-gate-undated-claim | failed (no attempt) | failed (no attempt) |
+| claims-gate-undated-claim | failed (no attempt) | first_run |
 | rows-gate-absolute-path | first_run | not scored |
 | rows-gate-bad-status | failed (no attempt) | not scored |
 | rows-gate-id-mismatch | first_run | not scored |
