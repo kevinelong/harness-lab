@@ -28,3 +28,22 @@ Questions for Kevin:
 2. Should the driver (plan-loop) treat a resident model server as an orphan to report/stop after a round whose
    session died, the way it already handles orphaned cargo/rustc? The measured cost of not doing so is a night's
    fleet stall with 14 GiB of headroom free.
+
+## Q78 - iimage's nightly gate-installed-binary fails: release binary missing and the Start Menu runs the debug build (measured 2026-12-29 02:30)
+
+`C:/Users/kevin/iimage/logs/nightly.log` 2026-12-29T02:30:02: `iimage: sweep FAIL in 1521.9s exit 1`,
+`FAIL gate-installed-binary 0s exit 1`, `gates: 1 of 41 failed`, with two FAIL lines:
+`the release binary exists C:\Users\kevin\iimage\target\release\iimage.exe` (the file does not exist; only
+`target\debug\iimage.exe`, 18,936,320 bytes, dated 2026-12-29 02:31, is present) and
+`the Start Menu entry points at it C:\Users\kevin\iimage\target\debug\iimage.exe` (the `iimage.lnk` shortcut target
+is the debug binary, not the release one). This is the first night the gate failed; 12-26..12-28 failed on the
+wheel-storm flake and `move-confirm-responsive` instead (the latter fixed by PR #38). The app-driven sweep passed in
+57.6 s exit 0.
+
+Not a checker defect: `scripts/gate-installed-binary.ps1` skips in a linked worktree (`exit 0`), so it can only
+judge the primary checkout; both FAILs describe the real state of `C:\Users\kevin\iimage`. A worker row cannot fix it
+(the worktree has its own `target\` and the shortcut can only point at the primary checkout), and the manager did not
+rebuild or re-point Kevin's Start Menu shortcut.
+
+Question for Kevin: rebuild the release binary in the primary checkout (`cargo build --release`, ~1m20 in the record)
+and re-point the Start Menu / taskbar shortcuts at `target\release\iimage.exe`, or say the debug entry is intended.

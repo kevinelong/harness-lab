@@ -137,3 +137,36 @@
 - **Checks after last edit:** `python tools/gate-control-phase4-plan-doc.py` at base -> exit 1 (5 problems);
   `python tools/check-docs.py --root .` -> ok (709 md); `plan-state.ts sync` -> added 1; `run-plan.ps1 -Preflight
   -DryRun` -> released; `plan-status.ps1` -> pending 1 of 85; harness-lab notes committed and pushed.
+
+## 03:00 (cycle 1 of 1, 20 min budget)
+
+- **Measured at start.** No stop condition: `nvidia-smi` answered twice 5 s apart (3 %, 1889 of 12227 MiB then
+  0 %, 1889 MiB); free physical 32.33 GiB; commit headroom 21.02 GiB (limit 71.96); no `llama-server` process;
+  lock `logs/manager.pid` 92020 (this cycle); WSL no running distributions. Held PRs: none (`gh pr list --state open`
+  -> `[]` on harness-lab, local-llm-lab, iimage, plan-loop). Review PRs: none.
+- **Ledgers (`plan-status.ps1`).** harness-lab pending 0 | done 85 of 85
+  (`the-control-ux-plan-records-phase-4-as-built` landed `4dc483b`, 391.7 s); local-llm-lab pending 0 | done 47 of 47
+  (`the-b13793-build-is-benchmarked-on-the-qwen-pack` landed `8ffdac2`, 814.5 s, b13793 equal within noise against
+  b13762: +0.1 % / -2.0 % over 5 warm invocations, -0.7 % / +0.7 % excluding each first warm run); iimage pending 0 |
+  done 237; zimage-native pending 0 | blocked 1 of 2 (`port-gaps` decide-fate, documented); diagram-bench pending 1
+  frozen under `noRounds` (Q71); every other readable queue pending 0. `fleet-round.log` 02:59:45: no row taken
+  (only the frozen diagram-bench pending row).
+- **Fleet dry again; one fresh row queued in local-llm-lab** from the landed b13793 evidence, which names the repack
+  arm as unresolved (one invocation per arm, pp512 sd +-50-82 ~12-19 %):
+  `the-repack-arm-is-measured-with-repeats` + `tools/gate-repack-arm-repeats.py` (kind none, small, 30), commit
+  `f2f980a` pushed to `main`. Gate red at base (`no results/b13793/repack-repeats.json`); `bun
+  plan-state.ts sync --repo .` added 1; PLAN.json regenerated; check-docs ok (48 rows); preflight -> **released**.
+  Ledger now pending 1 | done 47 of 48.
+- **Nightly: a NEW iimage failure, gate-installed-binary.** `iimage/logs/nightly.log` 2026-12-29T02:30:02: sweep
+  FAIL in 1521.9 s, `FAIL gate-installed-binary`, gates 1 of 41 failed - `target/release/iimage.exe` is missing
+  (only `target\debug\iimage.exe`, dated 02:31) and the Start Menu `iimage.lnk` points at the debug binary. Not a
+  checker defect: the gate skips in a linked worktree, so it can only judge the primary checkout; a worker row
+  cannot fix the primary checkout's `target\` or the shortcut. Nothing rebuilt or re-pointed. Filed **Q78**. The
+  app-driven sweep passed (57.6 s exit 0). harness-lab and local-llm-lab nightly pass; no 2026-12-29 line yet.
+- No merge, no checker fix, no repair row (no held PR, one blocked row decide-fate, no prose head row).
+- Left for Kevin: **Q78** (iimage release binary + Start Menu shortcut), Q76/Q77 (orphan llama-server - nothing
+  resident now), Q71, Q73, Q74, zimage-native `port-gaps`, iimage wheel-storm wall-clock assertions.
+- **Checks after last edit:** `python tools/gate-repack-arm-repeats.py` at base -> exit 1 (missing file);
+  `bun plan-state.ts sync` -> added 1; `check-docs.py --root .` in local-llm-lab -> ok (48 rows);
+  `run-plan.ps1 -Main main -Preflight -DryRun` -> released; `plan-status.ps1` -> pending 1 of 48; `check-docs.py`
+  in harness-lab after the note edits -> ok; notes committed and pushed to `origin/master`.
