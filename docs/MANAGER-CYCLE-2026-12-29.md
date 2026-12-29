@@ -37,3 +37,42 @@
   missing; `python tools/check-docs.py --root .` -> ok (45 rows); `run-plan.ps1 -Repo local-llm-lab -Main main
   -Preflight -DryRun` -> released; `plan-status.ps1` -> pending 1 of 45; `manager.py --say` -> committed `40feb53`,
   pushed; local-llm-lab `git status -sb` clean, `main == origin/main`; harness-lab notes committed and pushed.
+
+## 01:30 (cycle 1 of 1, 20 min budget)
+
+- **Measured at start.** No stop condition: `nvidia-smi` answered twice 5 s apart (2 % then 0 %, 9,790 of 12,227
+  MiB); free physical 34.11 GiB; commit headroom **14.24 GiB** (limit 71.96, committed 57.71); lock `logs/manager.pid`
+  ours (25704); `omp-fleet-round` Ready, `omp-manager-cycle` Running (this cycle). Held PRs: none (`gh pr list
+  --state open` -> `[]` on harness-lab, local-llm-lab, iimage, plan-loop, zimage-native, diagram-bench). Review PRs:
+  none. Ledgers (`plan-status.ps1`): harness-lab pending 0 | done 83 of 83 (tailnet row landed `7e6daa6`);
+  local-llm-lab pending 0 | done 43 | blocked 2 of 45; zimage-native blocked 1 of 2 (`port-gaps` decide-fate, not a
+  checker defect); diagram-bench pending 1 frozen under `noRounds` (Q71); every other readable queue pending 0.
+- **Blocked row `the-qwen4-iq2-xxs-knowledge-score-is-remeasured-on-b13762` is NOT a checker defect.** Round ran
+  01:14:45-01:23:19 PST (512.6 s = 8.54 min of its 30 min budget), ended by the 5-quiet-minute watchdog. Transcript
+  `.git/plan-sessions/<id>/*.jsonl` has 69 records, last at 09:17:57Z (01:17:57 PST) on a completed tool result; the
+  next model turn never arrived (provider stall), tree 0 paths, `exit=1`, "the session recorded a result but committed
+  nothing". The gate `tools/gate-qwen4-knowledge-b13762.py` exists at base and fails only for the missing
+  `results/qwen4-iq2-xxs-knowledge-b13762-2026-12-29.json`. `manager.py --unblock` refuses (block reason is not a red
+  acceptance). Left blocked for Kevin; steering written `docs/reviews/the-qwen4-...-e8f50dfc.md` (`daadc2d`, pushed).
+- **STOP-LIKE STALL (reported, not a contract stop): a dead round's llama-server blocks every fleet round.** The same
+  worker started `llama-server.exe` pid 8780 at 01:16:54 (staged b13762, Qwen4-35B-A3B UD-IQ2_XXS, port 8080, 9,790
+  MiB VRAM; parent 82568 gone; scratch `ai_bench/qwen4-knowledge-b13762-20261229/`). The driver's orphan check names
+  only cargo/rustc, so it outlived the session; `fleet-round.log` 01:29:13 skipped: "models=[llama-server(8780)] - a
+  model server is resident". **Nothing killed** - Q76 is still open (may the manager stop a dead round's server?) and
+  the conservative choice stands. Filed **Q77** (`docs/QUESTIONS-2026-12-29.md`) with the measurement and the
+  driver-side question (should plan-loop treat a resident server as an orphan like cargo/rustc).
+- **Fresh row queued (1) in harness-lab:** `the-control-panel-opt-in-haptics-and-sound` (kind none, small, 30) +
+  `tools/gate-control-haptics-sound.py`, commit `efe2098` pushed to `master`. From
+  `docs/PROJECT-CONTROL-UX-PLAN-2026-12-19.md` Phase 4: "the tailnet serving instructions and opt-in haptics/sound
+  stay unbuilt" - tailnet landed today, this is the other half. Gate fails at base: evidence note missing and
+  `tools/control_ui.html` has no `soundToggle`/`hapticsToggle`/`fleetcontrol.sound`/`fleetcontrol.haptics`/
+  `navigator.vibrate(`/`AudioContext` (all 7 checks red, exit 1). `plan-state.ts sync` added 1; check-docs ok (704 md);
+  preflight -> **released**; ledger now pending 1 | done 83 of 84.
+- No merge, no checker fix, no repair row (no pending head row anywhere claimable; diagram-bench's pending row is
+  frozen by policy).
+- Left for Kevin: **Q76/Q77** (orphan llama-server blocks the fleet; kills or driver-side fix), Q71, Q73, Q74,
+  zimage-native `port-gaps`, iimage wheel-storm wall-clock assertions, the two blocked local-llm-lab rows.
+- **Checks after last edit:** `python tools/gate-control-haptics-sound.py` at base -> exit 1 (7 problems);
+  `python tools/check-docs.py --root .` -> ok (704 md); `plan-state.ts sync` -> added 1; `run-plan.ps1 -Preflight
+  -DryRun` -> released; `plan-status.ps1` -> pending 1 of 84; `manager.py --say` -> committed `daadc2d`, pushed;
+  harness-lab notes committed and pushed to `origin/master`.
