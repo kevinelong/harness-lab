@@ -108,3 +108,32 @@
   `python tools/gate-b13793-results.py` -> exit 1 (missing repack-pair.json); `python tools/check-docs.py
   --root .` -> ok (47 rows, PLAN.json agrees); `run-plan.ps1 -Preflight -DryRun` -> both released;
   `plan-status.ps1` -> pending 2 of 47; harness-lab notes committed and pushed to `origin/master`.
+
+## 02:30 (cycle 1 of 1, 20 min budget)
+
+- **Measured at start.** No stop condition: `nvidia-smi` answered twice 5 s apart (0 %, 1,948 of 12,227 MiB then
+  1 %, 1,948 MiB); free physical 32.49 GiB; commit headroom 50.90 GiB (limit 71.96); no `llama-server` process;
+  lock `logs/manager.pid` 76408 (the launcher holding this cycle's lock). Held PRs: none (`gh pr list --state open`
+  -> `[]` on harness-lab, local-llm-lab, iimage, plan-loop, zimage-native, diagram-bench). Review PRs: none.
+  Ledgers (`plan-status.ps1`): local-llm-lab pending 0 | running 1 | done 46 of 47 -
+  `the-b13793-build-is-benchmarked-on-the-qwen-pack` claimed 02:29:48 by fleet-round (driver pid 107906/107908 live;
+  the b13793 staging row landed `1e7ee4f`); harness-lab pending 0 | done 84 of 84; zimage-native blocked 1 of 2
+  (`port-gaps`, decide-fate, documented in its RESUME - not a checker defect); diagram-bench pending 1 frozen under
+  `noRounds` (Q71); every other readable queue pending 0.
+- **No merge, no checker fix, no repair row.** No held PR to review; the one blocked row is decide-fate; no pending
+  head row is prose (harness-lab had none, local-llm-lab's only pending row was claimed by the live round).
+- **Fleet dry once the live round ends; one fresh row queued in harness-lab from the record.** `docs/PROJECT-CONTROL-
+  UX-PLAN-2026-12-19.md` Phase 4 still says "The tailnet serving instructions and opt-in haptics/sound stay unbuilt",
+  though both landed 2026-12-29 (`7e6daa6` tailnet guide, `19b2d20` haptics/sound). Row
+  `the-control-ux-plan-records-phase-4-as-built` + `tools/gate-control-phase4-plan-doc.py` (kind none, small, 20),
+  commit `9bc5534` pushed to `master`. Gate red at base: 5 problems, exit 1; the two landed gates
+  (`gate-control-tailnet-doc.py`, `gate-control-haptics-sound.py`) still exit 0 and check-docs ok (709 md).
+  `plan-state.ts sync` added 1; PLAN.json regenerated; preflight -> **released** (the first preflight before the
+  commit said unclassified - the gate was not at base until pushed). Ledger now pending 1 | done 84 of 85.
+- Nightly unchanged: iimage wheel-storm assertion has no deterministic red-at-base gate (measured 12-28), and
+  `move-confirm-responsive` was fixed by PR #38 (12-28). No nightly line for 2026-12-29 yet (sweep at 02:30 runs long).
+- Left for Kevin: Q76/Q77 (dead round's llama-server), Q71, Q73, Q74, zimage-native `port-gaps`, iimage wheel-storm
+  wall-clock assertions.
+- **Checks after last edit:** `python tools/gate-control-phase4-plan-doc.py` at base -> exit 1 (5 problems);
+  `python tools/check-docs.py --root .` -> ok (709 md); `plan-state.ts sync` -> added 1; `run-plan.ps1 -Preflight
+  -DryRun` -> released; `plan-status.ps1` -> pending 1 of 85; harness-lab notes committed and pushed.
