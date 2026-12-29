@@ -229,3 +229,37 @@
   `bun plan-state.ts sync --prune` -> added 1, pruned the long-id row; `check-docs.py` -> ok (737 md);
   `run-plan.ps1 -Preflight -DryRun` -> released; `plan-status.ps1` -> pending 1 of 90; notes committed and
   pushed to `origin/master`.
+
+## 12:30 (cycle 1 of 1, 20 min budget)
+
+- **Measured at start.** No stop condition: `nvidia-smi` answered twice 5 s apart (0 %, 1924 MiB then
+  14 %, 6804 MiB - a round was loading a model); free physical 21.69 GiB; commit limit 71.96 GiB, free
+  14.92 GiB -> headroom 14.92 GiB; WSL Stopped; lock `logs/manager.pid` 89184 (this cycle);
+  `omp-manager-cycle` Running. Held PRs: none; review PRs: none (`gh pr list --state open` -> `[]` on
+  harness-lab, local-llm-lab, iimage, plan-loop).
+- **Ledgers (`plan-status.ps1`).** harness-lab pending 0 | done 90 of 90 (dry); local-llm-lab pending 0 |
+  running 1 | done 54 of 55 (`the-latest-llamacpp-tag-b13801-is-benchmarked-with-moe-cache-host-mib`
+  claimed 12:23:21, driver pid 118048 live; `colibri-v2-5-0-probe` landed 12:22 as `c65b757`);
+  zimage-native pending 0 | blocked 1 of 2 (`port-gaps` decide-fate, documented in its RESUME - not a
+  checker defect); diagram-bench pending 1 frozen under `noRounds` (Q71). `fleet-round` 12:29 skipped
+  while local-llm-lab held the driver pid.
+- **No merge, no checker defect, no repair row.** harness-lab's queue was dry -> one fresh row queued.
+- **Queued `row-id-path-length-guard`** (`deab4ed`) in harness-lab from the 11:16-11:31 measurement: the
+  first arXiv 2612.44815 row id was 92 chars -> preflight worktree path for `docs/rows/<id>.json` was
+  273 chars > 260 -> `git worktree add` failed Filename too long -> unclassified; renamed to 38 chars
+  (path 165) -> released. Gate `tools/gate-row-id-path.py` drives the checker with both ids; red at base
+  (exit 1, tool missing); sync +1; check-docs ok (741 md); preflight -> **released**.
+- **Correction in the same cycle (`fc19b14`).** I also queued a key-shape scan row and overwrote
+  `tools/gate-key-shape-scan.py`; that subject was already queued 10:40 (`c295b1e`) and landed (evidence
+  `docs/evidence/key-shape-scan-2026-12-29.md`, 10:42). Restored the gate to `c295b1e` (exit 0), removed
+  the duplicate row, `sync --prune` dropped it from the store. Lesson: check `docs/rows/` and the ledger
+  for subject matches before queueing - a row landed between cycles leaves the queue dry while the
+  subject is still in the tree; `git status` showing ` M` on a "new" gate means it already exists.
+- **Nightly unchanged:** harness-lab pass 3 s, local-llm-lab pass 0.6 s; iimage FAIL
+  `gate-installed-binary` (Q78; sweep 1521.9 s), app-driven pass 57.6 s.
+- Left for Kevin: Q78, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`, iimage wheel-storm assertions.
+- **Checks after last edit:** `python tools/gate-row-id-path.py` -> exit 1 (red at base); restored
+  `tools/gate-key-shape-scan.py` -> exit 0; `check-docs.py --root .` -> ok (741 md);
+  `plan-state.ts sync --prune` -> added 1, pruned the duplicate; `run-plan.ps1 -Preflight -DryRun` ->
+  released; `plan-status.ps1` -> pending 1 | done 90 of 91; notes committed and pushed to
+  `origin/master`.
