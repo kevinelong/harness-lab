@@ -5,8 +5,32 @@ Started: 2026-12-29 10:40
 
 ## What this turn changed
 
+- Added `docs/evidence/key-shape-scan-2026-12-29.md`: read-only scan of `notes/`,
+  `photos-posts/` and `git log -p HEAD` for `sk-`, `ghp_`, `github_pat_`, `AKIA`,
+  `BEGIN PRIVATE KEY`, `password=`; counts by pattern and path only, values never
+  printed; `destructive_guard` / `approvalMode: yolo` posture recorded from gstack
+  v1.116.1.0 (#5995, #5952). No config edited.
+
 ## What was measured
+
+- Working tree: 487 files under `notes/` + `photos-posts/`, 189 text scanned; 0
+  boundary `sk-`, 0 `ghp_`, 0 `github_pat_`, 0 `AKIA`, 0 `BEGIN PRIVATE KEY`, 0
+  `password=`; 24 raw-substring `sk-` lines across 12 paths, all `task-`/`disk-`
+  words.
+- History: 2,781 commits; 0 boundary `sk-`, 0 `ghp_`, 0 `github_pat_`, 0 `AKIA`;
+  `BEGIN PRIVATE KEY` and `password=` each 1 line, both in this row's own json
+  naming the patterns; 115 substring `sk-` lines / 59 paths / 52 commits (all
+  word-substring false positives).
+- `~/.omp/agent/config.yml` (Windows line 18, WSL line 22) has `approvalMode: yolo`
+  and no `destructive*` / wipe guard key.
+- `python tools/gate-key-shape-scan.py` exit 0; `python tools/check-docs.py --root .`
+  exit 0 (371 markdown files).
 
 ## Not done, and why
 
+- No config/guard change: row is read-only and declared only the gate and evidence.
+
 ## What is now fragile
+
+- The evidence counts are a snapshot of HEAD; later commits touching these patterns
+  or the row json self-reference will change a re-run (history scan is not pinned).
