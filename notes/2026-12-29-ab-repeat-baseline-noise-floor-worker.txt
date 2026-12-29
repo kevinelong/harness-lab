@@ -5,8 +5,32 @@ Started: 2026-12-29 10:44
 
 ## What this turn changed
 
+- `tools/gate-ab-repeat-noise.py`: strengthened to check each arm carries >=3 numeric scores, a
+  numeric mean and spread/sd, plus a flat numeric `runs` list, and the arXiv 2612.42874 citation.
+- `results/ab-repeat-noise.json`: 5 repeats of `python tools/check-task-set.py --seed-selftest`
+  over the 12 seeded tasks, two arms (baseline-clean 12/12, seeded-defect 0/12), mean/sd/spread
+  per arm, wall clock, citation and verdict.
+- `docs/evidence/ab-repeat-baseline-noise.md`: task used, run count, table, noise floor (0.0) and
+  the verdict on our claimed effect sizes.
+
 ## What was measured
+
+- Five repeats, 25.065 / 25.459 / 26.138 / 24.891 / 25.045 s, all exit 0, every repeat 12/12
+  tasks clean=PASS seeded=FAIL fixed=PASS.
+- Score noise floor 0.0 (deterministic exit-code-scored tasks); wall-time sd 0.50 s.
+- Verdict: gate-based claims clear the zero floor; the model-driven harness-compare lead
+  (HARNESS-COMPARE-2026-12-06f: omp 12/12 vs plain 7/12 first_run, 5 tasks = 41.7 pp) is a
+  one-run stochastic claim not covered by this floor and needs a repeated baseline per
+  arXiv 2612.42874 (45% rerun share; unchanged parent beat recorded score in 52% of reruns).
+- Gates: `python tools/gate-ab-repeat-noise.py` exit 0; `python tools/check-docs.py --root .`
+  exit 0; check-claims exit 0; check-task-set exit 0.
 
 ## Not done, and why
 
+- No local model was loaded to repeat the harness-compare arms: that is a paid, hour-scale run
+  outside this row's minutes budget and the lab's one-inference-workload gate.
+
 ## What is now fragile
+
+- The noise-floor verdict applies to deterministic gate-scored tasks only; any future A/B scored
+  by a model session still has an unmeasured rerun noise floor until repeated.

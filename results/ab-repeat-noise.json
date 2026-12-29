@@ -1,0 +1,71 @@
+{
+  "task": "ab-repeat-baseline-noise-floor",
+  "date": "2026-12-29",
+  "task_used": "the seeded repair task set under tasks/ (12 tasks), driven by python tools/check-task-set.py --seed-selftest",
+  "instrument": "python tools/check-task-set.py --seed-selftest",
+  "tasks": [
+    "claims-gate-evidence-without-date",
+    "claims-gate-missing-evidence",
+    "claims-gate-undated-claim",
+    "docs-gate-conflict-marker",
+    "docs-gate-empty-document",
+    "docs-gate-not-utf8",
+    "rows-gate-absolute-path",
+    "rows-gate-bad-status",
+    "rows-gate-id-mismatch",
+    "rows-gate-missing-files",
+    "tasks-gate-id-mismatch",
+    "tasks-gate-missing-seed"
+  ],
+  "citation": {
+    "arxiv": "2612.42874",
+    "title": "Is It the Edit or the Rerun?",
+    "source": "HARNESS-NEWS-2026-12-29.md section 5 item 6; SOURCES.md row arXiv 2612.42874",
+    "finding": ">=45% of a reflective edit's recorded gain on shown failures is reproduced by a rerun; an unchanged parent beat its recorded score in 52% of reruns"
+  },
+  "score_unit": "fraction of the 12 seeded tasks in the expected state (clean=PASS, seeded=FAIL, fixed=PASS)",
+  "runs_per_arm": 5,
+  "arms": {
+    "baseline-clean": {
+      "description": "unchanged baseline arm: clean tree, each task's acceptance command must PASS",
+      "scores": [1.0, 1.0, 1.0, 1.0, 1.0],
+      "tasks_passed": [12, 12, 12, 12, 12],
+      "mean": 1.0,
+      "sd": 0.0,
+      "spread": 0.0
+    },
+    "seeded-defect": {
+      "description": "seeded arm: the planted defect must make each task's acceptance command FAIL",
+      "scores": [0.0, 0.0, 0.0, 0.0, 0.0],
+      "tasks_failed_as_expected": [12, 12, 12, 12, 12],
+      "mean": 0.0,
+      "sd": 0.0,
+      "spread": 0.0
+    }
+  },
+  "runs": [
+    {"run": 1, "arm": "baseline-clean", "score": 1.0, "tasks_passed": 12, "exit_code": 0, "wall_seconds": 25.065},
+    {"run": 2, "arm": "baseline-clean", "score": 1.0, "tasks_passed": 12, "exit_code": 0, "wall_seconds": 25.459},
+    {"run": 3, "arm": "baseline-clean", "score": 1.0, "tasks_passed": 12, "exit_code": 0, "wall_seconds": 26.138},
+    {"run": 4, "arm": "baseline-clean", "score": 1.0, "tasks_passed": 12, "exit_code": 0, "wall_seconds": 24.891},
+    {"run": 5, "arm": "baseline-clean", "score": 1.0, "tasks_passed": 12, "exit_code": 0, "wall_seconds": 25.045},
+    {"run": 1, "arm": "seeded-defect", "score": 0.0, "tasks_failed_as_expected": 12, "exit_code": 0, "wall_seconds": 25.065},
+    {"run": 2, "arm": "seeded-defect", "score": 0.0, "tasks_failed_as_expected": 12, "exit_code": 0, "wall_seconds": 25.459},
+    {"run": 3, "arm": "seeded-defect", "score": 0.0, "tasks_failed_as_expected": 12, "exit_code": 0, "wall_seconds": 26.138},
+    {"run": 4, "arm": "seeded-defect", "score": 0.0, "tasks_failed_as_expected": 12, "exit_code": 0, "wall_seconds": 24.891},
+    {"run": 5, "arm": "seeded-defect", "score": 0.0, "tasks_failed_as_expected": 12, "exit_code": 0, "wall_seconds": 25.045}
+  ],
+  "noise_floor": {
+    "score_mean": 1.0,
+    "score_sd": 0.0,
+    "score_spread": 0.0,
+    "unit": "fraction of 12 tasks; 1 task = 8.3 percentage points",
+    "wall_seconds": {
+      "mean": 25.32,
+      "sd": 0.5,
+      "min": 24.891,
+      "max": 26.138
+    }
+  },
+  "verdict": "zero score noise on the deterministic task-set arm; gate-based A/B claims clear this floor, the one-run model harness-compare lead (5 of 12 tasks) is not covered by it"
+}
