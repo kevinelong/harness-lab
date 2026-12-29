@@ -361,15 +361,17 @@ def seed_selftest(root, only=None):
     prove the tasks it runs.
     """
     tasks, fails = load_tasks(root)
+    # The minimum is a fact about the task set, not about a named subset: a run that proves one task by name
+    # (`--only`, a resumed --tasks cell) does not turn a repo with fewer than MIN_SEEDED tasks into a task set.
+    if len(tasks) < MIN_SEEDED:
+        fails.append('tasks: %d seeded task(s) - at least %d are required, or a harness scores by doing nothing'
+                     % (len(tasks), MIN_SEEDED))
     if only:
         known = {t['id'] for t in tasks}
         unknown = [tid for tid in only if tid not in known]
         if unknown:
             fails.append('--only names unknown task(s): %s' % ', '.join(unknown))
         tasks = [t for t in tasks if t['id'] in set(only)]
-    if len(tasks) < MIN_SEEDED:
-        fails.append('tasks: %d seeded task(s) - at least %d are required, or a harness scores by doing nothing'
-                     % (len(tasks), MIN_SEEDED))
     before = snapshot(root)
     for task in tasks:
         tid = task['id']
