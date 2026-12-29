@@ -5,8 +5,52 @@ Started: 2026-12-29 11:29
 
 ## What this turn changed
 
+- New `docs/evidence/arxiv-2612-44815-readback.md` (declared): quotes the finding from
+  `HARNESS-NEWS-2026-12-29.md` section 3.4 / `SOURCES.md` (1,296 archived assignments, 24
+  SWE-bench Verified issues, 12 agent-model configs, 3 workflows; direct success signal keeps
+  263 passing patches vs 261 under uniform selection, at most 269 attainable; independent
+  behavioural check raises claim precision 43.5% -> 54.3% with no supported claim lost; 5 of
+  2,341 official-gate claims unverified), maps our direct signal (PLAN.json `verified_commit`
+  plus the `devloop.json` suite gate `check-docs.py && check-claims.py`, run by `run-plan.ps1`
+  in the task tree and the main tree), and names independent behavioural checks with where each
+  runs: the row's own acceptance gate (`python tools/gate-<row-id>.py`) in the task worktree and
+  again at the trunk commit after merge; `python tools/claim-vs-git.py --repo
+  C:\Users\kevin\harness-lab --branch master` against git ls-remote; `harness-compare.py`'s
+  per-task `acceptance` argv (`tools/harness-compare.py` :2141-2153) via `--selftest` here or
+  `--run --tasks <id>` writing results outside the repo copies.
+- New `docs/evidence/arxiv-2612-44815-second-check-readback.md`: receipt of commands and exit
+  codes for this task id.
+- `tools/gate-2612-44815-readback.py` unchanged (seeded on the base).
+- No follow-up row filed: the gap that the driver runs only `-Test` and not the row's own
+  acceptance command is already item 2 of `docs/evidence/code-enforcement-readback-2026-12-29.md`,
+  named there.
+
 ## What was measured
+
+- Trunk ledger `C:\Users\kevin\harness-lab\docs\PLAN.json` (read only, 2026-12-29): 90 tasks,
+  89 done, 89 with `verified_commit`, 0 done without; 1 pending (this row). Every completion
+  claim rests on the one direct signal.
+- `python tools/gate-2612-44815-readback.py` at base -> exit 1 (missing evidence file); after
+  the evidence file -> exit 0 `gate: OK - arXiv 2612.44815 readback recorded`.
+- `python tools/check-docs.py --root .` -> exit 0, ok (375 markdown files).
+- `python tools/check-claims.py --root .` -> exit 0, ok (32 marked claims, selftest ok).
+- `python tools/claim-vs-git.py --selftest` -> exit 0, 6 PASS, `selftest: OK`.
+- Data files the brief named (`docs/RESUME.md`, `docs/LINEAGE-PLAN.md`, `docs/PLAN.json`) are
+  not tracked in this worktree; `docs/PLAN.json` is git-ignored (`docs/PLAN.json` line 30 of
+  `.gitignore`) and was read from the main tree; `docs/LINEAGE-PLAN.md` does not exist in either
+  (the closest tracked file is `docs/LOCAL-HARNESS-LINEAGE.md`).
 
 ## Not done, and why
 
+- No tool change: the row is a read-only readback (`kind: none`) and the gate was already seeded.
+- The paper was not fetched here; its numbers are quoted from the scan record (`SOURCES.md` says
+  read primary 2026-12-28).
+- Did not run `claim-vs-git.py` against origin for harness-lab (network, and the trunk is the
+  driver's); ran its hermetic `--selftest` instead.
+
 ## What is now fragile
+
+- The evidence relies on the scan's quote of the paper, not a direct read; if the scan misread
+  43.5% -> 54.3% the readback inherits it.
+- The ledger counts (89 with `verified_commit`) are a snapshot of the trunk index at 11:29 on
+  2026-12-29 and move with every merged row.
