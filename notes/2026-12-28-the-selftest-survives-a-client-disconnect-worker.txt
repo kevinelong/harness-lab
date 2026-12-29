@@ -1,0 +1,12 @@
+# Fleet Control's response writers survive a client that disconnects mid-response: _send, _send_html and _send_raw catch the abort instead of letting WinError 10053 escape the serving thread - the-selftest-survives-a-client-disconnect
+
+Task: the-selftest-survives-a-client-disconnect
+Started: 2026-12-28 23:59
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
