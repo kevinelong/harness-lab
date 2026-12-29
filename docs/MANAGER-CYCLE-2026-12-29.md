@@ -76,3 +76,35 @@
   `python tools/check-docs.py --root .` -> ok (704 md); `plan-state.ts sync` -> added 1; `run-plan.ps1 -Preflight
   -DryRun` -> released; `plan-status.ps1` -> pending 1 of 84; `manager.py --say` -> committed `daadc2d`, pushed;
   harness-lab notes committed and pushed to `origin/master`.
+
+## 02:00 (cycle 1 of 1, 20 min budget)
+
+- **Measured at start.** No stop condition: `nvidia-smi` answered twice 5 s apart (0 %, 1,897 of 12,227 MiB);
+  free physical 34.20 GiB; commit headroom 23.32 GiB (limit 71.96); no `llama-server` process (pid 8780 gone);
+  lock `logs/manager.pid` ours (71440). Held PRs: none (`gh pr list --state open` -> `[]` on harness-lab,
+  local-llm-lab, iimage, plan-loop, zimage-native, diagram-bench). Review PRs: none. Ledgers
+  (`plan-status.ps1`): harness-lab pending 0 | done 84 of 84 (the 01:30 haptics/sound row landed `19b2d20`);
+  local-llm-lab pending 0 | done 45 of 45 (both blocked rows from 01:00/01:30 are done - queue dry);
+  iimage pending 0 | done 237; zimage-native blocked 1 of 2 (`port-gaps` decide-fate, not a checker defect);
+  diagram-bench pending 1 frozen under `noRounds` (Q71); every other readable queue pending 0.
+- **Fleet dry; two fresh rows queued in local-llm-lab.** `fleet-round.log` 01:44:14 and 01:59:12 took no row
+  (only diagram-bench has a pending row and it is frozen). Record `docs/evidence/b13762-results.md` (landed
+  2026-12-29) names **b13793** (2026-12-29T07:26:41Z, 36 assets) as the follow-up staging/benchmark row:
+  - `the-latest-llamacpp-tag-b13793-is-staged-with-checksum-verified-assets` + `tools/gate-b13793-stage.py`
+    (small, 20): gate requires STAGE.json tag b13793 and 40-hex commit, llama + cudart zips with matching
+    sha256, `llama-cli --version` build 13793. Red at base (missing STAGE.json).
+  - `the-b13793-build-is-benchmarked-on-the-qwen-pack` + `tools/gate-b13793-results.py` (small, 30,
+    `depends_on` the staging row): same repack pair/flags/pack as the b13762 row, runs for b13793 and b13762.
+    Red at base (missing results/b13793/repack-pair.json).
+  - Commit `0ee7b29` pushed to `main`. `plan-state.ts sync` added 2; `plan-status.ps1 -Regenerate` rebuilt the
+    gitignored PLAN.json; check-docs ok (47 rows); preflight `-Main main` -> both **released**; next =
+    the staging row. Disk before queueing: C: 113.49 GiB, D: 37.56 GiB free (the row records the check).
+- No merge, no checker fix, no repair row (no held PR; the one blocked row is decide-fate). Nightly unchanged:
+  iimage wheel-storm flake and `move-confirm-responsive` (PR #38's fix landed 2026-12-28 08:38, so the next
+  app-driven sweep reads the fixed script); local-llm-lab and harness-lab nightly pass.
+- Left for Kevin: Q76/Q77 (orphan llama-server - nothing resident now), Q71, Q73, Q74, zimage-native
+  `port-gaps`, iimage wheel-storm wall-clock assertions.
+- **Checks after last edit:** `python tools/gate-b13793-stage.py` -> exit 1 (missing STAGE.json);
+  `python tools/gate-b13793-results.py` -> exit 1 (missing repack-pair.json); `python tools/check-docs.py
+  --root .` -> ok (47 rows, PLAN.json agrees); `run-plan.ps1 -Preflight -DryRun` -> both released;
+  `plan-status.ps1` -> pending 2 of 47; harness-lab notes committed and pushed to `origin/master`.
