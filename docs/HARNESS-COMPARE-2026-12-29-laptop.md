@@ -16,13 +16,13 @@
 | harness | version | attempted | first_run | assisted | minutes | min/solved task | cost_usd | tokens in/out | tokens/solved task | interruptions_per_task | review_minutes | cost_per_gate |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | plain | plain arm (one minimal session loop, no tools) | 9/9 | 4/9 (95% CI 0.137-0.788, n=9) | 4/9 (95% CI 0.137-0.788, n=9) | 10.03 | 2.51 | $0.0000 | 4559/393 | 1238 | 0.00 | not captured | 1238 |
-| omp | omp/19.8.16 | 3/9 | 3/3 (95% CI 0.292-1.000, n=3) | 3/3 (95% CI 0.292-1.000, n=3) | 13.95 | 4.65 | $0.0000 | 1181/716 | 632 | 0.00 | not captured | 632 |
+| omp | omp/19.8.16 | 4/9 | 4/4 (95% CI 0.398-1.000, n=4) | 4/4 (95% CI 0.398-1.000, n=4) | 15.85 | 3.96 | $0.0000 | 1512/816 | 582 | 0.00 | not captured | 582 |
 
 ## Ranking refused
 
-**No ranking is presented.** No harness shares enough scored tasks with the plain arm to rank: `omp` - too few common tasks (3 of 9, fewer than half the set).
+**No ranking is presented.** No harness shares enough scored tasks with the plain arm to rank: `omp` - too few common tasks (4 of 9, fewer than half the set).
 
-- `omp` - too few common tasks (3 of 9, fewer than half the set)
+- `omp` - too few common tasks (4 of 9, fewer than half the set)
 
 How a number is made: `first_run` is the count of tasks whose acceptance command exited 0 after the harness's first session, with no help; `assisted` counts tasks that passed after a second session handed the failing gate's output; `minutes` is wall clock of the sessions this tool started; `cost_usd` is tokens from the server's `/metrics` counters times the tariff above; `min/solved task` and `tokens/solved task` divide those totals by the tasks the arm solved - acceptance passing on either session - and a failed attempt stays in the numerator, so the arm that needed a retry shows the retry.
 
@@ -33,7 +33,7 @@ How a number is made: `first_run` is the count of tasks whose acceptance command
 | claims-gate-evidence-without-date | first_run | first_run |
 | claims-gate-missing-evidence | failed (no attempt) | first_run |
 | claims-gate-undated-claim | failed (no attempt) | first_run |
-| rows-gate-absolute-path | first_run | not scored |
+| rows-gate-absolute-path | first_run | first_run |
 | rows-gate-bad-status | failed (no attempt) | not scored |
 | rows-gate-id-mismatch | first_run | not scored |
 | rows-gate-missing-files | failed (no attempt) | not scored |
