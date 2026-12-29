@@ -1,0 +1,12 @@
+# Fleet Control's docs say how to serve it on the tailnet: the loopback default, the non-loopback bind guard, the device-token and pairing flow, and who provides TLS - the-control-panel-documents-tailnet-serving
+
+Task: the-control-panel-documents-tailnet-serving
+Started: 2026-12-29 00:44
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
