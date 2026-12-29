@@ -1,0 +1,12 @@
+# A row id whose preflight worktree path would exceed Windows' 260-character limit is caught by a checker before preflight answers unclassified - row-id-path-length-guard
+
+Task: row-id-path-length-guard
+Started: 2026-12-29 12:44
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
