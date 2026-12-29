@@ -5,8 +5,39 @@ Started: 2026-12-28 23:59
 
 ## What this turn changed
 
+- tools/manager.py (make_handler): _send, _send_html and _send_raw each wrap
+  their header-plus-body write in
+  try/except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError, OSError)
+  and return on the abort. The SSE stream already caught (BrokenPipeError,
+  ConnectionResetError, OSError); the three writers did not.
+- docs/evidence/the-selftest-survives-a-client-disconnect.md: new evidence note
+  with the measured WinError 10053 traceback, the writers fixed, and the gate
+  and selftest results.
+
 ## What was measured
+
+- Base: real ThreadingHTTPServer + make_handler, 300 rapid client connections
+  sending GET /api/v1/model-state and closing (half with SO_LINGER RST) raised
+  repeated ConnectionAbortedError: [WinError 10053] from the serving thread,
+  including _send line 2429 self.wfile.write(body) via do_GET line 2554.
+- Base gate: python tools/gate-selftest-disconnect.py exited 1
+  (gate: H._send raised ConnectionAbortedError([Errno 10053] ...)).
+- After fix: python tools/gate-selftest-disconnect.py exited 0
+  (gate: OK - the handler's response writers survive a disconnecting client).
+- After fix: the same 300-connection run produced 0 manager.py frames and 0
+  WinError 10053; the 138 remaining stderr tracebacks are read-side
+  handle_one_request/readline WinError 10054 before any handler method runs.
+- python tools/manager.py --selftest exited 0, 123 PASS, 0 FAIL.
+- python tools/check-docs.py --root . printed check-docs: ok, exit 0.
 
 ## Not done, and why
 
+Nothing left in scope. Read-side aborts (handle_one_request readline before a
+handler runs) still print through socketserver.handle_error; that is outside
+this row's writers and not named by the acceptance.
+
 ## What is now fragile
+
+Nothing new. The except tuple includes OSError, so a broad OSError inside the
+header/body write block is swallowed silently like the SSE path; only the
+response write lives in the guarded block.
