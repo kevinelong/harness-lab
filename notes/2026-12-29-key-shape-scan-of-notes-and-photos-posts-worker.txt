@@ -1,0 +1,12 @@
+# A read-only key-shape scan of notes/, photos-posts/ and git log reports hits by path and pattern, and the destructive_guard posture is recorded - key-shape-scan-of-notes-and-photos-posts
+
+Task: key-shape-scan-of-notes-and-photos-posts
+Started: 2026-12-29 10:40
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
