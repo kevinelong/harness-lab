@@ -1,0 +1,12 @@
+# The control UX plan's Phase 4 section records the tailnet serving guide and opt-in haptics/sound as built, not as unbuilt - the-control-ux-plan-records-phase-4-as-built
+
+Task: the-control-ux-plan-records-phase-4-as-built
+Started: 2026-12-29 02:44
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
