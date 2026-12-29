@@ -5,8 +5,27 @@ Started: 2026-12-29 10:59
 
 ## What this turn changed
 
+- `docs/evidence/code-enforcement-readback-2026-12-29.md` (new, read-only readback; no tool change).
+- `tools/gate-code-enforcement-readback.py` was already on the base as the seeded gate; left unchanged.
+
 ## What was measured
+
+- Base (before the evidence file): `python tools/gate-code-enforcement-readback.py` -> `gate: FAIL - docs/evidence/code-enforcement-readback-2026-12-29.md is missing`, exit 1.
+- After: `python tools/gate-code-enforcement-readback.py` -> `gate: OK`, exit 0; `python tools/check-docs.py --root .` -> ok, exit 0 (374 md files); `python tools/check-claims.py --root .` -> ok, exit 0 (29 claims).
+- Inventory read from source: `plan-loop/scripts/run-plan.ps1` `Get-ScopeStrays` (:533), `Test-ScopeBookkeeping` (:516-527), `Assert-CleanMain` (:2320), clean-tree + `-Test` gate (:66-67), `-FrozenTests` (:196-202), `Find-VersionEdits` in `plan-loop/scripts/plan-merge.ps1` (:355); harness-lab gate `check-docs.py` + `check-claims.py` from `devloop.json`; `tools/protocol-check.ps1` runs `check-skills-spec.py` against `tools/fixtures/bad-skills`; `tools/gate-row-acceptance.py` pins manager's refusal of prose acceptances.
+- Grep: `zimage-ui` and `window` rules exist only in the generated brief (`run-plan.ps1` :2132-2139), zero matches in `tools/` or `briefs/`.
+
+## Prose-only rules worth a gate (named in the evidence)
+
+1. Note edits: allow only this turn's `notes/<date>-<task-id>-<worker>.txt` in `Test-ScopeBookkeeping`; refuse `notes/README.md`, `notes/INDEX.md`, and other tasks' notes.
+2. Run the row's acceptance gate before merge (the driver runs `devloop.json`'s `test`, not a command parsed from the acceptance).
+3. Require every `tools/gate-*.py` to carry a seeded known-bad case (README rule 7 is enforced only for `check-skills-spec.py`).
 
 ## Not done, and why
 
+- Paper not fetched; numbers quoted from `HARNESS-NEWS-2026-12-29.md` section 5 item 3 as approved by the row.
+- No follow-up row filed: the three gate candidates are named in the evidence; none was filed to keep this row read-only per its note.
+
 ## What is now fragile
+
+- Nothing in code; the evidence's file:line references match `plan-loop/scripts/` at this date and would go stale if that engine moves.
