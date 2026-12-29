@@ -1,0 +1,17 @@
+{
+  "id": "the-control-panel-opt-in-haptics-and-sound",
+  "title": "Fleet Control's phone page offers opt-in haptics and sound, both off by default, that fire on an event needing attention and stay silent under reduced motion",
+  "acceptance": "python tools/gate-control-haptics-sound.py must exit 0: tools/control_ui.html carries a soundToggle and a hapticsToggle control whose preference is stored under fleetcontrol.sound and fleetcontrol.haptics and read as default off, calls navigator.vibrate( for haptics and new AudioContext (or webkitAudioContext) for sound, and only fires them on an event needing attention (attention rail / needs-you event), never on a timer or loop; python tools/manager.py --selftest exits 0 and prints PASS lines naming the sound and haptics toggles default off; docs/evidence/the-control-panel-opt-in-haptics-and-sound.md records that default off, the reduced-motion silence (prefers-reduced-motion), the user-gesture requirement and the measured manager.py --selftest exit 0; python tools/check-docs.py --root . must exit 0",
+  "note": "Source: docs/PROJECT-CONTROL-UX-PLAN-2026-12-19.md, Phase 4 (implemented 2026-12-28): 'the tailnet serving instructions and opt-in haptics/sound stay unbuilt'. The tailnet half landed as the-control-panel-documents-tailnet-serving (2026-12-29); this is the other unbuilt half. The page already has the reduced-motion media block (Phase 4 gate gate-control-phase4.py) and the attention rail/needs-you notion; haptics (navigator.vibrate) and sound (a short WebAudio tone behind a user gesture, because browsers refuse to start audio without one) are additions to tools/control_ui.html. Both default OFF and are opt-in per device via localStorage keys fleetcontrol.sound and fleetcontrol.haptics; under prefers-reduced-motion: reduce they do nothing; they fire only on an event that adds a needs-you/attention entry, never periodically. A selftest case in tools/manager.py --selftest records the default-off state and the preference keys, like the other Phase gates do. No shell path, no new verb, no change to the bearer/loopback boundary.",
+  "files": [
+    "tools/control_ui.html",
+    "tools/manager.py",
+    "docs/evidence/the-control-panel-opt-in-haptics-and-sound.md",
+    "tools/gate-control-haptics-sound.py"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 30,
+  "origin": "manager",
+  "status": "pending"
+}
