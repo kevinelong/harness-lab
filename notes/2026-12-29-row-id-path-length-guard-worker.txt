@@ -5,8 +5,27 @@ Started: 2026-12-29 12:44
 
 ## What this turn changed
 
+- Added tools/check-row-id-path.py: `--id <id>` computes the longest path the plan-loop
+  preflight worktree would hold (worktree root, docs/rows/<id>.json, and any files declared
+  in that row file), exits 1 printing the length and path above 259 chars, exit 0 otherwise.
+- Added docs/evidence/row-id-path-2026-12-29.md: the 92-char id -> 273-char path measurement,
+  the 38-char rename -> 165 chars, unclassified vs released, and the computed limit.
+- tools/gate-row-id-path.py was already at base; left unchanged.
+
 ## What was measured
+
+- python tools/gate-row-id-path.py -> 9 checks, 0 failed, exit 0.
+- 92-char id: exit 1, 273 chars. 38-char id: exit 0, 165 chars.
+- Boundary: 85-char id path 259 (exit 0), 86-char id path 261 (exit 1), so the inline id
+  limit on this host is 85 chars (89 + 2*len(id)).
+- python tools/check-docs.py --root . -> exit 0.
 
 ## Not done, and why
 
+- Wiring the checker into the row-filing routine is outside this row's declared files; named
+  as a follow-up in the evidence note.
+
 ## What is now fragile
+
+- The limit is host-dependent through %LOCALAPPDATA%; the checker recomputes it per host.
+  A declared file deeper than docs/rows/<id>.json lowers the id limit below 85.
