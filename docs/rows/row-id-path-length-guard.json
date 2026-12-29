@@ -1,0 +1,16 @@
+{
+    "id": "row-id-path-length-guard",
+    "title": "A row id whose preflight worktree path would exceed Windows' 260-character limit is caught by a checker before preflight answers unclassified",
+    "acceptance": "python tools/gate-row-id-path.py must exit 0: tools/check-row-id-path.py exists and given an id (--id <id>) computes the longest path the plan-loop preflight worktree would hold for it (%LOCALAPPDATA%\\plan-loop\\preflight\\plan-preflight-<id>-<8 hex chars>\\ plus docs/rows/<id>.json and any declared files), exits 1 printing the length and path when it exceeds 259 characters and exits 0 when it fits; the gate drives it with the 92-char id the-independent-check-finding-of-arxiv-2612-44815-is-read-back-against-our-completion-claims (expects exit 1, path 273 chars on this host) and with a 38-char id (expects exit 0); docs/evidence/row-id-path-2026-12-29.md records that measurement and names the computed limit; python tools/check-docs.py --root . must exit 0",
+    "note": "Measured 2026-12-29 11:16-11:31 by the 11:15 manager cycle: the first arXiv 2612.44815 row id was 92 chars, so plan-loop's preflight throwaway worktree path for docs/rows/<id>.json reached 273 chars (C:\\Users\\kevin\\AppData\\Local\\plan-loop\\preflight\\plan-preflight-<id>-<8hex>\\docs\\rows\\<id>.json), git worktree add failed with Filename too long and preflight answered unclassified; renaming the row to 38 chars (path 165) made preflight answer released. manager.py add_row already caps an id at 80 chars, so the direct row-file route is the door that let the 92-char id in. This row adds the checker tool plus evidence; wiring the checker into the row-filing routine is a named follow-up if the evidence note finds it cheap.",
+    "files": [
+        "tools/check-row-id-path.py",
+        "tools/gate-row-id-path.py",
+        "docs/evidence/row-id-path-2026-12-29.md"
+    ],
+    "kind": "none",
+    "size": "small",
+    "budget": 20,
+    "origin": "manager",
+    "status": "pending"
+}

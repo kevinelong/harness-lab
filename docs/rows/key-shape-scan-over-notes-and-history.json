@@ -1,0 +1,16 @@
+{
+    "id": "key-shape-scan-over-notes-and-history",
+    "title": "Key-shaped strings in committed notes, photos-posts and git history are scanned by a repeating tool, and the evidence note records hits redacted or a clean result",
+    "acceptance": "python tools/gate-key-shape-scan.py must exit 0: tools/key-shape-scan.py exists, scans tracked files and git history of a repository root (--root <dir>) for key-shaped strings (at least the sk-, ghp_/ghk_, AKIA... and private-key PEM header shapes), flags a planted fixture (names the file and exits 1) and exits 0 reporting matches=0 on a clean fixture; docs/evidence/key-shape-scan-2026-12-29.md records the scan command, the files and commits scanned, the match count and any hit redacted to prefix plus length (never the full value); python tools/check-docs.py --root . must exit 0",
+    "note": "Source: HARNESS-NEWS-2026-12-29.md section 2.2 and section 5 shortlist item 1: gstack v1.116.1.0 (2026-12-28T23:28:46Z, PR #5952) fixed a review/plan tool that had saved real passwords and keys into its brain notes, and updating does not scrub notes already written. Our notes/, photos-posts/ and session transcripts are committed. Instrument: a read-only scan over tracked notes and git log for key-shaped strings; minutes. Read-only on existing data: do not rewrite or delete any note in this row. If a hit is found, record it redacted (prefix plus length) in the evidence note and file a follow-up Question or row for rotation. Never echo a full value into the evidence doc or a log.",
+    "files": [
+        "tools/key-shape-scan.py",
+        "tools/gate-key-shape-scan.py",
+        "docs/evidence/key-shape-scan-2026-12-29.md"
+    ],
+    "kind": "none",
+    "size": "small",
+    "budget": 20,
+    "origin": "manager",
+    "status": "pending"
+}
