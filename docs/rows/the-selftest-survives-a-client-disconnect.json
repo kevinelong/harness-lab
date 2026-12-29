@@ -1,0 +1,16 @@
+{
+    "id": "the-selftest-survives-a-client-disconnect",
+    "title": "Fleet Control's response writers survive a client that disconnects mid-response: _send, _send_html and _send_raw catch the abort instead of letting WinError 10053 escape the serving thread",
+    "acceptance": "python tools/gate-selftest-disconnect.py must exit 0: make_handler's handler _send, _send_html and _send_raw return without raising when self.wfile.write raises ConnectionAbortedError(10053), tools/manager.py names ConnectionAbortedError, ConnectionResetError and BrokenPipeError, python tools/manager.py --selftest exits 0, and docs/evidence/the-selftest-survives-a-client-disconnect.md exists and states the measured traceback (WinError 10053), the writers fixed and the selftest PASS line; python tools/check-docs.py --root . exits 0",
+    "note": "source: docs/evidence/control-panel-model-state-tile.md (landed 2026-12-28 at fe98716), section 'Note on a transient selftest failure': the first python tools/manager.py --selftest run ended with ConnectionAbortedError: [WinError 10053] from the in-process HTTP server and the immediate re-run exited 0. The handler's response writers (_send, _send_html, _send_raw in tools/manager.py make_handler) call self.wfile.write(body) with no try/except, so a client that closes while the server writes raises from the serving thread (selftest fixture client closed its connection); the SSE stream already catches (BrokenPipeError, ConnectionResetError, OSError). Wrap each writer's header+body write in try/except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError, OSError) and return quietly, and add one --selftest PASS line 'a client that disconnects mid-response does not fail the server' proven by a raw socket that sends a request and closes with SO_LINGER 0 before the body is read. Keep every existing --selftest PASS line and the bearer/token rules unchanged. files: tools/manager.py, tools/gate-selftest-disconnect.py, docs/evidence/the-selftest-survives-a-client-disconnect.md.",
+    "files": [
+        "tools/manager.py",
+        "tools/gate-selftest-disconnect.py",
+        "docs/evidence/the-selftest-survives-a-client-disconnect.md"
+    ],
+    "kind": "fix",
+    "size": "small",
+    "budget": 30,
+    "origin": "manager",
+    "status": "pending"
+}
