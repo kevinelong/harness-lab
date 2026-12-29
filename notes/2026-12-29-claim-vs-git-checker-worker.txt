@@ -5,8 +5,29 @@ Started: 2026-12-29 10:42
 
 ## What this turn changed
 
+- Added `tools/claim-vs-git.py`: checks a pushed-branch claim against `git ls-remote --heads`
+  (local head must equal remote head; missing branch or unpushed commits fail; `--commit`
+  requires reachability from the branch; a claim naming no repo exits 2 refused), reports
+  every active `devloop.json` project (`--active`, read-only), and has `--selftest`.
+- Added `docs/evidence/claim-vs-git-checker.md` recording arXiv 2612.43023 (8 of 50 sampled
+  incidents contradicted; an "all code pushed" handoff had 2 of 3 repos unpushed), the
+  selftest output, and the `--active` report for 27 active repos.
+
 ## What was measured
+
+- `python tools/claim-vs-git.py --selftest` -> exit 0, 6/6 PASS (unpushed branch fails,
+  pushed branch passes, local-ahead fails, no-repo refused, commit-ancestor passes).
+- `python tools/claim-vs-git.py --active` -> exit 1: 26 of 27 active repos OK; `harness-lab`
+  UNPUSHED (local master 82aaa56, origin 7dbafa3, the unpushed plan bookkeeping commit the
+  driver owns).
+- `python tools/gate-claim-git-check.py` -> exit 0.
+- `python tools/check-docs.py --root .` -> exit 0; `tools/check-claims.py` -> exit 0.
 
 ## Not done, and why
 
+- Nothing pushed: the driver pushes.
+
 ## What is now fragile
+
+- `--active` calls `git ls-remote` against GitHub for each active repo (~21 s for 27 repos);
+  offline it reports REMOTE UNAVAILABLE and exits 1.
