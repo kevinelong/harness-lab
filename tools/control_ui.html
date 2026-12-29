@@ -94,6 +94,8 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
 .card h3{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
 .kv{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;font-size:13px}
 .kv dt{color:var(--muted)} .kv dd{margin:0;overflow-wrap:anywhere}
+.model-kv{grid-template-columns:150px 1fr}
+.model-kv .missing{color:var(--muted);font-style:italic;font-size:12px}
 .result{display:flex;flex-direction:column;gap:3px;padding:8px 0;border-bottom:1px solid var(--line)}
 .result:last-child{border-bottom:0}
 .result button{border:0;background:none;color:#8ab4ff;padding:0;text-align:left;font-weight:600}
@@ -211,6 +213,7 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
     <div class="roomgrid">
       <div>
         <div class="card"><h3>Now</h3><div id="rNow"></div></div>
+        <div class="card"><h3>Model state</h3><div id="modelTile" aria-live="polite"><div class="empty">Loading model state…</div></div></div>
         <div class="card"><h3>Blocking edges</h3><div id="rEdges"></div></div>
         <div class="card"><h3>Recent results</h3><div id="rResults"></div></div>
         <div class="card"><h3>Questions</h3><div id="rQuestions"></div></div>
@@ -436,7 +439,7 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
     $('room').hidden = false; document.body.style.overflow = 'hidden';
     if (!opts.fromHash) syncHash(repo);
     updateSwitcherBadge();
-    await loadRoom(); $('back').focus();
+    await Promise.all([loadRoom(), loadModelTile()]); $('back').focus();
   }
   function closeRoom() {
     $('room').hidden = true; document.body.style.overflow = ''; state.roomRepo = null; state.roomData = null;
@@ -492,6 +495,62 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
       const d = await api('/api/v1/projects/' + encodeURIComponent(state.roomRepo));
       state.roomData = d; renderRoom(d);
     } catch (e) { toast(e.message); }
+  }
+  function tileMissing(tile, key) {
+    const why = tile && tile.reasons && tile.reasons[key] ? tile.reasons[key] : '';
+    return '<span class="missing">' + esc(why || 'not reported') + '</span>';
+  }
+  function tileField(tile, key, suffix) {
+    const v = tile ? tile[key] : null;
+    if (v === null || v === undefined) return tileMissing(tile, key);
+    const why = tile && tile.reasons && tile.reasons[key] ? ' — ' + tile.reasons[key] : '';
+    return esc(String(v)) + (suffix || '') + (why ? '<span class="missing">' + esc(why) + '</span>' : '');
+  }
+  function tileVram(tile) {
+    if (!tile) return '<span class="missing">not reported</span>';
+    const used = tile.vram_used_mib, total = tile.vram_total_mib;
+    if (used === null || used === undefined || total === null || total === undefined) {
+      const reasons = tile.reasons || {};
+      const why = reasons.vram_used_mib || reasons.vram_total_mib || '';
+      return '<span class="missing">' + esc(why || 'not reported') + '</span>';
+    }
+    return esc(String(used)) + ' / ' + esc(String(total)) + ' MiB';
+  }
+  function renderModelTile(tile) {
+    const el = $('modelTile'); if (!el) return;
+    tile = tile || {};
+    const rows = [
+      ['State', tileField(tile, 'state')],
+      ['Model', tileField(tile, 'model_path')],
+      ['Build info', tileField(tile, 'build_info')],
+      ['Context (n_ctx)', tileField(tile, 'n_ctx')],
+      ['GPU', tileField(tile, 'gpu_name')],
+      ['GPU utilization', tileField(tile, 'gpu_utilization_pct', ' %')],
+      ['GPU temperature', tileField(tile, 'gpu_temperature_c', ' °C')],
+      ['GPU power', tileField(tile, 'gpu_power_w', ' W')],
+      ['VRAM', tileVram(tile)],
+      ['Prefill', tileField(tile, 'prefill_tps', ' t/s')],
+      ['Decode', tileField(tile, 'decode_tps', ' t/s')],
+      ['Context fill', tileField(tile, 'context_fill_pct', ' %')],
+      ['Expert cache hit', tileField(tile, 'expert_cache_hit_pct', ' %')],
+      ['Requests processing', tileField(tile, 'requests_processing')],
+      ['Requests deferred', tileField(tile, 'requests_deferred')],
+      ['Busy slots per decode', tileField(tile, 'n_busy_slots_per_decode')],
+      ['KV-cache cached tokens', tileField(tile, 'kv_cache_cached_tokens')]
+    ];
+    const source = tile.reasons && tile.reasons.source
+      ? '<div class="hint">' + esc(tile.reasons.source) + '</div>' : '';
+    el.innerHTML = source + '<dl class="kv model-kv">' + rows.map(r => '<dt>' + esc(r[0]) + '</dt><dd>' + r[1] + '</dd>').join('') + '</dl>';
+  }
+  async function loadModelTile() {
+    const el = $('modelTile'); if (!el || !state.token) return;
+    try {
+      const tile = await api('/api/v1/model-state');
+      renderModelTile(tile);
+    } catch (e) {
+      if (e && e.message === 'unauthorised') return;
+      el.innerHTML = '<div class="empty">Model state unavailable — ' + esc(e.message || 'not reported') + '</div>';
+    }
   }
   function renderRoom(d) {
     $('rTitle').textContent = d.repo + (d.version ? ' · v' + d.version : '');
@@ -639,11 +698,11 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
       toast('Token rotated — the previous value is refused');
     } catch (e) { toast(e.message); }
   };
-  $('refresh').onclick = () => { loadProjects(); if (state.roomRepo) loadRoom(); };
+  $('refresh').onclick = () => { loadProjects(); if (state.roomRepo) { loadRoom(); loadModelTile(); } };
   $('switcher').onclick = () => { if ($('switcherPanel').hidden) openSwitcher(); else closeSwitcher(); };
   $('switcherClose').onclick = closeSwitcher;
   $('switcherPanel').addEventListener('click', (ev) => { if (ev.target === $('switcherPanel')) closeSwitcher(); });
-  $('rRefresh').onclick = loadRoom;
+  $('rRefresh').onclick = () => { loadRoom(); loadModelTile(); };
   $('orderReset').onclick = () => { state.order = []; localStorage.removeItem('fleet-order'); applyOrder(state.projects); saveOrder(); render(); };
   $('back').onclick = closeRoom;
   $('composer').onsubmit = sendMessage;
