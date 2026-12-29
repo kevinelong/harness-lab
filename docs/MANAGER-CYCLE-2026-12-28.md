@@ -559,3 +559,27 @@
   `python tools/check-docs.py --root .` in local-llm-lab -> ok (44 rows); `run-plan.ps1 -Preflight -DryRun` both ->
   released; `plan-status.ps1` -> harness-lab pending 1 of 82, local-llm-lab pending 1 of 44; notes committed and
   pushed to `origin/master`.
+
+## Manager cycle 23:59 (no stop condition; head rows claimable; one fresh row queued in harness-lab)
+
+- **Measured.** `nvidia-smi` twice 5 s apart (0 %, 1923 MiB of 12227 MiB - not wedged); free physical 33.8 GiB; commit
+  headroom 22.25 GiB; no `llama-server.exe`; WSL no running distributions. Held PRs: none (`gh pr list --state open`
+  -> `[]` on harness-lab, local-llm-lab, iimage, plan-loop). Review PRs: none. Ledgers (`plan-status.ps1`): harness-lab
+  pending 0 | running 1 | done 81 | blocked 0 of 82 - round `the-selftest-survives-a-client-disconnect` claimed
+  23:59:20 (driver live, heartbeat alive; untouched); local-llm-lab pending 1 | done 43 | blocked 0 of 44 - head
+  `the-b13762-build-is-benchmarked-on-the-qwen-pack` preflight **released** (gate FAIL at base: missing
+  `results/b13762/repack-pair.json`), claimable; iimage pending 0 | done 237; zimage-native blocked 1 of 2
+  (`port-gaps` decide-fate, not a checker defect); diagram-bench pending 1 frozen under `noRounds` (Q71).
+- **No merge, no checker fix, no repair row** - no PRs, no false block, both live queues have claimable work.
+- **Queued one fresh row in harness-lab** from the plan's own unbuilt list (`docs/PROJECT-CONTROL-UX-PLAN-2026-12-19.md`
+  lines 344-358, Phase 4: "the tailnet serving instructions ... stay unbuilt"): `the-control-panel-documents-tailnet-serving`
+  (kind none, small, 30) + `tools/gate-control-tailnet-doc.py`, commit `c5cc1cd` pushed to `master`. The gate fails at
+  base (docs/CONTROL-PANEL-TAILNET.md and its evidence missing) and cross-checks that every mechanic the doc must name
+  still exists in `tools/manager.py` (MANAGER_ALLOW_NONLOOPBACK, MANAGER_PUBLIC_BASE, fleetcontrol://pair, --serve/--issue/
+  --pair-code/--list/--revoke, SAFE_VERBS, tailscale ip -4). `plan-state.ts sync` added 1; preflight **released**;
+  ledger now pending 1 | running 1 | done 81 | blocked 0 of 83.
+- **Left for Kevin:** Q76 (question open, no resident server now), Q71, Q73, Q74, zimage-native `port-gaps`, iimage
+  wheel-storm wall-clock assertions. Nightly unchanged (iimage wheel-storm flake, 4th night).
+- **Checks after last edit:** `python tools/gate-control-tailnet-doc.py` at base -> FAIL exit 1 (both docs missing);
+  `python tools/check-docs.py --root .` -> 695 md ok exit 0; `run-plan.ps1 -Preflight -DryRun` -> released;
+  `plan-status.ps1` -> pending 1 | running 1 of 83; notes committed and pushed to `origin/master`.
