@@ -5,8 +5,29 @@ Started: 2026-12-29 02:44
 
 ## What this turn changed
 
+- docs/PROJECT-CONTROL-UX-PLAN-2026-12-19.md: Phase 4 "Implemented" paragraph only. Replaced
+  "The tailnet serving instructions and opt-in haptics/sound stay unbuilt" with the two landed rows and the
+  docs they wrote: docs/CONTROL-PANEL-TAILNET.md (the-control-panel-documents-tailnet-serving) and
+  docs/evidence/the-control-panel-opt-in-haptics-and-sound.md (the-control-panel-opt-in-haptics-and-sound).
+  Also corrected "the window keeps its loopback bind" to "the default bind stays loopback (a wide bind needs
+  MANAGER_ALLOW_NONLOOPBACK=1)", matching tools/manager.py:3658.
+- Added docs/evidence/the-control-ux-plan-records-phase-4-as-built.md.
+- tools/gate-control-phase4-plan-doc.py unchanged (acceptance gate).
+
 ## What was measured
+
+- At base, python tools/gate-control-phase4-plan-doc.py exited 1 with the five acceptance problems.
+- After the edit: gate-control-phase4-plan-doc.py exit 0; gate-control-tailnet-doc.py exit 0;
+  gate-control-haptics-sound.py exit 0; docs/check-docs.py --root . exit 0 (354 files).
+- Cited symbols verified present: id="soundToggle"/id="hapticsToggle" in tools/control_ui.html,
+  MANAGER_ALLOW_NONLOOPBACK guard at tools/manager.py:3658, --pair-code at tools/manager.py:109.
 
 ## Not done, and why
 
+No other file touched. Other occurrences of "stay unbuilt" in the tree (row specs, manager-cycle notes,
+docs/STATE-2026-12-29.md) are dated records and stay as written.
+
 ## What is now fragile
+
+Nothing: the change is one prose paragraph plus an evidence file. The phase-4 doc gate now pins the
+four names in the Phase 4 section, so a future edit that drops them will go red.
