@@ -1,13 +1,13 @@
 # Harness comparison, 2026-12-29
 
-1 harness(es) - plain - driven non-interactively against one fixed local model over 5 seeded tasks.
+1 harness(es) - plain - driven non-interactively against one fixed local model over 9 seeded tasks.
 
 - **Model**: `Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf` (path=C:/Users/kevin/models/qwen4-35b-a3b-ud-iq2-xxs/UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf size=12396617824 mtime=2026-12-28 22:40:22 build=13762)
 - **Build**: version: 1.2.0-dev (build 13762, commit 5b90097e9)
 - **Server**: `C:/Users/kevin/tools/llama-b13762/bin/llama-server.exe` extra args `-ngl 99 -ncmoe 28 -fa on -ctk q8_0 -ctv q8_0 -b 2048 -ub 512`
 - **Port**: 8099 (served at `http://127.0.0.1:8099/v1`)
 - **Tariff**: $0.00 per 1M input tokens, $0.00 per 1M output tokens - a local server, so a zero cost is a stated price, not a missing number
-- **Task set**: 5 task(s) under `tasks/`, each red after its seed and green after its reference fix (`python tools/check-task-set.py --seed-selftest`) - a named subset, so this is not the whole set
+- **Task set**: 9 task(s) under `tasks/`, each red after its seed and green after its reference fix (`python tools/check-task-set.py --seed-selftest`) - a named subset, so this is not the whole set
 - **Plain arm**: `plain` is the control - the fixed model driven through one minimal session loop, chat completions returning whole-file blocks with no tools and no skill pack; when the first response changed files and the gate still failed, a second session is handed the gate's own output, as every other arm's second session is - scored over the same tasks, by the same acceptance commands, into the same results file. No harness is ranked unless it clears this arm.
 - **Sessions**: up to 900 s each, at most 2 per task, served at a 32768-token context
 - **Machine at start**: 9.6 GiB free physical, 13.1 GiB commit headroom, 0 plan worker(s), 0 inference process(es) resident
@@ -15,7 +15,7 @@
 
 | harness | version | attempted | first_run | assisted | minutes | min/solved task | cost_usd | tokens in/out | tokens/solved task | interruptions_per_task | review_minutes | cost_per_gate |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| plain | plain arm (one minimal session loop, no tools) | 5/5 | 2/5 (95% CI 0.053-0.853, n=5) | 2/5 (95% CI 0.053-0.853, n=5) | 5.65 | 2.82 | $0.0000 | 2579/224 | 1402 | 0.00 | not captured | 1402 |
+| plain | plain arm (one minimal session loop, no tools) | 9/9 | 4/9 (95% CI 0.137-0.788, n=9) | 4/9 (95% CI 0.137-0.788, n=9) | 10.03 | 2.51 | $0.0000 | 4559/393 | 1238 | 0.00 | not captured | 1238 |
 
 ## Ranking refused
 
@@ -32,6 +32,10 @@ How a number is made: `first_run` is the count of tasks whose acceptance command
 | claims-gate-undated-claim | failed (no attempt) |
 | rows-gate-absolute-path | first_run |
 | rows-gate-bad-status | failed (no attempt) |
+| rows-gate-id-mismatch | first_run |
+| rows-gate-missing-files | failed (no attempt) |
+| tasks-gate-id-mismatch | first_run |
+| tasks-gate-missing-seed | failed (no attempt) |
 
 ## Scratch
 
