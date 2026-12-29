@@ -3382,6 +3382,35 @@ def selftest():
           and s_new == 200 and s_old == 401 and s_anon == 401,
           'code=%s new=%s old=%s anon=%s' % (s, s_new, s_old, s_anon))
 
+    # Opt-in attention alerts (haptics and sound): both default off, stored per device under fleetcontrol.haptics
+    # and fleetcontrol.sound, audio created only from a user gesture, silent under prefers-reduced-motion, and
+    # fired only from an attention-rail transition - never a timer or loop.
+    ui_src = open(CONTROL_UI_PATH, encoding='utf-8').read()
+
+    def _input_tag(element_id):
+        m = re.search(r'<input[^>]*id="%s"[^>]*>' % re.escape(element_id), ui_src)
+        return m.group(0) if m else ''
+
+    sound_tag = _input_tag('soundToggle')
+    haptic_tag = _input_tag('hapticsToggle')
+    check('the sound toggle defaults off (fleetcontrol.sound read as off, checkbox unchecked) and creates audio from a user gesture',
+          'type="checkbox"' in sound_tag and 'checked' not in sound_tag
+          and "localStorage.getItem('fleetcontrol.sound') === 'on'" in ui_src
+          and 'window.AudioContext || window.webkitAudioContext' in ui_src
+          and "$('soundToggle').onchange" in ui_src,
+          'tag=%r' % sound_tag)
+    check('the haptics toggle defaults off (fleetcontrol.haptics read as off, checkbox unchecked) and calls navigator.vibrate(',
+          'type="checkbox"' in haptic_tag and 'checked' not in haptic_tag
+          and "localStorage.getItem('fleetcontrol.haptics') === 'on'" in ui_src
+          and 'navigator.vibrate(' in ui_src,
+          'tag=%r' % haptic_tag)
+    check('the sound and haptics alerts stay silent under prefers-reduced-motion and fire only on an attention transition, never a timer',
+          "matchMedia('(prefers-reduced-motion: reduce)')" in ui_src
+          and 'if (attentionEvent(state.projects)) attentionAlert();' in ui_src
+          and 'projects.filter(needsYou)' in ui_src
+          and not re.search(r'setInterval\([^)]*(?:vibrate|soundChime|hapticTap|attentionAlert)', ui_src),
+          '')
+
     s, _ = get('/exec', rotated)
     check('there is no shell verb even for an authorised caller', s == 404, 'code=%d' % s)
     check('a request line names method, path, code and device',

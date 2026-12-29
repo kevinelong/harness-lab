@@ -22,6 +22,8 @@ button{cursor:pointer}
 .top{position:sticky;top:0;z-index:5;background:rgba(14,17,22,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .top h1{font-size:17px;margin:0;letter-spacing:.02em}
 .top .sub{color:var(--muted);font-size:12px;margin-left:auto}
+.opt{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);cursor:pointer;user-select:none}
+.opt input{margin:0;accent-color:var(--accent)}
 main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
 .rail{display:flex;gap:10px;align-items:stretch;margin:0 0 14px;flex-wrap:wrap}
 .rail-title{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;align-self:center;min-width:76px}
@@ -193,6 +195,8 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
   <button id="auditBtn" type="button" aria-label="Open the audit view of manager writes">Audit</button>
   <button id="rotateToken" type="button" aria-label="Rotate this tab's device token">Rotate token</button>
   <button id="forget" type="button">Forget token</button>
+  <label class="opt" for="soundToggle"><input id="soundToggle" type="checkbox" aria-label="Sound alert for an event needing attention"> Sound</label>
+  <label class="opt" for="hapticsToggle"><input id="hapticsToggle" type="checkbox" aria-label="Haptic alert for an event needing attention"> Haptics</label>
   <span class="sub" id="stamp"></span>
 </header>
 <main>
@@ -271,6 +275,61 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
   const state = { token: sessionStorage.getItem('fleet-token') || '', projects: [], order: JSON.parse(localStorage.getItem('fleet-order') || '[]'), focused: null, roomRepo: null, roomData: null, streamAbort: null };
   let toastTimer;
   function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = 'none', 2800); }
+  // Opt-in attention alerts. Both default off: the stored preference is only 'on' once the person ticks the box.
+  const alertPrefs = {
+    sound: localStorage.getItem('fleetcontrol.sound') === 'on',
+    haptics: localStorage.getItem('fleetcontrol.haptics') === 'on'
+  };
+  let audioCtx = null;
+  let attentionSeen = null;
+  function reducedMotion() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  function storeAlertPref(kind, on) {
+    alertPrefs[kind] = !!on;
+    localStorage.setItem('fleetcontrol.' + kind, on ? 'on' : 'off');
+  }
+  function audioContext() {
+    if (!alertPrefs.sound) return null;
+    if (!audioCtx) {
+      if (!(window.AudioContext || window.webkitAudioContext)) return null;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+  function soundChime() {
+    if (!alertPrefs.sound || reducedMotion()) return;
+    const ctx = audioContext();
+    // Created from a user gesture; if the browser still holds it suspended there is no tone.
+    if (!ctx || ctx.state !== 'running') return;
+    const t0 = ctx.currentTime;
+    [[880, 0], [1174.66, 0.13]].forEach(([freq, off]) => {
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t0 + off);
+      gain.gain.exponentialRampToValueAtTime(0.07, t0 + off + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + off + 0.18);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t0 + off); osc.stop(t0 + off + 0.2);
+    });
+  }
+  function hapticTap() {
+    if (!alertPrefs.haptics || reducedMotion()) return;
+    if (navigator.vibrate) navigator.vibrate(60);
+  }
+  function attentionAlert() {
+    if (reducedMotion()) return;
+    hapticTap();
+    soundChime();
+  }
+  function attentionEvent(projects) {
+    // Only a project entering (or changing within) the needs-you set is an event; the first snapshot is a baseline.
+    const now = new Map(projects.filter(needsYou).map(p => [p.repo, p.state.state]));
+    const prev = attentionSeen;
+    attentionSeen = now;
+    if (!prev) return false;
+    for (const [repo, st] of now) if (prev.get(repo) !== st) return true;
+    return false;
+  }
   function authHeaders() { return {'Authorization': 'Bearer ' + state.token}; }
   async function api(path) {
     const res = await fetch(path, {headers: authHeaders(), cache: 'no-store'});
@@ -303,6 +362,7 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
   function render() {
     const active = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-repo]');
     const focusRepo = active ? active.getAttribute('data-repo') : null;
+    if (attentionEvent(state.projects)) attentionAlert();
     const sortedAttention = [...state.projects].map(p => ({p, st: p.state})).filter(x => ['urgent','error','steer','review'].includes(x.st.state)).sort((a,b) => (a.st.rank||0) - (b.st.rank||0));
     const rail = $('rail'); rail.innerHTML = '<span class="rail-title">Attention</span>';
     if (!sortedAttention.length) rail.insertAdjacentHTML('beforeend', '<span class="rail-quiet">All quiet — no project needs you.</span>');
@@ -707,6 +767,15 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 28px}
   $('back').onclick = closeRoom;
   $('composer').onsubmit = sendMessage;
   $('forget').onclick = () => { state.token = ''; sessionStorage.removeItem('fleet-token'); if (state.streamAbort) state.streamAbort.abort(); $('grid').innerHTML = ''; showAuth(); };
+  $('soundToggle').checked = alertPrefs.sound;
+  $('hapticsToggle').checked = alertPrefs.haptics;
+  $('soundToggle').onchange = () => {
+    storeAlertPref('sound', $('soundToggle').checked);
+    // The toggle click is the user gesture that lets the browser start audio.
+    if (alertPrefs.sound) audioContext();
+  };
+  $('hapticsToggle').onchange = () => storeAlertPref('haptics', $('hapticsToggle').checked);
+  document.addEventListener('pointerdown', () => { if (alertPrefs.sound) audioContext(); }, {passive: true});
   $('authForm').onsubmit = (ev) => { ev.preventDefault(); state.token = $('token').value.trim(); if (!state.token) return; sessionStorage.setItem('fleet-token', state.token); $('auth').hidden = true; loadProjects(); connectStream(); };
   document.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape' && !$('auditView').hidden) { ev.preventDefault(); closeAudit(); }

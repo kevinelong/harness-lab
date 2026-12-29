@@ -5,8 +5,30 @@ Started: 2026-12-29 01:34
 
 ## What this turn changed
 
+- tools/control_ui.html: added header checkboxes soundToggle and hapticsToggle (unchecked; read from
+  localStorage fleetcontrol.sound / fleetcontrol.haptics as default off); navigator.vibrate(60) for haptics; a
+  short WebAudio chime via new (window.AudioContext || window.webkitAudioContext)() created/resumed from the
+  toggle gesture and a pointerdown listener; attentionEvent() fires the alert only when a project enters or
+  changes within the needs-you set (attention rail), never on a timer; reducedMotion() matchMedia guard silences
+  both under prefers-reduced-motion.
+- tools/manager.py: --selftest adds three PASS lines over tools/control_ui.html for default off, user gesture,
+  vibrate/AudioContext, reduced-motion silence and attention-transition-only firing.
+- docs/evidence/the-control-panel-opt-in-haptics-and-sound.md: written with the measured checks and browser probe.
+
 ## What was measured
+
+- python tools/gate-control-haptics-sound.py -> exit 0
+- python tools/manager.py --selftest -> exit 0, 126 PASS, 0 FAIL (three new PASS lines)
+- gates control-phase2/3/4 -> all exit 0; check-docs --root . -> exit 0; node --check on the page script -> ok
+- headless Chromium probe: defaults unchecked with no stored pref; opt-in stores 'on'; idle->urgent fired one
+  vibrate [60] and 2 oscillator starts; unchanged refresh fired nothing; reduced-motion transition fired nothing;
+  after reduced-motion off re-entry fired again; no page errors.
 
 ## Not done, and why
 
+- Nothing open within the row's declared files.
+
 ## What is now fragile
+
+- The sound context starts only from a gesture (toggle click or pointerdown); if the page is opened and no tap
+  happens after opting in, a later attention event plays no tone (by design, browser autoplay policy).
