@@ -82,8 +82,21 @@ tab's in-page fetch (entries appended to `raw/manifest.json`, kept in `raw/manif
 numbered newest-first within the new window). Nothing in Google Photos was modified.
 Triage today covered `202`-`217` (16 captures: 2 kept — 204, 212 — and 14 skipped).
 
-**292 of 292 pulled; 217 triaged** (`001`-`217`): **50** AI/LLM sidecars and **167** skipped
-non-AI captures (see `SKIPPED.md`); **75 remain untriaged** (`218`-`292`). `TLDR.md` carries the
+**2026-12-29:** album checked through the relay (tab opened via `browser.open`); an earlier check
+recorded a newest tile at Dec 28 4:04:32 PM and left Pull 5 pending. Triage continued through
+`218`-`229` (12 local items: 7 kept — 220, 221, 224, 225, 226, 228, 229 — and 5 skipped).
+
+**2026-12-29 (end-of-window pass) — Pull 5:** the album's top labels read **Dec 28, 2026,
+7:13:38 AM** down to 6:53:14 AM (the last equals `raw/202.jpg`), so **6 newer items**
+(Dec 28 06:59:34 → 07:13:38) were downloaded to `raw/293.jpg` … `raw/298.jpg` at `=w1600` via
+the relay tab's in-page fetch (entries appended to `raw/manifest.json`, kept in
+`raw/manifest-part7.json`; numbered newest-first within the new window: 293 = 7:13:38, 298 =
+6:59:34). Triage continued through `230`-`241` (12 local items: 7 kept — 230, 232, 233, 234,
+235, 238, 241 — and 5 skipped). The 4:04:32 PM label recorded earlier was not among the labels
+found in this pass.
+
+**298 of 298 pulled; 241 triaged** (`001`-`241`): **64** AI/LLM sidecars and **177** skipped
+non-AI captures (see `SKIPPED.md`); **57 remain untriaged** (`242`-`298`). `TLDR.md` carries the
 synthesis and the table.
 
 Each kept item gets `<NNN>.md` alongside with transcription, notes, links and branches; non-AI

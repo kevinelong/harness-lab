@@ -1,11 +1,14 @@
 # Phone screenshots — TL;DR (work in progress)
 
-**292 phone captures** (2026-10-04 → 2026-12-28): the original 85-item window (Oct 4–Nov 11) was
+**298 phone captures** (2026-10-04 → 2026-12-28): the original 85-item window (Oct 4–Nov 11) was
 pulled 2026-11-12, 102 more (Nov 12–Dec 19) were pulled 2026-12-20, 14 more (Dec 20–21)
-were pulled 2026-12-21, and **91 more (Dec 21 07:40 → Dec 28 06:53)** were pulled 2026-12-28 as
-Pull 4. **217 of 292 triaged** (`001`-`217`): **50** AI/LLM sidecars and **167** skipped non-AI
-captures (see `SKIPPED.md`); **75 remain untriaged** (`218`-`292`). `042`-`085` cleared 2026-12-28
-(6 kept, 38 skipped); `202`-`217` cleared 2026-12-28 (2 kept — 204, 212 — 14 skipped).
+were pulled 2026-12-21, **91 more (Dec 21 07:40 → Dec 28 06:53)** were pulled 2026-12-28 as
+Pull 4, and **6 more (Dec 28 06:59:34 → 07:13:38)** were pulled 2026-12-29 as Pull 5.
+**241 of 298 triaged** (`001`-`241`): **64** AI/LLM sidecars and **177** skipped non-AI
+captures (see `SKIPPED.md`); **57 remain untriaged** (`242`-`298`). `042`-`085` cleared 2026-12-28
+(6 kept, 38 skipped); `202`-`217` cleared 2026-12-28 (2 kept — 204, 212 — 14 skipped);
+`218`-`229` cleared 2026-12-29 (7 kept — 220, 221, 224, 225, 226, 228, 229 — 5 skipped);
+`230`-`241` cleared 2026-12-29 (7 kept — 230, 232, 233, 234, 235, 238, 241 — 5 skipped).
 
 Numbering: `001`-`085` are newest-first within the Oct 4–Nov 11 pull; `086`-`187` are newest-first
 within the Nov 12–Dec 19 pull; `188`-`201` are newest-first within the Dec 20–21 pull; `202`-`292`
@@ -69,6 +72,20 @@ included. `SKIPPED.md` records what was rejected and why.
 | 057 | Instagram reel (rupanayism) | "run an 80B model in 4.3 GB of RAM": expert weights stream off disk, Qwen3-Next-80B 4-bit = 4.3 GB RAM + 42 GB disk, 35B on iPhone 17 ~1 tok/s, ~3B params fire per token | Disk-streamed MoE envelope and the "writes big, recalls small" generation-vs-recall claim |
 | 204 | Threads `utkarsh.gen` (AI Threads) + reply `readcertain` | "3 labs dropped looped-layer models in 72 hours": NVIDIA Dory2.0 (4B) SWE-bench 47.1→65.5 by looping 4x, GLM-5.4 (28 layers twice), Neutrino-2 (4.8 GB); reply cites Epoch AI (22 Dec): open model that fits a 48 GB MacBook Pro takes 11.2 months to match the best, lag 6.3→16.2 months | Looped-depth architecture as a third envelope axis beside size and quantisation; same family as 154/155; vendor claims unlinked, reply secondary |
 | 212 | Android terminal (`llama.cpp` b0) | Gemma-4 E4B `Q4_K_M` on a phone: `-c 8192`, `-ctk/-ctv q8_0`, `--no-mmap`, `--reasoning off` + `enable_thinking=false`; one prompt at prompt 17.2→44.8 t/s and generation 3.2→4.4 t/s; the "reasoning off" reply still printed a Structure Plan | Phone-class local slot envelope and a flag that did not remove the visible reasoning; one prompt, one device, no grading |
+| 220 | `ai.wakasso` (X) | 5 design-reference libraries to prompt AI website builds: herofold.dev (1,000+ designs, each with its prompt), land-book.com, navbar.gallery, cta.gallery, footer.design | Prompt-library approach to AI-built UI (frontend/image track); no measurement |
+| 221 | `arif.ardia493` > `aithreads` (X) | `jcode`, Rust coding-agent harness: 24,011 stars, many parallel agents in one shared background process; claimed 62 MiB total for 10 headless sessions, <1 MiB per extra session | Multi-agent/swarm architecture; per-session RAM claim unverified (repo URL truncated) |
+| 224 | `mjnelson3d` (X) | Ellumia path-traced renderer "built with Claude since June": 60 fps at 1080×1920 DLSS Quality on RTX 5070 Ti | AI-built game/graphics-dev demo claim; RTX 5070 Ti (not our 12 GB 5070), unverified |
+| 225 | `hushed_voice` (X, AI Threads) | Qwen4-35B on a 5-year-old M1 Pro 32 GB: 28 → 105 tok/s writing code, 256K ctx, OpenCode agent, $0/mo; "smarter way to generate tokens", method promised this week | Qwen4 speed/context claim; no method or acceptance rate yet — wait for the build before any test |
+| 226 | `adsafayet` (X) | "25 resources" for AI design/dev: scenai.art (listed 3×), 21st.dev, ui.shadcn.com, animejs.com, vibeprompts.dev, minimal.gallery, ... | Companion design-resource list to 220; partly self-promotional |
+| 228 | `hushed_voice` (X, AI Threads) | 8 GB MacBook Air M1 local models: MiniCPM5-2B ~39 tok/s, Qwen3:4b ~21, Gemma3:4b ~12; 7B+ full precision and Q4_K_M of larger models "don't work"; reply says skip 8 GB altogether | 8 GB envelope watch item (not our box); numbers unverified |
+| 229 | `linroex` (X, translated) | Agent conversation logs + "Harbor" automatic evaluation over 128 GB-class models: Mistral 5 Nano best, Glimmer 1.5 second (slow), Qwen4 35B and Inkling 2 Mini same tier with minor issues; question bank = programming bugs, answers by Opus | Agent-log-derived task eval across our tracked families; no counts, quants or rubric published |
+| 230 | `sunkis.tsai` (AI Threads, translated) | Muse-Glimmer-1.5-30B-NVFP4 on 2x RTX 5060 Ti 16 GB: custom prefill (2K interleave + 8K queue) cut short replies 160 s → 4 s (39x), 256K x 4 concurrency, peak 140 t/s; accuracy "unchanged", long docs +8% | Prefill scheduling as the lever on a multi-slot local server; self-reported, no bench named |
+| 232 | `edgehake` (Strata, translated) | Qwen4 35B on an 8 GB single card: headline 6-7 tok/s, screenshots 63.8 and 107 tok/s; "a month ago it couldn't handle it with an 8G card" | Local-envelope speed claim whose own screenshots disagree with the headline; no quant/engine |
+| 233 | `yyyhertz` (AI Threads) | Tencent Hy4.1-flash: 220B total / 12B active / 1M ctx, open weights, **63.5B Engram hash-table params = 29%**; vendor vLLM recipe INT4 on 8 GPUs; API $0.07/M in, $0.28/M out; SimpleQA 57.2 → 37.5 vs Hy4 base | "12B active" does not mean laptop-class; vendor numbers only |
+| 234 | `v3srr` (LocalLLaMA) | Same 220B Hy4.1-flash on single GPUs: RTX 3060 12 GB 13.7 tok/s cold / 14.2 warm; RTX 4090 24 GB 48.0; RTX 5090 32 GB 101.1 cold / 108.3 warm; chonk.cpp v2.4.1 fork; +48 GiB system RAM and 33 GiB disk-mapped table | Engine table with cold/warm split; "one GPU" still needs host RAM and disk |
+| 235 | `sahilverma.ai` (AI Threads) | Fermion Research compressed Inkling-2-Mini 10.87x to **4.8 GB**, keeping 98.8% accuracy across 9 benchmarks, 102 tok/s on a fanless MacBook Air | Compression claim on a tracked model (154/155); no method or benchmark names |
+| 238 | Android terminal | llama-cli on gemma-4 E4B ultra-uncensored-heretic Q4_K_M (same model as 212): 4.6 tok/s prompt / 1.9 tok/s generation; `-cnv` invalid and `--color` needs an explicit value in this build | Phone-class slot + version-specific flag contract failing loudly |
+| 241 | Android llama.cpp log | 794 tokens at **0.06 tok/s** (16,293 ms/token), 12,960,659 ms total (~3.6 h), prompt 3.35 tok/s, 2,901 graphs reused | A slow local worker that never errors — timeout-only budgets read it as slow model, not stalled |
 
 ## What crosses them
 
@@ -98,14 +115,22 @@ included. `SKIPPED.md` records what was rejected and why.
 
 ## Status
 
-`001`-`217` done (**292 captures pulled: 50 sidecars, 167 skipped, 75 untriaged**; `142`-`153`
+`001`-`241` done (**298 captures pulled: 64 sidecars, 177 skipped, 57 untriaged**; `142`-`153`
 triaged 2026-12-24: 4 kept, 8 skipped; `154`-`165` triaged 2026-12-25: 3 kept — 154, 155, 160 —
 9 skipped; `166`-`177` triaged 2026-12-26: 2 kept — 167, 170 — 10 skipped; `178`-`187` and
 `040`-`041` triaged 2026-12-27: 4 kept — 181, 187, 040, 041 — 8 skipped; `042`-`085` and
-`202`-`217` triaged 2026-12-28: 8 kept — 043, 044, 051, 052, 053, 057, 204, 212 — 52 skipped).
-**75 remain untriaged** (`218`-`292`). The 2026-12-28 Google Photos check found the album's
+`202`-`217` triaged 2026-12-28: 8 kept — 043, 044, 051, 052, 053, 057, 204, 212 — 52 skipped;
+`218`-`229` triaged 2026-12-29: 7 kept — 220, 221, 224, 225, 226, 228, 229 — 5 skipped;
+`230`-`241` triaged 2026-12-29: 7 kept — 230, 232, 233, 234, 235, 238, 241 — 5 skipped).
+**57 remain untriaged** (`242`-`298`). The 2026-12-28 Google Photos check found the album's
 newest tile at **Dec 28, 2026, 6:53:14 AM** — 91 captures dated Dec 21 07:40 → Dec 28 06:53,
 pulled as Pull 4. The Dec 22-27 checks had reported no captures newer than Dec 21 6:17:11 AM;
-those 91 are in the album now (corrected in the README, 2026-12-28).
+those 91 are in the album now (corrected in the README, 2026-12-28). The **2026-12-29** checks:
+an earlier check recorded a newest tile at Dec 28 4:04:32 PM and left Pull 5 pending; the
+end-of-window pass found the album's top labels at **Dec 28, 2026, 7:13:38 AM** (down to
+6:53:14 AM, matching `raw/202.jpg`), pulled the **6 newer Dec 28 captures (6:59:34 → 7:13:38)**
+as **Pull 5 = `raw/293.jpg`-`raw/298.jpg`**, and triaged `230`-`241` (7 kept — 230, 232, 233,
+234, 235, 238, 241 — 5 skipped). The 4:04:32 PM label was not among the album labels found in
+this pass; 293-298 are the six items newer than `raw/202.jpg`.
 Nothing in Google Photos was modified; the album auto-archives after 30 days, so `raw/` is the
 durable copy.

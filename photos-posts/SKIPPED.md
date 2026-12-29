@@ -173,8 +173,20 @@ Every number is accounted for. Anything not listed here has a sidecar `<NNN>.md`
 | 215 | 2026-12-26 16:50 | Facebook ad: Rack Theory "Complete Pool System" $34 PDF download | advertisement |
 | 216 | 2026-12-26 15:56 | Facebook post (Kevin Ernest Long): Village Inn Sunday tournament Dec 27 2026 + comment | pool / social |
 | 217 | 2026-12-26 15:42 | Facebook ad: Rack Theory, second view | advertisement |
+| 218 | 2026-12-26 06:07 | Lyrics page ("Cradle Song", "holy mash-up / cruel immersion", Phil Hetherington, Last Modified 28.04.05) | music / lyrics |
+| 219 | 2026-12-26 00:04 | LinkedIn ad: Micron Technology "We handle your Boise move" | advertisement |
+| 222 | 2026-12-25 23:50 | X thread (livingmanwalking, AI Threads): "learn how to create the harnesses of the future... O.S. is getting in the way of the intelligence" | commentary, no claim or artifact |
+| 223 | 2026-12-25 23:50 | X thread: zero-budget side-project stack (Vercel, Supabase, tally, umami, porkbun) | web dev stack (non-LLM) |
+| 227 | 2026-12-25 23:41 | X thread: "best free education on the internet" (freeCodeCamp, Khan Academy, YC, Karpathy, ...) | education resources (non-lab) |
+| 231 | 2026-12-25 23:34 | X post (hasantoxr): "$0 animator studio" free-tool list (OpenToonz, Blender, Krita, Storyboarder, Audacity, Freesound, DaVinci, YouTube) plus kreativusapp ad reply | creative software list / advertisement |
+| 236 | 2026-12-25 12:14 | Facebook post (Kevin Ernest Long): AI sees patterns in encryption/math speculation | commentary, no claim |
+| 237 | 2026-12-25 06:37 | Android llama.cpp launch screen: gemma-4 E4B ultra-uncensored-heretic Q4_K_M, no numbers | setup screen (same run as 238/241) |
+| 239 | 2026-12-25 06:35 | Android terminal, earlier frame of 238 (alias rewrite, `-cnv` invalid argument) | duplicate view (see 238.md) |
+| 240 | 2026-12-25 06:13 | Android: llama-server listening 127.0.0.1:8080, n_threads=4, n_ctx=2048, blank browser page | setup screen (same run as 238/241) |
 
-**292 captures pulled; 217 triaged** (`001`-`217`): 50 kept with sidecars, 167 skipped here;
-**75 remain untriaged** (`218`-`292`, pulled 2026-12-28 as Pull 4).
+**298 captures pulled; 241 triaged** (`001`-`241`): 64 kept with sidecars, 177 skipped here;
+**57 remain untriaged** (`242`-`298`; 293-298 pulled 2026-12-29 as Pull 5).
 `042`-`085` triaged 2026-12-28 (38 skipped, 6 kept: 043, 044, 051, 052, 053, 057).
 `202`-`217` triaged 2026-12-28 (14 skipped, 2 kept: 204, 212).
+`218`-`229` triaged 2026-12-29 (5 skipped; 7 kept: 220, 221, 224, 225, 226, 228, 229).
+`230`-`241` triaged 2026-12-29 (5 skipped: 231, 236, 237, 239, 240; 7 kept: 230, 232, 233, 234, 235, 238, 241).

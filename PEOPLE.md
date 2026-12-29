@@ -400,3 +400,19 @@ Dated, appended rather than woven into the rows above, so a row's original readi
   claim is attributed and the row's question (*is "augmented coding" producing a measurable
   practice?*) gains nothing measurable from this post. Earlier Beck findings stand (`12-14`,
   `12-22`, `12-26`). `HARNESS-NEWS-2026-12-28.md` §8.
+- **2026-12-29 — Simon Willison: checked, nothing in window, no instrument.** Newest entries are
+  still 2026-12-27T12:25:25Z ("Publishing Git repos with a static site generator"), 11:54:04Z
+  ("Endings and Beginnings") and 10:05:56Z (Colin Percival interview), all read 12-27/28; no
+  entry after 16:15Z 12-28. Row's question answered **no instrument** for the fourteenth scan
+  running. `HARNESS-NEWS-2026-12-29.md` §8.
+- **2026-12-29 — Marty Cagan: read, moved (post dated 2026-12-26), and the distinction
+  sharpens.** "2027 - The Year of the Product Model": AI exposes that *"the ability to build
+  stops being the constraint"*; the CEO question is now *"how do we figure out a solution that
+  will generate the outcome we need?"*; and he corrects the earlier output-vs-outcome framing -
+  *"the debate between the project and product models was framed as outcomes versus output ...
+  this was never the real trade-off, since you can't get outcomes without output. The real
+  trade-off is between predictability and outcomes."* Evidence named as cases (Palantir's
+  product-model embedding in professional services; Bending Spoons buying mature products and
+  installing smaller empowered teams); no control, no numbers. Applies here: our `PLAN.json`
+  measures output and predictability; the open PM-axis question is whether any output is judged
+  by an outcome rather than by a gate. `HARNESS-NEWS-2026-12-29.md` §8.
