@@ -5,8 +5,37 @@ Started: 2026-12-28 22:48
 
 ## What this turn changed
 
+- tools/control_ui.html: added a Model state card with id="modelTile" inside the
+  project room; loadModelTile() fetches /api/v1/model-state through the existing
+  bearer api() helper from openRoom, the header Refresh and the room Refresh;
+  renderModelTile() shows state, model_path, build_info, n_ctx, gpu_name,
+  gpu_utilization_pct, gpu_temperature_c, gpu_power_w, VRAM used/total,
+  prefill_tps, decode_tps, context_fill_pct, expert_cache_hit_pct,
+  requests_processing, requests_deferred, n_busy_slots_per_decode and
+  kv_cache_cached_tokens. A null field prints its reasons entry (or 'not
+  reported'); nothing coerces a missing numeric field to 0.
+- docs/evidence/control-panel-model-state-tile.md: states the room tile, the
+  endpoint, the show rule and the candidates record it follows, with measured
+  outputs.
+- tools/manager.py: unchanged (already serves /api/v1/model-state).
+
 ## What was measured
+
+- python tools/gate-model-state-tile-ui.py -> gate: OK, exit 0.
+- python tools/manager.py --selftest -> exit 0 (one earlier run hit a transient
+  WinError 10053; the re-run and the gate's run passed).
+- Headless Node 24 render of the real script with stub DOM/fetch: full fixture
+  rendered every field, bare fixture rendered each null as its reason or 'not
+  reported', no null rendered as 0.
+- gate-control-phase2/3/4, gate-control-blocking-edge, gate-model-state-tile and
+  gate-model-state-gpu-queue all exit 0; check-docs exits 0.
 
 ## Not done, and why
 
+- No live llama-server or model was started; the tile proof uses recorded
+  fixtures and the existing endpoint contract.
+
 ## What is now fragile
+
+- The model-state tile is global (the endpoint is not room-scoped); it refreshes
+  on room open and on Refresh, not on every SSE project event.
