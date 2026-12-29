@@ -1,6 +1,6 @@
 # Harness comparison, 2026-12-29
 
-1 harness(es) - plain - driven non-interactively against one fixed local model over 9 seeded tasks.
+2 harness(es) - plain, omp - driven non-interactively against one fixed local model over 9 seeded tasks.
 
 - **Model**: `Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf` (path=C:/Users/kevin/models/qwen4-35b-a3b-ud-iq2-xxs/UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf size=12396617824 mtime=2026-12-28 22:40:22 build=13762)
 - **Build**: version: 1.2.0-dev (build 13762, commit 5b90097e9)
@@ -16,26 +16,29 @@
 | harness | version | attempted | first_run | assisted | minutes | min/solved task | cost_usd | tokens in/out | tokens/solved task | interruptions_per_task | review_minutes | cost_per_gate |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | plain | plain arm (one minimal session loop, no tools) | 9/9 | 4/9 (95% CI 0.137-0.788, n=9) | 4/9 (95% CI 0.137-0.788, n=9) | 10.03 | 2.51 | $0.0000 | 4559/393 | 1238 | 0.00 | not captured | 1238 |
+| omp | omp/19.8.16 | 3/9 | 2/3 (95% CI 0.094-0.992, n=3) | 2/3 (95% CI 0.094-0.992, n=3) | 21.49 | 10.75 | $0.0000 | 756/714 | 735 | 0.00 | not captured | 735 |
 
 ## Ranking refused
 
-**No ranking is presented.** The run holds only the plain arm, so there is no harness to rank against it.
+**No ranking is presented.** No harness shares enough scored tasks with the plain arm to rank: `omp` - too few common tasks (3 of 9, fewer than half the set).
+
+- `omp` - too few common tasks (3 of 9, fewer than half the set)
 
 How a number is made: `first_run` is the count of tasks whose acceptance command exited 0 after the harness's first session, with no help; `assisted` counts tasks that passed after a second session handed the failing gate's output; `minutes` is wall clock of the sessions this tool started; `cost_usd` is tokens from the server's `/metrics` counters times the tariff above; `min/solved task` and `tokens/solved task` divide those totals by the tasks the arm solved - acceptance passing on either session - and a failed attempt stays in the numerator, so the arm that needed a retry shows the retry.
 
 `interruptions_per_task` divides the sum of each attempt's `interruptions` (approval prompts or check-ins) by the tasks that ran; `review_minutes` sums each attempt's post-hoc `review_minutes` (a person reading its diff); `cost_per_gate` divides tokens by acceptance gates passed. `interruptions` is counted from each session transcript (lines matching the approval-prompt markers in `tools/attention-fields.py`), so an arm configured to bypass approvals records a measured 0; `review_minutes` comes from the hand-recorded `--review-minutes` sidecar and those cells read `not captured` when no sidecar or key was given - a missing field is never shown as zero.
 
-| task | plain |
-|---|---|
-| claims-gate-evidence-without-date | first_run |
-| claims-gate-missing-evidence | failed (no attempt) |
-| claims-gate-undated-claim | failed (no attempt) |
-| rows-gate-absolute-path | first_run |
-| rows-gate-bad-status | failed (no attempt) |
-| rows-gate-id-mismatch | first_run |
-| rows-gate-missing-files | failed (no attempt) |
-| tasks-gate-id-mismatch | first_run |
-| tasks-gate-missing-seed | failed (no attempt) |
+| task | plain | omp |
+|---|---|---|
+| claims-gate-evidence-without-date | first_run | first_run |
+| claims-gate-missing-evidence | failed (no attempt) | first_run |
+| claims-gate-undated-claim | failed (no attempt) | failed (no attempt) |
+| rows-gate-absolute-path | first_run | not scored |
+| rows-gate-bad-status | failed (no attempt) | not scored |
+| rows-gate-id-mismatch | first_run | not scored |
+| rows-gate-missing-files | failed (no attempt) | not scored |
+| tasks-gate-id-mismatch | first_run | not scored |
+| tasks-gate-missing-seed | failed (no attempt) | not scored |
 
 ## Scratch
 
