@@ -170,3 +170,31 @@
   `bun plan-state.ts sync` -> added 1; `check-docs.py --root .` in local-llm-lab -> ok (48 rows);
   `run-plan.ps1 -Main main -Preflight -DryRun` -> released; `plan-status.ps1` -> pending 1 of 48; `check-docs.py`
   in harness-lab after the note edits -> ok; notes committed and pushed to `origin/master`.
+
+## 10:45 (cycle 1 of 1, 20 min budget)
+
+- **Measured at start.** No stop condition: `nvidia-smi` answered twice 5 s apart (1 %, 1921 of 12227 MiB then
+  6 %, 1921 MiB); free physical 31.85 GiB; committed 50.97 of 71.96 GiB -> commit headroom 20.99 GiB; no
+  `llama-server` process; lock `logs/manager.pid` 30016 (this cycle); `omp-manager-cycle` Running, all other
+  `omp-*` tasks Ready. Held PRs: none (`gh pr list --state open` -> `[]` on harness-lab, local-llm-lab, iimage,
+  plan-loop). Review PRs: none.
+- **Ledgers (`plan-status.ps1`).** harness-lab pending 1 | running 1 | done 87 of 89 - round
+  `ab-repeat-baseline-noise-floor` claimed 10:44:53 by fleet round at 35 (driver pid 50680 live); local-llm-lab
+  pending 5 | running 1 | done 49 of 55 - round `strata-v0-2-45-declaration` claimed 10:44:06 (driver pid 34848
+  live); iimage pending 0 | done 237; zimage-native pending 0 | blocked 1 of 2 (`port-gaps` decide-fate, documented
+  in its RESUME - not a checker defect); diagram-bench pending 1 frozen under `noRounds` (Q71); every other
+  readable queue pending 0. Two live rounds, disjoint repos (harness-lab, local-llm-lab) - within the two-worker
+  rule; `fleet-round.log` 10:44:12 and 10:44:43 skipped because local-llm-lab(34848) held the driver pid.
+- **Both pending head rows are claimable, no repair needed.** Preflight `-DryRun` on local-llm-lab -> all 5 pending
+  rows **released** (gate red at base for a named missing file); its head row `arxiv-and-gp-crosschecks-for-1229`
+  shows "2 passed over" because the two `DECLARATION-TEMPLATE.md` rows ahead of it share that file with the running
+  `strata-v0-2-45-declaration` (dispatch scoping, not a bounce). Preflight on harness-lab ->
+  `code-enforcement-readback-1229` **released** (missing evidence note).
+- **No merge, no checker defect, no repair row, no fresh row queued** (queues not empty and two rounds live).
+- **Nightly:** harness-lab and local-llm-lab pass 2026-12-29; iimage sweep FAIL 1521.9 s on `gate-installed-binary`
+  (Q78, filed 03:00), app-driven pass 57.6 s. No new nightly failure.
+- Left for Kevin: Q78 (iimage release binary + Start Menu shortcut), Q76/Q77 (dead round's llama-server - nothing
+  resident now), Q71, Q73, Q74, zimage-native `port-gaps`, iimage wheel-storm assertions.
+- **Checks after last edit:** `run-plan.ps1 -Preflight -DryRun` local-llm-lab -> 5 released; harness-lab -> 1
+  released; `plan-status.ps1` both ledgers read; `check-docs.py --root .` in harness-lab -> ok; notes committed
+  and pushed to `origin/master`.
