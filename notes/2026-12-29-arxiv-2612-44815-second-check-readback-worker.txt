@@ -1,0 +1,12 @@
+# The second-check finding of arXiv 2612.44815 is read back against our completion claims: PLAN.json verified_commit plus the suite gate is the direct signal, and one independent behavioural check is named - arxiv-2612-44815-second-check-readback
+
+Task: arxiv-2612-44815-second-check-readback
+Started: 2026-12-29 11:29
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
