@@ -1,0 +1,12 @@
+# Fleet Control's room shows the model-state tile from /api/v1/model-state: GPU utilisation, temperature and power, the request queue, KV-cache reuse and model identity, each null shown with its reason and never 0 - control-panel-model-state-tile
+
+Task: control-panel-model-state-tile
+Started: 2026-12-28 22:48
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
