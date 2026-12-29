@@ -519,3 +519,43 @@
   iimage wheel-storm wall-clock assertions.
 - **Checks after last edit:** `python tools/check-docs.py --root .` -> ok exit 0; notes committed and pushed to
   `origin/master`.
+
+## Manager cycle 23:30 (no stop condition; both live queues dry; one fresh row queued in each)
+
+- **Measured at start.** Stop conditions clear: `nvidia-smi` answered twice 5 s apart (0 %, 1897 MiB then 11 %, 1897 MiB
+  of 12227 MiB - not wedged); free physical **34.68 GiB**; commit headroom **23.56 GiB** (limit 71.96 GiB); no
+  `llama-server.exe` process (22:58 server gone); C: 114 GiB free, D: 38 GiB free; WSL: no running distributions;
+  `omp-fleet-round` Ready, `omp-manager-cycle` Running (this cycle). Held PRs: none (`gh pr list --state open` -> `[]` on
+  harness-lab, local-llm-lab, iimage, zimage-native, plan-loop). Review PRs: none. Ledgers (`plan-status.ps1`):
+  harness-lab pending 0 | running 0 | done 81 | blocked 0 of 81 (dry since `fe98716`); local-llm-lab pending 0 | done 43
+  | blocked 0 of 43 (`qwen4-35b-a3b-iq2-xxs-quality-battery` landed `6c0a2fb` at 27/30 thinking off, 30/30 effort low;
+  `nemochonk-...-uncensored-iq2-xxs-quality-battery` landed `c51c488`, 15/30 uncensored vs 30/30 base with the gap in
+  the uncensored pack's chat template, 27/30 with the base template); iimage pending 0 | done 237 | blocked 0;
+  zimage-native pending 0 | done 1 | blocked 1 of 2 (`port-gaps` decide-fate, not a checker defect); diagram-bench
+  pending 1 frozen under `noRounds` (Q71); every other readable queue pending 0.
+- **Queued one fresh row in each dry queue (2 rows):**
+  - harness-lab `the-selftest-survives-a-client-disconnect` (fix, small, 30) + `tools/gate-selftest-disconnect.py`,
+    commit `f1ed656` pushed to `master`. From the landed tile row's own evidence
+    (`docs/evidence/control-panel-model-state-tile.md`, `fe98716`): the first `python tools/manager.py --selftest` of
+    that turn ended with `ConnectionAbortedError: [WinError 10053]` from the in-process HTTP server and the immediate
+    re-run exited 0; `_send`, `_send_html` and `_send_raw` call `self.wfile.write(body)` with no catch. Gate fails at
+    base: `gate: H._send raised ConnectionAbortedError([Errno 10053] ...) from a disconnecting client`; checks the
+    three writers return quietly on a raising wfile, that manager.py names the three exception types, and the
+    evidence note names 10053. `plan-state.ts sync` added 1; preflight -> **released** (gate red at base). Ledger
+    now pending 1 | done 81 | blocked 0 of 82.
+  - local-llm-lab `the-b13762-build-is-benchmarked-on-the-qwen-pack` (kind none, small, 25) +
+    `tools/gate-b13762-results.py`, commit `d460b3f` pushed to `main`. Rule: test the latest build, not the backlog.
+    b13762 (2026-12-28T21:49:10Z, `5b90097e`) is staged at `ai_bench/staged-llamacpp-b13762` and served both
+    2026-12-29 quality batteries but has no repack pair against b13759 (`results/b13759/repack-pair.json`: default
+    289.23 pp512 / 36.95 tg128; `--repack 0` 407.93 / 37.33). Gate fails at base (missing repack-pair.json), requires
+    both builds, command, model + sha256, pp512/tg128 means and >= 3 repetitions; check-docs ok (44 rows);
+    preflight `-Main main` -> **released**. Ledger pending 1 | done 43 | blocked 0 of 44.
+- No merge, no checker fix, no repair row. Nightly unchanged (iimage wheel-storm flake, 4th night).
+- Left for Kevin: **Q76** (question still open - may the manager stop a model server whose owning session exited? No
+  such server is resident now), Q71 diagram-bench frozen, Q73 android 0.1.5 provenance, Q74 score routing,
+  zimage-native `port-gaps` decide-fate, iimage wheel-storm wall-clock assertions.
+- **Checks after last edit:** `python tools/gate-selftest-disconnect.py` at base -> exit 1 (H._send raised
+  ConnectionAbortedError); `python tools/gate-b13762-results.py` at base -> exit 1 (missing repack-pair.json);
+  `python tools/check-docs.py --root .` in local-llm-lab -> ok (44 rows); `run-plan.ps1 -Preflight -DryRun` both ->
+  released; `plan-status.ps1` -> harness-lab pending 1 of 82, local-llm-lab pending 1 of 44; notes committed and
+  pushed to `origin/master`.
