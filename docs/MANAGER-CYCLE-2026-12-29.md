@@ -198,3 +198,34 @@
 - **Checks after last edit:** `run-plan.ps1 -Preflight -DryRun` local-llm-lab -> 5 released; harness-lab -> 1
   released; `plan-status.ps1` both ledgers read; `check-docs.py --root .` in harness-lab -> ok; notes committed
   and pushed to `origin/master`.
+
+## 11:15 (cycle 1 of 1, 20 min budget)
+
+- **Measured at start.** No stop condition: `nvidia-smi` answered twice 5 s apart (1 %, 1884 of 12227 MiB then
+  0 %, 1884 MiB); free physical 32.09 GiB; commit limit 71.96 GiB, free 21.28 GiB -> headroom 21.28 GiB; no
+  `llama-server` process; lock `logs/manager.pid` 90496 (this cycle); WSL no running distributions; tree clean.
+  Held PRs: none; review PRs: none. Ledgers (`plan-status.ps1`): harness-lab pending 0 | done 89 of 89 (dry);
+  local-llm-lab pending 4 | running 1 | done 50 of 55 - round `ollama-v0-40-26-declaration-and-tool-call-block`
+  claimed 11:14:40 by fleet-round (driver pid 93948 live, one worker); zimage-native blocked 1 of 2 (`port-gaps`
+  decide-fate, documented - not a checker defect); diagrams frozen (Q71); every other readable queue pending 0.
+- **All 4 pending local-llm-lab rows claimable.** Preflight `-DryRun` -> all four **released** (each gate red at
+  base for a named missing evidence/results file). No repair needed, no merge, no checker defect.
+- **One fresh row queued in harness-lab** (its queue was dry) from the record: `HARNESS-NEWS-2026-12-29.md`
+  section 5 shortlist item 5, arXiv 2612.44815 (263 vs 261 patches under a direct success signal; claim precision
+  43.5% -> 54.3% under an independent behavioural check). Row `arxiv-2612-44815-second-check-readback` +
+  `tools/gate-2612-44815-readback.py` (kind none, small, 20): readback against PLAN.json `verified_commit` and
+  the suite gate, naming one independent behavioural check. Gate red at base (missing evidence file, exit 1);
+  check-docs ok (737 md); preflight -> **released**; ledger pending 1 | done 89 of 90.
+- **Measured defect while queueing: row ids over ~70 chars break preflight on Windows.** The first id (86 chars)
+  made `git worktree add` fail with `Filename too long` on `docs/rows/<id>.json` under
+  `C:\Users\kevin\AppData\Local\plan-loop\preflight\plan-preflight-<id>-<32hex>` (99 + len(id) + 89-char note path
+  > 260), so preflight answered **unclassified**. Fix: renamed the row to 38 chars (`cfb2166` then the rename
+  commit) and re-ran; nothing else changed. Follow-up worth a row: `manager.py add_row` / `plan-state.ts sync`
+  refuse an id whose preflight worktree path exceeds 260 chars.
+- Nightly: harness-lab and local-llm-lab pass 2026-12-29; iimage sweep FAIL on `gate-installed-binary` (Q78),
+  app-driven pass 57.6 s.
+- Left for Kevin: Q78, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`, iimage wheel-storm assertions.
+- **Checks after last edit:** `python tools/gate-2612-44815-readback.py` at base -> exit 1;
+  `bun plan-state.ts sync --prune` -> added 1, pruned the long-id row; `check-docs.py` -> ok (737 md);
+  `run-plan.ps1 -Preflight -DryRun` -> released; `plan-status.ps1` -> pending 1 of 90; notes committed and
+  pushed to `origin/master`.
