@@ -5,8 +5,31 @@ Started: 2026-12-29 20:29
 
 ## What this turn changed
 
+- tools/harness-compare.py: added requested_model, served_model, model_fallback and cached_input_tokens to
+  ATTEMPT_FIELDS and every attempt record; Server.metrics reads llamacpp:prompt_tokens_cached_total;
+  transcript readers parse the served model (model:/served-model:/JSON model) and cached prompt token keys
+  (cached_input_tokens, input_tokens_cache_read #7582, cache_read_input_tokens, cached_tokens); rows and the
+  report carry the four fields; new --selftest-served-model runs arm-a (served stub-requested) and arm-b
+  (served stub-fallback) over one seeded task.
+- docs/evidence/harness-compare-served-model.md: base measurement, what changed, both fixture outcomes, checks.
+- notes/INDEX.md: regenerated with tools/notes-index.ps1 because the claim note made check-docs stale.
+
 ## What was measured
+
+- Base at 3a52f54: gate exited 1; --selftest-served-model exited 2; grep for the four names in HEAD was empty.
+- python tools/harness-compare.py --selftest-served-model -> exit 0:
+  arm-a requested_model=stub-requested served_model=stub-requested model_fallback=false cached_input_tokens=2;
+  arm-b requested_model=stub-requested served_model=stub-fallback model_fallback=true cached_input_tokens=2.
+- python tools/gate-harness-compare-served-model.py -> exit 0 (gate: OK).
+- --selftest, --selftest-timeout, --selftest-bugs-left -> exit 0; check-docs.py --root . -> exit 0.
 
 ## Not done, and why
 
+- No real harness/model was run: served_model and cached_input_tokens are proven with stub transcripts and the
+  stub server's cached counter. A real transcript that names no fallback still records the local server's model.
+
 ## What is now fragile
+
+- Served-model detection depends on the transcript naming the model (model:/served-model:/JSON model field) or the
+  local server's model; a harness whose fallback is silent in its output cannot be distinguished.
+- Legacy results files lack the four fields and read as null/false/0 under --report.

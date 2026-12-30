@@ -36,6 +36,14 @@ Row `the-harnesses-are-compared-on-our-tasks`. Every number a harness row carrie
      0 is a measured count for an existing transcript, an attempt that never ran a session records null), and
      `review_minutes` read from the hand-recorded `--review-minutes <sidecar.json>` keyed `<harness>/<task>/s<session>`
      (a missing sidecar or key leaves it null, printed `not captured`, never zero).
+  7. **requested_model**, **served_model**, **model_fallback** and **cached_input_tokens** - every attempt record
+     names the model the arm was configured to ask for and the model that actually served its session (the model
+     the session transcript names, else the model server's own model), with `model_fallback` true whenever the two
+     differ, so an arm served by a fallback model is never scored as the model it requested. `cached_input_tokens`
+     is cached prompt tokens reported by the server (`llamacpp:prompt_tokens_cached_total`) or the transcript
+     (`input_tokens_cache_read`, inspect_ai #7582; `cache_read_input_tokens`; `cached_tokens`), 0 when the provider
+     reports none, and never folded into the `tokens` input count. Every attempt record carries all four fields;
+     an attempt refused before any session ran records `served_model: null` and `cached_input_tokens: 0`.
 
 The model is held fixed: one GGUF served by our own llama-server on one port, named in the report with its path,
 size, mtime and - on request - its sha256, plus the loader's build line.
@@ -57,6 +65,11 @@ own configured window - and nothing in the report said the arm had a smaller one
                two stub arms on one seeded task: arm A reports 3 bugs with 1 verify command failing on its
                patched tree, arm B reports 2 bugs with both verify commands passing; prints one line per arm
                carrying `bugs_reported`, `bugs_verified`, `bugs_left` and `reported_vs_verified`.
+  --selftest-served-model
+               two stub arms on one seeded task: arm A requests `stub-requested` and its transcript names
+               `stub-requested`; arm B requests `stub-requested` and its transcript names `stub-fallback`; prints
+               one line per arm carrying `requested_model`, `served_model`, `model_fallback` and
+               `cached_input_tokens`, and the results attempts carry the four fields.
   --smoke      each real harness binary is pointed at the stub model once; the endpoint's request log proves
                the adapter's configuration reached the model. A harness that cannot speak this wire is named.
   --run        start llama-server on a GGUF, drive every harness over every task, append every finished
@@ -166,6 +179,14 @@ FOREIGN_WRITERS = {'docs/PLAN.json', 'dashboard.html'}
 # patched tree. A bug is counted in bugs_left only when its verify command fails there.
 BUGS_REPORT_NAME = '.harness-compare-bugs.json'
 BUG_VERIFY_TIMEOUT = 120
+# A session transcript names the model that served it on a `model: <id>`, `served-model: <id>` or JSON
+# `"model": "<id>"` line; model server metrics report cached prompt tokens under this counter.
+SERVED_MODEL_MARKER_RE = re.compile(
+    r'(?im)^\s*(?:served[-_ ]?model|model)\s*[:=]\s*["\']?([^\s"\',}]+)')
+SERVED_MODEL_JSON_RE = re.compile(r'(?i)"(?:served_model|model)"\s*:\s*"([^"]+)"')
+CACHED_INPUT_KEY_RE = re.compile(
+    r'(?i)"?(cached_input_tokens|input_tokens_cache_read|cache_read_input_tokens|cached_tokens)"?'
+    r'\s*[:=]\s*(\d+)')
 MIN_FREE_GIB = 9.0
 MIN_COMMIT_GIB = 8.0
 # The window a harness brings for itself, when its CLI configures one and this tool does not overwrite it. codex-cli
@@ -643,12 +664,17 @@ class Server:
             text = urllib.request.urlopen(self.root + '/metrics', timeout=10).read().decode('utf-8', 'replace')
         except (urllib.error.URLError, OSError):
             return None
-        out = {'prompt_tokens': None, 'predicted_tokens': None}
+        out = {'prompt_tokens': None, 'predicted_tokens': None, 'cached_prompt_tokens': None}
         for line in text.splitlines():
             parts = line.split()
             if len(parts) < 2:
                 continue
-            if parts[0].startswith('llamacpp:prompt_tokens_total') or parts[0].startswith('llamacpp:prompt_tokens'):
+            if parts[0].startswith('llamacpp:prompt_tokens_cached'):
+                try:
+                    out['cached_prompt_tokens'] = int(float(parts[1]))
+                except ValueError:
+                    pass
+            elif parts[0].startswith('llamacpp:prompt_tokens_total') or parts[0].startswith('llamacpp:prompt_tokens'):
                 try:
                     out['prompt_tokens'] = int(float(parts[1]))
                 except ValueError:
@@ -774,7 +800,10 @@ class StubModelHandler(BaseHTTPRequestHandler):
         elif self.path.startswith('/metrics'):
             body = ('# TYPE llamacpp:prompt_tokens_total counter\nllamacpp:prompt_tokens_total %d\n'
                     '# TYPE llamacpp:tokens_predicted_total counter\nllamacpp:tokens_predicted_total %d\n'
-                    % (self.server.counter['prompt'], self.server.counter['predicted'])).encode()
+                    '# TYPE llamacpp:prompt_tokens_cached_total counter\n'
+                    'llamacpp:prompt_tokens_cached_total %d\n'
+                    % (self.server.counter['prompt'], self.server.counter['predicted'],
+                       self.server.counter['cached'])).encode()
             self.send_response(200)
             self.send_header('Content-Type', 'text/plain')
             self.send_header('Content-Length', str(len(body)))
@@ -830,11 +859,11 @@ class StubModelHandler(BaseHTTPRequestHandler):
 class StubServer(Server):
     """A model server for --selftest and --smoke: same two endpoints the real one exposes, no weights."""
 
-    def __init__(self, port=0, handler=None):
-        super().__init__('http://127.0.0.1:0', 0, 'stub-model', 'selftest-build (no weights)',
-                         model_info='<stub-model>')
+    def __init__(self, port=0, handler=None, model='stub-model'):
+        super().__init__('http://127.0.0.1:0', 0, model, 'selftest-build (no weights)',
+                         model_info='<%s>' % model)
         self.httpd = ThreadingHTTPServer(('127.0.0.1', port), handler or StubModelHandler)
-        self.httpd.counter = {'prompt': 0, 'predicted': 0}
+        self.httpd.counter = {'prompt': 0, 'predicted': 0, 'cached': 0}
         self.httpd.count_request = self._count_request
         self.port = self.httpd.server_address[1]
         self.root = 'http://127.0.0.1:%d' % self.port
@@ -847,6 +876,7 @@ class StubServer(Server):
         with self._lock:
             self.httpd.counter['prompt'] += 7
             self.httpd.counter['predicted'] += 5
+            self.httpd.counter['cached'] += 2
 
     def metrics(self):
         return Server.metrics(self)
@@ -1043,6 +1073,9 @@ try:
 except Exception as e:
     sys.stderr.write('stub-harness: the endpoint refused the session: %s\\n' % e)
     sys.exit(3)
+served = os.environ.get('STUB_SERVED_MODEL')
+if served:
+    sys.stdout.write('model: ' + served + chr(10))
 rec = os.environ.get('STUB_RECEIPT')
 if rec:
     with open(rec, 'a', encoding='utf-8') as fh:
@@ -1141,6 +1174,24 @@ class BugsLeftStubHarness(StubHarness):
     def env(self):
         env = super().env()
         env['STUB_BUGS'] = json.dumps(self.bugs)
+        return env
+
+
+class ServedModelStubHarness(StubHarness):
+    """A stub arm for --selftest-served-model: its transcript names the model that served the session.
+
+    The arm is configured to request `model_id`; its STUB_SERVED_MODEL output line is what the transcript parser
+    reads back as `served_model`, so arm B (requested stub-requested, served stub-fallback) proves a fallback is
+    recorded rather than scored as the requested model.
+    """
+
+    def __init__(self, name, scratch, model_id, server, served_model):
+        super().__init__(name, 'fix', scratch, model_id, server)
+        self.served_model = served_model
+
+    def env(self):
+        env = super().env()
+        env['STUB_SERVED_MODEL'] = self.served_model
         return env
 
 
@@ -1652,7 +1703,8 @@ print('not reached')
 # function of this file.
 RESULTS_SCHEMA = 1
 ATTEMPT_FIELDS = ('harness', 'task', 'seed', 'outcome', 'tokens', 'seconds', 'timed_out',
-                  'bugs_reported', 'bugs_verified', 'bugs_left', 'reported_vs_verified')
+                  'bugs_reported', 'bugs_verified', 'bugs_left', 'reported_vs_verified',
+                  'requested_model', 'served_model', 'model_fallback', 'cached_input_tokens')
 
 
 class Results:
@@ -1688,6 +1740,10 @@ class Results:
         fields.setdefault('bugs_verified', 0)
         fields.setdefault('bugs_left', 0)
         fields.setdefault('reported_vs_verified', False)
+        fields.setdefault('requested_model', None)
+        fields.setdefault('served_model', None)
+        fields.setdefault('model_fallback', False)
+        fields.setdefault('cached_input_tokens', 0)
         missing = [name for name in ATTEMPT_FIELDS if name not in fields]
         if missing:
             raise ValueError('harness-compare: an attempt record is missing %s' % ', '.join(missing))
@@ -1747,6 +1803,82 @@ def session_tokens(server, harness, before, after, transcript):
                 max(0, after['predicted_tokens'] - before['predicted_tokens']))
     parsed = harness.parse_tokens(transcript)
     return parsed if parsed else (None, None)
+
+
+def model_from_transcript(path):
+    """The model a session transcript names (a `model:` line or JSON model field), or None."""
+    if not path or not os.path.isfile(path):
+        return None
+    try:
+        text = open(path, encoding='utf-8', errors='replace').read()
+    except OSError:
+        return None
+    named = SERVED_MODEL_MARKER_RE.findall(text)
+    if named:
+        return named[-1].strip()
+    quoted = SERVED_MODEL_JSON_RE.findall(text)
+    if quoted:
+        return quoted[-1].strip()
+    return None
+
+
+def cached_tokens_from_transcript(path):
+    """Cached prompt tokens the transcript reports, or None (#7582: Mistral input_tokens_cache_read, etc.)."""
+    if not path or not os.path.isfile(path):
+        return None
+    try:
+        text = open(path, encoding='utf-8', errors='replace').read()
+    except OSError:
+        return None
+    totals = {}
+    for key, value in CACHED_INPUT_KEY_RE.findall(text):
+        key = key.lower()
+        totals[key] = totals.get(key, 0) + int(value)
+    return max(totals.values()) if totals else None
+
+
+def session_cached_tokens(server, before, after, transcript):
+    """Cached prompt tokens over one session: server counter delta, else transcript, else 0."""
+    if (isinstance(before, dict) and isinstance(after, dict)
+            and before.get('cached_prompt_tokens') is not None
+            and after.get('cached_prompt_tokens') is not None):
+        return max(0, after['cached_prompt_tokens'] - before['cached_prompt_tokens'])
+    parsed = cached_tokens_from_transcript(transcript)
+    return parsed if parsed is not None else 0
+
+
+def same_model(requested, served):
+    """Whether two model names name the same model, allowing a provider prefix such as `local/`."""
+    def norm(value):
+        return str(value or '').strip().strip('"\'')
+    a, b = norm(requested), norm(served)
+    if not a or not b:
+        return False
+    return a == b or a.endswith('/' + b) or b.endswith('/' + a)
+
+
+def attempt_model_fields(harness, server, transcript=None, before=None, after=None):
+    """The four model fields an attempt record carries, measured from the transcript or the model server.
+
+    requested_model is what the harness was configured to ask for (its model_id); served_model is the model the
+    session transcript names, else the model server's own model; model_fallback is true when the two differ;
+    cached_input_tokens is cached prompt tokens the server or transcript reported (0 when neither did, never folded
+    into tokens['in']). An attempt that ran no session (transcript None) records served_model null.
+    """
+    requested = getattr(harness, 'model_id', None)
+    if transcript is None:
+        served = None
+        cached = 0
+    else:
+        served = model_from_transcript(transcript)
+        if served is None:
+            served = getattr(server, 'model', None)
+        if served is None:
+            served = requested
+        cached = session_cached_tokens(server, before, after, transcript)
+    fallback = bool(requested and served and not same_model(requested, served))
+    return {'requested_model': requested, 'served_model': served,
+            'model_fallback': fallback, 'cached_input_tokens': int(cached or 0)}
 
 
 def task_outcome(attempts):
@@ -2016,6 +2148,8 @@ def rows_from_results(meta, records):
                'assisted': 0, 'minutes': 0.0, 'cost_usd': 0.0, 'tokens_in': 0, 'tokens_out': 0,
                'sessions': 0, 'per_task': {}, 'unavailable': known.get('unavailable'),
                'bugs_reported': 0, 'bugs_verified': 0, 'bugs_left': 0, 'reported_vs_verified': False,
+               'requested_model': known.get('requested_model'), 'served_model': None,
+               'model_fallback': False, 'cached_input_tokens': 0,
                'ctx_config': known.get('ctx_config'), 'ctx_mismatch': known.get('ctx_mismatch'),
                'interruptions_per_task': None, 'review_minutes': None, 'cost_per_gate': None}
         served_ctx = meta.get('ctx')
@@ -2026,6 +2160,8 @@ def rows_from_results(meta, records):
         row['attempted'] = 0
         row['refused'] = 0
         row_attempts = []
+        requested_models = set()
+        served_models = set()
         for task in tasks:
             # One cell, one measurement: a refusal retried by a resumed run leaves both generations in the file.
             task_attempts = sorted(latest_generation(mine.get(task['id'], [])),
@@ -2039,6 +2175,13 @@ def rows_from_results(meta, records):
                 row['bugs_left'] += int(attempt.get('bugs_left') or 0)
                 if attempt.get('reported_vs_verified'):
                     row['reported_vs_verified'] = True
+                if attempt.get('requested_model'):
+                    requested_models.add(attempt['requested_model'])
+                if attempt.get('served_model'):
+                    served_models.add(attempt['served_model'])
+                if attempt.get('model_fallback'):
+                    row['model_fallback'] = True
+                row['cached_input_tokens'] += int(attempt.get('cached_input_tokens') or 0)
                 tokens = attempt.get('tokens') or {}
                 t_in, t_out = tokens.get('in'), tokens.get('out')
                 if t_in is None or t_out is None:
@@ -2069,6 +2212,10 @@ def rows_from_results(meta, records):
                 row['assisted'] += 1
         if row['bugs_reported'] != row['bugs_verified']:
             row['reported_vs_verified'] = True
+        if requested_models:
+            row['requested_model'] = ', '.join(sorted(requested_models))
+        if served_models:
+            row['served_model'] = ', '.join(sorted(served_models))
         # Attention cost beside time and tokens: where an attempt record lacks `interruptions` or
         # `review_minutes`, the metric is None (announced as `not captured`), never zero.
         attention = ATTENTION.harness_attention(row_attempts, task_count=row['attempted'])
@@ -2199,10 +2346,13 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
         row = {'harness': h.name, 'version': version, 'timeout_s': budget, 'first_run': 0, 'assisted': 0, 'minutes': 0.0,
                'cost_usd': 0.0, 'tokens_in': 0, 'tokens_out': 0, 'sessions': 0, 'per_task': {},
                'bugs_reported': 0, 'bugs_verified': 0, 'bugs_left': 0, 'reported_vs_verified': False,
+               'requested_model': h.model_id, 'served_model': None, 'model_fallback': False,
+               'cached_input_tokens': 0,
                'ctx_config': own_ctx, 'ctx_mismatch': ctx_diff,
                'unavailable': availability}
         if results is not None:
             results.write({'kind': 'harness', 'harness': h.name, 'version': version, 'timeout_s': budget,
+                           'requested_model': h.model_id,
                            'ctx_config': own_ctx, 'ctx_mismatch': ctx_diff,
                            'unavailable': availability})
         if ctx_diff:
@@ -2252,7 +2402,8 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                                     session=1, prompt_tokens=prompt_tokens, tokenizer=tokenizer,
                                     outcome=outcome, tokens={'in': 0, 'out': 0}, seconds=0.0,
                                     changed=False, acceptance_rc=None,
-                                    **attention_fields(review_minutes_path, h.name, tid, 1))
+                                    **attention_fields(review_minutes_path, h.name, tid, 1),
+                                    **attempt_model_fields(h, server, None))
                 print('harness-compare: %-9s %-32s %s' % (h.name, tid, outcome))
                 # The copy was needed to measure the prompt that is really sent (the 2026-12-06 order defect); a
                 # refusal still leaves nothing behind, which is what the selftest asserts.
@@ -2276,7 +2427,8 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                                             session=2, prompt_tokens=prompt_tokens, tokenizer=tokenizer,
                                             outcome=outcome, tokens={'in': 0, 'out': 0}, seconds=0.0,
                                             changed=False, acceptance_rc=None,
-                                            **attention_fields(review_minutes_path, h.name, tid, 2))
+                                            **attention_fields(review_minutes_path, h.name, tid, 2),
+                                            **attempt_model_fields(h, server, None))
                         print('harness-compare: %-9s %-32s %s' % (h.name, tid, outcome))
                         break
                 attempt = {'harness': h.name, 'task': tid, 'seed': task['seed'], 'seed_sha256': seed_sha,
@@ -2300,6 +2452,12 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                     fh.write('exit=%d minutes=%.3f\n\n--- output ---\n%s\n' % (harness_rc, elapsed / 60.0,
                                                                              harness_out))
                 attention = attention_fields(review_minutes_path, h.name, tid, session, transcript)
+                mf = attempt_model_fields(h, server, transcript, before, after)
+                if mf['served_model']:
+                    row['served_model'] = mf['served_model']
+                if mf['model_fallback']:
+                    row['model_fallback'] = True
+                row['cached_input_tokens'] += int(mf['cached_input_tokens'] or 0)
                 t_in, t_out = session_tokens(server, h, before, after, transcript)
                 if t_in is None or t_out is None:
                     row['tokens_in'] = row['tokens_out'] = None
@@ -2316,7 +2474,7 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                         results.attempt(outcome=outcome, timed_out=True,
                                         tokens={'in': t_in, 'out': t_out}, seconds=elapsed,
                                         changed=snapshot(copy) != seeded, acceptance_rc=None,
-                                        **dict(attention, **attempt))
+                                        **dict(attention, **attempt, **mf))
                     break
                 rejected = refusal_from_output(harness_out, prompt_tokens)
                 acc_rc, acc_out, _ = run_argv(task['acceptance'], copy)
@@ -2352,13 +2510,13 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                               % (h.name, seen_diff))
                     if results is not None:
                         results.attempt(outcome=outcome, tokens={'in': t_in, 'out': t_out}, seconds=elapsed,
-                                        changed=False, acceptance_rc=None, **dict(attention, **attempt),
+                                        changed=False, acceptance_rc=None, **dict(attention, **attempt, **mf),
                                         **scored_bugs)
                     break
                 if results is not None:
                     results.attempt(outcome='passed' if passed else 'failed', timed_out=False,
                                     tokens={'in': t_in, 'out': t_out}, seconds=elapsed, changed=changed,
-                                    acceptance_rc=acc_rc, **dict(attention, **attempt), **scored_bugs)
+                                    acceptance_rc=acc_rc, **dict(attention, **attempt, **mf), **scored_bugs)
                 if passed:
                     outcome = 'first_run' if session == 1 else 'assisted'
                     row['per_task'][tid] = outcome
@@ -2696,8 +2854,9 @@ def render_report(meta, rows, tasks, price_in, price_out):
     lines.append('')
     lines.append('| harness | version | attempted | first_run | assisted | minutes | min/solved task | cost_usd | '
                  'tokens in/out | tokens/solved task | interruptions_per_task | review_minutes | cost_per_gate | '
-                 'bugs_reported | bugs_verified | bugs_left | reported_vs_verified |')
-    lines.append('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|')
+                 'bugs_reported | bugs_verified | bugs_left | reported_vs_verified | requested_model | served_model | '
+                 'model_fallback | cached_input_tokens |')
+    lines.append('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|')
     for row in rows:
         tokens = ('unavailable' if row.get('tokens_in') is None
                   else '%d/%d' % (row['tokens_in'], row['tokens_out']))
@@ -2705,7 +2864,8 @@ def render_report(meta, rows, tasks, price_in, price_out):
         tried = ('%d/%d' % (attempted, len(tasks)) if attempted is not None else 'unavailable')
         if row.get('refused'):
             tried += ', %d refused' % row['refused']
-        lines.append('| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |'
+        lines.append('| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | '
+                     '%s | %s | %s | %s |'
                      % (row['harness'], row['version'], tried, cell(row, 'first_run', len(tasks)),
                         cell(row, 'assisted', len(tasks)), cell(row, 'minutes', len(tasks)),
                         cell(row, 'minutes_per_solved', len(tasks)), cell(row, 'cost_usd', len(tasks)),
@@ -2714,7 +2874,11 @@ def render_report(meta, rows, tasks, price_in, price_out):
                         cell(row, 'review_minutes', len(tasks)), cell(row, 'cost_per_gate', len(tasks)),
                         int(row.get('bugs_reported') or 0), int(row.get('bugs_verified') or 0),
                         int(row.get('bugs_left') or 0),
-                        'true' if row.get('reported_vs_verified') else 'false'))
+                        'true' if row.get('reported_vs_verified') else 'false',
+                        row.get('requested_model') or 'not recorded',
+                        row.get('served_model') or 'not recorded',
+                        'true' if row.get('model_fallback') else 'false',
+                        int(row.get('cached_input_tokens') or 0)))
     lines.append('')
     lines.extend(ranking_lines(rows, len(tasks)))
     lines.append('')
@@ -2745,6 +2909,13 @@ def render_report(meta, rows, tasks, price_in, price_out):
                  'patched tree (verified still left), so a self-reported bug is never counted as left until its '
                  'verify fails; `reported_vs_verified` is true when the self-reported count differs from verified '
                  'bugs left.')
+    lines.append('')
+    lines.append('`requested_model` is the model the arm\'s configuration asked for; `served_model` is the model '
+                 'the session transcript named (else the model server\'s own model); `model_fallback` is true when '
+                 '`served_model` differs from `requested_model`, so an arm served by a fallback model is never '
+                 'scored as the model it requested; `cached_input_tokens` is cached prompt tokens the server or '
+                 'transcript reported (0 when none was reported), a separate count never folded into '
+                 '`tokens in/out`.')
     lines.append('')
     lines.append('`interruptions_per_task` divides the sum of each attempt\'s `interruptions` (approval prompts or '
                  'check-ins) by the tasks that ran; `review_minutes` sums each attempt\'s post-hoc `review_minutes` '
@@ -3088,6 +3259,134 @@ def selftest_bugs_left(root):
     print('harness-compare: selftest-bugs-left ok - arm A: bugs_reported=3 bugs_verified=1 bugs_left=1 '
           'reported_vs_verified=true; arm B: bugs_reported=2 bugs_verified=0 bugs_left=0 '
           'reported_vs_verified=true')
+    return 0
+
+
+def selftest_served_model(root):
+    """Prove --selftest-served-model: an arm served by a fallback is never scored as the model it requested.
+
+    Two stub arms over one seeded task against the stub model:
+      (a) arm A: requested `stub-requested`, transcript names `stub-requested` -> model_fallback=false;
+      (b) arm B: requested `stub-requested`, transcript names `stub-fallback` -> model_fallback=true.
+    Both arms report the server's cached prompt token counter delta as cached_input_tokens, the attempt records
+    carry all four fields, the report rebuilt from the file keeps them, and the tree is byte-identical afterwards.
+    """
+    fails = []
+    before = snapshot(root)
+    task = load_tasks(root)[0]
+    tid = task['id']
+    expected = {'arm-a': ('stub-requested', False), 'arm-b': ('stub-fallback', True)}
+    by = {}
+    with tempfile.TemporaryDirectory(prefix='harness-compare-served-model-') as td:
+        scratch = os.path.join(td, 'runs')
+        transcripts = os.path.join(td, 'transcripts')
+        os.makedirs(scratch)
+        os.makedirs(transcripts)
+        results_path = os.path.join(td, 'served-model-results.jsonl')
+        server = StubServer(model='stub-requested')
+        try:
+            harnesses = [
+                ServedModelStubHarness('arm-a', scratch, 'stub-requested', server, 'stub-requested'),
+                ServedModelStubHarness('arm-b', scratch, 'stub-requested', server, 'stub-fallback'),
+            ]
+            meta = {'date': '2026-01-01', 'model': server.model, 'model_info': server.model_info,
+                    'build': server.build, 'port': server.port, 'base_url': server.base_url,
+                    'tasks': [tid], 'harnesses': [h.name for h in harnesses],
+                    'ctx': 100000, 'timeout': 120, 'price_in': 2.0, 'price_out': 6.0, 'machine': {},
+                    'override': False, 'tasks_named': True, 'scratch': scratch, 'scratch_kept': True}
+            results = Results(results_path)
+            write_run_header(results, meta)
+            rows, _ = run_matrix(root, [task], harnesses, server, scratch, timeout=120,
+                                 transcripts=transcripts, results=results, ctx=100000)
+            results.end()
+            results.close()
+        finally:
+            server.close()
+        by = {row['harness']: row for row in rows}
+        for name, (served, fallback) in expected.items():
+            row = by.get(name)
+            _assert(row is not None, '%s: no row was produced' % name, fails)
+            if row is None:
+                continue
+            _assert(row.get('requested_model') == 'stub-requested',
+                    '%s: requested_model is %r, not stub-requested'
+                    % (name, row.get('requested_model')), fails)
+            _assert(row.get('served_model') == served,
+                    '%s: served_model is %r, not %r' % (name, row.get('served_model'), served), fails)
+            _assert(bool(row.get('model_fallback')) is fallback,
+                    '%s: model_fallback is %r, not %r' % (name, row.get('model_fallback'), fallback), fails)
+            _assert(row.get('cached_input_tokens') == 2,
+                    '%s: cached_input_tokens is %r, not 2 (the stub server counter delta)'
+                    % (name, row.get('cached_input_tokens')), fails)
+            _assert(row.get('per_task', {}).get(tid) == 'first_run' and row.get('first_run') == 1,
+                    '%s: the arm scored %r (first_run=%r), not first_run'
+                    % (name, row.get('per_task', {}).get(tid), row.get('first_run')), fails)
+
+        _, records = load_results(results_path)
+        attempts = [r for r in records if r.get('kind') == 'attempt']
+        for name, (served, fallback) in expected.items():
+            mine = [r for r in attempts if r.get('harness') == name]
+            _assert(len(mine) == 1, '%s: wrote %d attempt(s), expected 1' % (name, len(mine)), fails)
+            if not mine:
+                continue
+            rec = mine[0]
+            for field in ('requested_model', 'served_model', 'model_fallback', 'cached_input_tokens'):
+                _assert(field in rec, '%s: the attempt record is missing %s: %r' % (name, field, rec), fails)
+            _assert(rec.get('requested_model') == 'stub-requested',
+                    '%s: attempt requested_model is %r' % (name, rec.get('requested_model')), fails)
+            _assert(rec.get('served_model') == served,
+                    '%s: attempt served_model is %r, not %r' % (name, rec.get('served_model'), served), fails)
+            _assert(rec.get('model_fallback') is fallback,
+                    '%s: attempt model_fallback is %r, not %r' % (name, rec.get('model_fallback'), fallback),
+                    fails)
+            _assert(rec.get('cached_input_tokens') == 2,
+                    '%s: attempt cached_input_tokens is %r, not 2'
+                    % (name, rec.get('cached_input_tokens')), fails)
+
+        report_path = os.path.join(td, 'served-model-report.md')
+        _, file_rows, _, problems, _ = report_from_results(results_path, report_path)
+        _assert(not problems, 'the report of the two stub arms was incomplete: %r' % problems, fails)
+        file_by = {row['harness']: row for row in file_rows}
+        for name, (served, fallback) in expected.items():
+            row = file_by.get(name, {})
+            _assert(row.get('requested_model') == 'stub-requested'
+                    and row.get('served_model') == served
+                    and bool(row.get('model_fallback')) is fallback
+                    and row.get('cached_input_tokens') == 2,
+                    '%s: the report rebuilt from the file lost the model fields: %r'
+                    % (name, {k: row.get(k) for k in ('requested_model', 'served_model', 'model_fallback',
+                                                      'cached_input_tokens')}), fails)
+
+        # The transcript path also reads the provider key inspect_ai #7582 reports cached prompt tokens under.
+        sample = os.path.join(td, 'sample-transcript.txt')
+        with open(sample, 'w', encoding='utf-8', newline='\n') as fh:
+            fh.write('model: named-model\n{"usage": {"input_tokens_cache_read": 9}}\n')
+        _assert(model_from_transcript(sample) == 'named-model',
+                'the transcript parser read %r, not named-model' % model_from_transcript(sample), fails)
+        _assert(cached_tokens_from_transcript(sample) == 9,
+                'the transcript cached-token parser read %r, not 9' % cached_tokens_from_transcript(sample), fails)
+        _assert(same_model('stub-requested', 'local/stub-requested'),
+                'same_model did not treat a provider prefix as the same model', fails)
+        _assert(not same_model('stub-requested', 'stub-fallback'),
+                'same_model treated a fallback model as the requested model', fails)
+
+    after = snapshot(root)
+    _assert(after == before, '--selftest-served-model changed the repository tree', fails)
+    for name in ('arm-a', 'arm-b'):
+        row = by.get(name, {})
+        print('harness-compare: served-model %s: requested_model=%s served_model=%s model_fallback=%s '
+              'cached_input_tokens=%s'
+              % (name, row.get('requested_model'), row.get('served_model'),
+                 'true' if row.get('model_fallback') else 'false',
+                 row.get('cached_input_tokens')))
+    for f in fails:
+        print('  FAIL ' + f)
+    if fails:
+        print('harness-compare: selftest-served-model FAILED')
+        return 1
+    print('harness-compare: selftest-served-model ok - arm A requested_model=stub-requested '
+          'served_model=stub-requested model_fallback=false; arm B requested_model=stub-requested '
+          'served_model=stub-fallback model_fallback=true; both cached_input_tokens=2')
     return 0
 
 
@@ -5063,6 +5362,9 @@ def main():
     ap.add_argument('--selftest-bugs-left', action='store_true',
                     help='stub arms prove a reported bug count is not verified bugs left until its verify command '
                          'fails on the patched tree')
+    ap.add_argument('--selftest-served-model', action='store_true',
+                    help='stub arms prove an arm served by a fallback model is recorded with served_model, '
+                         'model_fallback and cached_input_tokens, never scored as the model it requested')
     ap.add_argument('--smoke', action='store_true', help='point each real harness at the stub model once')
     ap.add_argument('--only', default='', help='with --smoke: a comma list of harnesses to try')
     ap.add_argument('--preflight', action='store_true',
@@ -5157,6 +5459,8 @@ def main():
         return selftest_timeout(root)
     if a.selftest_bugs_left:
         return selftest_bugs_left(root)
+    if a.selftest_served_model:
+        return selftest_served_model(root)
     if a.selftest:
         return selftest(root)
     if a.smoke:
