@@ -12,12 +12,23 @@ $checks = 0
 function Fail([string]$what) { $script:failures += $what; $script:checks++; if (-not $Json) { Write-Output ("FAIL  {0}" -f $what) } }
 function Pass([string]$what) { $script:checks++; if (-not $Json) { Write-Output ("ok    {0}" -f $what) } }
 
+# A note has a heading when line 1 is an ATX heading ('^#'), or line 1 is prose and line 2 is a
+# setext underline (only '=' or only '-'). Measured 2026-12-29: a note whose line 2 is '=====' was
+# rejected by the old first-line-only '^#' test; a note with no heading on either line must still fail.
+function Test-NoteHeading([string]$Path) {
+    $head = @(Get-Content -LiteralPath $Path -TotalCount 2)
+    if ($head.Count -eq 0) { return $false }
+    if ($head[0] -match '^#') { return $true }
+    if ($head.Count -ge 2 -and $head[0].Trim() -and ($head[1].Trim() -match '^[=-]+$')) { return $true }
+    return $false
+}
+
 # 1. every note has a heading, and the index lists exactly the note files
 $notes = Join-Path $Repo 'notes'
 if (Test-Path -LiteralPath $notes) {
     $files = @(Get-ChildItem -LiteralPath $notes -File | Where-Object { $_.Name -notin @('README.md', 'INDEX.md') })
     if ($files.Count -gt 0) {
-        $missingHeading = @($files | Where-Object { -not ((Get-Content -LiteralPath $_.FullName -TotalCount 1) -match '^#') })
+        $missingHeading = @($files | Where-Object { -not (Test-NoteHeading $_.FullName) })
         if ($missingHeading.Count -gt 0) { Fail ("note without a heading: {0}" -f (($missingHeading | ForEach-Object Name) -join ', ')) }
         else { Pass ("{0} notes all start with a heading" -f $files.Count) }
         $index = Join-Path $notes 'INDEX.md'
