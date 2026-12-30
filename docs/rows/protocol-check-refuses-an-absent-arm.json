@@ -1,0 +1,15 @@
+{
+  "id": "protocol-check-refuses-an-absent-arm",
+  "title": "tools/protocol-check.ps1 fails, naming the path, when notes/, tools\\check-skills-spec.py or dashboard.html is absent - it does not Pass on absence",
+  "acceptance": "python tools/gate-protocol-absent-arms.py must exit 0: powershell -NoProfile -File tools/protocol-check.ps1 -Repo <temp dir containing only an empty tools\\ folder> -Json exits 1 with ok false and a failure naming each of notes/, tools\\check-skills-spec.py and dashboard.html (no 'no notes/ directory', 'no spec checker in this repo' or 'no dashboard in this repo' Pass arm remains); the same checker on a minimal complete fixture (a headed note + INDEX.md, a spec checker stub that prints parsable JSON and rejects its known-bad fixture, a dashboard.html with a Generated stamp) reports no failures and exits 0; python tools/check-docs.py --root . exits 0",
+  "note": "Measured 2026-12-29 18:34: tools/protocol-check.ps1 -Repo <empty temp dir with an empty tools\\ folder> -Json printed {\"ok\":true,\"checks\":3,\"failures\":[]} and exited 0. Three arms Pass when the thing they check is absent (HARNESS-NEWS-2026-12-29 section 7: 'the arms that Pass on absence remain at lines 30, 57, 115'): 'no notes/ directory in this repo', 'no spec checker in this repo', 'no dashboard in this repo'. README rule 7: a checker green on nothing is not a checker, and a wrong -Repo path would read as a clean repository. The fix is Fail with the missing path named, not Pass. Evidence file: docs/evidence/protocol-absent-arms-2026-12-29.md records both fixture runs at base and after.",
+  "files": [
+    "tools/protocol-check.ps1",
+    "tools/gate-protocol-absent-arms.py",
+    "docs/evidence/protocol-absent-arms-2026-12-29.md"
+  ],
+  "kind": "fix",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager"
+}
