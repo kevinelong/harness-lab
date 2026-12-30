@@ -17,13 +17,13 @@
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | plain | plain arm (one minimal session loop, no tools) | 9/9 | 4/9 (95% CI 0.137-0.788, n=9) | 4/9 (95% CI 0.137-0.788, n=9) | 10.03 | 2.51 | $0.0000 | 4559/393 | 1238 | 0.00 | not captured | 1238 |
 | omp | omp/19.8.16 | 9/9 | 8/9 (95% CI 0.518-0.997, n=9) | 8/9 (95% CI 0.518-0.997, n=9) | 48.53 | 6.07 | $0.0000 | 3608/2485 | 762 | 0.00 | not captured | 762 |
-| opencode | 1.15.4 | 2/9 | 2/2 (95% CI 0.158-1.000, n=2) | 2/2 (95% CI 0.158-1.000, n=2) | 7.10 | 3.55 | $0.0000 | 1046/238 | 642 | 0.00 | not captured | 642 |
+| opencode | 1.15.4 | 3/9 | 3/3 (95% CI 0.292-1.000, n=3) | 3/3 (95% CI 0.292-1.000, n=3) | 15.91 | 5.30 | $0.0000 | 1594/646 | 747 | 0.00 | not captured | 747 |
 
 ## Ranking refused
 
 **No ranking is presented.** The best harness, `omp`, scored 8/9 first_run against the plain arm's 4/9 over 9 common task(s) - a lead of 4 task(s): 95% CI for the difference -0.270 to 0.860; the interval includes zero, so they are not separated and these results do not rank the harnesses.
 
-- `opencode` - too few common tasks (2 of 9, fewer than half the set)
+- `opencode` - too few common tasks (3 of 9, fewer than half the set)
 
 - `omp` - `omp`, scored 8/9 first_run against the plain arm's 4/9 over 9 common task(s) - 95% CI for the difference -0.270 to 0.860 includes zero: not separated
 
@@ -35,7 +35,7 @@ How a number is made: `first_run` is the count of tasks whose acceptance command
 |---|---|---|---|
 | claims-gate-evidence-without-date | first_run | first_run | first_run |
 | claims-gate-missing-evidence | failed (no attempt) | first_run | first_run |
-| claims-gate-undated-claim | failed (no attempt) | first_run | not scored |
+| claims-gate-undated-claim | failed (no attempt) | first_run | first_run |
 | rows-gate-absolute-path | first_run | first_run | not scored |
 | rows-gate-bad-status | failed (no attempt) | first_run | not scored |
 | rows-gate-id-mismatch | first_run | first_run | not scored |
