@@ -263,3 +263,40 @@
   `plan-state.ts sync --prune` -> added 1, pruned the duplicate; `run-plan.ps1 -Preflight -DryRun` ->
   released; `plan-status.ps1` -> pending 1 | done 90 of 91; notes committed and pushed to
   `origin/master`.
+
+## 18:00 (cycle 1 of 1, 20 min budget)
+
+- **Measured at start.** No stop condition: `nvidia-smi` answered twice 5 s apart (1846 MiB both);
+  free physical 30.98 GiB (32,486,712 KB); total virtual 71.95 GiB, free virtual 20.74 GiB -> commit
+  headroom 20.74 GiB; no `llama-server` process; WSL Stopped; lock `logs/manager.pid` 20960 (this
+  cycle, powershell). Held PRs: none; review PRs: none (`gh pr list --state open` -> `[]` on
+  harness-lab, local-llm-lab, iimage, plan-loop, zimage-native, diagram-bench).
+- **Ledgers (`plan-status.ps1`).** harness-lab pending 0 | done 91 of 91 (dry; the 12:30
+  `row-id-path-length-guard` landed `4720f82`); local-llm-lab pending 1 | running 1 | done 56 of 58
+  (`the-laptop-8gb-result-is-folded-into-the-8gb-recommendation` claimed 17:59:51, driver pid 65948
+  live since 17:59:59); zimage-native blocked 1 of 2 (`port-gaps` decide-fate, documented - not a
+  checker defect); diagram-bench (image-models-20261020) pending 1 frozen (Q71); every other readable
+  queue pending 0.
+- **Claimability.** `run-plan.ps1 -Preflight -DryRun -Main main` on local-llm-lab ->
+  `the-latest-llamacpp-tag-b13810-is-benchmarked-on-the-qwen-pack` **released** (gate FAIL:
+  `results/b13810/results.json` missing). Without `-Main main` preflight answers unclassified
+  (origin/master absent - local-llm-lab is on main); devloop.json carries `"branch": "main"`.
+  No repair row, no merge, no checker defect.
+- **Queued two fresh harness-lab rows** from `tools/protocol-check.ps1`'s measured red (exit 1,
+  `protocol: 3 failure(s)`, unchanged since 12-17; HARNESS-NEWS-2026-12-29 §7):
+  1. `the-protocol-note-gate-passes` + `tools/gate-protocol-notes.py`: `FAIL note without a heading:
+     2026-11-30-omp-prompt-loop-and-fleet.txt` (line 2 is `=` x 73, a setext heading the `^#` test
+     rejects) and `FAIL notes/INDEX.md is missing - run tools/notes-index.ps1` (the tool has never
+     existed: `git log --all -- tools/notes-index.ps1` empty; 119 files in notes/). Row writes the
+     tool, generates INDEX.md, accepts setext without accepting a no-heading note.
+  2. `the-spec-baseline-accounts-for-its-findings` + `tools/gate-spec-baseline.py`: `FAIL spec check:
+     18 error(s) not in spec-baseline.txt (61 checked)` plus 2 stale entries. All 18 are in vendored
+     pinned packs (16 anthropic-skills 683bc88e, 1 agent-skills 1401c8b8, 1 superpowers); row adds a
+     dated reason per line and deletes the 2 stale ones.
+  Both gates measured red at base (exit 1: 3 of 4 checks; 3 of 10 checks); commit `8fe0d07` pushed;
+  sync added 2 (pending 2 of 93); check-docs ok (745 md); preflight after commit -> both **released**.
+  Verified `git ls-remote origin master` == `8fe0d07`.
+- Nightly: harness-lab pass 3 s, local-llm-lab pass 0.6 s; iimage FAIL `gate-installed-binary`
+  (Q78), app-driven pass 57.6 s. No fresh PR, nothing left uncommitted.
+- Left for Kevin: Q78, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`, iimage wheel-storm
+  assertions.
