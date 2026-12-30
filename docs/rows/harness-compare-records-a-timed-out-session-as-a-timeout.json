@@ -1,0 +1,15 @@
+{
+  "id": "harness-compare-records-a-timed-out-session-as-a-timeout",
+  "title": "tools/harness-compare.py records a session killed at its budget as a timeout - a timed-out session whose leftover tree passes acceptance is never scored first_run, assisted or passed",
+  "acceptance": "python tools/gate-harness-compare-timeout.py must exit 0: python tools/harness-compare.py --selftest-timeout exits 0 and proves with a stub harness that (a) a session that applies the repair and then sleeps past its budget yields a per-task outcome naming the timeout, adds 0 to first_run and assisted, and writes a results attempt with timed_out true whose outcome is not 'passed', while (b) a within-budget passing session is still first_run/passed with timed_out false; the gate also requires docs/evidence/harness-compare-timeout-scoring.md and python tools/check-docs.py --root . exits 0",
+  "note": "Measured 2026-12-29 19:10 (HARNESS-NEWS-2026-12-29 section 7: 'timed_out at :349/:355/:370, if timed_out: :370, and passed = acc_rc == 0 :2148 still ignores a timeout'): run_argv sets timed_out and rc=-1 and appends '[harness-compare] timed out after N s' to the output (tools/harness-compare.py:371-372), but run_matrix writes harness_rc only into the transcript (:2113) and nothing reads the timeout marker; the per-task scoring decides `passed = acc_rc == 0` (:2150) and records outcome 'first_run'/'assisted' with a sidecar attempt outcome 'passed', so a session killed at its budget whose partial edits make acceptance pass is indistinguishable from one that finished in time. Same shape as the record's two lessons (HARNESS-NEWS-2026-12-29 summaries of 12-22 and 12-23: 'a timeout-scoring bug rewrote five harness rankings'; 'a timeout-counted-as-pass bug recurred in a second scoring path'). Fix: carry the timeout out of run_argv (or read the marker), record timed_out on the attempt and the row, count timeouts under their own name, never count a timed-out session in first_run/assisted, and add --selftest-timeout covering both arms. Evidence file: docs/evidence/harness-compare-timeout-scoring.md.",
+  "files": [
+    "tools/harness-compare.py",
+    "tools/gate-harness-compare-timeout.py",
+    "docs/evidence/harness-compare-timeout-scoring.md"
+  ],
+  "kind": "fix",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager"
+}
