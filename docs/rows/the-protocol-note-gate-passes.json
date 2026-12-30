@@ -1,0 +1,17 @@
+{
+  "id": "the-protocol-note-gate-passes",
+  "title": "The protocol gate's note arms pass on this repo: the index tool it names exists, notes/INDEX.md lists every note, and a setext heading counts as a heading",
+  "acceptance": "python tools/gate-protocol-notes.py must exit 0: tools/notes-index.ps1 exists and given -Repo <dir> writes notes/INDEX.md listing every note file in notes/; notes/INDEX.md exists here and names every file in notes/ except README.md and INDEX.md; powershell -NoProfile -File tools/protocol-check.ps1 -Json on this repo reports no failure containing 'note without a heading', 'notes/INDEX.md is missing' or 'notes/INDEX.md is stale'; on a fixture repo whose note has a setext heading (line 2 all '=' or '-') the note arm passes, on a fixture whose note has no heading at all it fails naming the file, and on a fixture with a setext note and no INDEX.md it fails with 'notes/INDEX.md is missing'; python tools/check-docs.py --root . exits 0",
+  "note": "Measured 2026-12-29 18:05: tools/protocol-check.ps1 exits 1 with 3 failures, two of them in the note arm: `FAIL note without a heading: 2026-11-30-omp-prompt-loop-and-fleet.txt` - that note's line 2 is a run of '=', a valid setext heading the '^#' test rejects - and `FAIL notes/INDEX.md is missing - run tools/notes-index.ps1`, naming a tool that has never existed in this repository (git log --all over tools/notes-index.ps1 is empty) and with 119 files in notes/. The third failure (18 skill-spec errors not in spec-baseline.txt) is a separate row. This row writes tools/notes-index.ps1, generates notes/INDEX.md, and teaches the heading test a setext underline without accepting a note that has no heading at all (keep the known-bad arm). Do not weaken the stale-index arm: a note file missing from INDEX.md must still fail.",
+  "files": [
+    "tools/notes-index.ps1",
+    "notes/INDEX.md",
+    "tools/protocol-check.ps1",
+    "tools/gate-protocol-notes.py",
+    "docs/evidence/protocol-notes-2026-12-29.md"
+  ],
+  "kind": "fix",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager"
+}

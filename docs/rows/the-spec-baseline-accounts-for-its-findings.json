@@ -1,0 +1,15 @@
+{
+  "id": "the-spec-baseline-accounts-for-its-findings",
+  "title": "tools/spec-baseline.txt accounts for every skill-spec error the vendored packs produce, with a date and reason each, and the two stale entries are gone",
+  "acceptance": "python tools/gate-spec-baseline.py must exit 0: powershell -NoProfile -File tools/protocol-check.ps1 -Json on this repo reports no failure containing 'not in spec-baseline.txt'; every non-comment line of tools/spec-baseline.txt has the format '<exact error> | <reason>' with a 2026 date and a non-empty reason, and every one of the errors tools/check-skills-spec.py reports appears in it; no baseline entry fails to reproduce (the stale count is 0); an error string not in the baseline is still reported as unaccepted (the known-bad fixture tools/fixtures/bad-skills still makes check-skills-spec.py exit non-zero); python tools/check-docs.py --root . exits 0",
+  "note": "Measured 2026-12-29 18:06: tools/protocol-check.ps1 exits 1 with `FAIL spec check: 18 error(s) not in spec-baseline.txt (61 checked)` and `note spec-baseline.txt has 2 entries that no longer reproduce`, unchanged since the trigger-prefix rule landed 2026-12-17. The 18 are all in vendored, pinned third-party packs we do not edit (HARNESS-NEWS-2026-12-29 section 7): 16 anthropic-skills (commit 683bc88e, incl. the template), 1 agent-skills (commit 1401c8b8, constraint-driven-development trigger at char 434), 1 superpowers (brainstorming) - 16 missing trigger phrase in the first 240 chars, 2 trigger past char 240, plus claude-api, subagent-driven-development and writing-skills bodies over 500 lines. spec-baseline.txt's own header says adding a line is a decision with a date and a reason, not a mute; record the pack and pin on each line and delete the two stale entries (claude-api description 1068 > 1024, template name mismatch) that no longer reproduce. Do not append a wildcard or an empty reason, and do not edit the vendored skill packs.",
+  "files": [
+    "tools/spec-baseline.txt",
+    "tools/gate-spec-baseline.py",
+    "docs/evidence/spec-baseline-2026-12-29.md"
+  ],
+  "kind": "fix",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager"
+}
