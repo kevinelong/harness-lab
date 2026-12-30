@@ -5,8 +5,29 @@ Started: 2026-12-29 18:14
 
 ## What this turn changed
 
+- Added tools/notes-index.ps1: -Repo <dir> (default C:\Users\kevin\harness-lab) writes
+  notes/INDEX.md listing every file in notes/ except README.md and INDEX.md, sorted by name.
+- Generated notes/INDEX.md for this repo (120 note files).
+- tools/protocol-check.ps1: note heading arm now accepts ATX (line 1 ^#) or setext
+  (non-empty line 1, line 2 only '=' or only '-') via Test-NoteHeading; a note with no
+  heading still fails naming the file. INDEX missing/stale arms unchanged.
+
 ## What was measured
+
+- python tools/gate-protocol-notes.py: exit 0, 10 checks, 0 failed (setext fixture passes,
+  no-heading fixture fails naming the file, no-INDEX fixture fails with
+  'notes/INDEX.md is missing', notes-index.ps1 writes both fixture names, check-docs exits 0).
+- powershell -NoProfile -File tools/protocol-check.ps1 -Repo . -Json: exit 1 with only
+  'spec check: 18 error(s) not in spec-baseline.txt (61 checked)' - no note-arm failure.
+- python tools/check-docs.py --root .: exit 0 (379 markdown files).
+- Extra '-' setext fixture: protocol-check -Json ok=true, exit 0.
+- Evidence: docs/evidence/protocol-notes-2026-12-29.md
 
 ## Not done, and why
 
+- The skill-spec baseline failure (18 errors) belongs to the separate queued row; untouched.
+
 ## What is now fragile
+
+- notes/INDEX.md must be regenerated with tools/notes-index.ps1 whenever a note file is
+  added or removed; protocol-check flags it as stale otherwise.
