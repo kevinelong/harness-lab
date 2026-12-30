@@ -5,8 +5,30 @@ Started: 2026-12-30 01:29
 
 ## What this turn changed
 
+- tools/harness-compare.py: JUDGE_REPORT_NAME (`.harness-compare-judge.json`), read_judge_report and judge_fields
+  (ties=1 on a shared top score, judge_approved_wrong=1 only when the approved candidate's verify command exits
+  non-zero on the patched tree, judge_approved_checked only when a verify command ran), ATTEMPT_FIELDS and
+  Results.attempt defaults (ties=0, judge_approved_wrong=0, judge_approved_checked=false), run_matrix scoring and
+  attempt fields, rows_from_results rebuild, report columns and explanation, JudgeStubHarness and
+  --selftest-judge.
+- tools/gate-harness-compare-ties-and-wrong-approvals.py: pre-written by the claim, read and run unchanged.
+- docs/evidence/harness-compare-ties-and-wrong-approvals.md: base measurement and both fixture outcomes.
+- notes/INDEX.md regenerated with tools/notes-index.ps1 (claim note made check-docs stale).
+
 ## What was measured
+
+- `python tools/harness-compare.py --selftest-judge` -> exit 0: arm-a ties=1 judge_approved_wrong=1
+  judge_approved_checked=true; arm-b ties=0 judge_approved_wrong=0 judge_approved_checked=true; unverified
+  approval unchecked and not wrong; repository tree unchanged.
+- `python tools/gate-harness-compare-ties-and-wrong-approvals.py` -> exit 0 (gate: OK).
+- `python tools/check-docs.py --root .` -> exit 0.
+- `python tools/harness-compare.py --selftest-timeout`, `--selftest-bugs-left` and `--selftest` -> exit 0.
 
 ## Not done, and why
 
+- No real judge arm was pointed at the new file; the contract and scoring path are proven with stub arms.
+
 ## What is now fragile
+
+- A judge arm must write `.harness-compare-judge.json` at the root of its patched tree; a missing or unreadable
+  file scores ties=0, judge_approved_wrong=0, judge_approved_checked=false, never an invented count.

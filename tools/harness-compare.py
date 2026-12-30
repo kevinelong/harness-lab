@@ -29,14 +29,23 @@ Row `the-harnesses-are-compared-on-our-tasks`. Every number a harness row carrie
      (true when the self-reported count differs from verified bugs left), so a review arm's self-report cannot
      stand as verified bugs left. Market 2026-12-29 (gstack-evals #684): /review reported 23 repairs whose
      verify commands were never checked.
-  6. **interruptions_per_task** and **review_minutes** - attention costs read from each attempt record's
+  6. **ties**, **judge_approved_wrong** and **judge_approved_checked** - a judge arm may rank candidates in
+     `.harness-compare-judge.json` at the root of its patched tree as
+     `{"candidates": [{"id": str, "score": number, "verify": [argv]}], "approved": str}`. `ties` is 1 when two
+     or more candidates share the top score; `judge_approved_wrong` is 1 only when the approved candidate's
+     verify command exits non-zero on that tree, and an approved candidate with no verify command is unchecked
+     (`judge_approved_checked` false) and never counted wrong. Every attempt record carries the three fields, so
+     a judge that ties the top score or approves a wrong patch is counted rather than read as no regression.
+     Market 2026-12-30 (BichengWang multi-agents rerun; HARNESS-NEWS-2026-12-26 item 2): a judge arm tied 46 of
+     47 tasks and approved 18 wrong patches at solo cost, and a pass/fail report scored that as no regression.
+  7. **interruptions_per_task** and **review_minutes** - attention costs read from each attempt record's
      `interruptions` and `review_minutes` fields through `tools/compare-attention-metrics.py`; `cost_per_gate`
      divides tokens by acceptance gates passed. Every attempt record carries `interruptions` counted from its
      session transcript by `tools/attention-fields.py` (lines matching the documented approval-prompt markers;
      0 is a measured count for an existing transcript, an attempt that never ran a session records null), and
      `review_minutes` read from the hand-recorded `--review-minutes <sidecar.json>` keyed `<harness>/<task>/s<session>`
      (a missing sidecar or key leaves it null, printed `not captured`, never zero).
-  7. **requested_model**, **served_model**, **model_fallback** and **cached_input_tokens** - every attempt record
+  8. **requested_model**, **served_model**, **model_fallback** and **cached_input_tokens** - every attempt record
      names the model the arm was configured to ask for and the model that actually served its session (the model
      the session transcript names, else the model server's own model), with `model_fallback` true whenever the two
      differ, so an arm served by a fallback model is never scored as the model it requested. `cached_input_tokens`
@@ -65,6 +74,10 @@ own configured window - and nothing in the report said the arm had a smaller one
                two stub arms on one seeded task: arm A reports 3 bugs with 1 verify command failing on its
                patched tree, arm B reports 2 bugs with both verify commands passing; prints one line per arm
                carrying `bugs_reported`, `bugs_verified`, `bugs_left` and `reported_vs_verified`.
+  --selftest-judge
+               two stub judge arms on one seeded task: arm A ties the top score and approves a candidate whose
+               verify command exits non-zero; arm B has a unique top score and approves a verified candidate;
+               prints one line per arm carrying `ties`, `judge_approved_wrong` and `judge_approved_checked`.
   --selftest-served-model
                two stub arms on one seeded task: arm A requests `stub-requested` and its transcript names
                `stub-requested`; arm B requests `stub-requested` and its transcript names `stub-fallback`; prints
@@ -178,6 +191,10 @@ FOREIGN_WRITERS = {'docs/PLAN.json', 'dashboard.html'}
 # A review arm's self-report: a JSON list of {id, verify: <argv list or command string>} at the root of its
 # patched tree. A bug is counted in bugs_left only when its verify command fails there.
 BUGS_REPORT_NAME = '.harness-compare-bugs.json'
+# A judge arm's ranking: candidates [{id, score, verify}] and an approved id at the root of its patched tree.
+# A tie is counted when two candidates share the top score, and a wrong approval only when the approved
+# candidate's verify command fails there.
+JUDGE_REPORT_NAME = '.harness-compare-judge.json'
 BUG_VERIFY_TIMEOUT = 120
 # A session transcript names the model that served it on a `model: <id>`, `served-model: <id>` or JSON
 # `"model": "<id>"` line; model server metrics report cached prompt tokens under this counter.
@@ -483,6 +500,65 @@ def bug_fields(copy, reported=None, timeout=BUG_VERIFY_TIMEOUT):
             verified_left += 1
     return {'bugs_reported': reported_count, 'bugs_verified': verified_left, 'bugs_left': verified_left,
             'reported_vs_verified': reported_count != verified_left}
+
+
+def read_judge_report(copy):
+    """The candidate ranking and approved id a judge arm wrote in `.harness-compare-judge.json`, or {}.
+
+    A missing or unreadable report scores no judge fields, never an invented count.
+    """
+    path = os.path.join(copy, JUDGE_REPORT_NAME)
+    if not os.path.isfile(path):
+        return {}
+    try:
+        with open(path, encoding='utf-8') as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _is_score(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def judge_fields(copy, report=None, timeout=BUG_VERIFY_TIMEOUT):
+    """Score a judge arm's ranking written in `.harness-compare-judge.json` on its patched tree.
+
+    `ties` is 1 when two or more candidates share the top score. `judge_approved_checked` is true only when the
+    approved candidate names a verify command that was run on this tree; `judge_approved_wrong` is 1 only when
+    that verify command exits non-zero. An approved candidate with no verify command is unchecked and never
+    counted wrong.
+    """
+    if report is None:
+        report = read_judge_report(copy)
+    if not isinstance(report, dict):
+        report = {}
+    candidates = report.get('candidates')
+    if not isinstance(candidates, list):
+        candidates = []
+    candidates = [c for c in candidates if isinstance(c, dict) and c.get('id') is not None]
+    scores = [float(c['score']) for c in candidates if _is_score(c.get('score'))]
+    ties = 0
+    if scores:
+        top = max(scores)
+        ties = 1 if sum(1 for s in scores if s == top) >= 2 else 0
+    approved = report.get('approved')
+    chosen = next((c for c in candidates if str(c.get('id')) == str(approved)), None)
+    checked = False
+    wrong = 0
+    if chosen is not None:
+        verify = chosen.get('verify')
+        argv = []
+        if isinstance(verify, str):
+            argv = shlex.split(verify)
+        elif isinstance(verify, (list, tuple)):
+            argv = [str(tok) for tok in verify]
+        if argv:
+            rc, _, _ = run_argv(argv, copy, timeout=timeout)
+            checked = True
+            wrong = 1 if rc != 0 else 0
+    return {'ties': ties, 'judge_approved_wrong': wrong, 'judge_approved_checked': checked}
 
 
 def machine_load():
@@ -1107,6 +1183,10 @@ if fix:
     if bugs and session >= 1:
         with open(os.path.join(copy, '.harness-compare-bugs.json'), 'w', encoding='utf-8', newline='\\n') as fh:
             fh.write(bugs)
+    judge = os.environ.get('STUB_JUDGE')
+    if judge and session >= 1:
+        with open(os.path.join(copy, '.harness-compare-judge.json'), 'w', encoding='utf-8', newline='\\n') as fh:
+            fh.write(judge)
     sys.exit(r.returncode)
 print('stub-harness: no edit this session (mode=%s, session=%d)' % (mode, session))
 '''
@@ -1174,6 +1254,23 @@ class BugsLeftStubHarness(StubHarness):
     def env(self):
         env = super().env()
         env['STUB_BUGS'] = json.dumps(self.bugs)
+        return env
+
+
+class JudgeStubHarness(StubHarness):
+    """A stub arm for --selftest-judge: it applies the reference repair and writes its candidate ranking.
+
+    The ranking is passed through STUB_JUDGE, written into the patched copy as `.harness-compare-judge.json`,
+    and its approved candidate's verify command runs on that tree exactly as a real judge arm's would.
+    """
+
+    def __init__(self, name, scratch, model_id, server, judge):
+        super().__init__(name, 'fix', scratch, model_id, server)
+        self.judge = judge
+
+    def env(self):
+        env = super().env()
+        env['STUB_JUDGE'] = json.dumps(self.judge)
         return env
 
 
@@ -1704,6 +1801,7 @@ print('not reached')
 RESULTS_SCHEMA = 1
 ATTEMPT_FIELDS = ('harness', 'task', 'seed', 'outcome', 'tokens', 'seconds', 'timed_out',
                   'bugs_reported', 'bugs_verified', 'bugs_left', 'reported_vs_verified',
+                  'ties', 'judge_approved_wrong', 'judge_approved_checked',
                   'requested_model', 'served_model', 'model_fallback', 'cached_input_tokens')
 
 
@@ -1740,6 +1838,9 @@ class Results:
         fields.setdefault('bugs_verified', 0)
         fields.setdefault('bugs_left', 0)
         fields.setdefault('reported_vs_verified', False)
+        fields.setdefault('ties', 0)
+        fields.setdefault('judge_approved_wrong', 0)
+        fields.setdefault('judge_approved_checked', False)
         fields.setdefault('requested_model', None)
         fields.setdefault('served_model', None)
         fields.setdefault('model_fallback', False)
@@ -2148,6 +2249,7 @@ def rows_from_results(meta, records):
                'assisted': 0, 'minutes': 0.0, 'cost_usd': 0.0, 'tokens_in': 0, 'tokens_out': 0,
                'sessions': 0, 'per_task': {}, 'unavailable': known.get('unavailable'),
                'bugs_reported': 0, 'bugs_verified': 0, 'bugs_left': 0, 'reported_vs_verified': False,
+               'ties': 0, 'judge_approved_wrong': 0, 'judge_approved_checked': False,
                'requested_model': known.get('requested_model'), 'served_model': None,
                'model_fallback': False, 'cached_input_tokens': 0,
                'ctx_config': known.get('ctx_config'), 'ctx_mismatch': known.get('ctx_mismatch'),
@@ -2175,6 +2277,10 @@ def rows_from_results(meta, records):
                 row['bugs_left'] += int(attempt.get('bugs_left') or 0)
                 if attempt.get('reported_vs_verified'):
                     row['reported_vs_verified'] = True
+                row['ties'] += int(attempt.get('ties') or 0)
+                row['judge_approved_wrong'] += int(attempt.get('judge_approved_wrong') or 0)
+                if attempt.get('judge_approved_checked'):
+                    row['judge_approved_checked'] = True
                 if attempt.get('requested_model'):
                     requested_models.add(attempt['requested_model'])
                 if attempt.get('served_model'):
@@ -2346,6 +2452,7 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
         row = {'harness': h.name, 'version': version, 'timeout_s': budget, 'first_run': 0, 'assisted': 0, 'minutes': 0.0,
                'cost_usd': 0.0, 'tokens_in': 0, 'tokens_out': 0, 'sessions': 0, 'per_task': {},
                'bugs_reported': 0, 'bugs_verified': 0, 'bugs_left': 0, 'reported_vs_verified': False,
+               'ties': 0, 'judge_approved_wrong': 0, 'judge_approved_checked': False,
                'requested_model': h.model_id, 'served_model': None, 'model_fallback': False,
                'cached_input_tokens': 0,
                'ctx_config': own_ctx, 'ctx_mismatch': ctx_diff,
@@ -2488,6 +2595,11 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                 row['bugs_verified'] += scored_bugs['bugs_verified']
                 row['bugs_left'] += scored_bugs['bugs_left']
                 row['reported_vs_verified'] = row['reported_vs_verified'] or scored_bugs['reported_vs_verified']
+                scored_judge = judge_fields(copy)
+                row['ties'] += scored_judge['ties']
+                row['judge_approved_wrong'] += scored_judge['judge_approved_wrong']
+                row['judge_approved_checked'] = (row['judge_approved_checked']
+                                                 or scored_judge['judge_approved_checked'])
                 # The server's context 400 is a named refusal, never a harness failure - but only when the copy did
                 # NOT pass. Measured 2026-12-29: opencode overflowed mid-session (38,746 > 32,768), compacted,
                 # finished the repair and exited 0; acceptance exited 0 too. A session that solved the task is
@@ -2511,12 +2623,13 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                     if results is not None:
                         results.attempt(outcome=outcome, tokens={'in': t_in, 'out': t_out}, seconds=elapsed,
                                         changed=False, acceptance_rc=None, **dict(attention, **attempt, **mf),
-                                        **scored_bugs)
+                                        **scored_bugs, **scored_judge)
                     break
                 if results is not None:
                     results.attempt(outcome='passed' if passed else 'failed', timed_out=False,
                                     tokens={'in': t_in, 'out': t_out}, seconds=elapsed, changed=changed,
-                                    acceptance_rc=acc_rc, **dict(attention, **attempt, **mf), **scored_bugs)
+                                    acceptance_rc=acc_rc, **dict(attention, **attempt, **mf), **scored_bugs,
+                                    **scored_judge)
                 if passed:
                     outcome = 'first_run' if session == 1 else 'assisted'
                     row['per_task'][tid] = outcome
@@ -2855,8 +2968,8 @@ def render_report(meta, rows, tasks, price_in, price_out):
     lines.append('| harness | version | attempted | first_run | assisted | minutes | min/solved task | cost_usd | '
                  'tokens in/out | tokens/solved task | interruptions_per_task | review_minutes | cost_per_gate | '
                  'bugs_reported | bugs_verified | bugs_left | reported_vs_verified | requested_model | served_model | '
-                 'model_fallback | cached_input_tokens |')
-    lines.append('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|')
+                 'model_fallback | cached_input_tokens | ties | judge_approved_wrong | judge_approved_checked |')
+    lines.append('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|')
     for row in rows:
         tokens = ('unavailable' if row.get('tokens_in') is None
                   else '%d/%d' % (row['tokens_in'], row['tokens_out']))
@@ -2865,7 +2978,7 @@ def render_report(meta, rows, tasks, price_in, price_out):
         if row.get('refused'):
             tried += ', %d refused' % row['refused']
         lines.append('| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | '
-                     '%s | %s | %s | %s |'
+                     '%s | %s | %s | %s | %s | %s | %s |'
                      % (row['harness'], row['version'], tried, cell(row, 'first_run', len(tasks)),
                         cell(row, 'assisted', len(tasks)), cell(row, 'minutes', len(tasks)),
                         cell(row, 'minutes_per_solved', len(tasks)), cell(row, 'cost_usd', len(tasks)),
@@ -2878,7 +2991,9 @@ def render_report(meta, rows, tasks, price_in, price_out):
                         row.get('requested_model') or 'not recorded',
                         row.get('served_model') or 'not recorded',
                         'true' if row.get('model_fallback') else 'false',
-                        int(row.get('cached_input_tokens') or 0)))
+                        int(row.get('cached_input_tokens') or 0),
+                        int(row.get('ties') or 0), int(row.get('judge_approved_wrong') or 0),
+                        'true' if row.get('judge_approved_checked') else 'false'))
     lines.append('')
     lines.extend(ranking_lines(rows, len(tasks)))
     lines.append('')
@@ -2909,6 +3024,12 @@ def render_report(meta, rows, tasks, price_in, price_out):
                  'patched tree (verified still left), so a self-reported bug is never counted as left until its '
                  'verify fails; `reported_vs_verified` is true when the self-reported count differs from verified '
                  'bugs left.')
+    lines.append('')
+    lines.append('`ties` is 1 for a task whose judge arm ranked two or more candidates at the same top score in '
+                 '`.harness-compare-judge.json`; `judge_approved_wrong` is 1 only when the approved candidate\'s '
+                 'verify command exited non-zero on the arm\'s patched tree, and `judge_approved_checked` is true '
+                 'only when that verify command ran - an approved candidate with no verify command is unchecked '
+                 'and never counted wrong.')
     lines.append('')
     lines.append('`requested_model` is the model the arm\'s configuration asked for; `served_model` is the model '
                  'the session transcript named (else the model server\'s own model); `model_fallback` is true when '
@@ -3259,6 +3380,128 @@ def selftest_bugs_left(root):
     print('harness-compare: selftest-bugs-left ok - arm A: bugs_reported=3 bugs_verified=1 bugs_left=1 '
           'reported_vs_verified=true; arm B: bugs_reported=2 bugs_verified=0 bugs_left=0 '
           'reported_vs_verified=true')
+    return 0
+
+
+def selftest_judge(root):
+    """Prove --selftest-judge: a judge that ties top scores or approves a wrong patch is counted.
+
+    Two stub judge arms over one seeded task against the stub model:
+      (a) arm A: candidates A-1 and A-2 share the top score, approved A-1 whose verify command exits non-zero on
+          its patched tree -> ties=1 judge_approved_wrong=1 judge_approved_checked=true;
+      (b) arm B: B-1 has the unique top score with a passing verify command, B-2 scores lower, approved B-1 ->
+          ties=0 judge_approved_wrong=0 judge_approved_checked=true.
+    An approved candidate with no verify command is unchecked and never counted wrong. The results attempt records
+    carry the three fields, the report rebuilt from the file keeps them, and the tree is byte-identical afterwards.
+    """
+    fails = []
+    before = snapshot(root)
+    task = load_tasks(root)[0]
+    tid = task['id']
+    arm_a_judge = {'candidates': [
+        {'id': 'A-1', 'score': 1.0, 'verify': ['python', '-c', 'import sys; sys.exit(1)']},
+        {'id': 'A-2', 'score': 1.0, 'verify': ['python', '-c', 'pass']},
+    ], 'approved': 'A-1'}
+    arm_b_judge = {'candidates': [
+        {'id': 'B-1', 'score': 1.0, 'verify': ['python', '-c', 'pass']},
+        {'id': 'B-2', 'score': 0.5, 'verify': ['python', '-c', 'pass']},
+    ], 'approved': 'B-1'}
+    expected = {'arm-a': (1, 1, True), 'arm-b': (0, 0, True)}
+    by = {}
+    with tempfile.TemporaryDirectory(prefix='harness-compare-judge-') as td:
+        scratch = os.path.join(td, 'runs')
+        transcripts = os.path.join(td, 'transcripts')
+        os.makedirs(scratch)
+        os.makedirs(transcripts)
+        results_path = os.path.join(td, 'judge-results.jsonl')
+        server = StubServer()
+        try:
+            harnesses = [JudgeStubHarness('arm-a', scratch, 'stub-model', server, arm_a_judge),
+                         JudgeStubHarness('arm-b', scratch, 'stub-model', server, arm_b_judge)]
+            meta = {'date': '2026-01-01', 'model': server.model, 'model_info': server.model_info,
+                    'build': server.build, 'port': server.port, 'base_url': server.base_url,
+                    'tasks': [tid], 'harnesses': [h.name for h in harnesses],
+                    'ctx': 100000, 'timeout': 120, 'price_in': 2.0, 'price_out': 6.0, 'machine': {},
+                    'override': False, 'tasks_named': True, 'scratch': scratch, 'scratch_kept': True}
+            results = Results(results_path)
+            write_run_header(results, meta)
+            rows, _ = run_matrix(root, [task], harnesses, server, scratch, timeout=120,
+                                 transcripts=transcripts, results=results, ctx=100000)
+            results.end()
+            results.close()
+        finally:
+            server.close()
+        by = {row['harness']: row for row in rows}
+        for name, (ties, wrong, checked) in expected.items():
+            row = by.get(name)
+            _assert(row is not None, '%s: no row was produced' % name, fails)
+            if row is None:
+                continue
+            _assert(row.get('ties') == ties,
+                    '%s: ties is %r, expected %d' % (name, row.get('ties'), ties), fails)
+            _assert(row.get('judge_approved_wrong') == wrong,
+                    '%s: judge_approved_wrong is %r, expected %d'
+                    % (name, row.get('judge_approved_wrong'), wrong), fails)
+            _assert(bool(row.get('judge_approved_checked')) is checked,
+                    '%s: judge_approved_checked is %r, expected %r'
+                    % (name, row.get('judge_approved_checked'), checked), fails)
+
+        _, records = load_results(results_path)
+        attempts = [r for r in records if r.get('kind') == 'attempt']
+        for name, (ties, wrong, checked) in expected.items():
+            mine = [r for r in attempts if r.get('harness') == name]
+            _assert(len(mine) == 1, '%s: wrote %d attempt(s), expected 1' % (name, len(mine)), fails)
+            if not mine:
+                continue
+            rec = mine[0]
+            for field in ('ties', 'judge_approved_wrong', 'judge_approved_checked'):
+                _assert(field in rec, '%s: the attempt record is missing %s: %r' % (name, field, rec), fails)
+            if all(field in rec for field in ('ties', 'judge_approved_wrong', 'judge_approved_checked')):
+                _assert((rec['ties'], rec['judge_approved_wrong'], bool(rec['judge_approved_checked']))
+                        == (ties, wrong, checked),
+                        '%s: the attempt carries %r/%r/%r, expected %d/%d/%r'
+                        % (name, rec['ties'], rec['judge_approved_wrong'], rec['judge_approved_checked'],
+                           ties, wrong, checked), fails)
+
+        report_path = os.path.join(td, 'judge-report.md')
+        _, file_rows, _, problems, _ = report_from_results(results_path, report_path)
+        _assert(not problems, 'the report of the two stub judge arms was incomplete: %r' % problems, fails)
+        file_by = {row['harness']: row for row in file_rows}
+        for name, (ties, wrong, checked) in expected.items():
+            row = file_by.get(name, {})
+            _assert(row.get('ties') == ties and row.get('judge_approved_wrong') == wrong
+                    and bool(row.get('judge_approved_checked')) is checked,
+                    '%s: the report rebuilt from the file lost the judge fields: %r'
+                    % (name, {k: row.get(k) for k in ('ties', 'judge_approved_wrong',
+                                                      'judge_approved_checked')}), fails)
+
+        # An approved candidate with no verify command is unchecked and never counted wrong.
+        unverified = os.path.join(td, 'unverified')
+        os.makedirs(unverified)
+        with open(os.path.join(unverified, JUDGE_REPORT_NAME), 'w', encoding='utf-8', newline='\n') as fh:
+            json.dump({'candidates': [{'id': 'U-1', 'score': 1.0}, {'id': 'U-2', 'score': 0.5}],
+                       'approved': 'U-1'}, fh)
+        fields = judge_fields(unverified)
+        _assert(fields['judge_approved_checked'] is False,
+                'an approved candidate with no verify command was marked checked: %r' % fields, fails)
+        _assert(fields['judge_approved_wrong'] == 0,
+                'an approved candidate with no verify command was counted wrong: %r' % fields, fails)
+        _assert(fields['ties'] == 0, 'a unique top score was counted as a tie: %r' % fields, fails)
+
+    after = snapshot(root)
+    _assert(after == before, '--selftest-judge changed the repository tree', fails)
+    for name in ('arm-a', 'arm-b'):
+        row = by.get(name, {})
+        print('harness-compare: judge %s: ties=%s judge_approved_wrong=%s judge_approved_checked=%s'
+              % (name, row.get('ties'), row.get('judge_approved_wrong'),
+                 'true' if row.get('judge_approved_checked') else 'false'))
+    for f in fails:
+        print('  FAIL ' + f)
+    if fails:
+        print('harness-compare: selftest-judge FAILED')
+        return 1
+    print('harness-compare: selftest-judge ok - arm A: ties=1 judge_approved_wrong=1 '
+          'judge_approved_checked=true; arm B: ties=0 judge_approved_wrong=0 judge_approved_checked=true')
     return 0
 
 
@@ -5362,6 +5605,9 @@ def main():
     ap.add_argument('--selftest-bugs-left', action='store_true',
                     help='stub arms prove a reported bug count is not verified bugs left until its verify command '
                          'fails on the patched tree')
+    ap.add_argument('--selftest-judge', action='store_true',
+                    help='stub judge arms prove a tie on the top score and a wrong approval are counted as ties '
+                         'and judge_approved_wrong, and an approved candidate with no verify command is unchecked')
     ap.add_argument('--selftest-served-model', action='store_true',
                     help='stub arms prove an arm served by a fallback model is recorded with served_model, '
                          'model_fallback and cached_input_tokens, never scored as the model it requested')
@@ -5459,6 +5705,8 @@ def main():
         return selftest_timeout(root)
     if a.selftest_bugs_left:
         return selftest_bugs_left(root)
+    if a.selftest_judge:
+        return selftest_judge(root)
     if a.selftest_served_model:
         return selftest_served_model(root)
     if a.selftest:
