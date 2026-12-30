@@ -353,12 +353,25 @@ def tail(output, limit=6):
     return ' | '.join(lines[-limit:])[:600] if lines else '(no output)'
 
 
-def seed_selftest(root):
-    """Prove each task is red for its seed and green after its reference fix, on throwaway copies only."""
+def seed_selftest(root, only=None):
+    """Prove each task is red for its seed and green after its reference fix, on throwaway copies only.
+
+    `only` names the task ids a named run selected (`--only`): those tasks and no others are proved, so a host
+    whose docs gate cannot be green (the goals-doc check reads this machine's saved project registry) can still
+    prove the tasks it runs.
+    """
     tasks, fails = load_tasks(root)
+    # The minimum is a fact about the task set, not about a named subset: a run that proves one task by name
+    # (`--only`, a resumed --tasks cell) does not turn a repo with fewer than MIN_SEEDED tasks into a task set.
     if len(tasks) < MIN_SEEDED:
         fails.append('tasks: %d seeded task(s) - at least %d are required, or a harness scores by doing nothing'
                      % (len(tasks), MIN_SEEDED))
+    if only:
+        known = {t['id'] for t in tasks}
+        unknown = [tid for tid in only if tid not in known]
+        if unknown:
+            fails.append('--only names unknown task(s): %s' % ', '.join(unknown))
+        tasks = [t for t in tasks if t['id'] in set(only)]
     before = snapshot(root)
     for task in tasks:
         tid = task['id']
@@ -426,11 +439,14 @@ def main():
                     help='a score record, a list of them, or a directory of *.json to judge under the rule')
     ap.add_argument('--seed-selftest', action='store_true',
                     help='prove every task is red for its seed and green after its reference fix, on copies')
+    ap.add_argument('--only', default='',
+                    help='with --seed-selftest: comma-separated task ids to prove (default: every task)')
     a = ap.parse_args()
     root = os.path.abspath(a.root)
+    only = [x.strip() for x in a.only.split(',') if x.strip()]
 
     if a.seed_selftest:
-        sys.exit(seed_selftest(root))
+        sys.exit(seed_selftest(root, only))
 
     if a.score_rule:
         print('check-task-set: rule %s for manager-arbitrated runs: %s' % (RULE_NAME, RULE_ONE_LINE))

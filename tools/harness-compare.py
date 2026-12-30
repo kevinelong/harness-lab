@@ -53,6 +53,13 @@ own configured window - and nothing in the report said the arm had a smaller one
                announced and skipped, a cell whose only attempt was `refused:` is retried.
   --report     regenerate the Markdown report from a results.jsonl alone - no model, no task set, no memory.
 
+Machine profile (another host, e.g. the 8 GB laptop with llama.cpp b13762): `--llama` names the server binary,
+`--llama-args` appends its placement/KV flags (recorded in the results meta and the report), and `--min-free-gib` /
+`--min-commit-gib` state the load gates this host can hold (recorded as the host's gates, not silently swapped for
+the desktop's 9/8 GiB). A named `--tasks` subset is proved seeded by `check-task-set.py --seed-selftest --only`
+over that same subset: an acceptance that reads this machine's saved project registry (the goals doc's paths) is
+red on a host that does not hold it, and a task whose acceptance is red on a clean copy proves nothing.
+
 The results file is the run's evidence, not a draft: measured 2026-12-05, a two-hour run produced 15 attempts and
 54 server rejections and no report, because every result was held in memory until the end. One JSON object per
 attempt is written and fsynced as each attempt finishes, so an interrupted run leaves what it measured; the report
@@ -77,6 +84,7 @@ import json
 import math
 import os
 import re
+import shlex
 import shutil
 import socket
 import subprocess
@@ -116,6 +124,7 @@ def _load_attention_fields():
 ATTENTION_FIELDS = _load_attention_fields()
 # The b12611 Windows build: the package was re-extracted flat into the engine directory on 2026-12-14, so the
 # `build-cuda/bin/` layout the 2026-12-05 run used is kept as a fallback rather than silently assumed.
+# Another host (the 8 GB laptop, llama.cpp b13762) names its binary with --llama; nothing here guesses one.
 LLAMA_PATHS = ('D:/build/llamacpp-b12611/llama-server.exe',
                'D:/build/llamacpp-b12611/build-cuda/bin/llama-server.exe')
 # The fixed model the 2026-12-05 comparison ran on. A bare `--run` uses it so the documented acceptance command
@@ -420,8 +429,16 @@ def machine_load():
     return load
 
 
-def preflight_problems(load, model_path, port, names, tasks_ok, pilot=False):
-    """Every reason --run must refuse before it loads a model, in the lab's own terms."""
+def preflight_problems(load, model_path, port, names, tasks_ok, pilot=False, min_free=None, min_commit=None,
+                       wanted=None):
+    """Every reason --run must refuse before it loads a model, in the lab's own terms.
+
+    `min_free`/`min_commit` are the load gates this host declares (`--min-free-gib`/`--min-commit-gib`); the
+    desktop defaults apply when they are not given, and a run that sets them records the values it used.
+    `wanted` is the named task subset: only those tasks are proved seeded, and the refusal names them.
+    """
+    free_gate = MIN_FREE_GIB if min_free is None else min_free
+    commit_gate = MIN_COMMIT_GIB if min_commit is None else min_commit
     problems = []
     if load['inference']:
         problems.append('an inference process is already resident (pid %s) - the lab runs one at a time'
@@ -429,12 +446,12 @@ def preflight_problems(load, model_path, port, names, tasks_ok, pilot=False):
     if load['workers']:
         problems.append('%d plan worker session(s) resident (pid %s) - no local inference runs while a worker is'
                         % (len(load['workers']), ', '.join(str(p) for p in load['workers'])))
-    if load['free_physical_gib'] is not None and load['free_physical_gib'] < MIN_FREE_GIB:
-        problems.append('%.1f GiB free physical, the load gate is %.0f GiB'
-                        % (load['free_physical_gib'], MIN_FREE_GIB))
-    if load['commit_headroom_gib'] is not None and load['commit_headroom_gib'] < MIN_COMMIT_GIB:
-        problems.append('%.1f GiB commit headroom, the gate is %.0f GiB'
-                        % (load['commit_headroom_gib'], MIN_COMMIT_GIB))
+    if load['free_physical_gib'] is not None and load['free_physical_gib'] < free_gate:
+        problems.append('%.1f GiB free physical, the load gate is %.1f GiB'
+                        % (load['free_physical_gib'], free_gate))
+    if load['commit_headroom_gib'] is not None and load['commit_headroom_gib'] < commit_gate:
+        problems.append('%.1f GiB commit headroom, the gate is %.1f GiB'
+                        % (load['commit_headroom_gib'], commit_gate))
     if model_path is None:
         problems.append('no --model and no default model at %s' % DEFAULT_MODEL)
     elif not os.path.isfile(model_path):
@@ -453,8 +470,8 @@ def preflight_problems(load, model_path, port, names, tasks_ok, pilot=False):
                            ' (a pilot, or the plain control alone, may run one)' if needed == 1 else
                            ' (the plain control plus one harness)'))
     if not tasks_ok:
-        problems.append('the task set is not seeded work (`python tools/check-task-set.py --seed-selftest` must '
-                        'exit 0)')
+        problems.append('the task set is not seeded work (`python tools/check-task-set.py --seed-selftest%s` must '
+                        'exit 0)' % (' --only ' + ','.join(wanted) if wanted else ''))
     return problems
 
 
@@ -774,26 +791,32 @@ class StubServer(Server):
 class LlamaServer(Server):
     """Our own llama-server on a GGUF, started and stopped by this tool."""
 
-    def __init__(self, model_path, port, threads=16, ctx=16384, extra=None):
+    def __init__(self, model_path, port, threads=16, ctx=16384, extra=None, llama_path=None, min_free=None,
+                 min_commit=None):
         if not os.path.isfile(model_path):
             raise SystemExit('harness-compare: no model at %s' % model_path)
+        free_gate = MIN_FREE_GIB if min_free is None else min_free
+        commit_gate = MIN_COMMIT_GIB if min_commit is None else min_commit
         state = memory_state()
         if state is not None:
-            if state['free_physical_gib'] < MIN_FREE_GIB:
-                raise SystemExit('harness-compare: %.1f GiB free physical, the load gate is %.0f GiB'
-                                 % (state['free_physical_gib'], MIN_FREE_GIB))
-            if state['commit_headroom_gib'] < MIN_COMMIT_GIB:
-                raise SystemExit('harness-compare: %.1f GiB commit headroom, the gate is %.0f GiB'
-                                 % (state['commit_headroom_gib'], MIN_COMMIT_GIB))
-        llama = resolve_llama()
+            if state['free_physical_gib'] < free_gate:
+                raise SystemExit('harness-compare: %.1f GiB free physical, the load gate is %.1f GiB'
+                                 % (state['free_physical_gib'], free_gate))
+            if state['commit_headroom_gib'] < commit_gate:
+                raise SystemExit('harness-compare: %.1f GiB commit headroom, the gate is %.1f GiB'
+                                 % (state['commit_headroom_gib'], commit_gate))
+        llama = resolve_llama(llama_path)
         if not llama:
-            raise SystemExit('harness-compare: no llama-server at %s' % ' or '.join(LLAMA_PATHS))
+            raise SystemExit('harness-compare: no llama-server at %s'
+                             % (llama_path or ' or '.join(LLAMA_PATHS)))
         if is_port_open(port):
             raise SystemExit('harness-compare: port %d is already serving; a fixed model needs the port it names'
                              % port)
         argv = [llama, '-m', model_path, '--host', '127.0.0.1', '--port', str(port),
                 '-c', str(ctx), '-t', str(threads), '--parallel', '1', '--metrics', '--jinja', '-n', '2048']
         argv.extend(extra or [])
+        self.llama = llama
+        self.extra = list(extra or [])
         rc, version, _ = run_argv([llama, '--version'], HERE, timeout=60)
         build = (version.splitlines()[0].strip() if version.strip() else 'unknown') if rc == 0 else \
             'llama-server --version exited %d' % rc
@@ -1319,8 +1342,23 @@ class OpenCodeHarness(Harness):
         env['XDG_CONFIG_HOME'] = self.dir
         return env
 
+    def approve_flag(self):
+        """The auto-approve flag this opencode build accepts.
+
+        Measured 2026-12-29: the 8 GB laptop runs opencode 1.15.4, whose `run --help` lists
+        `--dangerously-skip-permissions` and no `--auto`; passing `--auto` made the canary exit 1 in 0.5 s
+        and the arm was reported unavailable. 1.17.15 (the desktop run) lists `--auto`. Ask the binary.
+        """
+        rc, out, _ = run_argv([self.binary(), 'run', '--help'], self.dir, timeout=60)
+        text = out or ''
+        if rc == 0 and re.search(r'--auto\b', text):
+            return '--auto'
+        if rc == 0 and re.search(r'--dangerously-skip-permissions\b', text):
+            return '--dangerously-skip-permissions'
+        return '--auto'
+
     def argv(self, prompt, cwd):
-        return [self.binary(), 'run', '--dir', cwd, '--auto', '-m', 'local/' + self.model_id, prompt]
+        return [self.binary(), 'run', '--dir', cwd, self.approve_flag(), '-m', 'local/' + self.model_id, prompt]
 
 
 class CodexHarness(Harness):
@@ -2178,7 +2216,17 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                                         **dict(attention, **attempt))
                     break
                 rejected = refusal_from_output(harness_out, prompt_tokens)
-                if rejected:
+                acc_rc, acc_out, _ = run_argv(task['acceptance'], copy)
+                with open(os.path.join(transcripts, '%s-%s-s%d.acceptance.txt' % (h.name, tid, session)),
+                          'w', encoding='utf-8', newline='\n') as fh:
+                    fh.write('$ %s\n%s\n\nexit=%d\n' % (' '.join(task['acceptance']), acc_out, acc_rc))
+                changed = snapshot(copy) != seeded
+                passed = acc_rc == 0
+                # The server's context 400 is a named refusal, never a harness failure - but only when the copy did
+                # NOT pass. Measured 2026-12-29: opencode overflowed mid-session (38,746 > 32,768), compacted,
+                # finished the repair and exited 0; acceptance exited 0 too. A session that solved the task is
+                # scored by its acceptance, not by one request it recovered from.
+                if rejected and not passed:
                     n, m = rejected
                     outcome = 'refused: prompt %d > ctx %d' % (n, m or ctx or 0)
                     row['per_task'][tid] = outcome
@@ -2198,12 +2246,6 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                         results.attempt(outcome=outcome, tokens={'in': t_in, 'out': t_out}, seconds=elapsed,
                                         changed=False, acceptance_rc=None, **dict(attention, **attempt))
                     break
-                acc_rc, acc_out, _ = run_argv(task['acceptance'], copy)
-                with open(os.path.join(transcripts, '%s-%s-s%d.acceptance.txt' % (h.name, tid, session)),
-                          'w', encoding='utf-8', newline='\n') as fh:
-                    fh.write('$ %s\n%s\n\nexit=%d\n' % (' '.join(task['acceptance']), acc_out, acc_rc))
-                changed = snapshot(copy) != seeded
-                passed = acc_rc == 0
                 if results is not None:
                     results.attempt(outcome='passed' if passed else 'failed', timed_out=False,
                                     tokens={'in': t_in, 'out': t_out}, seconds=elapsed, changed=changed,
@@ -2500,6 +2542,9 @@ def render_report(meta, rows, tasks, price_in, price_out):
     lines.append('')
     lines.append('- **Model**: `%s` (%s)' % (meta['model'], meta['model_info']))
     lines.append('- **Build**: %s' % meta['build'])
+    if meta.get('llama') or meta.get('llama_args'):
+        lines.append('- **Server**: `%s`%s' % (meta.get('llama') or 'llama-server',
+                     ' extra args `%s`' % ' '.join(meta['llama_args']) if meta.get('llama_args') else ''))
     lines.append('- **Port**: %s (served at `%s`)' % (meta['port'], meta['base_url']))
     lines.append('- **Tariff**: $%.2f per 1M input tokens, $%.2f per 1M output tokens - %s'
                  % (price_in, price_out,
@@ -2530,6 +2575,12 @@ def render_report(meta, rows, tasks, price_in, price_out):
                         workers, inference,
                         ' - PREFLIGHT WAS OVERRIDDEN, so contention is part of this measurement'
                         if meta.get('override') else ''))
+    if meta.get('min_free_gib') is not None or meta.get('min_commit_gib') is not None:
+        lines.append('- **Load gates for this host**: %.1f GiB free physical, %.1f GiB commit headroom '
+                     '(`--min-free-gib`/`--min-commit-gib`; the desktop defaults are %.0f / %.0f)'
+                     % (meta.get('min_free_gib') if meta.get('min_free_gib') is not None else MIN_FREE_GIB,
+                        meta.get('min_commit_gib') if meta.get('min_commit_gib') is not None else MIN_COMMIT_GIB,
+                        MIN_FREE_GIB, MIN_COMMIT_GIB))
     if meta.get('complete') is False:
         lines.append('- **Partial results**: the results file has no end record, so the run stopped early and '
                      'every number below covers only the attempts that landed.')
@@ -4595,12 +4646,30 @@ def harness_versions(names):
     return versions
 
 
-def resolve_llama():
-    """The llama-server binary in whichever layout the b12611 Windows package currently has, or None."""
+def resolve_llama(override=None):
+    """The llama-server binary: --llama when named, else whichever b12611 layout exists, or None."""
+    if override:
+        return override if os.path.isfile(override) else None
     for path in LLAMA_PATHS:
         if os.path.isfile(path):
             return path
     return None
+
+
+def parse_llama_args(text):
+    """--llama-args: a JSON list of strings, or whitespace-separated tokens with optional "quoted" ones."""
+    text = (text or '').strip()
+    if not text:
+        return []
+    if text.startswith('['):
+        try:
+            out = json.loads(text)
+        except ValueError:
+            raise SystemExit('harness-compare: --llama-args is not a JSON list: %s' % text)
+        if not isinstance(out, list) or not all(isinstance(x, str) for x in out):
+            raise SystemExit('harness-compare: --llama-args JSON must be a list of strings')
+        return out
+    return [tok.strip('"') for tok in shlex.split(text, posix=False)]
 
 
 def resolve_model(path):
@@ -4622,23 +4691,31 @@ def select_tasks(root, wanted):
     return [t for t in tasks if t['id'] in wanted]
 
 
-def task_set_is_seeded(root):
-    """Run the task set's own proof, the way a run must: a task whose acceptance passes on a clean tree is no work."""
-    rc, out, _ = run_argv([sys.executable, os.path.join(HERE, 'check-task-set.py'), '--seed-selftest',
-                           '--root', root], root, timeout=1800)
+def task_set_is_seeded(root, wanted=None):
+    """Run the task set's own proof, the way a run must: a task whose acceptance passes on a clean tree is no work.
+
+    `wanted` names the subset a named run selected (`--tasks`): only those tasks are proved, because an acceptance
+    that reads this machine's saved task ledger may be red on a host that does not hold the whole registry.
+    """
+    cmd = [sys.executable, os.path.join(HERE, 'check-task-set.py'), '--seed-selftest', '--root', root]
+    if wanted:
+        cmd += ['--only', ','.join(wanted)]
+    rc, out, _ = run_argv(cmd, root, timeout=1800)
     print(out.strip()[-1200:])
     return rc == 0
 
 
 def run(root, model_path, port, names, threads, ctx, timeout, price_in, price_out, selftest_home, keep,
-        wanted=None, force=False, out_path=None, results_path=None, review_minutes_path=None):
+        wanted=None, force=False, out_path=None, results_path=None, review_minutes_path=None, llama_path=None,
+        llama_args=None, min_free=None, min_commit=None):
     model_path = resolve_model(model_path)
     if not model_path:
         raise SystemExit('harness-compare: no --model and no default model at %s' % DEFAULT_MODEL)
     tasks = select_tasks(root, wanted)
     load = machine_load()
-    seeded = task_set_is_seeded(root)
-    problems = preflight_problems(load, model_path, port, names, seeded, pilot=bool(wanted))
+    seeded = task_set_is_seeded(root, wanted)
+    problems = preflight_problems(load, model_path, port, names, seeded, pilot=bool(wanted),
+                                  min_free=min_free, min_commit=min_commit, wanted=wanted)
     for p in problems:
         print('preflight: ' + p)
     if problems and not force:
@@ -4685,14 +4762,17 @@ def run(root, model_path, port, names, threads, ctx, timeout, price_in, price_ou
     run_scratch = os.path.join(scratch, 'runs')
     os.makedirs(run_scratch, exist_ok=True)
     print('harness-compare: results -> %s' % results_path)
-    server = LlamaServer(model_path, port, threads=threads, ctx=ctx)
+    server = LlamaServer(model_path, port, threads=threads, ctx=ctx, extra=llama_args, llama_path=llama_path,
+                         min_free=min_free, min_commit=min_commit)
     harnesses = []
     results = Results(results_path, append=resumed_meta is not None)
     try:
         meta = {'date': date, 'model': server.model, 'model_info': server.model_info, 'build': server.build,
+                'llama': server.llama, 'llama_args': server.extra,
                 'port': server.port, 'base_url': server.base_url, 'tasks': [t['id'] for t in tasks],
                 'harnesses': names, 'ctx': ctx, 'timeout': timeout, 'price_in': price_in,
-                'price_out': price_out, 'machine': load, 'override': bool(problems),
+                'price_out': price_out, 'min_free_gib': min_free, 'min_commit_gib': min_commit,
+                'machine': load, 'override': bool(problems),
                 'tasks_named': bool(wanted), 'scratch': scratch, 'scratch_kept': True}
         if resumed_meta is None:
             write_run_header(results, meta)
@@ -4773,6 +4853,17 @@ def main():
     ap.add_argument('--run', action='store_true', help='start llama-server and drive the real harnesses')
     ap.add_argument('--model', default=None,
                     help='the GGUF to serve (--run); defaults to %s' % DEFAULT_MODEL)
+    ap.add_argument('--llama', default=None,
+                    help='the llama-server binary (--run); defaults to %s' % ' or '.join(LLAMA_PATHS))
+    ap.add_argument('--llama-args', default='',
+                    help='extra llama-server arguments (--run), e.g. "-ngl 99 -ncmoe 28 -fa on"; a JSON list of '
+                         'strings is also accepted; recorded in the results file and the report')
+    ap.add_argument('--min-free-gib', type=float, default=None,
+                    help='the free-physical load gate in GiB (default %.1f); a value set for this host is recorded '
+                         'in the results file and the report' % MIN_FREE_GIB)
+    ap.add_argument('--min-commit-gib', type=float, default=None,
+                    help='the commit-headroom load gate in GiB (default %.1f); recorded like --min-free-gib'
+                         % MIN_COMMIT_GIB)
     ap.add_argument('--port', type=int, default=8099)
     ap.add_argument('--harnesses', default='plain,omp,opencode,codex,claude',
                     help='comma list; `plain` is the control and is scored first in the default. A run without it '
@@ -4837,15 +4928,21 @@ def main():
         return smoke(root, a.only)
     if a.preflight:
         load = machine_load()
-        seeded = task_set_is_seeded(root)
         wanted = [t.strip() for t in a.tasks.split(',') if t.strip()]
         tasks = select_tasks(root, wanted)
+        seeded = task_set_is_seeded(root, wanted)
         names = [n.strip() for n in a.harnesses.split(',') if n.strip()]
         problems = preflight_problems(load, resolve_model(a.model), a.port, names, seeded,
-                                      pilot=bool(wanted))
-        print('preflight: %d task(s) selected, %.1f GiB free, %.1f GiB commit headroom, %d plan worker(s) %s, '
-              '%d inference process(es), %d supervisor(s)'
-              % (len(tasks), load['free_physical_gib'] or -1, load['commit_headroom_gib'] or -1,
+                                      pilot=bool(wanted), min_free=a.min_free_gib,
+                                      min_commit=a.min_commit_gib, wanted=wanted)
+        if not resolve_llama(a.llama):
+            problems.append('no llama-server at %s' % (a.llama or ' or '.join(LLAMA_PATHS)))
+        print('preflight: %d task(s) selected, %.1f GiB free (gate %.1f), %.1f GiB commit headroom (gate %.1f), '
+              '%d plan worker(s) %s, %d inference process(es), %d supervisor(s)'
+              % (len(tasks), load['free_physical_gib'] or -1,
+                 MIN_FREE_GIB if a.min_free_gib is None else a.min_free_gib,
+                 load['commit_headroom_gib'] or -1,
+                 MIN_COMMIT_GIB if a.min_commit_gib is None else a.min_commit_gib,
                  len(load['workers']), load['workers'], len(load['inference']), len(load['supervisors'])))
         unknown = [n for n in names if n not in HARNESS_CLASSES]
         if unknown:
@@ -4874,7 +4971,9 @@ def main():
         wanted = [t.strip() for t in a.tasks.split(',') if t.strip()]
         return run(root, a.model, a.port, names, a.threads, a.ctx, a.timeout, a.price_in, a.price_out,
                    None, not a.prune_scratch, wanted=wanted, force=a.force, out_path=a.out,
-                   results_path=a.results, review_minutes_path=a.review_minutes)
+                   results_path=a.results, review_minutes_path=a.review_minutes,
+                   llama_path=a.llama, llama_args=parse_llama_args(a.llama_args),
+                   min_free=a.min_free_gib, min_commit=a.min_commit_gib)
     ap.print_help()
     return 2
 
