@@ -92,3 +92,51 @@
   `plan-status.ps1 -Regenerate` -> view rewritten; `run-plan.ps1 -Preflight -DryRun` -> 1 released;
   `plan-status.ps1` -> pending 1 | running 1 | done 99 of 101; commits `2f77a60`, `a43fb07` pushed,
   `git ls-remote origin master` = `a43fb07`; notes committed and pushed after this section.
+
+## 09:45 (cycle 3 of the day, 20 min budget)
+
+- **No stop condition.** nvidia-smi answered twice 5 s apart (97 % / 7809 MiB both reads, at 09:46
+  from the live swarm-lab round - `llama-server.exe` pid 120312 on 127.0.0.1:8080; by 09:48 no
+  llama-server process remained); free physical 21.74 GiB; commit headroom 63.86 GiB; WSL Ubuntu
+  Stopped; manager lock `logs/manager.pid` 86160 (this cycle); harness-lab tree clean at start
+  (`3d45c78`).
+- **Held / review PRs: none** (brief). No merge, no review.
+- **Ledgers.** harness-lab pending 0 | done 101 of 101 at start (01:30 row
+  `a-pushed-claim-is-checked-against-the-remote` landed `5dcdbf6`); local-llm-lab dry 60 of 60;
+  swarm-lab **running 1 of 3** (`single-agent-vs-planner-reviewer-baseline`, medium, owner w1;
+  registered 09:19 `3d45c78`, round untouched); iimage dry 237 of 237; zimage-native blocked 1
+  of 2 (`port-gaps` decide-fate, not a checker defect); diagram-bench pending 1 frozen (Q71).
+  No prose head row to preflight.
+- **Trunk red found and repaired:** `python tools/check-docs.py --root .` exited 1 at 09:47 -
+  `check-goals-doc: FAIL - active project swarm-lab (C:\Users\kevin\swarm-lab) is not named in
+  docs/GOALS-AND-LOOP-STRATEGY-2026-12-17.md` (registration `3d45c78` at 09:19 added devloop.json
+  without the goals-table row; `gate-row-id-path.py` read 8/9). Added the swarm-lab row to the
+  table: commit `2301f24`, pushed. check-docs ok (791 md), check-claims ok (33 claims),
+  gate-row-id-path 9/9, protocol-check `{"ok":true,"checks":5,"failures":[]}`.
+- **Queued 1 fresh row** (`e5f7af8` pushed; `git ls-remote origin master` == `e5f7af8`) from
+  HARNESS-NEWS-2026-12-30 shortlist #3 (arXiv 2612.45641, 28,500 graded conversations: one
+  before/after run called 52-73 % of do-nothing changes a win or a loss; totals caught
+  type-confined regressions ~5 % of the time; per-task-type cells 96-100 %):
+  `harness-compare-controls-and-per-type-cells` +
+  `tools/gate-harness-compare-controls-and-per-type-cells.py`. Row adds `--selftest-controls`
+  (arm A noop noise=1 -> change=noise; arm B totals unchanged, airline loses one ->
+  change=regressed_in_type regressed_types=airline), `task_type` on attempt records (default
+  `all`), a per-type passed/total report table, existing tokens
+  `first_run`/`timed_out`/`bugs_left`/`ties`/`judge_approved_wrong` preserved, and evidence
+  `docs/evidence/harness-compare-controls-and-per-type-cells.md`.
+  Gate red at base (13 FAIL, `--selftest-controls` exits 2); check-docs ok; gate-row-id-path 9/9;
+  `plan-state.ts sync` added 1 -> pending 1 of 102; `plan-status.ps1 -Regenerate` rewrote the view;
+  `run-plan.ps1 -Preflight -DryRun` -> **released** (gate FAIL --selftest-controls exited 2), next
+  is the new row.
+- Nightly not re-read (no change known since 20:45: iimage FAIL `gate-installed-binary` Q78).
+- Left for Kevin: Q79, Q78, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`, iimage wheel-storm
+  assertions. Note for future registrations: a devloop.json project also needs its row in
+  `docs/GOALS-AND-LOOP-STRATEGY-2026-12-17.md` (check-docs enforces it, `3d45c78` missed it).
+- **Checks after last edit:** `python tools/gate-harness-compare-controls-and-per-type-cells.py`
+  -> exit 1 (13 FAIL at base); `python tools/check-docs.py --root .` -> ok (791 md) exit 0;
+  `python tools/check-claims.py --root .` -> ok (33 claims) exit 0;
+  `python tools/gate-row-id-path.py` -> 9/9 exit 0; `tools/protocol-check.ps1 -Repo . -Json` ->
+  ok true, 0 failures; `bun plan-state.ts sync --repo C:/Users/kevin/harness-lab` -> added 1,
+  pruned []; `plan-status.ps1 -Regenerate` -> view rewritten; `run-plan.ps1 -Preflight -DryRun`
+  -> 1 released; `plan-status.ps1` -> pending 1 | running 0 | done 101 of 102; commits `2301f24`,
+  `e5f7af8` pushed; notes committed and pushed after this section.
