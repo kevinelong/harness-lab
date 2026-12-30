@@ -5,8 +5,28 @@ Started: 2026-12-29 20:14
 
 ## What this turn changed
 
+- `tools/check-docs.py`: added the notes-index arm - when `notes/` holds note files (README.md and
+  INDEX.md excepted), `notes/INDEX.md` must exist and list every one; otherwise it fails naming the
+  missing notes and `INDEX`, telling the reader to run `tools/notes-index.ps1`.
+- `notes/INDEX.md`: regenerated with `tools/notes-index.ps1 -Repo .` (126 notes; was missing 6).
+- `docs/evidence/the-notes-index-stays-fresh-when-a-note-lands.md`: measurements and fixture results.
+
 ## What was measured
+
+- `python tools/gate-notes-index-fresh.py`: exit 0 (`gate: OK ...`).
+- `powershell -NoProfile -File tools/protocol-check.ps1 -Repo .`: exit 0, `ok    126 notes all start with a heading`, `ok    notes/INDEX.md lists every note`.
+- `python tools/check-docs.py --root .`: exit 0.
+- Temp fixture: index omitting b.txt -> exit 1 naming `b.txt` and `INDEX`; with b.txt listed -> exit 0.
+- Note: protocol-check needs the git-ignored `dashboard.html`, so it was generated into the worktree
+  for the gate run; no tracked file outside the declared set changed.
 
 ## Not done, and why
 
+- Nothing outstanding.
+
 ## What is now fragile
+
+- `protocol-check.ps1` still requires `dashboard.html` (git-ignored, generated on trunk); a fresh
+  worktree fails its dashboard arm until `tools/worker-dashboard.ps1 -Out <worktree>/dashboard.html`
+  is run.
+- The index check is a substring test over INDEX.md, matching `protocol-check.ps1`'s own note arm.

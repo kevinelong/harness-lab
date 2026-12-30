@@ -9,7 +9,9 @@ whose gate does not pass (docs/PLAN-WORKERS-2026-12-04.md). It checks only what 
   3. no file under docs/ is empty;
   4. on the harness-lab tree (devloop.json and the goals-and-loop-strategy doc both present),
      tools/check-goals-doc.py exits 0 - the strategy doc names every active project in the rotation
-     and every backticked absolute path it names exists.
+     and every backticked absolute path it names exists;
+  5. when notes/ holds note files (README.md and INDEX.md excepted), notes/INDEX.md exists and
+     names every one of them - the index is regenerated with tools/notes-index.ps1, never by hand.
 
 Exit 0 when all hold; 1 otherwise, naming each failure.
 """
@@ -57,6 +59,22 @@ def main():
                         problems.append(line.strip())
     else:
         print('check-docs: check-goals-doc skipped (no devloop.json or goals-and-loop-strategy doc under %s)' % root)
+    notes_dir = os.path.join(root, 'notes')
+    if os.path.isdir(notes_dir):
+        notes = sorted(n for n in os.listdir(notes_dir)
+                       if os.path.isfile(os.path.join(notes_dir, n))
+                       and n not in ('README.md', 'INDEX.md'))
+        if notes:
+            idx = os.path.join(notes_dir, 'INDEX.md')
+            if not os.path.exists(idx):
+                problems.append('notes/INDEX.md is missing (%d note file(s) unlisted) - '
+                                'run tools/notes-index.ps1' % len(notes))
+            else:
+                idx_text = open(idx, encoding='utf-8', errors='replace').read()
+                stale = [n for n in notes if n not in idx_text]
+                if stale:
+                    problems.append('notes/INDEX.md is stale (%d note file(s) missing: %s) - '
+                                    'run tools/notes-index.ps1' % (len(stale), ', '.join(stale[:8])))
     print('check-docs: %d markdown file(s) under %s' % (len(md), root))
     for p in problems:
         print('  FAIL ' + p)
