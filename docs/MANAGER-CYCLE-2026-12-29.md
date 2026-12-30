@@ -440,3 +440,42 @@
   `plan-state.ts sync` -> added 1; `plan-status.ps1 -Regenerate` -> view rewritten;
   `run-plan.ps1 -Preflight -DryRun` -> 1 released; `plan-status.ps1` -> pending 1 | running 1 | done 97
   of 99; notes committed and pushed.
+
+## 20:45 (cycle 1 of 1, 20 min budget)
+
+- **No stop condition.** `nvidia-smi` answered twice 5 s apart (8 % / 1897 MiB, 0 % / 1897 MiB of 12227);
+  free physical 34,810,696 KB -> 33.20 GiB; total virtual 75,451,132 KB, free virtual 20,684,880 KB
+  -> commit headroom 19.73 GiB; no `llama-server` process (only the two idle `ollama` tray processes);
+  WSL no running distributions; lock `logs/manager.pid` 21440 (this cycle); held PRs none; review PRs
+  none (`gh pr list --state open` -> `[]` on harness-lab, local-llm-lab, iimage, plan-loop).
+- **Ledgers (`plan-status.ps1`).** harness-lab running 1 | done 98 of 99 at start -
+  `harness-compare-records-the-served-model` claimed 20:29:45 by fleet-round (driver pid 82700 live,
+  worktree `harness-compare-records-the-served-model`, untouched); local-llm-lab done 58 of 58;
+  iimage done 237 of 237; zimage-native blocked 1 of 2 (`port-gaps` decide-fate, documented - not a
+  checker defect); diagram-bench pending 1 frozen (`noRounds`, Q71). No repair row, no merge, no
+  checker defect, no fresh row (a round is live and the queues are otherwise dry).
+- **Found: the claim bookkeeping turns the trunk red.** The driver's `plan: bookkeeping (claim and turn
+  note)` commit (`3a52f54`, 20:29:45) adds `notes/2026-12-29-harness-compare-records-the-served-model-worker.txt`
+  without regenerating `notes/INDEX.md`, so on the trunk `python tools/check-docs.py --root .` exits 1
+  (`FAIL notes/INDEX.md is stale (1 note file(s) missing: ...-worker.txt)`) and
+  `tools/protocol-check.ps1 -Repo . -Json` exits 1 with the same failure. This started with the
+  notes-index arm that landed at 20:2x (`6d81b32`); the running worktree is green because its worker
+  regenerated the index there (`c85b500`), so the round's gate is not affected - the defect is that
+  between a claim and the round's landing, every harness-lab round leaves the trunk red to two gates.
+  **Not a checker defect I may fix here:** the fix is in plan-loop's bookkeeping (`run-plan.ps1` ~:2389
+  should run the repo's own `tools/notes-index.ps1` when present before committing the note), and
+  plan-loop has no rows store (`plan-loop/docs/rows` absent), so no row can carry it; run-plan.ps1 is
+  also the live driver's own script. **Action taken:** regenerated `notes/INDEX.md` on the trunk with
+  `tools/notes-index.ps1 -Repo .` (127 notes) and committed it - check-docs exit 0, protocol-check
+  `{"ok":true,"checks":5,"failures":[]}` exit 0 again; left steering via `tools/manager.py --say`
+  naming the defect for the next cycle/Kevin.
+- **Notible/record:** HARNESS-NEWS-2026-12-29 section 7's remaining unqueued item (harness-compare has no
+  `judge_approved_wrong`/`regressions_introduced`/`held_out` columns) left unqueued - the row slot is
+  better spent after the live round lands; nothing else in the fleet's record was claimable.
+- Nightly: harness-lab pass 3 s, local-llm-lab pass 0.6 s; iimage FAIL `gate-installed-binary` (Q78),
+  app-driven pass 57.6 s. No new nightly failure.
+- Left for Kevin: the plan-loop bookkeeping note-index defect (above), Q78, Q76/Q77, Q71, Q73, Q74,
+  zimage-native `port-gaps`, iimage wheel-storm assertions.
+- **Checks after last edit:** `powershell -NoProfile -File tools/notes-index.ps1 -Repo .` -> wrote 127
+  notes; `python tools/check-docs.py --root .` -> ok (767 md) exit 0;
+  `tools/protocol-check.ps1 -Repo . -Json` -> ok true, 0 failures, exit 0; notes committed and pushed.
