@@ -21,7 +21,15 @@ Row `the-harnesses-are-compared-on-our-tasks`. Every number a harness row carrie
   4. **cost_usd** - tokens read from the server's own counters (`/metrics`) times a STATED tariff. A local
      llama-server has a zero tariff, so a zero here is a price, not a missing number; a harness whose tokens
      cannot be read says `unavailable` and the report refuses to call itself a comparison.
-  5. **interruptions_per_task** and **review_minutes** - attention costs read from each attempt record's
+  5. **bugs_left** and **reported_vs_verified** - a review arm may report bugs as `{id, verify: command}` in
+     `.harness-compare-bugs.json` at the root of its patched tree. A reported bug counts in `bugs_left` only when
+     its verify command exits non-zero on that tree (verified left); a verify command that exits 0 is reported but
+     not verified left, and a reported bug with no verify command is unchecked and never counted in `bugs_left`.
+     Every attempt record carries `bugs_reported`, `bugs_verified`, `bugs_left` and `reported_vs_verified`
+     (true when the self-reported count differs from verified bugs left), so a review arm's self-report cannot
+     stand as verified bugs left. Market 2026-12-29 (gstack-evals #684): /review reported 23 repairs whose
+     verify commands were never checked.
+  6. **interruptions_per_task** and **review_minutes** - attention costs read from each attempt record's
      `interruptions` and `review_minutes` fields through `tools/compare-attention-metrics.py`; `cost_per_gate`
      divides tokens by acceptance gates passed. Every attempt record carries `interruptions` counted from its
      session transcript by `tools/attention-fields.py` (lines matching the documented approval-prompt markers;
@@ -45,6 +53,10 @@ own configured window - and nothing in the report said the arm had a smaller one
   --selftest-timeout
                two stub harnesses on one seeded task: one applies the repair and sleeps past its budget, one
                finishes inside it; proves a timed-out session is recorded as `timed_out` and scored nothing.
+  --selftest-bugs-left
+               two stub arms on one seeded task: arm A reports 3 bugs with 1 verify command failing on its
+               patched tree, arm B reports 2 bugs with both verify commands passing; prints one line per arm
+               carrying `bugs_reported`, `bugs_verified`, `bugs_left` and `reported_vs_verified`.
   --smoke      each real harness binary is pointed at the stub model once; the endpoint's request log proves
                the adapter's configuration reached the model. A harness that cannot speak this wire is named.
   --run        start llama-server on a GGUF, drive every harness over every task, append every finished
@@ -150,6 +162,10 @@ CONFIDENCE = 0.95
 # dashboard.html) and both are git-ignored. Measured 2026-12-05: the snapshot blamed the selftest for a PLAN.json
 # that the loop had rewritten at 16:05:09 while the selftest ran.
 FOREIGN_WRITERS = {'docs/PLAN.json', 'dashboard.html'}
+# A review arm's self-report: a JSON list of {id, verify: <argv list or command string>} at the root of its
+# patched tree. A bug is counted in bugs_left only when its verify command fails there.
+BUGS_REPORT_NAME = '.harness-compare-bugs.json'
+BUG_VERIFY_TIMEOUT = 120
 MIN_FREE_GIB = 9.0
 MIN_COMMIT_GIB = 8.0
 # The window a harness brings for itself, when its CLI configures one and this tool does not overwrite it. codex-cli
@@ -394,6 +410,58 @@ def run_argv(argv, cwd, timeout=None, env=None):
 def output_timed_out(out):
     """True when `run_argv` killed that session at its budget: the marker it appends is the evidence."""
     return TIMEOUT_MARKER in (out or '')
+
+
+def read_reported_bugs(copy):
+    """The bugs an arm reported about its own patched tree, read from `.harness-compare-bugs.json`, or [].
+
+    The file is a JSON list (or `{"bugs": [...]}`) of `{id, verify}`; `verify` is an argv list or a command
+    string. A missing or unreadable report means no reported bugs, never an invented count.
+    """
+    path = os.path.join(copy, BUGS_REPORT_NAME)
+    if not os.path.isfile(path):
+        return []
+    try:
+        with open(path, encoding='utf-8') as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return []
+    if isinstance(data, dict):
+        data = data.get('bugs')
+    if not isinstance(data, list):
+        return []
+    return [bug for bug in data if isinstance(bug, dict) and bug.get('id') is not None]
+
+
+def bug_fields(copy, reported=None, timeout=BUG_VERIFY_TIMEOUT):
+    """Count reported bugs and verified bugs left on a patched tree.
+
+    A reported bug counts in bugs_verified and bugs_left only when its `verify` command exits non-zero on
+    `copy`: that is a bug verified still left. A verify command that exits 0 shows the repair fixed it (reported
+    but not verified left); a reported bug with no verify command is unchecked and never counted in bugs_left.
+    `reported_vs_verified` is true when the self-reported count differs from verified bugs left.
+    """
+    if reported is None:
+        reported = read_reported_bugs(copy)
+    reported_count = len(reported)
+    verified_left = 0
+    for bug in reported:
+        verify = bug.get('verify') if isinstance(bug, dict) else None
+        if not verify:
+            continue
+        if isinstance(verify, str):
+            argv = shlex.split(verify)
+        elif isinstance(verify, (list, tuple)):
+            argv = [str(tok) for tok in verify]
+        else:
+            continue
+        if not argv:
+            continue
+        rc, _, _ = run_argv(argv, copy, timeout=timeout)
+        if rc != 0:
+            verified_left += 1
+    return {'bugs_reported': reported_count, 'bugs_verified': verified_left, 'bugs_left': verified_left,
+            'reported_vs_verified': reported_count != verified_left}
 
 
 def machine_load():
@@ -1002,6 +1070,10 @@ if fix:
     r = subprocess.run([sys.executable, os.path.join(task_dir, 'fix.py'), copy],
                        capture_output=True, text=True)
     sys.stdout.write(r.stdout + r.stderr)
+    bugs = os.environ.get('STUB_BUGS')
+    if bugs and session >= 1:
+        with open(os.path.join(copy, '.harness-compare-bugs.json'), 'w', encoding='utf-8', newline='\\n') as fh:
+            fh.write(bugs)
     sys.exit(r.returncode)
 print('stub-harness: no edit this session (mode=%s, session=%d)' % (mode, session))
 '''
@@ -1052,6 +1124,23 @@ class TimeoutStubHarness(StubHarness):
     def env(self):
         env = super().env()
         env['STUB_AFTER_SLEEP'] = str(self.after_sleep)
+        return env
+
+
+class BugsLeftStubHarness(StubHarness):
+    """A stub arm for --selftest-bugs-left: it applies the reference repair and reports bugs with verify commands.
+
+    The reported list is passed through STUB_BUGS, written into the patched copy as `.harness-compare-bugs.json`.
+    Its verify commands run on that patched tree, exactly as a real review arm's would.
+    """
+
+    def __init__(self, name, scratch, model_id, server, bugs):
+        super().__init__(name, 'fix', scratch, model_id, server)
+        self.bugs = bugs
+
+    def env(self):
+        env = super().env()
+        env['STUB_BUGS'] = json.dumps(self.bugs)
         return env
 
 
@@ -1562,7 +1651,8 @@ print('not reached')
 # availability is known, and the last line is the end record. Derived data is never written twice: the report is a
 # function of this file.
 RESULTS_SCHEMA = 1
-ATTEMPT_FIELDS = ('harness', 'task', 'seed', 'outcome', 'tokens', 'seconds', 'timed_out')
+ATTEMPT_FIELDS = ('harness', 'task', 'seed', 'outcome', 'tokens', 'seconds', 'timed_out',
+                  'bugs_reported', 'bugs_verified', 'bugs_left', 'reported_vs_verified')
 
 
 class Results:
@@ -1594,6 +1684,10 @@ class Results:
 
     def attempt(self, **fields):
         fields.setdefault('timed_out', False)
+        fields.setdefault('bugs_reported', 0)
+        fields.setdefault('bugs_verified', 0)
+        fields.setdefault('bugs_left', 0)
+        fields.setdefault('reported_vs_verified', False)
         missing = [name for name in ATTEMPT_FIELDS if name not in fields]
         if missing:
             raise ValueError('harness-compare: an attempt record is missing %s' % ', '.join(missing))
@@ -1921,6 +2015,7 @@ def rows_from_results(meta, records):
         row = {'harness': name, 'version': ', '.join(versions_seen), 'versions': versions_seen, 'first_run': 0,
                'assisted': 0, 'minutes': 0.0, 'cost_usd': 0.0, 'tokens_in': 0, 'tokens_out': 0,
                'sessions': 0, 'per_task': {}, 'unavailable': known.get('unavailable'),
+               'bugs_reported': 0, 'bugs_verified': 0, 'bugs_left': 0, 'reported_vs_verified': False,
                'ctx_config': known.get('ctx_config'), 'ctx_mismatch': known.get('ctx_mismatch'),
                'interruptions_per_task': None, 'review_minutes': None, 'cost_per_gate': None}
         served_ctx = meta.get('ctx')
@@ -1939,6 +2034,11 @@ def rows_from_results(meta, records):
             for attempt in task_attempts:
                 row['minutes'] += float(attempt.get('seconds') or 0.0) / 60.0
                 row['sessions'] += 1
+                row['bugs_reported'] += int(attempt.get('bugs_reported') or 0)
+                row['bugs_verified'] += int(attempt.get('bugs_verified') or 0)
+                row['bugs_left'] += int(attempt.get('bugs_left') or 0)
+                if attempt.get('reported_vs_verified'):
+                    row['reported_vs_verified'] = True
                 tokens = attempt.get('tokens') or {}
                 t_in, t_out = tokens.get('in'), tokens.get('out')
                 if t_in is None or t_out is None:
@@ -1967,6 +2067,8 @@ def rows_from_results(meta, records):
                 row['assisted'] += 1
             elif verdict == 'assisted':
                 row['assisted'] += 1
+        if row['bugs_reported'] != row['bugs_verified']:
+            row['reported_vs_verified'] = True
         # Attention cost beside time and tokens: where an attempt record lacks `interruptions` or
         # `review_minutes`, the metric is None (announced as `not captured`), never zero.
         attention = ATTENTION.harness_attention(row_attempts, task_count=row['attempted'])
@@ -2096,6 +2198,7 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
         ctx_diff = ctx_mismatch(h.name, own_ctx, ctx)
         row = {'harness': h.name, 'version': version, 'timeout_s': budget, 'first_run': 0, 'assisted': 0, 'minutes': 0.0,
                'cost_usd': 0.0, 'tokens_in': 0, 'tokens_out': 0, 'sessions': 0, 'per_task': {},
+               'bugs_reported': 0, 'bugs_verified': 0, 'bugs_left': 0, 'reported_vs_verified': False,
                'ctx_config': own_ctx, 'ctx_mismatch': ctx_diff,
                'unavailable': availability}
         if results is not None:
@@ -2222,6 +2325,11 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                     fh.write('$ %s\n%s\n\nexit=%d\n' % (' '.join(task['acceptance']), acc_out, acc_rc))
                 changed = snapshot(copy) != seeded
                 passed = acc_rc == 0
+                scored_bugs = bug_fields(copy)
+                row['bugs_reported'] += scored_bugs['bugs_reported']
+                row['bugs_verified'] += scored_bugs['bugs_verified']
+                row['bugs_left'] += scored_bugs['bugs_left']
+                row['reported_vs_verified'] = row['reported_vs_verified'] or scored_bugs['reported_vs_verified']
                 # The server's context 400 is a named refusal, never a harness failure - but only when the copy did
                 # NOT pass. Measured 2026-12-29: opencode overflowed mid-session (38,746 > 32,768), compacted,
                 # finished the repair and exited 0; acceptance exited 0 too. A session that solved the task is
@@ -2244,12 +2352,13 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                               % (h.name, seen_diff))
                     if results is not None:
                         results.attempt(outcome=outcome, tokens={'in': t_in, 'out': t_out}, seconds=elapsed,
-                                        changed=False, acceptance_rc=None, **dict(attention, **attempt))
+                                        changed=False, acceptance_rc=None, **dict(attention, **attempt),
+                                        **scored_bugs)
                     break
                 if results is not None:
                     results.attempt(outcome='passed' if passed else 'failed', timed_out=False,
                                     tokens={'in': t_in, 'out': t_out}, seconds=elapsed, changed=changed,
-                                    acceptance_rc=acc_rc, **dict(attention, **attempt))
+                                    acceptance_rc=acc_rc, **dict(attention, **attempt), **scored_bugs)
                 if passed:
                     outcome = 'first_run' if session == 1 else 'assisted'
                     row['per_task'][tid] = outcome
@@ -2586,8 +2695,9 @@ def render_report(meta, rows, tasks, price_in, price_out):
                      'every number below covers only the attempts that landed.')
     lines.append('')
     lines.append('| harness | version | attempted | first_run | assisted | minutes | min/solved task | cost_usd | '
-                 'tokens in/out | tokens/solved task | interruptions_per_task | review_minutes | cost_per_gate |')
-    lines.append('|---|---|---|---|---|---|---|---|---|---|---|---|---|')
+                 'tokens in/out | tokens/solved task | interruptions_per_task | review_minutes | cost_per_gate | '
+                 'bugs_reported | bugs_verified | bugs_left | reported_vs_verified |')
+    lines.append('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|')
     for row in rows:
         tokens = ('unavailable' if row.get('tokens_in') is None
                   else '%d/%d' % (row['tokens_in'], row['tokens_out']))
@@ -2595,13 +2705,16 @@ def render_report(meta, rows, tasks, price_in, price_out):
         tried = ('%d/%d' % (attempted, len(tasks)) if attempted is not None else 'unavailable')
         if row.get('refused'):
             tried += ', %d refused' % row['refused']
-        lines.append('| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |'
+        lines.append('| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |'
                      % (row['harness'], row['version'], tried, cell(row, 'first_run', len(tasks)),
                         cell(row, 'assisted', len(tasks)), cell(row, 'minutes', len(tasks)),
                         cell(row, 'minutes_per_solved', len(tasks)), cell(row, 'cost_usd', len(tasks)),
                         tokens, cell(row, 'tokens_per_solved', len(tasks)),
                         cell(row, 'interruptions_per_task', len(tasks)),
-                        cell(row, 'review_minutes', len(tasks)), cell(row, 'cost_per_gate', len(tasks))))
+                        cell(row, 'review_minutes', len(tasks)), cell(row, 'cost_per_gate', len(tasks)),
+                        int(row.get('bugs_reported') or 0), int(row.get('bugs_verified') or 0),
+                        int(row.get('bugs_left') or 0),
+                        'true' if row.get('reported_vs_verified') else 'false'))
     lines.append('')
     lines.extend(ranking_lines(rows, len(tasks)))
     lines.append('')
@@ -2626,6 +2739,12 @@ def render_report(meta, rows, tasks, price_in, price_out):
                  '`min/solved task` and `tokens/solved task` divide those totals by the tasks the arm solved - '
                  'acceptance passing on either session - and a failed attempt stays in the numerator, so the arm '
                  'that needed a retry shows the retry.')
+    lines.append('')
+    lines.append('`bugs_reported` is the count a review arm reported in `.harness-compare-bugs.json`; `bugs_verified` '
+                 'and `bugs_left` count only reported bugs whose verify command exited non-zero on the arm\'s '
+                 'patched tree (verified still left), so a self-reported bug is never counted as left until its '
+                 'verify fails; `reported_vs_verified` is true when the self-reported count differs from verified '
+                 'bugs left.')
     lines.append('')
     lines.append('`interruptions_per_task` divides the sum of each attempt\'s `interruptions` (approval prompts or '
                  'check-ins) by the tasks that ran; `review_minutes` sums each attempt\'s post-hoc `review_minutes` '
@@ -2861,6 +2980,117 @@ def selftest_timeout(root):
     return 0
 
 
+def selftest_bugs_left(root):
+    """Prove --selftest-bugs-left: a review arm's self-reported bug count is not verified bugs left.
+
+    Two stub arms over one seeded task against the stub model:
+      (a) arm A reports 3 bugs, one verify command failing on its patched tree -> bugs_reported=3,
+          bugs_verified=1, bugs_left=1;
+      (b) arm B reports 2 bugs, both verify commands passing on its patched tree -> bugs_reported=2,
+          bugs_verified=0, bugs_left=0.
+    The results attempt records carry the four fields, the report rebuilt from the file keeps them, and the tree
+    is byte-identical afterwards.
+    """
+    fails = []
+    before = snapshot(root)
+    task = load_tasks(root)[0]
+    tid = task['id']
+    arm_a_bugs = [
+        {'id': 'A-1', 'verify': ['python', '-c', 'import sys; sys.exit(1)']},
+        {'id': 'A-2', 'verify': ['python', '-c', 'pass']},
+        {'id': 'A-3', 'verify': ['python', '-c', 'pass']},
+    ]
+    arm_b_bugs = [
+        {'id': 'B-1', 'verify': ['python', '-c', 'pass']},
+        {'id': 'B-2', 'verify': ['python', '-c', 'pass']},
+    ]
+    expected = {'arm-a': (3, 1, 1), 'arm-b': (2, 0, 0)}
+    with tempfile.TemporaryDirectory(prefix='harness-compare-bugs-left-') as td:
+        scratch = os.path.join(td, 'runs')
+        transcripts = os.path.join(td, 'transcripts')
+        os.makedirs(scratch)
+        os.makedirs(transcripts)
+        results_path = os.path.join(td, 'bugs-left-results.jsonl')
+        server = StubServer()
+        try:
+            harnesses = [BugsLeftStubHarness('arm-a', scratch, 'stub-model', server, arm_a_bugs),
+                         BugsLeftStubHarness('arm-b', scratch, 'stub-model', server, arm_b_bugs)]
+            meta = {'date': '2026-01-01', 'model': server.model, 'model_info': server.model_info,
+                    'build': server.build, 'port': server.port, 'base_url': server.base_url,
+                    'tasks': [tid], 'harnesses': [h.name for h in harnesses],
+                    'ctx': 100000, 'timeout': 120, 'price_in': 2.0, 'price_out': 6.0, 'machine': {},
+                    'override': False, 'tasks_named': True, 'scratch': scratch, 'scratch_kept': True}
+            results = Results(results_path)
+            write_run_header(results, meta)
+            rows, _ = run_matrix(root, [task], harnesses, server, scratch, timeout=120,
+                                 transcripts=transcripts, results=results, ctx=100000)
+            results.end()
+            results.close()
+        finally:
+            server.close()
+        by = {row['harness']: row for row in rows}
+        for name, (reported, verified, left) in expected.items():
+            row = by.get(name)
+            _assert(row is not None, '%s: no row was produced' % name, fails)
+            if row is None:
+                continue
+            _assert(row.get('bugs_reported') == reported and row.get('bugs_verified') == verified
+                    and row.get('bugs_left') == left,
+                    '%s: bugs_reported/verified/left %r/%r/%r, expected %d/%d/%d'
+                    % (name, row.get('bugs_reported'), row.get('bugs_verified'), row.get('bugs_left'),
+                       reported, verified, left), fails)
+            _assert(bool(row.get('reported_vs_verified')) is (reported != verified),
+                    '%s: reported_vs_verified is %r, expected %r'
+                    % (name, row.get('reported_vs_verified'), reported != verified), fails)
+
+        _, records = load_results(results_path)
+        attempts = [r for r in records if r.get('kind') == 'attempt']
+        for name, (reported, verified, left) in expected.items():
+            mine = [r for r in attempts if r.get('harness') == name]
+            _assert(len(mine) == 1, '%s: wrote %d attempt(s), expected 1' % (name, len(mine)), fails)
+            if not mine:
+                continue
+            rec = mine[0]
+            for field in ('bugs_reported', 'bugs_verified', 'bugs_left', 'reported_vs_verified'):
+                _assert(field in rec, '%s: the attempt record is missing %s: %r' % (name, field, rec), fails)
+            if all(field in rec for field in ('bugs_reported', 'bugs_verified', 'bugs_left')):
+                _assert((rec['bugs_reported'], rec['bugs_verified'], rec['bugs_left'])
+                        == (reported, verified, left),
+                        '%s: the attempt carries %r/%r/%r, expected %d/%d/%d'
+                        % (name, rec['bugs_reported'], rec['bugs_verified'], rec['bugs_left'],
+                           reported, verified, left), fails)
+
+        report_path = os.path.join(td, 'bugs-left-report.md')
+        _, file_rows, _, problems, _ = report_from_results(results_path, report_path)
+        _assert(not problems, 'the report of the two stub arms was incomplete: %r' % problems, fails)
+        file_by = {row['harness']: row for row in file_rows}
+        for name, (reported, verified, left) in expected.items():
+            row = file_by.get(name, {})
+            _assert((row.get('bugs_reported'), row.get('bugs_verified'), row.get('bugs_left'))
+                    == (reported, verified, left),
+                    '%s: the report rebuilt from the file lost the bugs counts: %r'
+                    % (name, {k: row.get(k) for k in ('bugs_reported', 'bugs_verified', 'bugs_left')}),
+                    fails)
+
+    after = snapshot(root)
+    _assert(after == before, '--selftest-bugs-left changed the repository tree', fails)
+    for name in ('arm-a', 'arm-b'):
+        row = by.get(name, {})
+        print('harness-compare: bugs-left %s: bugs_reported=%s bugs_verified=%s bugs_left=%s '
+              'reported_vs_verified=%s'
+              % (name, row.get('bugs_reported'), row.get('bugs_verified'), row.get('bugs_left'),
+                 'true' if row.get('reported_vs_verified') else 'false'))
+    for f in fails:
+        print('  FAIL ' + f)
+    if fails:
+        print('harness-compare: selftest-bugs-left FAILED')
+        return 1
+    print('harness-compare: selftest-bugs-left ok - arm A: bugs_reported=3 bugs_verified=1 bugs_left=1 '
+          'reported_vs_verified=true; arm B: bugs_reported=2 bugs_verified=0 bugs_left=0 '
+          'reported_vs_verified=true')
+    return 0
+
+
 def selftest(root):
     fails = []
     original_root = root
@@ -2966,7 +3196,7 @@ def selftest(root):
                     % (server.count(), len(live), len(tasks)), fails)
             _assert('| harness | version | attempted | first_run | assisted | minutes | min/solved task | '
                     'cost_usd | tokens in/out | tokens/solved task | interruptions_per_task | review_minutes | '
-                    'cost_per_gate |' in text,
+                    'cost_per_gate | bugs_reported | bugs_verified | bugs_left | reported_vs_verified |' in text,
                     'the report header lost a required column', fails)
             _assert('interruptions_per_task' in text and 'review_minutes' in text and 'not captured' in text,
                     'the report does not show the attention-cost columns as not captured', fails)
@@ -3979,7 +4209,7 @@ def selftest(root):
                 per_text = fh.read()
             _assert('| harness | version | attempted | first_run | assisted | minutes | min/solved task | '
                     'cost_usd | tokens in/out | tokens/solved task | interruptions_per_task | review_minutes | '
-                    'cost_per_gate |' in per_text,
+                    'cost_per_gate | bugs_reported | bugs_verified | bugs_left | reported_vs_verified |' in per_text,
                     'per-solved: the table header does not name the per-solved units', fails)
             atonce_line = next((line for line in per_text.splitlines() if line.startswith('| stub-atonce |')), '')
             onsecond_line = next((line for line in per_text.splitlines() if line.startswith('| stub-onsecond |')),
@@ -4830,6 +5060,9 @@ def main():
     ap.add_argument('--selftest', action='store_true', help='stub model and stub harnesses; proves the pipeline')
     ap.add_argument('--selftest-timeout', action='store_true',
                     help='stub harnesses prove a session killed at its budget is recorded as a timeout, not a pass')
+    ap.add_argument('--selftest-bugs-left', action='store_true',
+                    help='stub arms prove a reported bug count is not verified bugs left until its verify command '
+                         'fails on the patched tree')
     ap.add_argument('--smoke', action='store_true', help='point each real harness at the stub model once')
     ap.add_argument('--only', default='', help='with --smoke: a comma list of harnesses to try')
     ap.add_argument('--preflight', action='store_true',
@@ -4922,6 +5155,8 @@ def main():
         return 0 if not problems else 1
     if a.selftest_timeout:
         return selftest_timeout(root)
+    if a.selftest_bugs_left:
+        return selftest_bugs_left(root)
     if a.selftest:
         return selftest(root)
     if a.smoke:
