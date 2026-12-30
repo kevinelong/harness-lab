@@ -2158,7 +2158,17 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                     row['tokens_in'] += t_in
                     row['tokens_out'] += t_out
                 rejected = refusal_from_output(harness_out, prompt_tokens)
-                if rejected:
+                acc_rc, acc_out, _ = run_argv(task['acceptance'], copy)
+                with open(os.path.join(transcripts, '%s-%s-s%d.acceptance.txt' % (h.name, tid, session)),
+                          'w', encoding='utf-8', newline='\n') as fh:
+                    fh.write('$ %s\n%s\n\nexit=%d\n' % (' '.join(task['acceptance']), acc_out, acc_rc))
+                changed = snapshot(copy) != seeded
+                passed = acc_rc == 0
+                # The server's context 400 is a named refusal, never a harness failure - but only when the copy did
+                # NOT pass. Measured 2026-12-29: opencode overflowed mid-session (38,746 > 32,768), compacted,
+                # finished the repair and exited 0; acceptance exited 0 too. A session that solved the task is
+                # scored by its acceptance, not by one request it recovered from.
+                if rejected and not passed:
                     n, m = rejected
                     outcome = 'refused: prompt %d > ctx %d' % (n, m or ctx or 0)
                     row['per_task'][tid] = outcome
@@ -2178,12 +2188,6 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                         results.attempt(outcome=outcome, tokens={'in': t_in, 'out': t_out}, seconds=elapsed,
                                         changed=False, acceptance_rc=None, **dict(attention, **attempt))
                     break
-                acc_rc, acc_out, _ = run_argv(task['acceptance'], copy)
-                with open(os.path.join(transcripts, '%s-%s-s%d.acceptance.txt' % (h.name, tid, session)),
-                          'w', encoding='utf-8', newline='\n') as fh:
-                    fh.write('$ %s\n%s\n\nexit=%d\n' % (' '.join(task['acceptance']), acc_out, acc_rc))
-                changed = snapshot(copy) != seeded
-                passed = acc_rc == 0
                 if results is not None:
                     results.attempt(outcome='passed' if passed else 'failed',
                                     tokens={'in': t_in, 'out': t_out}, seconds=elapsed, changed=changed,

@@ -17,7 +17,7 @@
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | plain | plain arm (one minimal session loop, no tools) | 9/9 | 4/9 (95% CI 0.137-0.788, n=9) | 4/9 (95% CI 0.137-0.788, n=9) | 10.03 | 2.51 | $0.0000 | 4559/393 | 1238 | 0.00 | not captured | 1238 |
 | omp | omp/19.8.16 | 9/9 | 8/9 (95% CI 0.518-0.997, n=9) | 8/9 (95% CI 0.518-0.997, n=9) | 48.53 | 6.07 | $0.0000 | 3608/2485 | 762 | 0.00 | not captured | 762 |
-| opencode | 1.15.4 | 1/9 | 1/1 (95% CI 0.025-1.000, n=1) | 1/1 (95% CI 0.025-1.000, n=1) | 1.58 | 1.58 | $0.0000 | 469/22 | 491 | 0.00 | not captured | 491 |
+| opencode | 1.15.4 | 1/9, 1 refused | 1/1 (95% CI 0.025-1.000, n=1) | 1/1 (95% CI 0.025-1.000, n=1) | 5.68 | 5.68 | $0.0000 | 1061/176 | 1237 | 0.00 | not captured | 491 |
 
 ## Ranking refused
 
@@ -42,6 +42,10 @@ How a number is made: `first_run` is the count of tasks whose acceptance command
 | rows-gate-missing-files | failed (no attempt) | first_run | not scored |
 | tasks-gate-id-mismatch | first_run | first_run | not scored |
 | tasks-gate-missing-seed | failed (no attempt) | failed (no attempt) | not scored |
+
+## Refused, and why
+
+- **opencode / claims-gate-missing-evidence**: refused: prompt 38746 > ctx 32768 - the request never reached generation, so this is not a harness verdict
 
 ## Scratch
 
