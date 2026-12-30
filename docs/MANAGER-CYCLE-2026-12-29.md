@@ -332,3 +332,42 @@
   (Q78) + app-driven pass 57.6 s.
 - Left for Kevin: Q78, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`, iimage wheel-storm
   assertions. Nothing merged, nothing blocked changed.
+
+## 19:00 (cycle 1 of 1, 20 min budget)
+
+- **No stop condition.** `nvidia-smi` answered twice 5 s apart (0 % / 1841 MiB, 12 % / 1841 MiB of 12227);
+  free physical 33.63 GiB; total virtual 71.96 GiB, free virtual 20.17 GiB -> commit headroom 20.17 GiB;
+  no `llama-server` process; WSL no running distributions; lock `logs/manager.pid` 11892 (this cycle);
+  tree clean. Held PRs: none; review PRs: none (`gh pr list --state open` -> `[]` on harness-lab,
+  local-llm-lab, iimage, plan-loop).
+- **Ledgers (`plan-status.ps1`).** harness-lab pending 1 | running 1 | done 93 of 95 at start - round
+  `the-protocol-gates-use-a-complete-fixture` claimed 18:59:45 by fleet-round (driver pid 42848 live,
+  untouched); head pending `the-spec-baseline-accounts-for-its-findings`. local-llm-lab pending 0 |
+  done 58 of 58 (dry). iimage pending 0 | done 237 of 237 (dry). zimage-native (C:\Users\kevin\zimage\
+  zimage-native) blocked 1 of 2 (`port-gaps` decide-fate, documented - not a checker defect).
+  diagram-bench pending 1 frozen (Q71).
+- **Claimability.** `run-plan.ps1 -Repo harness-lab -Preflight -DryRun` -> both pending rows **released**:
+  `the-spec-baseline-accounts-for-its-findings` (gate FAIL: 18 new spec errors not in baseline) and the
+  new row below (gate exit 1). No repair row, no merge, no checker defect.
+- **Queued 1 fresh row** in harness-lab from HARNESS-NEWS-2026-12-29 section 7 ("`passed = acc_rc == 0`
+  :2148 still ignores a timeout"): `harness-compare-records-a-timed-out-session-as-a-timeout` + gate
+  `tools/gate-harness-compare-timeout.py`, commit `7809291` pushed (`git ls-remote origin master` ==
+  `7809291`). Measured at base 19:10: `run_argv` sets `timed_out` and rc=-1 and appends
+  `[harness-compare] timed out after N s` (:371-372), but `run_matrix` writes `harness_rc` only into the
+  transcript (:2113) and scores `passed = acc_rc == 0` (:2150), recording `first_run`/`assisted` and a
+  sidecar attempt outcome `passed` - a session killed at its budget whose partial edits pass acceptance
+  is indistinguishable from one that finished in time (record: 12-22 'a timeout-scoring bug rewrote five
+  harness rankings'; 12-23 'a timeout-counted-as-pass bug recurred in a second scoring path'). Row
+  acceptance names `harness-compare.py --selftest-timeout` (two arms: apply-then-hang -> recorded as
+  timeout, 0 to first_run/assisted, sidecar `timed_out` true, outcome not passed; within-budget ->
+  first_run/passed with `timed_out` false; prints `timed_out` and `within-budget`). Gate red at base:
+  exit 1, 4 failures (`--selftest-timeout` exits 2 unrecognized, 2 tokens absent, evidence missing);
+  `check-docs.py --root .` ok (753 md); `plan-state.ts sync` added 1 -> pending 2 of 96; PLAN.json
+  regenerated (`plan-status.ps1 -Regenerate`); preflight after commit -> both pending rows **released**.
+- Nightly: harness-lab pass 3 s, local-llm-lab pass 0.6 s; iimage FAIL `gate-installed-binary` (Q78),
+  app-driven pass 57.6 s. No new nightly failure.
+- Left for Kevin: Q78, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`, iimage wheel-storm assertions.
+- **Checks after last edit:** `python tools/gate-harness-compare-timeout.py` -> exit 1 (red at base);
+  `python tools/check-docs.py --root .` -> ok (753 md); `bun plan-state.ts sync` -> added 1 | pruned [];
+  `plan-status.ps1 -Regenerate` -> view rewritten; `run-plan.ps1 -Preflight -DryRun` -> 2 released;
+  `plan-status.ps1` -> pending 2 | running 1 | done 93 of 96; notes committed and pushed.
