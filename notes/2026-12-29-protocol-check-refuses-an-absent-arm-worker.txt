@@ -5,8 +5,33 @@ Started: 2026-12-29 18:44
 
 ## What this turn changed
 
+- tools/protocol-check.ps1: the three Pass-on-absence branches are now Fail naming the missing path:
+  notes/ -> 'notes/ directory is missing: <repo>\notes';
+  tools\check-skills-spec.py -> 'spec checker is missing: <repo>\tools\check-skills-spec.py';
+  dashboard.html -> 'dashboard.html is missing: <repo>\dashboard.html'.
+- docs/evidence/protocol-absent-arms-2026-12-29.md: base and after fixture runs, plus the conflict with two older gates.
+- docs/rows/the-protocol-gates-use-a-complete-fixture.json: discovered pending row (origin worker) to give
+  tools/gate-protocol-json.ps1 and tools/gate-protocol-python.ps1 complete passing fixtures.
+
 ## What was measured
+
+- Base (18:44): python tools/gate-protocol-absent-arms.py exit 1, 4 of 9 failed; empty repo with only tools\
+  printed {"ok":true,"checks":3,"failures":[]} and exited 0.
+- After: python tools/gate-protocol-absent-arms.py exit 0, 9 of 9 passed; empty repo -Json exits 1 with ok false and
+  failures naming notes/, tools\check-skills-spec.py and dashboard.html; complete fixture exits 0 with no failures.
+- python tools/check-docs.py --root . exit 0 (380 markdown files).
+- python tools/check-task-set.py --root . exit 0 (95 rows).
+- Old gates measured red after the fix (expected, out of declared files): gate-protocol-json.ps1 exit 1 (empty
+  passing fixture), gate-protocol-python.ps1 exit 1 (fixture lacks notes/ and dashboard.html).
 
 ## Not done, and why
 
+- tools/gate-protocol-json.ps1 and tools/gate-protocol-python.ps1 were not edited: neither is in this row's
+  declared files. Filed as pending row the-protocol-gates-use-a-complete-fixture.
+- notes/INDEX.md not regenerated: the driver-created turn note makes INDEX.md stale, and this row forbids editing
+  notes/INDEX.md.
+
 ## What is now fragile
+
+- Any caller using a partial repo fixture (like the two older gates) now gets Fail on absent notes/, spec checker
+  or dashboard; callers must build a complete fixture.

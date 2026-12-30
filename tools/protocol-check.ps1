@@ -38,7 +38,7 @@ if (Test-Path -LiteralPath $notes) {
             else { Pass 'notes/INDEX.md lists every note' }
         } else { Fail 'notes/INDEX.md is missing - run tools/notes-index.ps1' }
     }
-} else { Pass 'no notes/ directory in this repo' }
+} else { Fail ("notes/ directory is missing: {0}" -f $notes) }
 
 # 2. the spec check runs, and its RESULT is judged - an exit code and a known-bad fixture, not its last line.
 #
@@ -65,7 +65,7 @@ if (-not $python) {
     $pythonSource = 'default interpreter path'
 }
 if (-not (Test-Path -LiteralPath $spec)) {
-    Pass 'no spec checker in this repo'
+    Fail ("spec checker is missing: {0}" -f $spec)
 } elseif (-not (Test-Path -LiteralPath $python -PathType Leaf)) {
     Fail ("no python interpreter for check-skills-spec.py: {0} (from {1}) does not exist" -f $python, $pythonSource)
 } else {
@@ -123,7 +123,7 @@ if (Test-Path -LiteralPath $dash) {
     $body = Get-Content -Raw -LiteralPath $dash
     if ($body -match 'Generated \d{4}-\d\d-\d\d') { Pass 'dashboard carries its generation time' }
     else { Fail 'dashboard.html has no generation stamp - regenerate it' }
-} else { Pass 'no dashboard in this repo' }
+} else { Fail ("dashboard.html is missing: {0}" -f $dash) }
 
 if ($Json) {
     $ok = ($failures.Count -eq 0)
