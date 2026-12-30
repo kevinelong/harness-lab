@@ -1,0 +1,12 @@
+# tools/harness-compare.py records served_model, requested_model, model_fallback and cached_input_tokens per attempt, so an arm served by a fallback model is never scored as the model it requested - harness-compare-records-the-served-model
+
+Task: harness-compare-records-the-served-model
+Started: 2026-12-29 20:29
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
