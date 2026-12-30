@@ -1,0 +1,12 @@
+# tools/spec-baseline.txt accounts for every skill-spec error the vendored packs produce, with a date and reason each, and the two stale entries are gone - the-spec-baseline-accounts-for-its-findings
+
+Task: the-spec-baseline-accounts-for-its-findings
+Started: 2026-12-29 19:34
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
