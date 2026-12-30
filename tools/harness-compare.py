@@ -15,6 +15,8 @@ Row `the-harnesses-are-compared-on-our-tasks`. Every number a harness row carrie
 
   1. **first_run** - the task's acceptance command exited 0 after the harness's FIRST session, with no help;
   2. **assisted** - the acceptance exited 0 after the second session, which is handed the failing gate's output;
+     A session killed at its budget is recorded as `timed_out` and never scored first_run, assisted or passed,
+     even when the leftover tree its partial edit left makes the acceptance command exit 0;
   3. **minutes** - wall clock of the sessions this tool started, summed per harness;
   4. **cost_usd** - tokens read from the server's own counters (`/metrics`) times a STATED tariff. A local
      llama-server has a zero tariff, so a zero here is a price, not a missing number; a harness whose tokens
@@ -37,9 +39,12 @@ either runs at the served size (omp's models.yml is written with it) or says, in
 Measured 2026-12-06f: codex refused three tasks with `prompt 35119 > ctx 32768` while the run served 65536 - its
 own configured window - and nothing in the report said the arm had a smaller one than the model.
 
-Modes
+ Modes
   --selftest   stub model server + stub harnesses over the real `tasks/`, plus the report's own refusal.
                Nothing is inferred and the real tree must be byte-identical afterwards.
+  --selftest-timeout
+               two stub harnesses on one seeded task: one applies the repair and sleeps past its budget, one
+               finishes inside it; proves a timed-out session is recorded as `timed_out` and scored nothing.
   --smoke      each real harness binary is pointed at the stub model once; the endpoint's request log proves
                the adapter's configuration reached the model. A harness that cannot speak this wire is named.
   --run        start llama-server on a GGUF, drive every harness over every task, append every finished
@@ -310,6 +315,11 @@ def kill_tree(pid):
             pass
 
 
+# The only record that a session was killed at its budget: appended to its output by run_argv and read back by
+# run_matrix so a timed-out session is scored as a timeout, never as a pass on its leftover tree.
+TIMEOUT_MARKER = '[harness-compare] timed out after '
+
+
 def run_argv(argv, cwd, timeout=None, env=None):
     """Run one argv; `python` resolves to this interpreter. Returns (exit code, combined output, seconds).
 
@@ -368,9 +378,13 @@ def run_argv(argv, cwd, timeout=None, env=None):
         reader.join(timeout=15)
     out = ''.join(chunks)
     if timed_out:
-        out = (out or '') + ('\n[harness-compare] timed out after %s s; the session and its children were killed'
-                             % timeout)
+        out = (out or '') + ('\n%s%s s; the session and its children were killed' % (TIMEOUT_MARKER, timeout))
     return rc, (out or '').strip(), time.time() - start
+
+
+def output_timed_out(out):
+    """True when `run_argv` killed that session at its budget: the marker it appends is the evidence."""
+    return TIMEOUT_MARKER in (out or '')
 
 
 def machine_load():
@@ -944,6 +958,17 @@ if rec:
         fh.write(json.dumps({'session': session, 'prompt': prompt}) + '\\n')
 for _ in range(int(os.environ.get('STUB_PROMPTS') or 0)):
     sys.stdout.write('Approve running the acceptance check? [y/N]' + chr(10))
+if mode == 'slowfix':
+    if session == 0:
+        print('stub-harness: canary ok')
+        sys.exit(0)
+    copy = os.environ['STUB_COPY']
+    task_dir = os.environ['STUB_TASK_DIR']
+    r = subprocess.run([sys.executable, os.path.join(task_dir, 'fix.py'), copy],
+                       capture_output=True, text=True)
+    sys.stdout.write(r.stdout + r.stderr)
+    time.sleep(float(os.environ.get('STUB_AFTER_SLEEP') or 0))
+    sys.exit(0)
 if mode == 'late' and session == 1:
     with open(os.path.join(os.environ['STUB_COPY'], 'docs', 'SEEDED-ATTEMPT.md'), 'w', encoding='utf-8') as fh:
         fh.write('# A first attempt' + chr(10) + chr(10) + '2026-12-05' + chr(10))
@@ -988,6 +1013,23 @@ print('stub-harness: no edit this session (mode=%s, session=%d)' % (mode, sessio
 
     def argv(self, prompt, cwd):
         return [sys.executable, self.script, prompt]
+
+
+class TimeoutStubHarness(StubHarness):
+    """A stub for --selftest-timeout: it applies the reference repair and then sleeps past its budget.
+
+    Its leftover tree passes acceptance, which is the shape that used to be scored as first_run: the only evidence
+    of the kill is the marker run_argv appends to the session output.
+    """
+
+    def __init__(self, name, scratch, model_id, server, after_sleep):
+        super().__init__(name, 'slowfix', scratch, model_id, server)
+        self.after_sleep = after_sleep
+
+    def env(self):
+        env = super().env()
+        env['STUB_AFTER_SLEEP'] = str(self.after_sleep)
+        return env
 
 
 class SilentStubHarness(StubHarness):
@@ -1482,7 +1524,7 @@ print('not reached')
 # availability is known, and the last line is the end record. Derived data is never written twice: the report is a
 # function of this file.
 RESULTS_SCHEMA = 1
-ATTEMPT_FIELDS = ('harness', 'task', 'seed', 'outcome', 'tokens', 'seconds')
+ATTEMPT_FIELDS = ('harness', 'task', 'seed', 'outcome', 'tokens', 'seconds', 'timed_out')
 
 
 class Results:
@@ -1513,6 +1555,7 @@ class Results:
             os.fsync(self.fh.fileno())
 
     def attempt(self, **fields):
+        fields.setdefault('timed_out', False)
         missing = [name for name in ATTEMPT_FIELDS if name not in fields]
         if missing:
             raise ValueError('harness-compare: an attempt record is missing %s' % ', '.join(missing))
@@ -1576,6 +1619,9 @@ def session_tokens(server, harness, before, after, transcript):
 
 def task_outcome(attempts):
     """A task's verdict from its attempt records alone, in the report's own vocabulary."""
+    for attempt in attempts:
+        if attempt.get('timed_out') or attempt.get('outcome') == 'timed_out':
+            return 'timed_out'
     by_session = {a.get('session'): a for a in attempts}
     if by_session.get(1, {}).get('outcome') == 'passed':
         return 'first_run'
@@ -2119,6 +2165,18 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                 elif row['tokens_in'] is not None:
                     row['tokens_in'] += t_in
                     row['tokens_out'] += t_out
+                if output_timed_out(harness_out):
+                    # Killed at its budget: the leftover tree may pass acceptance, but this session did not finish
+                    # and is recorded as a timeout - never first_run, assisted or passed (measured 2026-12-29: the
+                    # timeout marker was ignored and `passed = acc_rc == 0` scored a partial repair as first_run).
+                    outcome = 'timed_out'
+                    row['per_task'][tid] = outcome
+                    if results is not None:
+                        results.attempt(outcome=outcome, timed_out=True,
+                                        tokens={'in': t_in, 'out': t_out}, seconds=elapsed,
+                                        changed=snapshot(copy) != seeded, acceptance_rc=None,
+                                        **dict(attention, **attempt))
+                    break
                 rejected = refusal_from_output(harness_out, prompt_tokens)
                 if rejected:
                     n, m = rejected
@@ -2147,7 +2205,7 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                 changed = snapshot(copy) != seeded
                 passed = acc_rc == 0
                 if results is not None:
-                    results.attempt(outcome='passed' if passed else 'failed',
+                    results.attempt(outcome='passed' if passed else 'failed', timed_out=False,
                                     tokens={'in': t_in, 'out': t_out}, seconds=elapsed, changed=changed,
                                     acceptance_rc=acc_rc, **dict(attention, **attempt))
                 if passed:
@@ -2641,6 +2699,115 @@ def _assert(cond, message, fails):
     if not cond:
         fails.append(message)
     return cond
+
+
+def selftest_timeout(root):
+    """Prove --selftest-timeout: a session killed at its budget is recorded as a timeout, not scored as a pass.
+
+    Two stub harnesses on one seeded task against the stub model:
+      (a) stub-timeout applies the reference repair, then sleeps past the budget - the leftover tree passes
+          acceptance, yet the per-task outcome is `timed_out`, first_run and assisted add nothing, and the
+          results attempt records `timed_out: true` with an outcome that is not `passed`;
+      (b) stub-within-budget repairs and exits inside the budget - still first_run/passed with `timed_out: false`.
+    """
+    fails = []
+    task = load_tasks(root)[0]
+    tid = task['id']
+    budget, after_sleep = 8, 120
+    with tempfile.TemporaryDirectory(prefix='harness-compare-timeout-') as td:
+        scratch = os.path.join(td, 'runs')
+        transcripts = os.path.join(td, 'transcripts')
+        os.makedirs(scratch)
+        os.makedirs(transcripts)
+        results_path = os.path.join(td, 'timeout-results.jsonl')
+        server = StubServer()
+        try:
+            harnesses = [TimeoutStubHarness('stub-timeout', scratch, 'stub-model', server,
+                                            after_sleep=after_sleep),
+                         StubHarness('stub-within-budget', 'fix', scratch, 'stub-model', server)]
+            meta = {'date': '2026-01-01', 'model': server.model, 'model_info': server.model_info,
+                    'build': server.build, 'port': server.port, 'base_url': server.base_url,
+                    'tasks': [tid], 'harnesses': [h.name for h in harnesses],
+                    'ctx': 100000, 'timeout': budget, 'price_in': 2.0, 'price_out': 6.0, 'machine': {},
+                    'override': False, 'tasks_named': True, 'scratch': scratch, 'scratch_kept': True}
+            results = Results(results_path)
+            write_run_header(results, meta)
+            rows, _ = run_matrix(root, [task], harnesses, server, scratch, timeout=budget,
+                                 transcripts=transcripts, results=results, ctx=100000)
+            results.end()
+            results.close()
+        finally:
+            server.close()
+        by = {row['harness']: row for row in rows}
+        timed, within = by['stub-timeout'], by['stub-within-budget']
+
+        # (a) the killed session: per-task outcome names the timeout and counts nothing.
+        _assert(timed['per_task'].get(tid) == 'timed_out',
+                'the timed-out session scored %r, not timed_out' % timed['per_task'].get(tid), fails)
+        _assert(timed['first_run'] == 0 and timed['assisted'] == 0,
+                'the timed-out session added first_run/assisted %r/%r, not 0/0'
+                % (timed['first_run'], timed['assisted']), fails)
+        leftover = os.path.join(scratch, 'stub-timeout', tid, 'repo')
+        acc_rc, acc_out, _ = run_argv(task['acceptance'], leftover)
+        _assert(acc_rc == 0,
+                'the timed-out session did not leave a tree that passes acceptance (exit %d): %s'
+                % (acc_rc, acc_out[-300:]), fails)
+
+        _, records = load_results(results_path)
+        attempts = [r for r in records if r.get('kind') == 'attempt']
+        timed_attempts = [r for r in attempts if r.get('harness') == 'stub-timeout']
+        within_attempts = [r for r in attempts if r.get('harness') == 'stub-within-budget']
+        _assert(len(timed_attempts) == 1,
+                'the timed-out harness wrote %d attempt(s), not 1: %r' % (len(timed_attempts), timed_attempts),
+                fails)
+        if timed_attempts:
+            rec = timed_attempts[0]
+            _assert(rec.get('timed_out') is True,
+                    'the timed-out attempt does not carry timed_out: true: %r' % rec, fails)
+            _assert(rec.get('outcome') != 'passed',
+                    'the timed-out attempt recorded outcome %r' % rec.get('outcome'), fails)
+
+        # (b) the within-budget pass: unchanged scoring and an explicit timed_out false.
+        _assert(within['per_task'].get(tid) == 'first_run',
+                'the within-budget session scored %r, not first_run' % within['per_task'].get(tid), fails)
+        _assert(within['first_run'] == 1 and within['assisted'] == 1,
+                'the within-budget session scored first_run/assisted %r/%r, not 1/1'
+                % (within['first_run'], within['assisted']), fails)
+        _assert(len(within_attempts) == 1,
+                'the within-budget harness wrote %d attempt(s), not 1: %r'
+                % (len(within_attempts), within_attempts), fails)
+        if within_attempts:
+            rec = within_attempts[0]
+            _assert(rec.get('timed_out') is False,
+                    'the within-budget attempt does not carry timed_out: false: %r' % rec, fails)
+            _assert(rec.get('outcome') == 'passed',
+                    'the within-budget attempt recorded outcome %r, not passed' % rec.get('outcome'), fails)
+
+        # Rebuilt from the results file alone: the timeout verdict survives the report path.
+        report_path = os.path.join(td, 'report.md')
+        _, file_rows, _, problems, _ = report_from_results(results_path, report_path)
+        _assert(not problems, 'the report of two measured stub harnesses was incomplete: %r' % problems, fails)
+        file_by = {row['harness']: row for row in file_rows}
+        _assert(file_by['stub-timeout']['per_task'].get(tid) == 'timed_out'
+                and file_by['stub-timeout']['first_run'] == 0 and file_by['stub-timeout']['assisted'] == 0,
+                'the report rebuilt from the file scored the timed-out session %r (%r/%r)'
+                % (file_by['stub-timeout']['per_task'].get(tid),
+                   file_by['stub-timeout']['first_run'], file_by['stub-timeout']['assisted']), fails)
+        _assert(file_by['stub-within-budget']['per_task'].get(tid) == 'first_run'
+                and file_by['stub-within-budget']['first_run'] == 1
+                and file_by['stub-within-budget']['assisted'] == 1,
+                'the report rebuilt from the file lost the within-budget first_run pass: %r'
+                % file_by['stub-within-budget']['per_task'].get(tid), fails)
+
+    for f in fails:
+        print('  FAIL ' + f)
+    if fails:
+        print('harness-compare: selftest-timeout FAILED')
+        return 1
+    print('harness-compare: selftest-timeout ok - timed_out: first_run=0 assisted=0 outcome=timed_out '
+          'attempt(timed_out=true, outcome=timed_out, leftover acceptance rc=0); '
+          'within-budget: first_run=1 assisted=1 outcome=first_run attempt(timed_out=false, outcome=passed)')
+    return 0
 
 
 def selftest(root):
@@ -4581,6 +4748,8 @@ def main():
     ap = argparse.ArgumentParser(description='Compare harnesses on our own seeded tasks against one fixed model.')
     ap.add_argument('--root', default=REPO)
     ap.add_argument('--selftest', action='store_true', help='stub model and stub harnesses; proves the pipeline')
+    ap.add_argument('--selftest-timeout', action='store_true',
+                    help='stub harnesses prove a session killed at its budget is recorded as a timeout, not a pass')
     ap.add_argument('--smoke', action='store_true', help='point each real harness at the stub model once')
     ap.add_argument('--only', default='', help='with --smoke: a comma list of harnesses to try')
     ap.add_argument('--preflight', action='store_true',
@@ -4660,6 +4829,8 @@ def main():
         for p in problems:
             print('  incomplete ' + p)
         return 0 if not problems else 1
+    if a.selftest_timeout:
+        return selftest_timeout(root)
     if a.selftest:
         return selftest(root)
     if a.smoke:
