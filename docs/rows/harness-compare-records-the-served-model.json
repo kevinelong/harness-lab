@@ -1,0 +1,15 @@
+{
+  "id": "harness-compare-records-the-served-model",
+  "title": "tools/harness-compare.py records served_model, requested_model, model_fallback and cached_input_tokens per attempt, so an arm served by a fallback model is never scored as the model it requested",
+  "acceptance": "python tools/gate-harness-compare-served-model.py must exit 0: python tools/harness-compare.py --selftest-served-model exits 0 over two stub arms and prints one line per arm carrying requested_model, served_model, model_fallback and cached_input_tokens - arm A (requested stub-requested, served stub-requested) reads requested_model=stub-requested served_model=stub-requested model_fallback=false, arm B (requested stub-requested, transcript names stub-fallback) reads served_model=stub-fallback model_fallback=true, both print cached_input_tokens; the attempt record carries the four fields; the gate also requires docs/evidence/harness-compare-served-model.md (recording the base measurement and both fixture outcomes) and first_run, timed_out and bugs_left still present in the scoring path",
+  "note": "Measured 2026-12-29 20:25 (HARNESS-NEWS-2026-12-29 section 7: tools/harness-compare.py has no served_model, requested_model, model_fallback or cached_input_tokens column; inspect_ai #7582 reports Mistral cached prompt tokens under input_tokens_cache_read; our config.yml retry.fallbackChains degrades slow, default and the vision-exp model to deepseek-flash, so a recorded arm can have been served by a different model than the one it names and nothing in the attempt record would show it). Contract: the arm's attempt record carries requested_model (what the harness was configured to ask for), served_model (the model the session transcript or model server actually names), model_fallback (true when the two differ) and cached_input_tokens (cached prompt tokens reported by the transcript or server, 0 when the provider does not report them, never folded into input tokens). The self-test stubs the two arms over one seeded task so no weights are loaded; it must not change the repository tree.",
+  "files": [
+    "tools/harness-compare.py",
+    "tools/gate-harness-compare-served-model.py",
+    "docs/evidence/harness-compare-served-model.md"
+  ],
+  "kind": "fix",
+  "size": "small",
+  "budget": 25,
+  "origin": "manager"
+}
