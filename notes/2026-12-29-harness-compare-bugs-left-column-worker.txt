@@ -5,8 +5,41 @@ Started: 2026-12-29 19:59
 
 ## What this turn changed
 
+- `tools/harness-compare.py`:
+  - Added `BUGS_REPORT_NAME = '.harness-compare-bugs.json'` and `bug_fields(copy)` / `read_reported_bugs(copy)`:
+    a review arm may report bugs as `{id, verify: command}` in its patched tree; a reported bug counts in
+    `bugs_left` and `bugs_verified` only when its verify command exits non-zero on that tree (verified left).
+    A passing verify command is reported but not left; an unchecked report is never counted in `bugs_left`.
+    `reported_vs_verified` is true when `bugs_reported != bugs_verified`.
+  - `ATTEMPT_FIELDS` now includes `bugs_reported`, `bugs_verified`, `bugs_left`, `reported_vs_verified`;
+    `Results.attempt` defaults them so every attempt record carries all four.
+  - `run_matrix` scores the report after each session and writes the four fields into the attempt record and the
+    row; `rows_from_results` rebuilds them from the file; the Markdown report table ends with the four columns.
+  - `BugsLeftStubHarness` and `--selftest-bugs-left`: arm A (3 reported, 1 verify fails on patched tree) and arm B
+    (2 reported, both verify pass) over one seeded task, with the tree byte-identical check.
+  - `first_run` and `timed_out` unchanged in the scoring path.
+- `docs/evidence/harness-compare-bugs-left.md`: base measurement (19:55, gate exit 1, no bugs_left concept,
+  gstack-evals #684 23 unchecked reports), change summary and both fixture outcomes.
+- `tools/gate-harness-compare-bugs-left.py`: pre-written by the claim; run unchanged.
+
 ## What was measured
+
+- Base: `python tools/gate-harness-compare-bugs-left.py` exit 1 (13 FAIL lines, `--selftest-bugs-left` exited 2);
+  no `bugs_left|bugs_reported|bugs_verified|reported_vs_verified` matches in HEAD:tools/harness-compare.py.
+- `python tools/harness-compare.py --selftest-bugs-left` exit 0:
+  arm A `bugs_reported=3 bugs_verified=1 bugs_left=1 reported_vs_verified=true`;
+  arm B `bugs_reported=2 bugs_verified=0 bugs_left=0 reported_vs_verified=true`.
+- `python tools/gate-harness-compare-bugs-left.py` exit 0 (`gate: OK`).
+- `python tools/check-docs.py --root .` exit 0.
+- `python tools/harness-compare.py --selftest-timeout` exit 0.
+- `python tools/harness-compare.py --selftest` exit 0 (223 s).
 
 ## Not done, and why
 
+- No real review arm was changed to emit `.harness-compare-bugs.json`; the contract is proven with stub arms.
+
 ## What is now fragile
+
+- The report table header is asserted in two places inside `--selftest`; adding a column requires updating both
+  strings (both were updated here and the full selftest passes).
+- Attempts from older results files lack the four fields; they read as `0/0/0/false`.
