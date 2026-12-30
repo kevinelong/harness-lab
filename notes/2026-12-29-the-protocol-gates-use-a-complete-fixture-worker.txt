@@ -5,8 +5,31 @@ Started: 2026-12-29 18:59
 
 ## What this turn changed
 
+- tools/gate-protocol-json.ps1: the passing fixture is now a complete temp repo - notes/ with a headed
+  note and INDEX.md, tools/check-skills-spec.py stub (JSON for default, exit 1 for --root), a known-bad
+  tools/fixtures/bad-skills fixture, and dashboard.html with a Generated stamp. The broken dashboard
+  fixture run is unchanged and still requires exit 1 naming dashboard.html.
+- tools/gate-protocol-python.ps1: added notes/ (headed note + INDEX.md) and dashboard.html with a Generated
+  stamp to its fixture; spec stub, supplied -Python wrapper, missing -Python and HARNESS_LAB_PYTHON checks
+  are unchanged.
+- docs/evidence/the-protocol-gates-use-a-complete-fixture.md: base and after runs plus dependent checks.
+
 ## What was measured
+
+- Base (19:02): gate-protocol-json.ps1 exit 1 (empty passing fixture missing notes/, spec checker,
+  dashboard.html); gate-protocol-python.ps1 exit 1 (fixture missing notes/ and dashboard.html).
+- After: gate-protocol-json.ps1 exit 0 ('gate: OK - protocol-check -Json emits ok/checks/failures for pass
+  and fail fixtures'); gate-protocol-python.ps1 exit 0 ('gate: OK - protocol-check used the supplied python
+  path and passed the fixture').
+- python tools/gate-protocol-absent-arms.py exit 0 (9 of 9); python tools/check-docs.py --root . exit 0
+  (381 files); python tools/check-task-set.py --root . exit 0 (95 rows, 12 tasks).
 
 ## Not done, and why
 
+- No version line: the repository states none.
+- notes/INDEX.md not regenerated (driver-owned, forbidden to edit here).
+
 ## What is now fragile
+
+- The JSON gate's fixture still relies on protocol-check.ps1 resolving a python interpreter from
+  HARNESS_LAB_PYTHON/PATH/default venv; it does not pin -Python itself.

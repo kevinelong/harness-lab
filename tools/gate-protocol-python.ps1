@@ -7,7 +7,7 @@ $fixture = Join-Path $env:TEMP ('protocol-python-gate-{0}' -f ([guid]::NewGuid()
 $marker = Join-Path $env:TEMP ('protocol-python-marker-{0}.txt' -f ([guid]::NewGuid().ToString('N').Substring(0, 8)))
 $wrapper = Join-Path $env:TEMP ('protocol-python-wrapper-{0}.cmd' -f ([guid]::NewGuid().ToString('N').Substring(0, 8)))
 try {
-    New-Item -ItemType Directory -Force -Path (Join-Path $fixture 'tools\fixtures\bad-skills') | Out-Null
+    New-Item -ItemType Directory -Force -Path (Join-Path $fixture 'tools\fixtures\bad-skills'), (Join-Path $fixture 'notes') | Out-Null
     $stub = @'
 import sys, json
 if '--root' in sys.argv:
@@ -15,8 +15,12 @@ if '--root' in sys.argv:
     sys.exit(1)
 print(json.dumps({"checked": 1, "errors": [], "warnings": []}))
 '@
-    [System.IO.File]::WriteAllText((Join-Path $fixture 'tools\check-skills-spec.py'), $stub, (New-Object System.Text.UTF8Encoding($false)))
-    [System.IO.File]::WriteAllText((Join-Path $fixture 'tools\fixtures\bad-skills\SKILL.md'), "# fixture`n", (New-Object System.Text.UTF8Encoding($false)))
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText((Join-Path $fixture 'tools\check-skills-spec.py'), $stub, $utf8)
+    [System.IO.File]::WriteAllText((Join-Path $fixture 'tools\fixtures\bad-skills\SKILL.md'), "# fixture`n", $utf8)
+    [System.IO.File]::WriteAllText((Join-Path $fixture 'notes\2026-01-01-fixture.md'), "# Fixture note`n`nbody`n", $utf8)
+    [System.IO.File]::WriteAllText((Join-Path $fixture 'notes\INDEX.md'), "# Index`n`n- 2026-01-01-fixture.md`n", $utf8)
+    [System.IO.File]::WriteAllText((Join-Path $fixture 'dashboard.html'), '<html><!-- Generated 2026-01-01 --></html>', $utf8)
 
     $py = $null
     $cmd = Get-Command python -ErrorAction SilentlyContinue
