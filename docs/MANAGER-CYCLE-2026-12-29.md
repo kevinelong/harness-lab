@@ -371,3 +371,36 @@
   `python tools/check-docs.py --root .` -> ok (753 md); `bun plan-state.ts sync` -> added 1 | pruned [];
   `plan-status.ps1 -Regenerate` -> view rewritten; `run-plan.ps1 -Preflight -DryRun` -> 2 released;
   `plan-status.ps1` -> pending 2 | running 1 | done 93 of 96; notes committed and pushed.
+
+## 19:45 (cycle 1 of 1, 20 min budget)
+
+- **No stop condition.** `nvidia-smi` answered twice 5 s apart (0 % / 1853 MiB both); free physical
+  34.03 GiB (35,678,356 KB); total virtual 71.95 GiB (75,451,132 KB), free virtual 21.19 GiB
+  (22,220,068 KB) -> commit headroom 21.19 GiB; no `llama-server` process; WSL no running
+  distributions; lock `logs/manager.pid` 81960 (this cycle); tree clean. Held PRs: none; review
+  PRs: none (`gh pr list --state open` -> `[]` on harness-lab, local-llm-lab, iimage, plan-loop).
+- **Ledgers (`plan-status.ps1`).** harness-lab pending 0 | running 0 | done 96 of 96 (dry;
+  `the-spec-baseline-accounts-for-its-findings` landed `997c173`); local-llm-lab pending 0 |
+  done 58 of 58 (dry); iimage pending 0 | done 237 of 237 (dry); zimage-native blocked 1 of 2
+  (`port-gaps` decide-fate, documented - not a checker defect); diagram-bench pending 1 frozen
+  (`noRounds` `C:\Users\kevin\ai_bench`, Q71). Fleet dry, nothing claimable, no repair row,
+  no merge, no checker defect.
+- **Fresh row 1** `the-notes-index-stays-fresh-when-a-note-lands` + `tools/gate-notes-index-fresh.py`:
+  notes/INDEX.md lists 120 of 124 notes; the four landed worker notes from today are missing and
+  `tools/protocol-check.ps1 -Repo .` exits 1 `FAIL notes/INDEX.md is stale (4 missing)`;
+  `tools/check-docs.py` has no index arm, so a row adding a note lands green with the protocol
+  gate red. Row regenerates the index and makes check-docs fail a stale index (naming b.txt),
+  passing a fresh fixture.
+- **Fresh row 2** `harness-compare-bugs-left-column` + `tools/gate-harness-compare-bugs-left.py`:
+  `tools/harness-compare.py` has no `bugs_left`/`reported_vs_verified` column (HARNESS-NEWS-2026-12-29
+  section 7; shortlist item 2 gstack-evals #684: 23 self-reported bugs unchecked). Row adds
+  `--selftest-bugs-left` over two stub arms (3 reported/1 verified -> bugs_left=1; 2 reported/0
+  verified -> bugs_left=0) plus an evidence file.
+- Both gates measured red at base (exit 1; 3 and 16 FAIL lines); `check-docs.py --root .` ok
+  (760 md); commit `4b12985` pushed (`git ls-remote origin master` == `4b12985`); `plan-state.ts
+  sync` added 2 -> pending 2 of 98; PLAN.json regenerated; preflight -> both **released**, next
+  is `harness-compare-bugs-left-column`.
+- Nightly: harness-lab pass 3 s, local-llm-lab pass 0.6 s; iimage FAIL `gate-installed-binary`
+  (Q78), app-driven pass 57.6 s. No new nightly failure.
+- Left for Kevin: Q78, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`, iimage wheel-storm
+  assertions.
