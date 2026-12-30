@@ -1,0 +1,15 @@
+{
+  "id": "harness-compare-bugs-left-column",
+  "title": "tools/harness-compare.py records a bugs_left column and a reported_vs_verified flag, so a review arm's self-reported bug count cannot stand as verified bugs left",
+  "acceptance": "python tools/gate-harness-compare-bugs-left.py must exit 0: python tools/harness-compare.py --selftest-bugs-left exits 0 over two stub arms and prints one line per arm carrying bugs_reported, bugs_verified, bugs_left and reported_vs_verified - arm A (3 reported, 1 verify command fails on its patched tree) reads bugs_reported=3 bugs_verified=1 bugs_left=1, arm B (2 reported, both verify commands pass on its patched tree) reads bugs_reported=2 bugs_verified=0 bugs_left=0 and reported_vs_verified is printed - the attempt record carries the four fields; the gate also requires docs/evidence/harness-compare-bugs-left.md (recording the base measurement and both fixture outcomes), that first_run and timed_out still exist in the scoring path, and python tools/check-docs.py --root . exits 0",
+  "note": "Measured 2026-12-29 19:55 (HARNESS-NEWS-2026-12-29 shortlist item 2, gstack-evals #684: /review left 151 vs plain 177 serious bugs on 30 PRs, same cost, half time, and 23 bugs /review reported about its own repairs went unchecked; section 7 measured: tools/harness-compare.py has no bugs_left or reported_vs_verified column, only first_run/assisted/passed): our gates record whether acceptance passed, never how many bugs are left, and a review arm's self-report is not a measurement. Contract: a review arm may report bugs as {id, verify: command}; a reported bug counts in bugs_left only when its verify command fails on the arm's patched tree (verified left), while a reported bug whose verify command passes is reported but not verified; each attempt carries bugs_reported, bugs_verified, bugs_left and reported_vs_verified. --selftest-bugs-left uses stub arms (no model), prints one line per arm with the four counts, and leaves the tree byte-identical.",
+  "files": [
+    "tools/harness-compare.py",
+    "tools/gate-harness-compare-bugs-left.py",
+    "docs/evidence/harness-compare-bugs-left.md"
+  ],
+  "kind": "fix",
+  "size": "small",
+  "budget": 25,
+  "origin": "manager"
+}

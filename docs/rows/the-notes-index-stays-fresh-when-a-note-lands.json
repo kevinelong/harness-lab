@@ -1,0 +1,15 @@
+{
+  "id": "the-notes-index-stays-fresh-when-a-note-lands",
+  "title": "notes/INDEX.md lists every note and tools/check-docs.py fails a stale index - tonight's four landed worker notes are indexed and protocol-check passes on the trunk",
+  "acceptance": "python tools/gate-notes-index-fresh.py must exit 0: notes/INDEX.md under notes/ lists every note file (README.md and INDEX.md excepted, zero missing); powershell -NoProfile -File tools/protocol-check.ps1 -Repo . exits 0 (its note arm prints 'notes/INDEX.md lists every note'); and tools/check-docs.py gains a notes-index arm measured by the gate - a temp repository whose notes/INDEX.md omits b.txt makes check-docs.py exit non-zero naming b.txt and INDEX, and the same fixture with b.txt listed exits 0, while tools/check-docs.py --root . exits 0",
+  "note": "Measured 2026-12-29 19:52 on the trunk (997c173): notes/INDEX.md is missing four notes written by today's landed rounds - 2026-12-29-harness-compare-records-a-timed-out-session-as-a-timeout-worker.txt, 2026-12-29-protocol-check-refuses-an-absent-arm-worker.txt, 2026-12-29-the-protocol-gates-use-a-complete-fixture-worker.txt, 2026-12-29-the-spec-baseline-accounts-for-its-findings-worker.txt - so tools/protocol-check.ps1 prints 'FAIL notes/INDEX.md is stale - run tools/notes-index.ps1 (4 missing)' and exits 1. The index tool exists (landed 1a893e7) and regenerates the file, but nothing in the per-row gate (check-docs.py) notices a stale index, so every row that writes a notes/ worker note leaves the protocol gate red until someone runs the tool by hand. Fix: regenerate notes/INDEX.md, and add the notes-index arm to tools/check-docs.py so a stale or missing index fails the row's own docs check, naming the missing note file.",
+  "files": [
+    "notes/INDEX.md",
+    "tools/check-docs.py",
+    "tools/gate-notes-index-fresh.py"
+  ],
+  "kind": "fix",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager"
+}
