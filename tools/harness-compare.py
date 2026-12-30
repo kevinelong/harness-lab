@@ -53,6 +53,14 @@ Row `the-harnesses-are-compared-on-our-tasks`. Every number a harness row carrie
      (`input_tokens_cache_read`, inspect_ai #7582; `cache_read_input_tokens`; `cached_tokens`), 0 when the provider
      reports none, and never folded into the `tokens` input count. Every attempt record carries all four fields;
      an attempt refused before any session ran records `served_model: null` and `cached_input_tokens: 0`.
+  9. **task_type**, **noop_control_noise**, **change** and **regressed_types** - every attempt record carries the
+     task's `task_type` (default `all`), and the report writes a per-type table of passed/total per harness and
+     type. A change is compared against repeated identical baseline runs: `noop_control_noise` is the largest
+     absolute total delta between those runs, and a change with |changed total - baseline total| <= that band is
+     `change=noise`; a task type that loses more than the band passes - even when the total is unchanged - is
+     `change=regressed_in_type` naming `regressed_types`. Measured 2026-12-30 (arXiv 2612.45641, 28,500 graded
+     conversations): a single before/after comparison called 52-73% of do-nothing changes a gain or a loss, while
+     per-task-type cells caught large planted regressions 96-100% of the time.
 
 The model is held fixed: one GGUF served by our own llama-server on one port, named in the report with its path,
 size, mtime and - on request - its sha256, plus the loader's build line.
@@ -83,6 +91,12 @@ own configured window - and nothing in the report said the arm had a smaller one
                `stub-requested`; arm B requests `stub-requested` and its transcript names `stub-fallback`; prints
                one line per arm carrying `requested_model`, `served_model`, `model_fallback` and
                `cached_input_tokens`, and the results attempts carry the four fields.
+  --selftest-controls
+               two stub experiments over repeated baseline runs and a changed run, each attempt carrying
+               `task_type`: arm A (no-op change; two baseline runs differ by one pass in type 'retail') reads
+               noop_control_noise=1 change=noise regressed_types=none; arm B (totals unchanged, one pass moves
+               from 'airline' to 'retail') reads noop_control_noise=0 change=regressed_in_type
+               regressed_types=airline, with per_type cells for both types. No model is loaded.
   --smoke      each real harness binary is pointed at the stub model once; the endpoint's request log proves
                the adapter's configuration reached the model. A harness that cannot speak this wire is named.
   --run        start llama-server on a GGUF, drive every harness over every task, append every finished
@@ -242,6 +256,17 @@ def load_tasks(root):
     if not tasks:
         raise SystemExit('harness-compare: tasks/ holds no task')
     return tasks
+
+
+def task_type(task):
+    """The task's type (e.g. 'retail', 'airline'), or 'all' when its manifest names none.
+
+    Per-type cells are what catch a regression confined to one task type, which a single total can cancel out:
+    measured 2026-12-30 (arXiv 2612.45641, 28,500 graded conversations): comparing totals alone caught such
+    regressions about 5% of the time while per-type cells caught large planted regressions 96-100% of the time.
+    """
+    value = task.get('task_type') if isinstance(task, dict) else None
+    return value.strip() if isinstance(value, str) and value.strip() else 'all'
 
 
 def strip_reference_fixes(root):
@@ -1800,6 +1825,7 @@ print('not reached')
 # function of this file.
 RESULTS_SCHEMA = 1
 ATTEMPT_FIELDS = ('harness', 'task', 'seed', 'outcome', 'tokens', 'seconds', 'timed_out',
+                  'task_type',
                   'bugs_reported', 'bugs_verified', 'bugs_left', 'reported_vs_verified',
                   'ties', 'judge_approved_wrong', 'judge_approved_checked',
                   'requested_model', 'served_model', 'model_fallback', 'cached_input_tokens')
@@ -1834,6 +1860,7 @@ class Results:
 
     def attempt(self, **fields):
         fields.setdefault('timed_out', False)
+        fields.setdefault('task_type', 'all')
         fields.setdefault('bugs_reported', 0)
         fields.setdefault('bugs_verified', 0)
         fields.setdefault('bugs_left', 0)
@@ -2035,6 +2062,107 @@ def latest_generation(attempts):
     return attempts
 
 
+def per_type_cells(per_task, task_types):
+    """Passed/total per task type from a row's per-task verdicts: {type: {passed, total}}.
+
+    A refused or never-run task is no score and stays out of its type's denominator; timed-out and failed tasks
+    count in the total and never as passed. A task whose type is unknown falls back to 'all'.
+    """
+    cells = {}
+    for tid, verdict in (per_task or {}).items():
+        if verdict is None or verdict == 'not run' or str(verdict).startswith('refused:'):
+            continue
+        ttype = task_types.get(tid) or 'all'
+        cell = cells.setdefault(ttype, {'passed': 0, 'total': 0})
+        cell['total'] += 1
+        if verdict in ('first_run', 'assisted'):
+            cell['passed'] += 1
+    return cells
+
+
+def run_score(attempts):
+    """One run's passed total and per-type cells, read from its attempt records alone.
+
+    A task passes when its latest generation's verdict is `first_run` or `assisted`. Records carry `task_type`
+    (default 'all'), so a results file alone rebuilds the per-type cells.
+    """
+    by_task = {}
+    kinds = {}
+    for record in attempts:
+        if record.get('kind', 'attempt') != 'attempt':
+            continue
+        tid = record.get('task')
+        by_task.setdefault(tid, []).append(record)
+        kinds[tid] = record.get('task_type') or 'all'
+    total = 0
+    per_type = {}
+    for tid, recs in by_task.items():
+        verdict = task_outcome(latest_generation(recs))
+        ttype = kinds.get(tid) or 'all'
+        cell = per_type.setdefault(ttype, {'passed': 0, 'total': 0})
+        if verdict == 'not run' or str(verdict).startswith('refused:'):
+            continue
+        cell['total'] += 1
+        if verdict in ('first_run', 'assisted'):
+            cell['passed'] += 1
+            total += 1
+    return {'total': total, 'per_type': per_type}
+
+
+def noop_control_noise(baseline_scores):
+    """The no-op control noise band: the largest absolute total delta between repeated identical baseline runs.
+
+    Measured 2026-12-30 (arXiv 2612.45641): with a 2-point threshold a single before/after comparison called
+    52-73% of do-nothing changes a gain or a loss. Two baseline runs that differ by one pass prove one task of
+    noise, so a changed run within that band is `noise`, not a win or a loss; one baseline run gives 0.
+    """
+    totals = [int(score.get('total') or 0) for score in baseline_scores]
+    if len(totals) < 2:
+        return 0
+    return max(abs(a - b) for a in totals for b in totals)
+
+
+def classify_change(baseline_scores, changed):
+    """Classify a changed run against repeated identical baseline runs.
+
+    A task type whose passed count drops by more than the no-op band is `regressed_in_type` even when the total is
+    unchanged - the regression a single total hides. Otherwise |changed total - baseline total| <= noise is
+    `noise`; a total below the band is `regressed` and above it `improved`.
+    """
+    noise = noop_control_noise(baseline_scores)
+    ref = baseline_scores[-1] if baseline_scores else {'total': 0, 'per_type': {}}
+    base_per = ref.get('per_type') or {}
+    changed_per = changed.get('per_type') or {}
+    regressed = []
+    improved = []
+    for ttype in sorted(set(base_per) | set(changed_per)):
+        delta = (changed_per.get(ttype, {}).get('passed', 0)
+                 - base_per.get(ttype, {}).get('passed', 0))
+        if delta < -noise:
+            regressed.append(ttype)
+        elif delta > noise:
+            improved.append(ttype)
+    delta_total = int(changed.get('total') or 0) - int(ref.get('total') or 0)
+    if regressed:
+        change = 'regressed_in_type'
+    elif abs(delta_total) <= noise:
+        change = 'noise'
+    elif delta_total < 0:
+        change = 'regressed'
+    else:
+        change = 'improved'
+    return {'change': change, 'noop_control_noise': noise, 'regressed_types': regressed,
+            'improved_types': improved, 'delta_total': delta_total}
+
+
+def per_type_cell(per_type):
+    """`airline:1/2,retail:2/2` - passed/total per type, sorted, or `none` when there are no cells."""
+    if not per_type:
+        return 'none'
+    return ','.join('%s:%d/%d' % (ttype, per_type[ttype]['passed'], per_type[ttype]['total'])
+                    for ttype in sorted(per_type))
+
+
 def pair_key(record):
     """The cell an attempt measured: (harness, task, seed). A different seed is a different measurement."""
     return (record.get('harness'), record.get('task'), record.get('seed'))
@@ -2219,6 +2347,7 @@ def rows_from_results(meta, records):
     """The report's rows, rebuilt from the results file: no task set, no model, no memory."""
     harness_meta = {}
     attempts = {}
+    task_types = {}
     for record in records:
         if record['kind'] == 'harness':
             # A resumed run that cannot start a harness NOW must not erase what the file already measured with
@@ -2229,6 +2358,7 @@ def rows_from_results(meta, records):
                 harness_meta[record['harness']] = record
         else:
             attempts.setdefault(record['harness'], {}).setdefault(record['task'], []).append(record)
+            task_types[record.get('task')] = record.get('task_type') or 'all'
     tasks = [{'id': tid} for tid in meta.get('tasks') or []]
     price_in = float(meta.get('price_in') or 0.0)
     price_out = float(meta.get('price_out') or 0.0)
@@ -2247,7 +2377,7 @@ def rows_from_results(meta, records):
         versions_seen = sorted(versions_seen)
         row = {'harness': name, 'version': ', '.join(versions_seen), 'versions': versions_seen, 'first_run': 0,
                'assisted': 0, 'minutes': 0.0, 'cost_usd': 0.0, 'tokens_in': 0, 'tokens_out': 0,
-               'sessions': 0, 'per_task': {}, 'unavailable': known.get('unavailable'),
+               'sessions': 0, 'per_task': {}, 'per_type': {}, 'unavailable': known.get('unavailable'),
                'bugs_reported': 0, 'bugs_verified': 0, 'bugs_left': 0, 'reported_vs_verified': False,
                'ties': 0, 'judge_approved_wrong': 0, 'judge_approved_checked': False,
                'requested_model': known.get('requested_model'), 'served_model': None,
@@ -2316,6 +2446,7 @@ def rows_from_results(meta, records):
                 row['assisted'] += 1
             elif verdict == 'assisted':
                 row['assisted'] += 1
+        row['per_type'] = per_type_cells(row['per_task'], task_types)
         if row['bugs_reported'] != row['bugs_verified']:
             row['reported_vs_verified'] = True
         if requested_models:
@@ -2450,7 +2581,7 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
         own_ctx = h.own_ctx()
         ctx_diff = ctx_mismatch(h.name, own_ctx, ctx)
         row = {'harness': h.name, 'version': version, 'timeout_s': budget, 'first_run': 0, 'assisted': 0, 'minutes': 0.0,
-               'cost_usd': 0.0, 'tokens_in': 0, 'tokens_out': 0, 'sessions': 0, 'per_task': {},
+               'cost_usd': 0.0, 'tokens_in': 0, 'tokens_out': 0, 'sessions': 0, 'per_task': {}, 'per_type': {},
                'bugs_reported': 0, 'bugs_verified': 0, 'bugs_left': 0, 'reported_vs_verified': False,
                'ties': 0, 'judge_approved_wrong': 0, 'judge_approved_checked': False,
                'requested_model': h.model_id, 'served_model': None, 'model_fallback': False,
@@ -2472,6 +2603,7 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
             continue
         for task in tasks:
             tid = task['id']
+            ttype = task_type(task)
             if skip_pairs and (h.name, tid, task['seed']) in skip_pairs:
                 row['per_task'][tid] = 'skipped (already measured)'
                 print('harness-compare: %-9s %-32s skipped (already measured)' % (h.name, tid))
@@ -2505,7 +2637,7 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                 row['per_task'][tid] = outcome
                 if results is not None:
                     results.attempt(harness=h.name, task=tid, seed=task['seed'], seed_sha256=seed_sha,
-                                    task_sha256=task_sha, version=version,
+                                    task_sha256=task_sha, version=version, task_type=ttype,
                                     session=1, prompt_tokens=prompt_tokens, tokenizer=tokenizer,
                                     outcome=outcome, tokens={'in': 0, 'out': 0}, seconds=0.0,
                                     changed=False, acceptance_rc=None,
@@ -2530,7 +2662,7 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                         row['per_task'][tid] = outcome
                         if results is not None:
                             results.attempt(harness=h.name, task=tid, seed=task['seed'], seed_sha256=seed_sha,
-                                            task_sha256=task_sha, version=version,
+                                            task_sha256=task_sha, version=version, task_type=ttype,
                                             session=2, prompt_tokens=prompt_tokens, tokenizer=tokenizer,
                                             outcome=outcome, tokens={'in': 0, 'out': 0}, seconds=0.0,
                                             changed=False, acceptance_rc=None,
@@ -2539,7 +2671,7 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                         print('harness-compare: %-9s %-32s %s' % (h.name, tid, outcome))
                         break
                 attempt = {'harness': h.name, 'task': tid, 'seed': task['seed'], 'seed_sha256': seed_sha,
-                           'task_sha256': task_sha, 'version': version,
+                           'task_sha256': task_sha, 'version': version, 'task_type': ttype,
                            'session': session, 'prompt_tokens': prompt_tokens, 'tokenizer': tokenizer}
                 env = h.env()
                 env['STUB_SESSION'] = str(session)
@@ -2650,6 +2782,7 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
             if tid not in row['per_task']:
                 row['per_task'][tid] = outcome
             print('harness-compare: %-9s %-32s %s' % (h.name, tid, row['per_task'][tid]))
+        row['per_type'] = per_type_cells(row['per_task'], {t['id']: task_type(t) for t in tasks})
         rows.append(row)
         h.close()
     return rows, measured
@@ -3061,6 +3194,23 @@ def render_report(meta, rows, tasks, price_in, price_out):
                 else:
                     cells.append(verdict)
         lines.append('| %s | %s |' % (task['id'], ' | '.join(cells)))
+    lines.append('')
+    lines.append('### Per task type')
+    lines.append('')
+    lines.append('Passed/total per harness and task type: a regression confined to one type can cancel out in the '
+                 'total, and a single before/after total calls a no-op change a win or a loss - only a per-type cell '
+                 'outside the no-op control band (the largest total delta between repeated identical baseline '
+                 'runs) is a change beyond noise.')
+    lines.append('')
+    lines.append('| harness | task_type | passed | total |')
+    lines.append('|---|---|---|---|')
+    for row in rows:
+        if row.get('unavailable'):
+            continue
+        per = row.get('per_type') or {}
+        for ttype in sorted(per):
+            lines.append('| %s | %s | %d | %d |'
+                         % (row['harness'], ttype, per[ttype]['passed'], per[ttype]['total']))
     lines.append('')
     refused = [(row['harness'], tid, verdict) for row in rows
                for tid, verdict in sorted(row.get('per_task', {}).items())
@@ -3502,6 +3652,145 @@ def selftest_judge(root):
         return 1
     print('harness-compare: selftest-judge ok - arm A: ties=1 judge_approved_wrong=1 '
           'judge_approved_checked=true; arm B: ties=0 judge_approved_wrong=0 judge_approved_checked=true')
+    return 0
+
+
+def selftest_controls(root):
+    """Prove --selftest-controls: a no-op control noise band and per-task-type cells, with no model loaded.
+
+    Two stub experiments over attempt records carrying `task_type`:
+      arm A - no-op change: two identical baseline runs over three 'retail' tasks differ by one pass (2/3 then
+              3/3), so noop_control_noise=1; the changed run matches the baseline (3/3), so |delta|=0 <= 1:
+              change=noise regressed_types=none.
+      arm B - planted regression confined to one type: two identical baseline runs (retail 1/2, airline 2/2) give
+              noop_control_noise=0; the changed run shifts one pass from airline to retail (retail 2/2, airline
+              1/2), totals unchanged (3 = 3): change=regressed_in_type regressed_types=airline, with per_type
+              cells printed for both types.
+    Also proves an attempt record carries task_type (default 'all') and the report writes a per-type table.
+    """
+    fails = []
+    before = snapshot(root)
+    expected = {
+        'arm-a': {'change': 'noise', 'noop_control_noise': 1, 'regressed_types': [],
+                  'per_type': {'retail': {'passed': 3, 'total': 3}}},
+        'arm-b': {'change': 'regressed_in_type', 'noop_control_noise': 0, 'regressed_types': ['airline'],
+                  'per_type': {'retail': {'passed': 2, 'total': 2},
+                               'airline': {'passed': 1, 'total': 2}}},
+    }
+    arms = {
+        'arm-a': {
+            'baselines': [
+                [('retail-1', 'retail', True), ('retail-2', 'retail', True),
+                 ('retail-3', 'retail', False)],
+                [('retail-1', 'retail', True), ('retail-2', 'retail', True),
+                 ('retail-3', 'retail', True)],
+            ],
+            'changed': [('retail-1', 'retail', True), ('retail-2', 'retail', True),
+                        ('retail-3', 'retail', True)],
+        },
+        'arm-b': {
+            'baselines': [
+                [('retail-1', 'retail', True), ('retail-2', 'retail', False),
+                 ('airline-1', 'airline', True), ('airline-2', 'airline', True)],
+                [('retail-1', 'retail', True), ('retail-2', 'retail', False),
+                 ('airline-1', 'airline', True), ('airline-2', 'airline', True)],
+            ],
+            'changed': [('retail-1', 'retail', True), ('retail-2', 'retail', True),
+                        ('airline-1', 'airline', True), ('airline-2', 'airline', False)],
+        },
+    }
+    outcomes = {}
+    with tempfile.TemporaryDirectory(prefix='harness-compare-controls-') as td:
+        def write_run(path, harness, specs):
+            results = Results(path)
+            meta = {'date': '2026-01-01', 'model': 'stub-model', 'model_info': '<stub-model>', 'build': 'stub',
+                    'port': 0, 'base_url': 'http://127.0.0.1:0', 'tasks': [tid for tid, _, _ in specs],
+                    'harnesses': [harness], 'ctx': 100000, 'timeout': 120, 'price_in': 0.0,
+                    'price_out': 0.0, 'machine': {}, 'override': False, 'tasks_named': True,
+                    'scratch': td}
+            write_run_header(results, meta)
+            for tid, ttype, passed in specs:
+                results.attempt(harness=harness, task=tid, seed='seed.py', seed_sha256='0' * 64,
+                                task_sha256='0' * 64, version='stub', task_type=ttype, session=1,
+                                prompt_tokens=10, tokenizer='chars',
+                                outcome='passed' if passed else 'failed',
+                                tokens={'in': 1, 'out': 1}, seconds=1.0, changed=True,
+                                acceptance_rc=0 if passed else 1)
+            results.end()
+            results.close()
+            _, records = load_results(path)
+            return [r for r in records if r.get('kind') == 'attempt']
+
+        for arm, spec in arms.items():
+            baseline_scores = []
+            for index, specs in enumerate(spec['baselines'], 1):
+                path = os.path.join(td, '%s-baseline-%d.jsonl' % (arm, index))
+                baseline_scores.append(run_score(write_run(path, 'harness-' + arm, specs)))
+            changed_path = os.path.join(td, '%s-changed.jsonl' % arm)
+            changed_attempts = write_run(changed_path, 'harness-' + arm, spec['changed'])
+            changed = run_score(changed_attempts)
+            verdict = classify_change(baseline_scores, changed)
+            outcomes[arm] = {'change': verdict['change'],
+                             'noop_control_noise': verdict['noop_control_noise'],
+                             'regressed_types': verdict['regressed_types'],
+                             'per_type': changed['per_type']}
+            _assert(outcomes[arm] == expected[arm],
+                    '%s: got %r, expected %r' % (arm, outcomes[arm], expected[arm]), fails)
+            types_by_task = {tid: ttype for tid, ttype, _ in spec['changed']}
+            for rec in changed_attempts:
+                _assert(rec.get('task_type') == types_by_task.get(rec['task']),
+                        '%s: the attempt record for %s carries task_type %r, expected %r'
+                        % (arm, rec['task'], rec.get('task_type'), types_by_task.get(rec['task'])), fails)
+
+            _, file_rows, _, _, report_path = report_from_results(
+                changed_path, os.path.join(td, '%s-report.md' % arm))
+            row = file_rows[0]
+            _assert(row.get('per_type') == changed['per_type'],
+                    '%s: the report rebuilt per_type %r, expected %r'
+                    % (arm, row.get('per_type'), changed['per_type']), fails)
+            with open(report_path, encoding='utf-8') as fh:
+                text = fh.read()
+            _assert('| harness | task_type | passed | total |' in text,
+                    '%s: the report does not write the per-type table header' % arm, fails)
+            for ttype, cell in sorted(changed['per_type'].items()):
+                _assert('| harness-%s | %s | %d | %d |' % (arm, ttype, cell['passed'], cell['total'])
+                        in text,
+                        '%s: the report per-type table is missing the %s cell' % (arm, ttype), fails)
+
+        # An attempt record written without task_type defaults to 'all', never missing.
+        default_path = os.path.join(td, 'default.jsonl')
+        results = Results(default_path)
+        write_run_header(results, {'date': '2026-01-01', 'model': 'stub-model', 'model_info': '<stub-model>',
+                                   'build': 'stub', 'port': 0, 'base_url': 'http://127.0.0.1:0',
+                                   'tasks': ['plain-task'], 'harnesses': ['harness-default'], 'ctx': 100000,
+                                   'timeout': 120, 'price_in': 0.0, 'price_out': 0.0, 'machine': {},
+                                   'override': False, 'tasks_named': True, 'scratch': td})
+        results.attempt(harness='harness-default', task='plain-task', seed='seed.py',
+                        outcome='passed', tokens={'in': 1, 'out': 1}, seconds=1.0)
+        results.end()
+        results.close()
+        _, records = load_results(default_path)
+        rec = [r for r in records if r.get('kind') == 'attempt'][0]
+        _assert(rec.get('task_type') == 'all',
+                'an attempt record written without task_type carries %r, expected all'
+                % rec.get('task_type'), fails)
+
+    after = snapshot(root)
+    _assert(after == before, '--selftest-controls changed the repository tree', fails)
+    for arm in ('arm-a', 'arm-b'):
+        out = outcomes.get(arm, {})
+        print('harness-compare: controls %s: change=%s noop_control_noise=%s regressed_types=%s per_type=%s'
+              % (arm, out.get('change'), out.get('noop_control_noise'),
+                 ','.join(out.get('regressed_types') or []) or 'none',
+                 per_type_cell(out.get('per_type') or {})))
+    for f in fails:
+        print('  FAIL ' + f)
+    if fails:
+        print('harness-compare: selftest-controls FAILED')
+        return 1
+    print('harness-compare: selftest-controls ok - arm A: noop_control_noise=1 change=noise '
+          'regressed_types=none; arm B: noop_control_noise=0 change=regressed_in_type '
+          'regressed_types=airline; per-type table and task_type on every attempt')
     return 0
 
 
@@ -5611,6 +5900,10 @@ def main():
     ap.add_argument('--selftest-served-model', action='store_true',
                     help='stub arms prove an arm served by a fallback model is recorded with served_model, '
                          'model_fallback and cached_input_tokens, never scored as the model it requested')
+    ap.add_argument('--selftest-controls', action='store_true',
+                    help='two stub experiments prove a no-op control noise band and per-task-type cells: arm A '
+                         'reads change=noise with noop_control_noise=1, arm B reads change=regressed_in_type '
+                         'with regressed_types=airline while its total is unchanged')
     ap.add_argument('--smoke', action='store_true', help='point each real harness at the stub model once')
     ap.add_argument('--only', default='', help='with --smoke: a comma list of harnesses to try')
     ap.add_argument('--preflight', action='store_true',
@@ -5709,6 +6002,8 @@ def main():
         return selftest_judge(root)
     if a.selftest_served_model:
         return selftest_served_model(root)
+    if a.selftest_controls:
+        return selftest_controls(root)
     if a.selftest:
         return selftest(root)
     if a.smoke:
