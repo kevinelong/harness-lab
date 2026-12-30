@@ -1,6 +1,6 @@
 # Harness comparison, 2026-12-29
 
-2 harness(es) - plain, omp - driven non-interactively against one fixed local model over 9 seeded tasks.
+3 harness(es) - plain, omp, opencode - driven non-interactively against one fixed local model over 9 seeded tasks.
 
 - **Model**: `Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf` (path=C:/Users/kevin/models/qwen4-35b-a3b-ud-iq2-xxs/UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf size=12396617824 mtime=2026-12-28 22:40:22 build=13762)
 - **Build**: version: 1.2.0-dev (build 13762, commit 5b90097e9)
@@ -17,6 +17,7 @@
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | plain | plain arm (one minimal session loop, no tools) | 9/9 | 4/9 (95% CI 0.137-0.788, n=9) | 4/9 (95% CI 0.137-0.788, n=9) | 10.03 | 2.51 | $0.0000 | 4559/393 | 1238 | 0.00 | not captured | 1238 |
 | omp | omp/19.8.16 | 9/9 | 8/9 (95% CI 0.518-0.997, n=9) | 8/9 (95% CI 0.518-0.997, n=9) | 48.53 | 6.07 | $0.0000 | 3608/2485 | 762 | 0.00 | not captured | 762 |
+| opencode | 1.15.4 | 0/9 | unavailable | unavailable | unavailable | unavailable | unavailable | 0/0 | unavailable | unavailable | unavailable | unavailable |
 
 ## Ranking refused
 
@@ -28,17 +29,21 @@ How a number is made: `first_run` is the count of tasks whose acceptance command
 
 `interruptions_per_task` divides the sum of each attempt's `interruptions` (approval prompts or check-ins) by the tasks that ran; `review_minutes` sums each attempt's post-hoc `review_minutes` (a person reading its diff); `cost_per_gate` divides tokens by acceptance gates passed. `interruptions` is counted from each session transcript (lines matching the approval-prompt markers in `tools/attention-fields.py`), so an arm configured to bypass approvals records a measured 0; `review_minutes` comes from the hand-recorded `--review-minutes` sidecar and those cells read `not captured` when no sidecar or key was given - a missing field is never shown as zero.
 
-| task | plain | omp |
-|---|---|---|
-| claims-gate-evidence-without-date | first_run | first_run |
-| claims-gate-missing-evidence | failed (no attempt) | first_run |
-| claims-gate-undated-claim | failed (no attempt) | first_run |
-| rows-gate-absolute-path | first_run | first_run |
-| rows-gate-bad-status | failed (no attempt) | first_run |
-| rows-gate-id-mismatch | first_run | first_run |
-| rows-gate-missing-files | failed (no attempt) | first_run |
-| tasks-gate-id-mismatch | first_run | first_run |
-| tasks-gate-missing-seed | failed (no attempt) | failed (no attempt) |
+| task | plain | omp | opencode |
+|---|---|---|---|
+| claims-gate-evidence-without-date | first_run | first_run | unavailable |
+| claims-gate-missing-evidence | failed (no attempt) | first_run | unavailable |
+| claims-gate-undated-claim | failed (no attempt) | first_run | unavailable |
+| rows-gate-absolute-path | first_run | first_run | unavailable |
+| rows-gate-bad-status | failed (no attempt) | first_run | unavailable |
+| rows-gate-id-mismatch | first_run | first_run | unavailable |
+| rows-gate-missing-files | failed (no attempt) | first_run | unavailable |
+| tasks-gate-id-mismatch | first_run | first_run | unavailable |
+| tasks-gate-missing-seed | failed (no attempt) | failed (no attempt) | unavailable |
+
+## Unavailable, and why
+
+- **opencode**: its sessions did not reach the fixed model: the server saw no tokens for a canary session (exit 1, 0.5 s), so any result would be another model or none at all
 
 ## Scratch
 

@@ -48,3 +48,7 @@
 {"ctx_config": 32768, "ctx_mismatch": null, "harness": "omp", "kind": "harness", "timeout_s": 900, "unavailable": null, "version": "omp/19.8.16"}
 {"acceptance_rc": 1, "changed": false, "harness": "omp", "interruptions": 0, "kind": "attempt", "outcome": "failed", "prompt_tokens": 162, "review_minutes": null, "seconds": 698.1357243061066, "seed": "seed.py", "seed_sha256": "edf4d9531ffc1e33c734977e40a67f5d332a7bfd86ad34acba9e9457c30cf2bd", "session": 1, "task": "tasks-gate-missing-seed", "task_sha256": "9af79ef0308d9dc93e5d9b9d94b0ab1857836f359a0b8c26f1b9af4c464c0595", "tokenizer": "tokenizer", "tokens": {"in": 462, "out": 607}, "version": "omp/19.8.16"}
 {"complete": true, "kind": "end"}
+{"harnesses": ["plain", "omp", "opencode"], "kind": "meta"}
+{"kind": "meta", "resumed_at": "2026-12-29T16:41:13", "resumed_from_attempts": 18}
+{"ctx_config": null, "ctx_mismatch": null, "harness": "opencode", "kind": "harness", "timeout_s": 900, "unavailable": "its sessions did not reach the fixed model: the server saw no tokens for a canary session (exit 1, 0.5 s), so any result would be another model or none at all", "version": "1.15.4"}
+{"complete": true, "kind": "end"}

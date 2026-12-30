@@ -1300,8 +1300,23 @@ class OpenCodeHarness(Harness):
         env['XDG_CONFIG_HOME'] = self.dir
         return env
 
+    def approve_flag(self):
+        """The auto-approve flag this opencode build accepts.
+
+        Measured 2026-12-29: the 8 GB laptop runs opencode 1.15.4, whose `run --help` lists
+        `--dangerously-skip-permissions` and no `--auto`; passing `--auto` made the canary exit 1 in 0.5 s
+        and the arm was reported unavailable. 1.17.15 (the desktop run) lists `--auto`. Ask the binary.
+        """
+        rc, out, _ = run_argv([self.binary(), 'run', '--help'], self.dir, timeout=60)
+        text = out or ''
+        if rc == 0 and re.search(r'--auto\b', text):
+            return '--auto'
+        if rc == 0 and re.search(r'--dangerously-skip-permissions\b', text):
+            return '--dangerously-skip-permissions'
+        return '--auto'
+
     def argv(self, prompt, cwd):
-        return [self.binary(), 'run', '--dir', cwd, '--auto', '-m', 'local/' + self.model_id, prompt]
+        return [self.binary(), 'run', '--dir', cwd, self.approve_flag(), '-m', 'local/' + self.model_id, prompt]
 
 
 class CodexHarness(Harness):
