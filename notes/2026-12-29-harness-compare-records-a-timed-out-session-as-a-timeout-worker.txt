@@ -1,0 +1,12 @@
+# tools/harness-compare.py records a session killed at its budget as a timeout - a timed-out session whose leftover tree passes acceptance is never scored first_run, assisted or passed - harness-compare-records-a-timed-out-session-as-a-timeout
+
+Task: harness-compare-records-a-timed-out-session-as-a-timeout
+Started: 2026-12-29 19:14
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
