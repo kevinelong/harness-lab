@@ -1,0 +1,12 @@
+# tools/harness-compare.py records ties and judge_approved_wrong per judge arm, so a judge that ties top scores or approves a wrong patch is counted rather than read as no regression - harness-compare-records-ties-and-wrong-approvals
+
+Task: harness-compare-records-ties-and-wrong-approvals
+Started: 2026-12-30 01:29
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
