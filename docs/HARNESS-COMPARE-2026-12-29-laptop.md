@@ -17,11 +17,13 @@
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | plain | plain arm (one minimal session loop, no tools) | 9/9 | 4/9 (95% CI 0.137-0.788, n=9) | 4/9 (95% CI 0.137-0.788, n=9) | 10.03 | 2.51 | $0.0000 | 4559/393 | 1238 | 0.00 | not captured | 1238 |
 | omp | omp/19.8.16 | 9/9 | 8/9 (95% CI 0.518-0.997, n=9) | 8/9 (95% CI 0.518-0.997, n=9) | 48.53 | 6.07 | $0.0000 | 3608/2485 | 762 | 0.00 | not captured | 762 |
-| opencode | 1.15.4 | 0/9 | unavailable | unavailable | unavailable | unavailable | unavailable | 0/0 | unavailable | unavailable | unavailable | unavailable |
+| opencode | 1.15.4 | 1/9 | 1/1 (95% CI 0.025-1.000, n=1) | 1/1 (95% CI 0.025-1.000, n=1) | 1.58 | 1.58 | $0.0000 | 469/22 | 491 | 0.00 | not captured | 491 |
 
 ## Ranking refused
 
 **No ranking is presented.** The best harness, `omp`, scored 8/9 first_run against the plain arm's 4/9 over 9 common task(s) - a lead of 4 task(s): 95% CI for the difference -0.270 to 0.860; the interval includes zero, so they are not separated and these results do not rank the harnesses.
+
+- `opencode` - too few common tasks (1 of 9, fewer than half the set)
 
 - `omp` - `omp`, scored 8/9 first_run against the plain arm's 4/9 over 9 common task(s) - 95% CI for the difference -0.270 to 0.860 includes zero: not separated
 
@@ -31,19 +33,15 @@ How a number is made: `first_run` is the count of tasks whose acceptance command
 
 | task | plain | omp | opencode |
 |---|---|---|---|
-| claims-gate-evidence-without-date | first_run | first_run | unavailable |
-| claims-gate-missing-evidence | failed (no attempt) | first_run | unavailable |
-| claims-gate-undated-claim | failed (no attempt) | first_run | unavailable |
-| rows-gate-absolute-path | first_run | first_run | unavailable |
-| rows-gate-bad-status | failed (no attempt) | first_run | unavailable |
-| rows-gate-id-mismatch | first_run | first_run | unavailable |
-| rows-gate-missing-files | failed (no attempt) | first_run | unavailable |
-| tasks-gate-id-mismatch | first_run | first_run | unavailable |
-| tasks-gate-missing-seed | failed (no attempt) | failed (no attempt) | unavailable |
-
-## Unavailable, and why
-
-- **opencode**: its sessions did not reach the fixed model: the server saw no tokens for a canary session (exit 1, 0.5 s), so any result would be another model or none at all
+| claims-gate-evidence-without-date | first_run | first_run | first_run |
+| claims-gate-missing-evidence | failed (no attempt) | first_run | not scored |
+| claims-gate-undated-claim | failed (no attempt) | first_run | not scored |
+| rows-gate-absolute-path | first_run | first_run | not scored |
+| rows-gate-bad-status | failed (no attempt) | first_run | not scored |
+| rows-gate-id-mismatch | first_run | first_run | not scored |
+| rows-gate-missing-files | failed (no attempt) | first_run | not scored |
+| tasks-gate-id-mismatch | first_run | first_run | not scored |
+| tasks-gate-missing-seed | failed (no attempt) | failed (no attempt) | not scored |
 
 ## Scratch
 
