@@ -1,0 +1,12 @@
+# The protocol gate's note arms pass on this repo: the index tool it names exists, notes/INDEX.md lists every note, and a setext heading counts as a heading - the-protocol-note-gate-passes
+
+Task: the-protocol-note-gate-passes
+Started: 2026-12-29 18:14
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
