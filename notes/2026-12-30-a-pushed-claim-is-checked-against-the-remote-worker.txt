@@ -5,8 +5,38 @@ Started: 2026-12-30 01:44
 
 ## What this turn changed
 
+- Added tools/check-pushed-claims.py: scans *.md under --root for
+  `PUSHED | branch: <name> | date: YYYY-MM-DD` claim lines (optional blockquote/list markers,
+  pipe-separated name: value fields, fenced code blocks ignored), compares
+  `git rev-parse --verify refs/heads/<branch>` with `git ls-remote origin refs/heads/<branch>`,
+  exits 1 naming the branch and both shas on mismatch or a branch missing on origin; exits 0
+  when all claims match or there are none. --selftest builds five temp fixture repos.
+- Kept the seeded tools/gate-pushed-claim-checker.py (a43fb07) unchanged; it runs the
+  selftest, its bare-origin/clone fixture (pushed clone exit 0; one unpushed commit exit 1
+  naming main), checks the evidence tokens and runs check-docs.
+- Added docs/evidence/pushed-claim-checker.md with the base measurement and fixture outcomes.
+- Regenerated notes/INDEX.md with tools/notes-index.ps1 so check-docs passes for this turn note.
+
 ## What was measured
+
+Base at 2cab3c5 (gate run on a `git archive HEAD` temp copy): exit 1, FAIL missing
+tools/check-pushed-claims.py, missing docs/evidence/pushed-claim-checker.md, stale
+notes/INDEX.md. `PUSHED |` grep found 0 claim lines (2 prose/table mentions); harness-lab
+local master 2cab3c5595b7 vs origin master d5e106cb1f95 (local ahead).
+python tools/check-pushed-claims.py --selftest -> exit 0, `selftest: 5/5`.
+python tools/gate-pushed-claim-checker.py -> exit 0 (`gate: OK - a pushed claim is checked
+against the remote branch tip`).
+python tools/check-docs.py --root . -> exit 0.
+python tools/check-pushed-claims.py --root . -> exit 0, no PUSHED claims on this tree.
 
 ## Not done, and why
 
+Nothing outstanding for this row. The checker is not wired into check-docs or the protocol
+gate; the row only asked for the tool, gate and evidence.
+
 ## What is now fragile
+
+Claim lines that are reworded (e.g. date not YYYY-MM-DD) stop being recognised and are
+silently ignored; the format is documented in MANAGER-CYCLE-2026-12-30.md and this note.
+The checker uses the origin remote and the current worktree's refs, so a claim about another
+repository or a non-origin remote is out of scope.
