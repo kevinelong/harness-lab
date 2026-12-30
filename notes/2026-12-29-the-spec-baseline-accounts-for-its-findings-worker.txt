@@ -5,8 +5,33 @@ Started: 2026-12-29 19:34
 
 ## What this turn changed
 
+- tools/spec-baseline.txt: added all 18 errors tools/check-skills-spec.py reports (16 anthropic-skills
+  pin 683bc88e, 1 agent-skills pin 1401c8b8, 1 superpowers pin 8ca22dba), each ` | accepted 2026-12-29:
+  <reason naming pack, pin and where the fix lives>`. Deleted the two stale entries (claude-api
+  description 1068 > 1024 - now 1017; template name 'template-skill' != directory 'template' - now
+  'template') and recorded the deletion in the header comment.
+- docs/evidence/spec-baseline-2026-12-29.md: evidence for the change, base-vs-after gate output,
+  fixture arm, protocol-check -SpecRoot arm, check-docs.
+
 ## What was measured
+
+- Base: python tools/gate-spec-baseline.py -> 10 checks, 3 failed (18 new, 2 stale, protocol-check
+  'not in spec-baseline.txt').
+- After: python tools/gate-spec-baseline.py -> 10 checks, 0 failed, exit 0 (18 accepted entries,
+  18 errors reported, 0 stale).
+- powershell -NoProfile -File tools/protocol-check.ps1 -Repo . -Json -> no 'not in spec-baseline.txt'
+  failure (remaining failures in the worktree: notes/INDEX.md stale, dashboard.html missing).
+- Known-bad fixture: check-skills-spec.py --root tools/fixtures/bad-skills -> exit 1, 3 errors;
+  protocol-check -SpecRoot tools/fixtures/bad-skills -> 'spec check: 3 error(s) not in
+  spec-baseline.txt (1 checked)'.
+- python tools/check-docs.py --root . -> exit 0 (385 markdown files).
+- python tools/check-claims.py --root . -> exit 0.
 
 ## Not done, and why
 
+No vendored pack edited, no pin moved: all 18 errors are pinned third-party text.
+
 ## What is now fragile
+
+spec-baseline.txt is exact-string matched against the live ~/.omp/vendor and ~/.omp/skills trees;
+an upstream pin move will resurface a finding as new or stale at the next protocol-check run.
