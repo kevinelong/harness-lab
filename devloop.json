@@ -328,6 +328,17 @@
       ],
       "sweep": "powershell -NoProfile -File scripts/gates.ps1",
       "note": "Registered 2026-12-23 together with the project's agent workflow (AGENTS.md, docs/rows, scripts/gates.ps1, state note CONTINUE-HERE.md). gates.ps1 runs the row-spec check, tools/check-race.sh (149 assertions), tools/check-scores.sh (27 assertions) and tools/check-release.sh offline; measured 2026-12-23: exit 0 in 3 s with the local toolchain and out/ built. dependencyStores toolchain+dl because the JDK/SDK are git-ignored 7 GiB stores linked into a worktree. version: none because the number lives in build.sh (major.minor scheme, mirrored in the manifest and asserted by check-release.sh) and the driver must not bump it. The public distribution repository kevinelong/score-android is not a separate loop project; releases are published from score-dist by hand."
+    },
+    {
+      "name": "swarm-lab",
+      "path": "C:\\Users\\kevin\\swarm-lab",
+      "test": "powershell -NoProfile -File scripts/gates.ps1",
+      "version": "version.py",
+      "budget": 60,
+      "branch": "main",
+      "requires": [],
+      "sweep": "powershell -NoProfile -File scripts/gates.ps1",
+      "note": "Registered 2026-12-30 as the evaluation lab for local multi-agent (swarm) architectures on one llama-server model load with -np N slots. gates.ps1 runs gate-version.ps1 and tools/check-rows.py; verified exit 0 at scaffold. Three rows with base-failing gates: swarm-task-set-and-external-scorer, swarm-runner-one-server-n-slots, single-agent-vs-planner-reviewer-baseline (version.py 0.1.1, private repo kevinelong/swarm-lab)."
     }
   ]
 }
