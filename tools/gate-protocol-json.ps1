@@ -12,7 +12,20 @@ function Invoke-JsonCheck([string]$repo) {
     return [pscustomobject]@{ code = $code; text = ($out -join "`n").Trim() }
 }
 try {
-    New-Item -ItemType Directory -Force -Path $fixture | Out-Null
+    New-Item -ItemType Directory -Force -Path (Join-Path $fixture 'notes'), (Join-Path $fixture 'tools\fixtures\bad-skills') | Out-Null
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText((Join-Path $fixture 'notes\2026-01-01-fixture.md'), "# Fixture note`n`nbody`n", $utf8)
+    [System.IO.File]::WriteAllText((Join-Path $fixture 'notes\INDEX.md'), "# Index`n`n- 2026-01-01-fixture.md`n", $utf8)
+    $specStub = @'
+import sys, json
+if '--root' in sys.argv:
+    sys.exit(1)
+print(json.dumps({"checked": 1, "errors": [], "warnings": []}))
+sys.exit(0)
+'@
+    [System.IO.File]::WriteAllText((Join-Path $fixture 'tools\check-skills-spec.py'), $specStub, $utf8)
+    [System.IO.File]::WriteAllText((Join-Path $fixture 'tools\fixtures\bad-skills\SKILL.md'), "# fixture`n", $utf8)
+    [System.IO.File]::WriteAllText((Join-Path $fixture 'dashboard.html'), '<html><!-- Generated 2026-01-01 --></html>', $utf8)
     $good = Invoke-JsonCheck $fixture
     if ($good.code -ne 0) { Write-Output ("gate: FAIL - passing fixture exited {0}: {1}" -f $good.code, $good.text); exit 1 }
     $goodObj = $null
