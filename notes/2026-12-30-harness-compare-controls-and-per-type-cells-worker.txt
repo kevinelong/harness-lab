@@ -5,8 +5,20 @@ Started: 2026-12-30 09:59
 
 ## What this turn changed
 
+- `tools/harness-compare.py`: `task_type` on every attempt record (`ATTEMPT_FIELDS`, `Results.attempt` default `'all'`, `run_matrix`); `per_type_cells()` and the report's `Per task type` passed/total table per harness and type; `run_score()`, `noop_control_noise()` and `classify_change()` (change=noise inside the band, change=regressed_in_type when a type loses more than the band even with an unchanged total); `--selftest-controls` over two stub experiments with no model load. `first_run`, `timed_out`, `bugs_left`, `ties` and `judge_approved_wrong` untouched in the scoring path.
+- `docs/evidence/harness-compare-controls-and-per-type-cells.md`: base measurement (gate red, exit 2 unrecognized, no tokens), the 52-73% / 96-100% source figures and both fixture outcomes.
+- `notes/INDEX.md`: regenerated with `tools/notes-index.ps1` (130 notes).
+
 ## What was measured
+
+- `python tools/harness-compare.py --selftest-controls`: exit 0; arm A `change=noise noop_control_noise=1 regressed_types=none per_type=retail:3/3`; arm B `change=regressed_in_type noop_control_noise=0 regressed_types=airline per_type=airline:1/2,retail:2/2`.
+- `python tools/gate-harness-compare-controls-and-per-type-cells.py`: exit 0 (`gate: OK`), including `check-docs.py --root .` exit 0.
+- Existing selftests: `--selftest-timeout`, `--selftest-bugs-left`, `--selftest-judge`, `--selftest-served-model` all exit 0; main `--selftest` exit 0 (12 tasks x 5 stub harnesses, 218 s).
 
 ## Not done, and why
 
+- No model was loaded; both control experiments are stub attempt-record fixtures as the row requires.
+
 ## What is now fragile
+
+- Task manifests in `tasks/` carry no `task_type` yet, so real runs record `all` until a manifest names a type; per-type cells only split once manifests carry `task_type`.
