@@ -45,3 +45,50 @@
   `plan-status.ps1 -Regenerate` -> view rewritten; `run-plan.ps1 -Preflight -DryRun` -> 1 released;
   `plan-status.ps1` -> pending 1 | running 0 | done 99 of 100; row + gate committed and pushed
   (`c29ba6a`); notes committed and pushed after this section.
+
+## 01:30 (cycle 2 of the day, 20 min budget)
+
+- **No stop condition.** nvidia-smi twice 5 s apart (12 % / 2002 MiB, 0 % / 2002 MiB); no llama-server
+  (idle ollama pair only); WSL Ubuntu Stopped; manager lock `logs/manager.pid` 54784 (this cycle).
+  No held PRs, no review PRs.
+- **Ledgers.** harness-lab running 1 | done 99 of 100 at start: round
+  `harness-compare-records-ties-and-wrong-approvals` claimed 01:29:21 by fleet-round tick 01:29:17
+  (driver pid 62872, worktree untouched); local-llm-lab dry 60 of 60 (01:00-era rows
+  `the-llamacpp-gate-names-b13810-and-its-readbacks` and
+  `the-hf-1230-uncensored-qwen4-and-glimmer-packs-are-recorded` landed 01:22:30, round 471 s exit 0);
+  iimage dry 237 of 237; zimage-native blocked 1 of 2 (`port-gaps` decide-fate, not a checker defect);
+  diagram-bench pending 1 frozen (`noRounds` ai_bench prefix, Q71).
+- **Fleet dry after the running row** (only frozen diagram-bench pending): no repair, no merge, no
+  prose head row to preflight.
+- **Trunk red seen and repaired:** `58de4cd plan: bookkeeping (claim and turn note)` committed the
+  claim note `notes/2026-12-30-harness-compare-records-ties-and-wrong-approvals-worker.txt` without
+  regenerating `notes/INDEX.md`, so check-docs (773 md) and protocol-check exited 1 on master at
+  01:34. `tools/notes-index.ps1` wrote 128 notes; check-docs ok; protocol-check
+  `{"ok":true,"checks":5,"failures":[]}`. Commit `2f77a60`, pushed. Same plan-loop bookkeeping defect
+  as 2026-12-29 20:45; filed **Q79** (plan-loop has no rows store; engine not edited).
+- **Queued 1 fresh row** (`a43fb07` pushed; `git ls-remote origin master` == `a43fb07`) from
+  HARNESS-NEWS-2026-12-29 shortlist #4, the remaining unqueued item (#1 key-shape scan, #2 bugs-left
+  column and the #5/#7 pieces already landed): `a-pushed-claim-is-checked-against-the-remote` +
+  `tools/gate-pushed-claim-checker.py`. Measured defect: arXiv 2612.43023 - 8 of 50 sampled incidents
+  had agent journals contradicted by system logs, including an "all code pushed" handoff with 2 of 3
+  repos unpushed; no checker verifies a pushed claim against the remote. Row adds
+  `tools/check-pushed-claims.py` (`--root`, `--selftest`): scans `*.md` under root for
+  `PUSHED | branch: <name> | date: YYYY-MM-DD` (fenced blocks ignored), compares
+  `git rev-parse refs/heads/<branch>` with `git ls-remote origin refs/heads/<branch>`, exit 1 naming
+  the branch and both shas on mismatch or missing, exit 0 when all match or none; `--selftest` over
+  five fixtures prints `selftest: 5/5`; evidence `docs/evidence/pushed-claim-checker.md`.
+- Base gate red: 2 FAIL (`tools/check-pushed-claims.py` missing, `docs/evidence/pushed-claim-checker.md`
+  missing); `check-docs.py --root .` ok (773 md); `gate-row-id-path.py` 9/9; `plan-state.ts sync`
+  added 1 -> pending 1 | running 1 of 101; `plan-status.ps1 -Regenerate` rewrote the view;
+  `run-plan.ps1 -Preflight -DryRun` -> **released** (gate FAIL `tools/check-pushed-claims.py is
+  missing`), next is the new row once the live round ends.
+- Nightly not re-read (no change known since 20:45: iimage FAIL `gate-installed-binary` Q78).
+- Left for Kevin: Q79 (plan-loop claim-note index defect, recurred), Q78, Q76/Q77, Q71, Q73, Q74,
+  zimage-native `port-gaps`, iimage wheel-storm assertions.
+- **Checks after last edit:** `python tools/gate-pushed-claim-checker.py` -> exit 1 (2 FAIL at base);
+  `python tools/gate-row-id-path.py` -> 9/9 exit 0; `python tools/check-docs.py --root .` -> ok
+  (773 md) exit 0; `tools/protocol-check.ps1 -Repo . -Json` -> ok true, 0 failures;
+  `bun plan-state.ts sync --repo C:/Users/kevin/harness-lab` -> added 1, pruned [];
+  `plan-status.ps1 -Regenerate` -> view rewritten; `run-plan.ps1 -Preflight -DryRun` -> 1 released;
+  `plan-status.ps1` -> pending 1 | running 1 | done 99 of 101; commits `2f77a60`, `a43fb07` pushed,
+  `git ls-remote origin master` = `a43fb07`; notes committed and pushed after this section.
