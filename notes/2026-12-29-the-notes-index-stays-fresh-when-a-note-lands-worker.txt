@@ -1,0 +1,12 @@
+# notes/INDEX.md lists every note and tools/check-docs.py fails a stale index - tonight's four landed worker notes are indexed and protocol-check passes on the trunk - the-notes-index-stays-fresh-when-a-note-lands
+
+Task: the-notes-index-stays-fresh-when-a-note-lands
+Started: 2026-12-29 20:14
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
