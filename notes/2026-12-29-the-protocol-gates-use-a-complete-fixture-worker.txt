@@ -1,0 +1,12 @@
+# gate-protocol-json.ps1 and gate-protocol-python.ps1 build a complete fixture so they pass with absent-arm Fail - the-protocol-gates-use-a-complete-fixture
+
+Task: the-protocol-gates-use-a-complete-fixture
+Started: 2026-12-29 18:59
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
