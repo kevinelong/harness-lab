@@ -404,3 +404,39 @@
   (Q78), app-driven pass 57.6 s. No new nightly failure.
 - Left for Kevin: Q78, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`, iimage wheel-storm
   assertions.
+
+## 20:15 (cycle 1 of 1, 20 min budget)
+
+- **No stop condition.** `nvidia-smi` answered twice 5 s apart (0 % / 1896 MiB, 3 % / 1896 MiB of 12227);
+  free physical 34,942,688 KB -> 33.32 GiB; total virtual 75,451,132 KB, free virtual 20,799,220 KB
+  -> commit headroom 19.84 GiB; no `llama-server` process; WSL no running distributions; lock
+  `logs/manager.pid` 89004 (this cycle's manager-loop); tree clean. Held PRs: none; review PRs: none
+  (`gh pr list --state open` -> `[]` on harness-lab, local-llm-lab, iimage, plan-loop).
+- **Ledgers (`plan-status.ps1`).** harness-lab pending 0 | running 1 | done 97 of 98 at start - round
+  `the-notes-index-stays-fresh-when-a-note-lands` claimed 20:14:54 by fleet-round (driver pid 77652 live,
+  untouched); local-llm-lab pending 0 | done 58 of 58 (dry); iimage pending 0 | done 237 of 237 (dry);
+  zimage-native blocked 1 of 2 (`port-gaps`, decide-fate documented 12-14, work handed to iimage - not a
+  checker defect); diagram-bench pending 1 frozen (noRounds, Q71).
+- **Claimability.** Nothing pending outside the live round and the frozen diagram-bench row; no repair
+  row, no merge, no checker defect.
+- **Queued 1 fresh row** in harness-lab from HARNESS-NEWS-2026-12-29 section 7
+  ("`tools/harness-compare.py`: no `cached_input_tokens`, `served_model` column"):
+  `harness-compare-records-the-served-model` + `tools/gate-harness-compare-served-model.py`, commit
+  `62f6ce7` pushed (`git ls-remote origin master` == `62f6ce7`). At base `harness-compare.py
+  --selftest-served-model` exits 2 (unrecognized argument), no `served_model`/`requested_model`/
+  `model_fallback`/`cached_input_tokens` in the source, evidence file missing; config
+  `retry.fallbackChains` degrades slow/default/vision-exp to deepseek-flash, so a recorded arm can have
+  been served by a different model than it names (also inspect_ai #7582 cached prompt tokens). Row adds
+  `--selftest-served-model` over two stub arms (A: requested stub-requested served stub-requested
+  `model_fallback=false`; B: transcript names stub-fallback `model_fallback=true`; both print
+  `cached_input_tokens`). Gate red at base: exit 1, 13 FAIL lines; `check-docs.py --root .` ok (764 md);
+  `gate-row-id-path.py` ok (9/9); `plan-state.ts sync` added 1 -> pending 1 of 99; PLAN.json regenerated;
+  preflight -> **released** (next is the new row).
+- Nightly: not re-read this cycle (no new failure change known from 19:45; iimage `gate-installed-binary`
+  remains Q78).
+- Left for Kevin: Q78, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`, iimage wheel-storm assertions.
+- **Checks after last edit:** `python tools/gate-harness-compare-served-model.py` -> exit 1 (red at base);
+  `python tools/check-docs.py --root .` -> ok (764 md); `python tools/gate-row-id-path.py` -> 9/9;
+  `plan-state.ts sync` -> added 1; `plan-status.ps1 -Regenerate` -> view rewritten;
+  `run-plan.ps1 -Preflight -DryRun` -> 1 released; `plan-status.ps1` -> pending 1 | running 1 | done 97
+  of 99; notes committed and pushed.
