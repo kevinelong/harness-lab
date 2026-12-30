@@ -1,0 +1,12 @@
+# tools/harness-compare.py needs a no-op control arm and per-task-type cells, because a single before/after run called 52-73% of do-nothing changes a win or a loss while per-type cells caught planted regressions 96-100% of the time - harness-compare-controls-and-per-type-cells
+
+Task: harness-compare-controls-and-per-type-cells
+Started: 2026-12-30 09:59
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
