@@ -1,0 +1,12 @@
+# A pushed claim in a note is checked against the remote branch tip, so an unpushed local commit cannot sit behind a handoff that says all code is pushed - a-pushed-claim-is-checked-against-the-remote
+
+Task: a-pushed-claim-is-checked-against-the-remote
+Started: 2026-12-30 01:44
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
