@@ -1,0 +1,15 @@
+{
+  "id": "the-protocol-gates-use-a-complete-fixture",
+  "title": "gate-protocol-json.ps1 and gate-protocol-python.ps1 build a complete fixture so they pass with absent-arm Fail",
+  "acceptance": "powershell -NoProfile -File tools/gate-protocol-json.ps1 and powershell -NoProfile -File tools/gate-protocol-python.ps1 both exit 0 after protocol-check-refuses-an-absent-arm: their passing fixtures carry notes/ (a headed note + INDEX.md), a spec checker stub that rejects its known-bad fixture, and a dashboard.html with a Generated stamp; the json gate's broken dashboard fixture still exits 1 naming dashboard.html, and the python gate still proves the supplied/HARNESS_LAB_PYTHON interpreter is used and that a missing -Python path is named in the failure",
+  "note": "Measured 2026-12-29 after protocol-check.ps1 made absent arms Fail: tools/gate-protocol-json.ps1 exit 1 ('passing fixture exited 1: notes/ directory is missing ... spec checker is missing ... dashboard.html is missing') because its passing fixture is an empty temp dir; tools/gate-protocol-python.ps1 exit 1 (fixture has the spec stub and bad-skills fixture but no notes/ and no dashboard.html, so two arms now fail). Both gates were declared under earlier rows and could not be edited by the absent-arm row; they need complete passing fixtures to test their JSON and -Python contracts.",
+  "files": [
+    "tools/gate-protocol-json.ps1",
+    "tools/gate-protocol-python.ps1"
+  ],
+  "kind": "fix",
+  "size": "small",
+  "budget": 20,
+  "origin": "worker",
+  "status": "pending"
+}
