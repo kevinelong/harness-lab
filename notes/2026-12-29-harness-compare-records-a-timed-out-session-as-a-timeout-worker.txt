@@ -5,8 +5,40 @@ Started: 2026-12-29 19:14
 
 ## What this turn changed
 
+- tools/harness-compare.py: TIMEOUT_MARKER + output_timed_out() read the marker run_argv already
+  appends; run_matrix checks it before refusal detection and before acceptance, sets the per-task
+  outcome to 'timed_out', writes a results attempt with timed_out=true, outcome='timed_out',
+  acceptance_rc=null, and breaks (no acceptance pass, no first_run/assisted count, no assisted
+  session). ATTEMPT_FIELDS now includes timed_out, and Results.attempt defaults it to false, so all
+  attempt records carry the flag. task_outcome returns 'timed_out' for a timed-out attempt so the
+  report rebuilt from the results file keeps the verdict.
+- tools/harness-compare.py: added --selftest-timeout with TimeoutStubHarness (mode slowfix: applies
+  fix.py then sleeps 120 s against an 8 s budget) and StubHarness('stub-within-budget', 'fix'),
+  asserting the live rows, the attempt records, the leftover tree's acceptance rc, and the report
+  rebuilt from the file alone.
+- docs/evidence/harness-compare-timeout-scoring.md: base measurement (passed = acc_rc == 0 at base
+  :2148, marker ignored), change summary, both fixture outcomes, checks run.
+
 ## What was measured
+
+- Base (19:15): python tools/gate-harness-compare-timeout.py exit 1 (--selftest-timeout exited 2
+  unrecognized argument; evidence file missing; no timed_out concept).
+- After: python tools/harness-compare.py --selftest-timeout exit 0 (16.0 s): stub-timeout -> per_task
+  timed_out, first_run=0, assisted=0, attempt timed_out=true outcome=timed_out, leftover acceptance
+  rc=0; stub-within-budget -> per_task first_run, first_run=1, assisted=1, attempt timed_out=false
+  outcome=passed.
+- python tools/harness-compare.py --selftest exit 0 (3m42s, 12 tasks x 5 stub harnesses).
+- python tools/gate-harness-compare-timeout.py exit 0; python tools/check-docs.py --root . exit 0
+  (383 markdown files).
 
 ## Not done, and why
 
+- No version line: the repository states none.
+- No real harness or model run: the row is proven with the stub model server and stub harnesses.
+
 ## What is now fragile
+
+- A timeout is terminal for the task: run_matrix breaks on a timeout and does not offer the assisted
+  session, so a task whose first session timed out counts as attempted with 0 first_run/assisted.
+- A marker string in harness output would be misread as a timeout; TIMEOUT_MARKER is appended only by
+  run_argv and is the single source.
