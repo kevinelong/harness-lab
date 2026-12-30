@@ -16,13 +16,13 @@
 | harness | version | attempted | first_run | assisted | minutes | min/solved task | cost_usd | tokens in/out | tokens/solved task | interruptions_per_task | review_minutes | cost_per_gate |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | plain | plain arm (one minimal session loop, no tools) | 9/9 | 4/9 (95% CI 0.137-0.788, n=9) | 4/9 (95% CI 0.137-0.788, n=9) | 10.03 | 2.51 | $0.0000 | 4559/393 | 1238 | 0.00 | not captured | 1238 |
-| omp | omp/19.8.16 | 8/9 | 8/8 (95% CI 0.631-1.000, n=8) | 8/8 (95% CI 0.631-1.000, n=8) | 36.89 | 4.61 | $0.0000 | 3146/1878 | 628 | 0.00 | not captured | 628 |
+| omp | omp/19.8.16 | 9/9 | 8/9 (95% CI 0.518-0.997, n=9) | 8/9 (95% CI 0.518-0.997, n=9) | 48.53 | 6.07 | $0.0000 | 3608/2485 | 762 | 0.00 | not captured | 762 |
 
 ## Ranking refused
 
-**No ranking is presented.** The best harness, `omp`, scored 8/8 first_run against the plain arm's 4/8 over 8 common task(s) - a lead of 4 task(s): 95% CI for the difference -0.212 to 0.843; the interval includes zero, so they are not separated and these results do not rank the harnesses.
+**No ranking is presented.** The best harness, `omp`, scored 8/9 first_run against the plain arm's 4/9 over 9 common task(s) - a lead of 4 task(s): 95% CI for the difference -0.270 to 0.860; the interval includes zero, so they are not separated and these results do not rank the harnesses.
 
-- `omp` - `omp`, scored 8/8 first_run against the plain arm's 4/8 over 8 common task(s) - 95% CI for the difference -0.212 to 0.843 includes zero: not separated
+- `omp` - `omp`, scored 8/9 first_run against the plain arm's 4/9 over 9 common task(s) - 95% CI for the difference -0.270 to 0.860 includes zero: not separated
 
 How a number is made: `first_run` is the count of tasks whose acceptance command exited 0 after the harness's first session, with no help; `assisted` counts tasks that passed after a second session handed the failing gate's output; `minutes` is wall clock of the sessions this tool started; `cost_usd` is tokens from the server's `/metrics` counters times the tariff above; `min/solved task` and `tokens/solved task` divide those totals by the tasks the arm solved - acceptance passing on either session - and a failed attempt stays in the numerator, so the arm that needed a retry shows the retry.
 
@@ -38,7 +38,7 @@ How a number is made: `first_run` is the count of tasks whose acceptance command
 | rows-gate-id-mismatch | first_run | first_run |
 | rows-gate-missing-files | failed (no attempt) | first_run |
 | tasks-gate-id-mismatch | first_run | first_run |
-| tasks-gate-missing-seed | failed (no attempt) | not scored |
+| tasks-gate-missing-seed | failed (no attempt) | failed (no attempt) |
 
 ## Scratch
 

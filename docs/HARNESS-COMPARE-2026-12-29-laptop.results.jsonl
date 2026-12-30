@@ -44,3 +44,7 @@
 {"ctx_config": 32768, "ctx_mismatch": null, "harness": "omp", "kind": "harness", "timeout_s": 900, "unavailable": null, "version": "omp/19.8.16"}
 {"acceptance_rc": 0, "changed": true, "harness": "omp", "interruptions": 0, "kind": "attempt", "outcome": "passed", "prompt_tokens": 160, "review_minutes": null, "seconds": 129.93934798240662, "seed": "seed.py", "seed_sha256": "f72a907f7f0aa4283b9b668ef9f702d3847855bdd70959152a01d0ab995e7921", "session": 1, "task": "tasks-gate-id-mismatch", "task_sha256": "8908ad7375a4e8aa0f61435f4e93ae0de0b8d7934dcd467d2d5778ec3897cf6e", "tokenizer": "tokenizer", "tokens": {"in": 352, "out": 111}, "version": "omp/19.8.16"}
 {"complete": true, "kind": "end"}
+{"kind": "meta", "resumed_at": "2026-12-29T16:27:03", "resumed_from_attempts": 17}
+{"ctx_config": 32768, "ctx_mismatch": null, "harness": "omp", "kind": "harness", "timeout_s": 900, "unavailable": null, "version": "omp/19.8.16"}
+{"acceptance_rc": 1, "changed": false, "harness": "omp", "interruptions": 0, "kind": "attempt", "outcome": "failed", "prompt_tokens": 162, "review_minutes": null, "seconds": 698.1357243061066, "seed": "seed.py", "seed_sha256": "edf4d9531ffc1e33c734977e40a67f5d332a7bfd86ad34acba9e9457c30cf2bd", "session": 1, "task": "tasks-gate-missing-seed", "task_sha256": "9af79ef0308d9dc93e5d9b9d94b0ab1857836f359a0b8c26f1b9af4c464c0595", "tokenizer": "tokenizer", "tokens": {"in": 462, "out": 607}, "version": "omp/19.8.16"}
+{"complete": true, "kind": "end"}
