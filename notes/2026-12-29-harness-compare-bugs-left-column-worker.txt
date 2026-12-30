@@ -1,0 +1,12 @@
+# tools/harness-compare.py records a bugs_left column and a reported_vs_verified flag, so a review arm's self-reported bug count cannot stand as verified bugs left - harness-compare-bugs-left-column
+
+Task: harness-compare-bugs-left-column
+Started: 2026-12-29 19:59
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
