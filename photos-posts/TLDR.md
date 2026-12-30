@@ -1,14 +1,17 @@
 # Phone screenshots — TL;DR (work in progress)
 
-**298 phone captures** (2026-10-04 → 2026-12-28): the original 85-item window (Oct 4–Nov 11) was
+**300 phone captures** (2026-10-04 → 2026-12-29): the original 85-item window (Oct 4–Nov 11) was
 pulled 2026-11-12, 102 more (Nov 12–Dec 19) were pulled 2026-12-20, 14 more (Dec 20–21)
 were pulled 2026-12-21, **91 more (Dec 21 07:40 → Dec 28 06:53)** were pulled 2026-12-28 as
-Pull 4, and **6 more (Dec 28 06:59:34 → 07:13:38)** were pulled 2026-12-29 as Pull 5.
-**241 of 298 triaged** (`001`-`241`): **64** AI/LLM sidecars and **177** skipped non-AI
-captures (see `SKIPPED.md`); **57 remain untriaged** (`242`-`298`). `042`-`085` cleared 2026-12-28
+Pull 4, **6 more (Dec 28 06:59:34 → 07:13:38)** were pulled 2026-12-29 as Pull 5, and
+**2 more (Dec 29 7:58:28 PM and 8:40:16 PM)** were pulled 2026-12-30 as Pull 6.
+**278 of 300 triaged** (`001`-`276`, `299`, `300`): **76** AI/LLM sidecars and **202** skipped non-AI
+captures (see `SKIPPED.md`); **22 remain untriaged** (`277`-`298`). `042`-`085` cleared 2026-12-28
 (6 kept, 38 skipped); `202`-`217` cleared 2026-12-28 (2 kept — 204, 212 — 14 skipped);
 `218`-`229` cleared 2026-12-29 (7 kept — 220, 221, 224, 225, 226, 228, 229 — 5 skipped);
-`230`-`241` cleared 2026-12-29 (7 kept — 230, 232, 233, 234, 235, 238, 241 — 5 skipped).
+`230`-`241` cleared 2026-12-29 (7 kept — 230, 232, 233, 234, 235, 238, 241 — 5 skipped);
+`242`-`253` cleared 2026-12-30 (5 kept — 243, 245, 248, 252, 253 — 7 skipped);
+`254`-`276` and `299`-`300` cleared 2026-12-30 (7 kept — 255, 259, 262, 264, 268, 270, 300 — 18 skipped).
 
 Numbering: `001`-`085` are newest-first within the Oct 4–Nov 11 pull; `086`-`187` are newest-first
 within the Nov 12–Dec 19 pull; `188`-`201` are newest-first within the Dec 20–21 pull; `202`-`292`
@@ -86,6 +89,18 @@ included. `SKIPPED.md` records what was rejected and why.
 | 235 | `sahilverma.ai` (AI Threads) | Fermion Research compressed Inkling-2-Mini 10.87x to **4.8 GB**, keeping 98.8% accuracy across 9 benchmarks, 102 tok/s on a fanless MacBook Air | Compression claim on a tracked model (154/155); no method or benchmark names |
 | 238 | Android terminal | llama-cli on gemma-4 E4B ultra-uncensored-heretic Q4_K_M (same model as 212): 4.6 tok/s prompt / 1.9 tok/s generation; `-cnv` invalid and `--color` needs an explicit value in this build | Phone-class slot + version-specific flag contract failing loudly |
 | 241 | Android llama.cpp log | 794 tokens at **0.06 tok/s** (16,293 ms/token), 12,960,659 ms total (~3.6 h), prompt 3.35 tok/s, 2,901 graphs reused | A slow local worker that never errors — timeout-only budgets read it as slow model, not stalled |
+| 243 | Android chat UI (llama-server on phone) | llmfan46/gemma-4-E4B-it-ultra-uncensored-heretic Q4_K_M on 127.0.0.1:8080: "What is your knowledge cutoff date" → "January 2025"; 258 tokens / 1 min 2 s = 4.13 tk/s | Phone-class local chat rate; model self-reports Jan 2025 cutoff |
+| 245 | Android Termux llama.cpp log | gemma-4-E4B-it-ultra-uncensored-heretic Q4_K_M: load 3.2 s, n_threads=4, n_ctx 2048; warnings 212 `'</s>'` and 50 `'<|tool_response>'` not control-type, `'</s>'` removed from EOG; 100 tokens at 8.21 tk/s | Tokenizer-package warning on heretic GGUF; phone-class speed |
+| 248 | Android Termux llama.cpp log | Huihui-Qwen3.5-9B-abliterated Q4_K_M: KleidiAI "no kernel for tensor type q5_K" (kernels for Q4_0, Q4_K, Q8_0, Q6_K); n_slots=4 / kv_unified=true despite `-np 1`; prompt 0.69 tk/s | KleidiAI quant-type gap + slot flag behavior on phone |
+| 252 | Android Termux llama.cpp log | `-hf ...:Q4_K_M` → `gguf_init_from_file: failed to open GGUF file ''` + `exactly one out of metadata, path_model, and file must be defined`; repo file list (Q4_K_M, Q5_K_S, Q6_K, Q8_0, f16, mmproj) | `-hf` shorthand failure in phone llama-server (then loaded) |
+| 253 | Android Termux llama.cpp log | igorls/gemma-4-12B-it-qat-q4_0-unquantized-heretic Q4_0: control-token warnings 212 `'</s>'`, 50 `'<|tool_response>'`, `'</s>'` removed from EOG; `-c 2048` | Stop-token/EOS caveat on a QAT heretic gemma-4 12B GGUF |
+| 255 | Android Termux llama-server log | prithivMLmods/gemma-4-26B-A4B-Heretic-Stable Q2_K on phone: loads in 56 s, then prompt processing **0.23 → 0.42 tok/s** (16 tokens in 38.26 s); KleidiAI **no kernel for q2_K**; `-c 1024` still `n_slots=4 kv_unified=true` | Phone-class prefill wall on a 26B-A4B; q2_K unaccelerated; a slow worker a timeout-only budget reads as a stall (241) |
+| 259 | Android Termux `pkg` | `llama-cpp 1.2.0` aarch64 + `libandroid-spawn 0.3`; package note: old/low-end **ARMv8.0** devices should pass `-nr`/`--no-repack` (`LLAMA_ARG_REPACK=0`); `-hf` download of gemma-4-26B-A4B Q2_K to 47% | A flag contract a harness would not know: repack is a speedup on new cores, a slowdown on old |
+| 262 | X thread (`simplifyinai`) + HF card | LoyalAI `loyal-6gb`: Qwen3.8-27B compressed to a **6.16 GB ternary GGUF (-1/0/+1)**, 8.7x vs BF16 (53.8 GB), claimed 96% of agent-task performance, full 262K, thinking + tools; first checkpoint, still training | Testable envelope: ternary weights + a 262K claim that the 264 KV table shows is not free |
+| 264 | X thread (`rajatpatnaik`) + chart | **262K KV cache swings 20x**: Muse-Glimmer-1.5-30B UD-Q5_K_M **3.6 GB KV / 23.2 GB total (index 74.2, #7)**; Qwen4-35B-A3B Q8_0 5.7 GB / 44.9 GB / 61.7; Qwen3.8-27B Q8_0 **18.4 GB KV (20.4x) / 47.6 GB / 48.3**; DeepSeek-V4.1-Flash Q2_K_XL 0.9 GB / 201.3 GB / 82.1; HF OpenEvals 2026-12-24; macOS defaults to ~75% GPU RAM | Pick a 16 GB slot by KV size, not parameter count; same silent cap family as 005 (4k context) |
+| 268 | X post (`delost`, Dec 9) | "Harness, Loops and Graphs: How to Build AI Agents That Actually Finish the Job" — hook only: same model/prompt/documents, one report ships three invented citations, the other checks unsupported claims, retrieves evidence, repairs the draft | A dated pointer to harness/loops/graphs as layers; the same claim as g-harness-evals #84 (deterministic reconciler ties orchestration) |
+| 270 | Hugging Face model page | `harness-hub/Qwen4-35B-A3B-opencode-adapted`: PEFT/Safetensors adapter trained with TRL `grpo`/`async-grpo` + LoRA on Qwen4-35B-A3B, apache-2.0, tags **opencode / harness-adapter / harbor / reasoning-effort**; 198 downloads last month | First **harness-adapted model** in the queue: training the model for a harness vs changing the skill text around an unadapted one |
+| 300 | X thread (`flhh` > AI Threads) + Basalt console | Qwen4-35B-A3B-NVFP4, **Basalt v0.12.0**, RTX 5070 Ti 16 GB, Ryzen 5 5600X, 64 GB RAM, Debian 13 headless: **302.6 t/s avg / 496.8 t/s peak**; attached console readout **151.4 tok/s** last request | Full local-serving row on one consumer card; headline and screenshot disagree (as in 232); NVFP4 only, no ctx or tool-call rate |
 
 ## What crosses them
 
@@ -115,14 +130,20 @@ included. `SKIPPED.md` records what was rejected and why.
 
 ## Status
 
-`001`-`241` done (**298 captures pulled: 64 sidecars, 177 skipped, 57 untriaged**; `142`-`153`
+`001`-`253` done (**298 captures pulled: 69 sidecars, 184 skipped, 45 untriaged**; `142`-`153`
 triaged 2026-12-24: 4 kept, 8 skipped; `154`-`165` triaged 2026-12-25: 3 kept — 154, 155, 160 —
 9 skipped; `166`-`177` triaged 2026-12-26: 2 kept — 167, 170 — 10 skipped; `178`-`187` and
 `040`-`041` triaged 2026-12-27: 4 kept — 181, 187, 040, 041 — 8 skipped; `042`-`085` and
 `202`-`217` triaged 2026-12-28: 8 kept — 043, 044, 051, 052, 053, 057, 204, 212 — 52 skipped;
 `218`-`229` triaged 2026-12-29: 7 kept — 220, 221, 224, 225, 226, 228, 229 — 5 skipped;
-`230`-`241` triaged 2026-12-29: 7 kept — 230, 232, 233, 234, 235, 238, 241 — 5 skipped).
-**57 remain untriaged** (`242`-`298`). The 2026-12-28 Google Photos check found the album's
+`230`-`241` triaged 2026-12-29: 7 kept — 230, 232, 233, 234, 235, 238, 241 — 5 skipped;
+`242`-`253` triaged 2026-12-30: 5 kept — 243, 245, 248, 252, 253 — 7 skipped;
+`254`-`276` and `299`-`300` triaged 2026-12-30: 7 kept — 255, 259, 262, 264, 268, 270, 300 — 18 skipped).
+**22 remain untriaged** (`277`-`298`). **Pull 6 taken 2026-12-30:** the album's top labels are
+Dec 29, 2026, 8:40:16 PM and 7:58:28 PM, downloaded to `raw/299.jpg` and `raw/300.jpg` (entries
+appended to `raw/manifest.json`, kept in `raw/manifest-part8.json`); the 4-photo Dec 29 9:05:03 PM
+"Photo Stack" recorded earlier was not among the labels the album listed in this pass and was not
+pulled. The 2026-12-28 Google Photos check found the album's
 newest tile at **Dec 28, 2026, 6:53:14 AM** — 91 captures dated Dec 21 07:40 → Dec 28 06:53,
 pulled as Pull 4. The Dec 22-27 checks had reported no captures newer than Dec 21 6:17:11 AM;
 those 91 are in the album now (corrected in the README, 2026-12-28). The **2026-12-29** checks:
@@ -133,4 +154,6 @@ as **Pull 5 = `raw/293.jpg`-`raw/298.jpg`**, and triaged `230`-`241` (7 kept —
 234, 235, 238, 241 — 5 skipped). The 4:04:32 PM label was not among the album labels found in
 this pass; 293-298 are the six items newer than `raw/202.jpg`.
 Nothing in Google Photos was modified; the album auto-archives after 30 days, so `raw/` is the
-durable copy.
+durable copy. 2026-12-30 check: album reachable via relay; two Dec 29 captures pulled as Pull 6
+(`299`, `300`) and the Dec 29 stack was not listed today; triaged `242`-`253` and `254`-`276` +
+`299`-`300` (12 kept, 25 skipped); 22 untriaged remain (`277`-`298`).

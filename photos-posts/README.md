@@ -95,9 +95,25 @@ the relay tab's in-page fetch (entries appended to `raw/manifest.json`, kept in
 235, 238, 241 — and 5 skipped). The 4:04:32 PM label recorded earlier was not among the labels
 found in this pass.
 
-**298 of 298 pulled; 241 triaged** (`001`-`241`): **64** AI/LLM sidecars and **177** skipped
-non-AI captures (see `SKIPPED.md`); **57 remain untriaged** (`242`-`298`). `TLDR.md` carries the
-synthesis and the table.
+**2026-12-30:** album checked through the relay (tab opened via `browser.open` with `app: relay`);
+triage covered the local `242`-`253` (12 captures, all Android Termux llama.cpp logs/chat,
+Dec 25 12:51-1:25 AM): **5 kept** (243, 245, 248, 252, 253) and **7 skipped** (242, 244, 246,
+247, 249, 250, 251).
+
+**2026-12-30 (end-of-window pass) — Pull 6:** the album's top labels read **Dec 29, 2026,
+8:40:16 PM** and **7:58:28 PM** (the next label is Dec 28 7:13:38 AM = `raw/293.jpg`), so
+**2 newer items** were downloaded to `raw/299.jpg` and `raw/300.jpg` at `=w1600` via the relay
+tab's in-page fetch (entries appended to `raw/manifest.json`, kept in `raw/manifest-part8.json`;
+numbered newest-first within the new window: 299 = 8:40:16 PM, 300 = 7:58:28 PM). The
+"Photo Stack - Dec 29, 2026, 9:05:03 PM - 4 photos in sequence" recorded by the earlier check
+was **not listed** among the album's labels in this pass and was not pulled. Triage covered
+`254`-`276` and `299`-`300` (25 captures): **7 kept** (255, 259, 262, 264, 268, 270, 300) and
+**18 skipped** (254, 256, 257, 258, 260, 261, 263, 265, 266, 267, 269, 271, 272, 273, 274, 275,
+276, 299).
+
+**300 of 300 pulled; 278 triaged** (`001`-`276`, `299`, `300`): **76** AI/LLM sidecars and
+**202** skipped non-AI captures (see `SKIPPED.md`); **22 remain untriaged** (`277`-`298`).
+`TLDR.md` carries the synthesis and the table.
 
 Each kept item gets `<NNN>.md` alongside with transcription, notes, links and branches; non-AI
 items go to `SKIPPED.md` by number and category so coverage stays auditable.

@@ -416,3 +416,17 @@ Dated, appended rather than woven into the rows above, so a row's original readi
   installing smaller empowered teams); no control, no numbers. Applies here: our `PLAN.json`
   measures output and predictability; the open PM-axis question is whether any output is judged
   by an outcome rather than by a gate. `HARNESS-NEWS-2026-12-29.md` §8.
+- **2026-12-30 — Simon Willison: read, moved, still no instrument.** In-window: *"Jarvis"*
+  (**2026-12-30T01:28:11Z**, a note), OpenAI's Skydive voice-controlling Bambu Studio on his Mac
+  to model and print a described 3D object — a tool boundary moving, not a harness measurement;
+  plus two quote posts (Helen Toner 12:44Z, Amos Wenger 01:19Z) and *"Datasette video advent
+  calendar retrospective"* (2026-12-29T20:24:35Z). No test, gold case, control or comparison;
+  row answered **no instrument** for the fifteenth scan. `HARNESS-NEWS-2026-12-30.md` §7.
+- **2026-12-30 — Gergely Orosz: read, moved in window, no harness claim.** *"Creating your own
+  luck in the tech industry with swyx"* (**Dec 30, 2026**, 1h32m, co-published with
+  Latent.Space, posted 16:11:37Z): swyx on learning in public, software engineering at 30, betting
+  early on AI engineering, passing up Anthropic and Vercel. No dollar-per-outcome figure and no
+  harness measurement; the in-window episode is a career conversation, so the row's question
+  (*what are teams actually paying for, in harness terms*) gets **no new claim**. Sponsors in the
+  free part name Anthropic/NYT/Harvey/Cognition as turbopuffer customers; no control or number.
+  `HARNESS-NEWS-2026-12-30.md` §7.

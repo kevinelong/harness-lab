@@ -183,10 +183,38 @@ Every number is accounted for. Anything not listed here has a sidecar `<NNN>.md`
 | 237 | 2026-12-25 06:37 | Android llama.cpp launch screen: gemma-4 E4B ultra-uncensored-heretic Q4_K_M, no numbers | setup screen (same run as 238/241) |
 | 239 | 2026-12-25 06:35 | Android terminal, earlier frame of 238 (alias rewrite, `-cnv` invalid argument) | duplicate view (see 238.md) |
 | 240 | 2026-12-25 06:13 | Android: llama-server listening 127.0.0.1:8080, n_threads=4, n_ctx=2048, blank browser page | setup screen (same run as 238/241) |
+| 242 | 2026-12-25 01:25 | Android llama.cpp log: mid-run timings of the gemma-4 E4B heretic session (prompt eval 94 tok 69.95 s = 1.34 tk/s; eval 44 tok 29.1 s = 1.48 tk/s); tokenizer warnings `'</s>' 212`, `'<|tool_response>' 50` | duplicate detail of 243/245 |
+| 244 | 2026-12-25 01:19 | Android llama.cpp log tail: E4B heretic n_gen 279, prompt eval 22 tok 8.33 s, eval 258 tok 61.6 s = 4.11 tk/s, graphs reused 256 | duplicate detail of 243/245 |
+| 246 | 2026-12-25 01:07 | Android llama.cpp log: Qwen3.5-9B-abliterated Q4_K_M prompt 15 tok 14.12 s = 1.06 tk/s; KleidiAI q5_K warning | duplicate of 248 session |
+| 247 | 2026-12-25 01:04 | Android llama.cpp log: same Qwen3.5-9B-abliterated session with `--no-mmproj -np 1`, prompt 15 tok 11.75 s | duplicate of 248 session |
+| 249 | 2026-12-25 00:59 | Android llama.cpp log: `-hf` empty-path error + download, n_slots=4 kv_unified true, prompt 11 tok 15.93 s = 0.69 tk/s | duplicate of 248/250/252 |
+| 250 | 2026-12-25 00:58 | Android llama.cpp log: `-hf` failed to open '' then download; n_slots=4 kv_unified true | duplicate of 248/252 |
+| 251 | 2026-12-25 00:55 | Android llama.cpp log: `-hf` metadata error then download progress 27% | duplicate of 252 |
+| 254 | 2026-12-25 00:48 | Android llama.cpp log: first launch of 253's gemma-4-12B-heretic Q4_0 (`-t 4 -c 2048 -fa on --port 8080`), `failed to open GGUF file ''`, control-token warnings 212/50 | duplicate detail of 253 |
+| 256 | 2026-12-25 00:36 | Android llama.cpp log: launch screen of 255 (`-hf prithivMLmods/gemma-4-26B-A4B-Heretic-Stable-GGUF:Q2_K --no-mmproj -t 4 -c 1024 -fa on`) | duplicate view (see 255.md) |
+| 257 | 2026-12-25 00:32 | Android Termux `free -h` + `pgrep -a llama-server`: Mem 10Gi total / 5.1Gi used / 389Mi free; Swap 15Gi / 1.5Gi; no server running | setup screen (same session as 255) |
+| 258 | 2026-12-25 00:30 | Android browser: "This site can't be reached" FAILED_TO_CONNECT at 127.0.0.1:8080 | setup screen |
+| 260 | 2026-12-24 23:46 | Android Settings "Device care": battery 82%, storage 690.7 GB / 1 TB, memory 7.1 GB / 12 GB | non-AI device screen |
+| 261 | 2026-12-24 23:18 | "About phone" screen: device name, model, serial, phone numbers, IMEIs | personal device info (identifiers; not transcribed) |
+| 263 | 2026-12-24 23:15 | X thread (rami.krispin.ds): Fermion Neutrino-2 compression of Inkling-2-Mini (4.8 GB, 10.87x, 98.8% accuracy, 131K context) | duplicate of 235 |
+| 265 | 2026-12-24 23:08 | X thread (`_imfakhr`): "best AI models you can run locally on your Mac" size ladder (16 GB Qwen3.5-9B .. 512 GB DeepSeek-V4.1/Mistral 5 Flash), up to 348 tok/s | recommendation list, no quant/runner/measurement |
+| 266 | 2026-12-24 22:59 | X thread + figure: Neutrino-2 again (4.8 GB, 98.8% accuracy, 2,073 tok/s on one H100, 131K in 6.3 GB RAM, 82.2% MMLU-Pro in the figure) | duplicate detail of 235 |
+| 267 | 2026-12-24 20:00 | Photograph of a tabletop of music cassette tapes (1-of-1 viewer) | photograph / music |
+| 269 | 2026-12-24 16:03 | Hugging Face card (via X): dgdevel/Gryphe-Gemma-4-31B-StyleTune-GGUF, apache-2.0, tags GGUF/gemma4/creative-writing/style-tune | model card announcement, no numbers |
+| 271 | 2026-12-24 14:41 | AI-chat answer + CDC chart: U.S. live births to mothers aged 50+ by decade (0.004% 1940s -> 0.032% 2024) | health statistics (non-lab) |
+| 272 | 2026-12-24 00:37 | Old YouTube comments (9y) about a pen (Zebra F-301) under an ink-drawing video | non-AI |
+| 273 | 2026-12-23 17:36 | LinkedIn message from Jeff Finlay: coaching offer, five free one-hour sessions Dec 28-31 | personal message / advertisement |
+| 274 | 2026-12-23 17:36 | LinkedIn sponsored ad: Johns Hopkins / Great Learning "Certificate Program in Agentic AI" | advertisement |
+| 275 | 2026-12-23 17:34 | LinkedIn "Who's visited your Page" visitor list | non-AI (analytics UI) |
+| 276 | 2026-12-23 17:33 | LinkedIn "Who's visited your Page" visitor list, earlier frame | duplicate of 275 |
+| 299 | 2026-12-29 20:40 | LinkedIn post (Bob Thomas): "MAINFRAME HISTORY - IBM System/360 Model 85 announced January 30, 1968" with a vintage photo | historical computing photo |
 
-**298 captures pulled; 241 triaged** (`001`-`241`): 64 kept with sidecars, 177 skipped here;
-**57 remain untriaged** (`242`-`298`; 293-298 pulled 2026-12-29 as Pull 5).
+**300 captures pulled; 278 triaged** (`001`-`276`, `299`, `300`): 76 kept with sidecars, 202 skipped here;
+**22 remain untriaged** (`277`-`298`; `293`-`298` pulled 2026-12-29 as Pull 5, `299`-`300` pulled 2026-12-30 as Pull 6).
 `042`-`085` triaged 2026-12-28 (38 skipped, 6 kept: 043, 044, 051, 052, 053, 057).
 `202`-`217` triaged 2026-12-28 (14 skipped, 2 kept: 204, 212).
 `218`-`229` triaged 2026-12-29 (5 skipped; 7 kept: 220, 221, 224, 225, 226, 228, 229).
 `230`-`241` triaged 2026-12-29 (5 skipped: 231, 236, 237, 239, 240; 7 kept: 230, 232, 233, 234, 235, 238, 241).
+`242`-`253` triaged 2026-12-30 (7 skipped: 242, 244, 246, 247, 249, 250, 251; 5 kept: 243, 245, 248, 252, 253).
+`254`-`276` triaged 2026-12-30 (17 skipped: 254, 256, 257, 258, 260, 261, 263, 265, 266, 267, 269, 271, 272, 273, 274, 275, 276; 6 kept: 255, 259, 262, 264, 268, 270).
+`299`-`300` triaged 2026-12-30 (1 skipped: 299; 1 kept: 300).
