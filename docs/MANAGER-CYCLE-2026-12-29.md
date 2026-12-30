@@ -300,3 +300,35 @@
   (Q78), app-driven pass 57.6 s. No fresh PR, nothing left uncommitted.
 - Left for Kevin: Q78, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`, iimage wheel-storm
   assertions.
+
+## 18:30 (cycle 1 of 1, 20 min budget)
+
+- **No stop condition.** `nvidia-smi` answered twice 5 s apart (0 % / 1980 MiB, 2 % / 1980 MiB); free
+  physical 30.89 GiB; total virtual 71.95 GiB, free virtual 20.43 GiB -> commit headroom above 4 GiB;
+  no `llama-server` process; WSL Stopped; lock `logs/manager.pid` 93784 (this cycle). Held PRs: none;
+  review PRs: none.
+- **Ledgers (`plan-status.ps1`).** harness-lab pending 1 | done 92 of 93 at start (`the-protocol-note-gate-passes`
+  landed `1a893e7` at 18:21; head `the-spec-baseline-accounts-for-its-findings`); local-llm-lab
+  pending 0 | running 1 | done 57 of 58 (`the-latest-llamacpp-tag-b13810-is-benchmarked-on-the-qwen-pack`
+  claimed 17:59:51, driver 65948, left alone - rounds.ps1 owns it); zimage-native blocked 1 of 2
+  (`port-gaps` decide-fate, documented - not a checker defect); iimage pending 0 | done 237 of 237;
+  diagram-bench frozen (Q71). Every other readable queue pending 0.
+- **Claimability.** `run-plan.ps1 -Repo harness-lab -Preflight -DryRun` ->
+  `the-spec-baseline-accounts-for-its-findings` **released** (gate FAIL: 18 new spec errors not in
+  baseline). No repair row needed, no merge, no checker defect.
+- **Queued 1 fresh harness-lab row** from HARNESS-NEWS-2026-12-29 §7's measured line "the arms that
+  Pass on absence remain at lines 30, 57, 115", reproduced 18:34: `tools/protocol-check.ps1 -Repo
+  <temp dir with an empty tools\ folder> -Json` printed `{"ok":true,"checks":3,"failures":[]}` exit 0
+  - `no notes/ directory in this repo`, `no spec checker in this repo`, `no dashboard in this repo`
+  all Pass when absent, so a wrong -Repo path reads as a clean repo (README rule 7 shape).
+  Row `protocol-check-refuses-an-absent-arm` + `tools/gate-protocol-absent-arms.py`: the arms Fail
+  naming the missing path, and a minimal complete fixture (headed note + INDEX.md, a stub spec
+  checker that parses JSON and refuses its known-bad fixture silently - stderr under
+  `ErrorActionPreference Stop` crashed the script mid-probe, measured) must still exit 0. Gate red
+  at base: 4 of 9 failed; complete fixture and check-docs green. Commit `d03678a` pushed
+  (`git ls-remote origin master` == `d03678a`); `plan-state.ts sync` added 1 -> pending 2 of 94;
+  PLAN.json regenerated; preflight after commit -> both pending rows **released**, next is the new row.
+- Nightly: harness-lab pass 3 s, local-llm-lab pass 0.6 s; iimage FAIL `gate-installed-binary`
+  (Q78) + app-driven pass 57.6 s.
+- Left for Kevin: Q78, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`, iimage wheel-storm
+  assertions. Nothing merged, nothing blocked changed.
