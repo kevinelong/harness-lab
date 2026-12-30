@@ -1,0 +1,12 @@
+# tools/protocol-check.ps1 fails, naming the path, when notes/, tools\check-skills-spec.py or dashboard.html is absent - it does not Pass on absence - protocol-check-refuses-an-absent-arm
+
+Task: protocol-check-refuses-an-absent-arm
+Started: 2026-12-29 18:44
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
