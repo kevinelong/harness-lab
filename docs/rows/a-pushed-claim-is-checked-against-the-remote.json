@@ -1,0 +1,15 @@
+{
+  "id": "a-pushed-claim-is-checked-against-the-remote",
+  "title": "A pushed claim in a note is checked against the remote branch tip, so an unpushed local commit cannot sit behind a handoff that says all code is pushed",
+  "acceptance": "python tools/gate-pushed-claim-checker.py must exit 0: python tools/check-pushed-claims.py --selftest exits 0 over five fixture repositories and prints 'selftest: 5/5' (local==remote with a claim passes; local ahead of remote with a claim exits 1 naming the branch; no claim exits 0; a claim inside a fenced code block is ignored even when local is ahead; a claim for a branch absent on the remote exits 1); the gate's own fixture runs the checker on a clone pushed to a bare origin (exit 0) and on the same clone with one unpushed commit (exit 1, output names the branch); docs/evidence/pushed-claim-checker.md records the base measurement and the fixture outcomes; python tools/check-docs.py --root . exits 0. A claim line is 'PUSHED | branch: <name> | date: YYYY-MM-DD' (optional blockquote/list markers; fields pipe-separated name: value) in any *.md under --root; claims inside fenced code blocks are ignored; the checker compares git rev-parse refs/heads/<branch> with git ls-remote origin refs/heads/<branch> and exits 0 only when they are the same sha.",
+  "note": "Measured 2026-12-30 01:36 (HARNESS-NEWS-2026-12-29 shortlist #4 and section 7: arXiv 2612.43023 sampled 50 incidents where agent journals/retrospectives were contradicted by system logs in 8, including an 'all code pushed' handoff with 2 of 3 repos unpushed; our notes/, docs/STATE-* and manager memos are agent-written records and no checker verifies a pushed claim against the remote). Contract: tools/check-pushed-claims.py [--root .] [--selftest] scans *.md under --root for PUSHED lines, compares local refs/heads/<branch> with git ls-remote origin refs/heads/<branch>, exits 1 naming the branch and both shas when they differ or the branch is missing, exits 0 when all claims match or there are none, ignores fenced code blocks, and --selftest runs five fixture repos printing 'selftest: 5/5'. Evidence doc docs/evidence/pushed-claim-checker.md records the base measurement and fixture outcomes.",
+  "files": [
+    "tools/check-pushed-claims.py",
+    "tools/gate-pushed-claim-checker.py",
+    "docs/evidence/pushed-claim-checker.md"
+  ],
+  "kind": "fix",
+  "size": "small",
+  "budget": 25,
+  "origin": "manager"
+}
