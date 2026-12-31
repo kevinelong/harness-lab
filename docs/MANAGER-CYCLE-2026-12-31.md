@@ -276,5 +276,7 @@
   swarm-lab a2 re-run cost.
 - **Checks after last edit:** new gate -> exit 1 (evidence missing) at base;
   `check-row-id-path.py --id ...` -> OK 163 chars; `plan-state.ts sync` -> added 1, pruned [];
-  `plan-status.ps1 -Regenerate` -> view rewritten; `run-plan.ps1 -Preflight -DryRun` -> 4
-  pre-existing pending rows released, new row committed below and re-checked; commit pushed.
+  `plan-status.ps1 -Regenerate` -> view rewritten; commit `db917f1` pushed (`origin/master` =
+  `db917f1`); `run-plan.ps1 -Preflight -DryRun` -> 5 pending rows, every one **released**
+  (`handoff-loses-question-hang-readback released - gate: FAIL - docs/evidence/... is missing`);
+  ledger pending 5 | running 1 | done 111 of 117.
