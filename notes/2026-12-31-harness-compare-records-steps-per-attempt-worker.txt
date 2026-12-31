@@ -1,0 +1,12 @@
+# tools/harness-compare.py records steps (assistant turns) per attempt, because Vals measures harnesses differing up to 2.6x in steps while accuracy stays within 6 points and our report carries no steps field - harness-compare-records-steps-per-attempt
+
+Task: harness-compare-records-steps-per-attempt
+Started: 2026-12-31 12:44
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
