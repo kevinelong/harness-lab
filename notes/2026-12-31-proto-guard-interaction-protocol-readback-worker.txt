@@ -1,0 +1,12 @@
+# The harness lab records arXiv 2612.48936 (ProtoGuard: runtime-enforced interaction protocol lifts agent-team completion 4.1% -> 98.9%, cuts tokens 91.5%) and states its consequence for run-plan.ps1 - proto-guard-interaction-protocol-readback
+
+Task: proto-guard-interaction-protocol-readback
+Started: 2026-12-31 15:44
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
