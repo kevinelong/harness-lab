@@ -1,0 +1,15 @@
+{
+  "id": "two-live-workers-cannot-share-a-file-by-pattern",
+  "title": "Two live workers' declared path patterns are refused only when some file name can fit both: add*.py and list*.py run side by side, a* and *b do not, case-insensitive, and anything unreadable stays an overlap",
+  "acceptance": "python tools/gate-two-live-workers-cannot-share-a-file-by-pattern.py must exit 0: python tools/pattern-overlap.py --selftest exits 0 and prints one line per pattern pair asked both ways round ('<left> | <right> -> overlap' or ' -> no overlap') - add*.py | list*.py no overlap; a* | *b overlap; src/Foo*.rs | src/foo1.rs overlap (case-insensitive); src/**/*.py | src/a/b/c.py overlap; {a,b}.txt | b.txt overlap; docs/ | docs/plan.json overlap; src/[ | src/x.py overlap (an unreadable pattern fails closed); the tool defines patterns_overlap(left, right); docs/evidence/two-live-workers-cannot-share-a-file-by-pattern.md records the base state and the selftest pair results; check-docs.py --root . exits 0",
+  "note": "Measured 2026-12-31 03:45 (HARNESS-NEWS-2026-12-30 shortlist #4 and section 1.2: gstack #6013 merged 2026-12-30T07:49:42Z). Two planned patterns with a '*' in the same folder always counted as overlapping, so the second worker was refused until the first finished - measured in 3 of 4 two-worker jobs; now two patterns overlap only if some file name could fit both (add*.py and list*.py run side by side; a* and *b do not), case-insensitive on every system, with **/?/[...]/braces understood, a plain folder covering everything below it, and anything unreadable staying an overlap (4,000 random pairs against ~6,000 made-up paths, never missed a shared file). This fleet claims rows, not file patterns: rounds.ps1 runs one row at a time and the manager never checks two live workers' declared path patterns, so two workers on one repository can be pointed at one file by their row specs alone. The row adds the standalone pattern-overlap guard with --selftest and the evidence note; wiring it into the dispatcher is a later row.",
+  "files": [
+    "tools/pattern-overlap.py",
+    "tools/gate-two-live-workers-cannot-share-a-file-by-pattern.py",
+    "docs/evidence/two-live-workers-cannot-share-a-file-by-pattern.md"
+  ],
+  "kind": "feature",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager"
+}
