@@ -1,0 +1,12 @@
+# The harness lab records arXiv 2612.48433 (two agents sharing a budget) and states the brief-disclosure consequence: tighter budgets plan better and execute worse, 70% of decisive clues are shared against 19% of confirming ones, and persistent history moved teams to report more - budget-collaboration-share-policy-readback
+
+Task: budget-collaboration-share-policy-readback
+Started: 2026-12-31 14:29
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
