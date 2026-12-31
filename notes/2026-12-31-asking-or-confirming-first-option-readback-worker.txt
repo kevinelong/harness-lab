@@ -1,0 +1,12 @@
+# The harness lab records arXiv 2612.49042 (Asking or Confirming?): developers take the agent's first option in 59% of 21,289 clarifying questions, so option order is not neutral, and states its consequence for our ask forms - asking-or-confirming-first-option-readback
+
+Task: asking-or-confirming-first-option-readback
+Started: 2026-12-31 13:44
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
