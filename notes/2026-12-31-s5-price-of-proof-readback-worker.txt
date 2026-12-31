@@ -5,8 +5,31 @@ Started: 2026-12-31 11:54
 
 ## What this turn changed
 
+- docs/evidence/s5-price-of-proof-readback.md: records arXiv 2612.49132 "The Price of Proof"
+  (submitted 2026-12-30T18:54Z) from HARNESS-NEWS-2026-12-31.md section 2.4 and shortlist item 5:
+  cost per verifier-accepted function with reasoning tokens included; the formal spec is the
+  cheapest intervention; natural-language-only Lean successes all dropped the required theorem;
+  the first verifier-feedback repair round beats all deeper rounds; the model listed at 1.7x
+  per-token delivered accepted functions 2.8x cheaper (6 vs 2); hidden reasoning tokens dominate
+  the bill.
+- tools/gate-price-of-proof-readback.py: tightened from bare substrings ("6", "2") to the
+  substantive claims the acceptance names (formal spec / cheapest / dropped the required theorem /
+  first repair round beats deeper rounds / 1.7 / 2.8 / 6 vs 2 / hidden reasoning / 2026-12-30).
+- notes/INDEX.md regenerated (136 notes) so check-docs lists this turn's note.
+
 ## What was measured
+
+- Red at base (evidence absent): `python tools/gate-price-of-proof-readback.py` -> FAIL, exit 1.
+- Green after the evidence file: `python tools/gate-price-of-proof-readback.py` -> OK, exit 0.
+- `python tools/check-docs.py --root .` -> ok, exit 0 (423 md).
+- `python tools/check-claims.py --root . --no-selftest` -> ok, exit 0 (38 claims).
 
 ## Not done, and why
 
+- No paper PDF fetched; numbers are quoted from HARNESS-NEWS-2026-12-31.md which records the scan
+  reading the primary on 2026-12-31. No formal-verification task set exists in tasks/, so no
+  instrument was run and no follow-up row was filed.
+
 ## What is now fragile
+
+- Nothing new; the readback is docs only.
