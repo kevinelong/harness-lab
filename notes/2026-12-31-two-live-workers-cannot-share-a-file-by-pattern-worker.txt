@@ -1,0 +1,12 @@
+# Two live workers' declared path patterns are refused only when some file name can fit both: add*.py and list*.py run side by side, a* and *b do not, case-insensitive, and anything unreadable stays an overlap - two-live-workers-cannot-share-a-file-by-pattern
+
+Task: two-live-workers-cannot-share-a-file-by-pattern
+Started: 2026-12-31 03:44
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
