@@ -1,0 +1,12 @@
+# The harness lab records gaia #12200 (cutting every skill description to its first sentence made large models miss installed skills) and #12201/#10994, and states its consequence for the 240-character trigger rule in tools/check-skills-spec.py - skill-description-trim-loses-installed-skill-readback
+
+Task: skill-description-trim-loses-installed-skill-readback
+Started: 2026-12-31 15:59
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
