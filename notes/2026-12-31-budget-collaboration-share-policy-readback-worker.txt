@@ -5,8 +5,37 @@ Started: 2026-12-31 14:29
 
 ## What this turn changed
 
+- Wrote `docs/evidence/budget-collaboration-share-policy-readback.md`: arXiv 2612.48433
+  readback (two gpt-6-luna instances sharing a budget for moves and messages, 2,160 self-play
+  mazes over two studies, exact Bayesian split of unshared evidence vs imperfect integration),
+  the measured results (100% at budget factor 3.0 -> 15% at 1.0; mid-game 1.0 -> 1.5 won
+  20 of 20; tighter budgets widened the unshared-evidence gap with no detectable integration
+  increase; 70% of decisive clues stated vs 19% confirming; persistent conversation history
+  reported more than the same content as instructions), the caveats, and the consequence for
+  `plan-loop/scripts/run-plan.ps1` one-shot worker briefs (disclosure policy, not reasoning
+  limit; not measured here; no change made today).
+- Regenerated `notes/INDEX.md` with `tools/notes-index.ps1` so check-docs passes.
+- No tool, config, brief template or script changed (`kind: none`; gate
+  `tools/gate-budget-collaboration-readback.py` was seeded on the base).
+
 ## What was measured
+
+- Gate red at base: `python tools/gate-budget-collaboration-readback.py` exit 1 (evidence
+  missing) 2026-12-31; green after the file: exit 0.
+- `python tools/check-docs.py --root .` exit 0 (after notes-index regeneration).
+- `python tools/check-claims.py --root .` exit 0.
+- Primary abstract https://arxiv.org/abs/2612.48433 read 2026-12-31; agrees on design and
+  direction (plans improved, execution did not; unshared-exposure gap widened; persistent
+  history gave more consistent reporting conventions and smaller gaps).
 
 ## Not done, and why
 
+- Paper full text not read; exact percentages and counts quoted from
+  HARNESS-NEWS-2026-12-31.md section 1.6 / SOURCES.md:2008 (primary + Agents Watch 12-31).
+- No experiment on run-plan.ps1 worker briefs, and no change to run-plan.ps1 today by design.
+
 ## What is now fragile
+
+- Nothing new; notes/INDEX.md is regenerated per turn by hand when a note lands because the
+  driver's bookkeeping commit adds the note file without regenerating INDEX.md, so check-docs
+  is red in a fresh worktree until the worker runs tools/notes-index.ps1.
