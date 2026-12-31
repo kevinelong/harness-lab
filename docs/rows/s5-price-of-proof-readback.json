@@ -1,0 +1,15 @@
+{
+  "id": "s5-price-of-proof-readback",
+  "title": "The harness lab records arXiv 2612.49132 The Price of Proof: cost per verifier-accepted function, the formal spec as the cheapest intervention, and the 1.7x vs 2.8x result",
+  "acceptance": "python tools/gate-price-of-proof-readback.py must exit 0: docs/evidence/s5-price-of-proof-readback.md records arXiv 2612.49132 (submitted 2026-12-30): cost per verifier-accepted function, showing the formal spec is the cheapest intervention, natural-language-only Lean successes all dropped the required theorem, first verifier-feedback repair round beats all deeper rounds, the model listed at 1.7x per-token delivered accepted functions 2.8x cheaper (6 vs 2), hidden reasoning tokens dominate the bill; python tools/check-docs.py --root . must exit 0",
+  "note": "Source: HARNESS-NEWS-2026-12-31.md section 5 shortlist item 5 and section 2.4. Read-only.",
+  "files": [
+    "tools/gate-price-of-proof-readback.py",
+    "docs/evidence/s5-price-of-proof-readback.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 15,
+  "origin": "manager",
+  "status": "pending"
+}

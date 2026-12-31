@@ -1,0 +1,15 @@
+{
+  "id": "s7-gaia-skill-trimming-readback",
+  "title": "The harness lab records gaia rc16: trimming skills to first sentences makes models miss them, an unattended run handed back its final-check line, and four unit tests passed on regressions",
+  "acceptance": "python tools/gate-gaia-skill-trimming.py must exit 0: docs/evidence/s7-gaia-skill-trimming-readback.md records gaia v0.28.3-rc16 (40 commits): cutting every skill to its first sentence made large models miss installed skills (+5 KB / ~1,200 tokens to restore), an unattended run handed back its own final-check line instead of the answer, and four unit tests could pass on regressions (#12200/#12189/#12201/#10994); states the tie to our 240-char trigger check and gate fixtures; python tools/check-docs.py --root . must exit 0",
+  "note": "Source: HARNESS-NEWS-2026-12-31.md section 5 shortlist item 7 and section 2.7. Read-only.",
+  "files": [
+    "tools/gate-gaia-skill-trimming.py",
+    "docs/evidence/s7-gaia-skill-trimming-readback.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager",
+  "status": "pending"
+}

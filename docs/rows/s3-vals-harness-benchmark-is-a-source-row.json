@@ -1,0 +1,16 @@
+{
+  "id": "s3-vals-harness-benchmark-is-a-source-row",
+  "title": "SOURCES.md adds the Vals Harness Benchmark (155 tasks, three models x three harnesses): accuracy within 6 points, cost up to 2.4x per test, native harness never cheapest",
+  "acceptance": "python tools/gate-vals-harness-benchmark.py must exit 0: SOURCES.md and docs/evidence/s3-vals-harness-benchmark-is-a-source-row.md record the Vals Harness Benchmark (www.vals.ai/benchmarks/harness-benchmark, updated 2026-12-09): 155 tasks, three models x three harnesses, accuracy within 6 points (about error bars), cost up to 2.4x per test ($1.33-$3.18; $4.73-$7.12; $19.95-$26.29), native harness never cheapest, steps up to 2.6x, and close standing question 3; python tools/check-docs.py --root . must exit 0",
+  "note": "Source: HARNESS-NEWS-2026-12-31.md section 5 shortlist item 3. The source was newly located on Dec 9-10 and the earlier URL probe was wrong; record the correct URL and the real numbers.",
+  "files": [
+    "SOURCES.md",
+    "tools/gate-vals-harness-benchmark.py",
+    "docs/evidence/s3-vals-harness-benchmark-is-a-source-row.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 15,
+  "origin": "manager",
+  "status": "pending"
+}

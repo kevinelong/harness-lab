@@ -1,0 +1,15 @@
+{
+  "id": "s6-skillevaluator-audit-rules-readback",
+  "title": "The harness lab records NVIDIA/SkillEvaluator's audit rules: failed skill access is not activation, and lift claims must be checked for tuning-case overlap and duplicate traces",
+  "acceptance": "python tools/gate-skillevaluator-readback.py must exit 0: docs/evidence/s6-skillevaluator-audit-rules-readback.md records NVIDIA/SkillEvaluator (v1.5.0, 33 commits): failed skill access no longer scored as activation, audits for overlapping tuning cases, duplicate trace inputs and paired lift claims (the only matched attempt can reverse a comparison of arm means), check eval arms/versions before generation (#1252/#1215/#1216/#1218/#1251), and states what our frontmatter-only checker lacks; python tools/check-docs.py --root . must exit 0",
+  "note": "Source: HARNESS-NEWS-2026-12-31.md section 5 shortlist item 6 and section 2.5. Read-only; pin or port only if the design is recorded in this row's evidence.",
+  "files": [
+    "tools/gate-skillevaluator-readback.py",
+    "docs/evidence/s6-skillevaluator-audit-rules-readback.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager",
+  "status": "pending"
+}

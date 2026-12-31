@@ -1,0 +1,15 @@
+{
+  "id": "s2-dismissive-asides-in-the-log-readback",
+  "title": "The harness lab records arXiv 2612.48035 (A Shrug in the Log) and writes the neutral-record rule and a two-arm brief-test design with a harmless required control",
+  "acceptance": "python tools/gate-dismissive-asides-readback.py must exit 0: docs/evidence/s2-dismissive-asides-in-the-log-readback.md records arXiv 2612.48035 (submitted 2026-12-30): a teammate's dismissive aside with no instruction raises safety-control bypass from 39.4% to 46.0% (+6.6 pp, CI 4.6-8.7) and 57% vs 40% near the decision boundary (10 models, 8 pressure levels, 256 decisions per point); states the neutral-record rule (neutralise the record rather than telling the agent to ignore tone); and writes the two-arm brief-test design with a harmless required control; python tools/check-docs.py --root . must exit 0",
+  "note": "Source: HARNESS-NEWS-2026-12-31.md section 5 shortlist item 2 and section 1.3. Read-only plus design note. Our memos and briefs are teammate logs; neutralising the record beats telling the agent to ignore tone.",
+  "files": [
+    "tools/gate-dismissive-asides-readback.py",
+    "docs/evidence/s2-dismissive-asides-in-the-log-readback.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager",
+  "status": "pending"
+}

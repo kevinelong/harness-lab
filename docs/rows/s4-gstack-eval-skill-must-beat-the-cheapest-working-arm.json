@@ -1,0 +1,15 @@
+{
+  "id": "s4-gstack-eval-skill-must-beat-the-cheapest-working-arm",
+  "title": "The gstack-evals #692/#691 review is recorded: a skill must beat the cheapest working arm and two outside readers checked the claim",
+  "acceptance": "python tools/gate-gstack-cheapest-arm.py must exit 0: docs/evidence/s4-gstack-eval-skill-must-beat-the-cheapest-working-arm.md records gstack-evals #692 (merged 2026-12-31T10:41Z): /land-and-deploy 23/27 vs plain Opus 9/27 but two plain sentences got 21/27 and the lead rests on two lucky endings (p=0.2 one-sided), and #691 /plan-ceo-review 17 vs 6 with healthy changes 4 vs 6; states the transferable rule (a skill must beat the cheapest working arm, and two outside readers - an attack read and an independent recount - checked the claim); python tools/check-docs.py --root . must exit 0",
+  "note": "Source: HARNESS-NEWS-2026-12-31.md section 5 shortlist item 4 and section 2.1. Process-only row; read the two PRs before writing.",
+  "files": [
+    "tools/gate-gstack-cheapest-arm.py",
+    "docs/evidence/s4-gstack-eval-skill-must-beat-the-cheapest-working-arm.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 15,
+  "origin": "manager",
+  "status": "pending"
+}

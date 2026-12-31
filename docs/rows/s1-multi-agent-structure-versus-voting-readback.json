@@ -1,0 +1,15 @@
+{
+  "id": "s1-multi-agent-structure-versus-voting-readback",
+  "title": "The harness lab records arXiv 2612.47592 (multi-agent structure adds little over majority voting) and states the consequence for the swarm-lab voting arm",
+  "acceptance": "python tools/gate-multi-agent-voting-readback.py must exit 0: docs/evidence/s1-multi-agent-structure-versus-voting-readback.md records arXiv 2612.47592 (submitted 2026-12-30, announced 12-31): at medium effort the default role set trails majority voting by 1.2 points on mathematics and 1.3 on code; the only clear gain is a 9.2-point multi-hop win at minimal effort for 2.5x cost; role specialisation shows no reliable pooled advantage; an agreement-based pilot reproduced the full verdict in 90% of 90 settings (72% of >=3-point gains detected, 8% false alarms); and states the consequence for swarm-lab (single 15/30 vs planner_reviewer 21/30 must be compared against a majority-voting arm at the same number of calls); python tools/check-docs.py --root . must exit 0",
+  "note": "Source: HARNESS-NEWS-2026-12-31.md section 5 shortlist item 1 and section 1.1. Read-only; if the abstract contradicts a claim in the scan, record the correction rather than the claim. This is the cheapest screening rule the queue has seen: an agreement-based pilot.",
+  "files": [
+    "tools/gate-multi-agent-voting-readback.py",
+    "docs/evidence/s1-multi-agent-structure-versus-voting-readback.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager",
+  "status": "pending"
+}
