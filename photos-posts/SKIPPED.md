@@ -208,9 +208,28 @@ Every number is accounted for. Anything not listed here has a sidecar `<NNN>.md`
 | 275 | 2026-12-23 17:34 | LinkedIn "Who's visited your Page" visitor list | non-AI (analytics UI) |
 | 276 | 2026-12-23 17:33 | LinkedIn "Who's visited your Page" visitor list, earlier frame | duplicate of 275 |
 | 299 | 2026-12-29 20:40 | LinkedIn post (Bob Thomas): "MAINFRAME HISTORY - IBM System/360 Model 85 announced January 30, 1968" with a vintage photo | historical computing photo |
+| 277 | 2026-12-23 17:33 | LinkedIn job search "Product Manager in my network", Portland OR: 63 results (Butler/Till, Deloitte, Intel, EY) | job search (non-AI) |
+| 278 | 2026-12-23 15:49 | Alexa for shopping chat: list of ordered tools (Pro'sKit nibbler, IRONANT step drill bits, WGGE wire stripper, KAIWEETS test kit, pool cue tip tools); follow-up prompts "What billiard items did I order?" | personal shopping assistant (non-lab) |
+| 279 | 2026-12-23 15:47 | Gmail AI Overview: purchased lathes / attachments from email records (eBay order numbers, prices) | personal AI-overview usage (non-lab) |
+| 280 | 2026-12-23 12:26 | Facebook profile "Bill Phillips" (Saint Helens, OR; 776 friends) | personal / non-AI |
+| 281 | 2026-12-23 08:47 | Wells Fargo personal loan application page (Application ID 20263570901189) | personal finance / non-AI |
+| 283 | 2026-12-22 08:40 | LinkedIn ad: "AI & LLM Hands-On Expert — Become a Hands-On AI Architect" (Mitra AI, Dr. Balaji Viswanathan, Jan 8 batch) | advertisement / course |
+| 284 | 2026-12-22 08:33 | LinkedIn ad: SAIT International Centre "Study, live, and work in Canada" | advertisement |
+| 286 | 2026-12-21 16:57 | Facebook reel "What Women Want Most in a Man (1970-2026)" bar chart | non-AI |
+| 288 | 2026-12-21 07:52 | X thread autismadhd_hq: MCAS mimics ADHD symptoms (histamine, mast cells) | health / non-AI |
+| 289 | 2026-12-21 07:43 | X thread apajiadhd: ADHD protocol steps 7-8 + "ADHD Toolkit" product card (apaji.gumroad.com) | health ad / non-AI |
+| 290 | 2026-12-21 07:43 | X thread apajiadhd: ADHD protocol steps 3-6 (fermented food, seed oils, magnesium, chewing) | health / non-AI |
+| 291 | 2026-12-21 07:43 | X thread apajiadhd: "Chronic stress in ADHD linked to gut-barrier breakdown" steps 1-2 | health / non-AI |
+| 293 | 2026-12-21 07:43 | Pickleball player search: Kamichia Rudnick (Warren OR, 408, 2,128), drcues.com rating app | personal sports app (non-AI) |
+| 294 | 2026-12-21 07:13 | Pickleball player search: Erica Hernandez (OR, 479, 1,023) and other results | personal sports app (non-AI) |
+| 297 | 2026-12-28 07:00 | Pickleball player ratings: Mike Clark / Mike E Clark / Mike Clarke (drcues.com) | personal sports app (non-AI) |
+| 298 | 2026-12-28 06:59 | Pickleball player ratings: Chris Johnston / Christine Johnston / christina johnston (drcues.com) | personal sports app (non-AI) |
+| 301 | 2026-12-30 23:26 | Facebook group post (The OFFICIAL Cue Ma..., Christopher Walker): "Cue A-joint construction" diagram — 4 joint types, steel rod 3/8"-10, tenon sizing | pool cue making (non-AI) |
 
-**300 captures pulled; 278 triaged** (`001`-`276`, `299`, `300`): 76 kept with sidecars, 202 skipped here;
-**22 remain untriaged** (`277`-`298`; `293`-`298` pulled 2026-12-29 as Pull 5, `299`-`300` pulled 2026-12-30 as Pull 6).
+**301 captures pulled; 301 triaged** (`001`-`301`): 82 kept with sidecars, 219 skipped here;
+**0 remain untriaged**. `277`-`298` triaged 2026-12-31 (6 kept — 282, 285, 287, 292, 295, 296 — 16 skipped);
+`301` pulled 2026-12-31 as Pull 7 (Dec 30 11:26:56 PM) and skipped (pool cue diagram).
+`293`-`298` pulled 2026-12-29 as Pull 5, `299`-`300` pulled 2026-12-30 as Pull 6.
 `042`-`085` triaged 2026-12-28 (38 skipped, 6 kept: 043, 044, 051, 052, 053, 057).
 `202`-`217` triaged 2026-12-28 (14 skipped, 2 kept: 204, 212).
 `218`-`229` triaged 2026-12-29 (5 skipped; 7 kept: 220, 221, 224, 225, 226, 228, 229).
@@ -218,3 +237,4 @@ Every number is accounted for. Anything not listed here has a sidecar `<NNN>.md`
 `242`-`253` triaged 2026-12-30 (7 skipped: 242, 244, 246, 247, 249, 250, 251; 5 kept: 243, 245, 248, 252, 253).
 `254`-`276` triaged 2026-12-30 (17 skipped: 254, 256, 257, 258, 260, 261, 263, 265, 266, 267, 269, 271, 272, 273, 274, 275, 276; 6 kept: 255, 259, 262, 264, 268, 270).
 `299`-`300` triaged 2026-12-30 (1 skipped: 299; 1 kept: 300).
+`277`-`298` and `301` triaged 2026-12-31 (17 skipped: 277-281, 283, 284, 286, 288-291, 293, 294, 297, 298, 301; 6 kept: 282, 285, 287, 292, 295, 296).

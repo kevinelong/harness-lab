@@ -111,9 +111,12 @@ was **not listed** among the album's labels in this pass and was not pulled. Tri
 **18 skipped** (254, 256, 257, 258, 260, 261, 263, 265, 266, 267, 269, 271, 272, 273, 274, 275,
 276, 299).
 
-**300 of 300 pulled; 278 triaged** (`001`-`276`, `299`, `300`): **76** AI/LLM sidecars and
-**202** skipped non-AI captures (see `SKIPPED.md`); **22 remain untriaged** (`277`-`298`).
-`TLDR.md` carries the synthesis and the table.
+Pull 7 (2026-12-31): newest album label **Dec 30, 2026, 11:26:56 PM** - **1 new capture**
+(`raw/301.jpg`, 301,300 B, EXIF 2026-12-30 23:26:56; `manifest-part9.json`) plus the 22 waiting
+from Pulls 4-5 triaged in the same pass: `277`-`298` **6 kept** (282, 285, 287, 292, 295, 296)
+and **16 skipped**, `301` skipped (pool cue A-joint diagram). **301 of 301 pulled; 301 triaged**:
+**82** AI/LLM sidecars and **219** skipped non-AI captures (see `SKIPPED.md`); **0 remain
+untriaged**. `TLDR.md` carries the synthesis and the table.
 
 Each kept item gets `<NNN>.md` alongside with transcription, notes, links and branches; non-AI
 items go to `SKIPPED.md` by number and category so coverage stays auditable.

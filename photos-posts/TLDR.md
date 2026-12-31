@@ -1,12 +1,14 @@
 # Phone screenshots — TL;DR (work in progress)
 
-**300 phone captures** (2026-10-04 → 2026-12-29): the original 85-item window (Oct 4–Nov 11) was
+**301 phone captures** (2026-10-04 → 2026-12-30): the original 85-item window (Oct 4–Nov 11) was
 pulled 2026-11-12, 102 more (Nov 12–Dec 19) were pulled 2026-12-20, 14 more (Dec 20–21)
 were pulled 2026-12-21, **91 more (Dec 21 07:40 → Dec 28 06:53)** were pulled 2026-12-28 as
-Pull 4, **6 more (Dec 28 06:59:34 → 07:13:38)** were pulled 2026-12-29 as Pull 5, and
-**2 more (Dec 29 7:58:28 PM and 8:40:16 PM)** were pulled 2026-12-30 as Pull 6.
-**278 of 300 triaged** (`001`-`276`, `299`, `300`): **76** AI/LLM sidecars and **202** skipped non-AI
-captures (see `SKIPPED.md`); **22 remain untriaged** (`277`-`298`). `042`-`085` cleared 2026-12-28
+Pull 4, **6 more (Dec 28 06:59:34 → 07:13:38)** were pulled 2026-12-29 as Pull 5,
+**2 more (Dec 29 7:58:28 PM and 8:40:16 PM)** were pulled 2026-12-30 as Pull 6, and
+**1 more (Dec 30, 11:26:56 PM)** was pulled 2026-12-31 as Pull 7 (`301`).
+**301 of 301 triaged** (`001`-`301`): **82** AI/LLM sidecars and **219** skipped rows listed in
+`SKIPPED.md` (301 captures: 82 kept + 219 skipped); **0 remain untriaged**. `277`-`298` cleared
+2026-12-31 (6 kept — 282, 285, 287, 292, 295, 296 — 16 skipped; `301` skipped). `042`-`085` cleared 2026-12-28
 (6 kept, 38 skipped); `202`-`217` cleared 2026-12-28 (2 kept — 204, 212 — 14 skipped);
 `218`-`229` cleared 2026-12-29 (7 kept — 220, 221, 224, 225, 226, 228, 229 — 5 skipped);
 `230`-`241` cleared 2026-12-29 (7 kept — 230, 232, 233, 234, 235, 238, 241 — 5 skipped);
@@ -16,7 +18,18 @@ captures (see `SKIPPED.md`); **22 remain untriaged** (`277`-`298`). `042`-`085` 
 Numbering: `001`-`085` are newest-first within the Oct 4–Nov 11 pull; `086`-`187` are newest-first
 within the Nov 12–Dec 19 pull; `188`-`201` are newest-first within the Dec 20–21 pull; `202`-`292`
 are newest-first within the Pull 4 window (Dec 21 07:40 → Dec 28 06:53), appended so existing
-sidecars keep their numbers.
+sidecars keep their numbers. `293`-`298` = Pull 5, `299`-`300` = Pull 6, `301` = Pull 7.
+
+## Kept 2026-12-31 (282, 285, 287, 292, 295, 296)
+
+| # | Source | The claim | Why it matters here |
+|---|---|---|---|
+| 282 | YouTube, Dubibubi, Dec 22 2026, 33K views | "Can an Army of Sonnet 5.6 Subagents Beat Opus 5.6?" — overlay benchmark: Agentic coding (FrontierCode 2.0 Main) Opus 5.6 57.6% vs Sonnet 5.6 52.1% (Xhigh effort), "5.5 points behind" | Swarm/subagent-vs-one-strong-model question (priority topic 15); only the single-model gap is in frame |
+| 285 | r/LocalLLM, u/-SunGod- (5d) | Basalt review: Qwen4 35B unquantized `.basalt`, 150K ctx on RTX 5080 16 GB + 32 GB RAM Win10: **4,713 tok/s prefill / 252+ tok/s decode at 107K ctx** (vs LM Studio 0.5–2 t/s) | Basalt NVMe cache tier vs llama.cpp on a 35B-A3B (needs Qwen4 pack); single user, no config |
+| 287 | X, @chepurnk, 27.4K views | "ADEs (Agent Development Environments) taking over" — 4 types (Native/Terminal/GUI conductor/Task board), tier list; use bb/Orca/T3 Code **with git worktrees so parallel agents don't overwrite each other**; reply names OpenCode as missing | Harness architecture / parallel-agent coordination; opinion, no numbers |
+| 292 | X, @tobias.haas_, chart Dec 19-20 2026 | Muse Glimmer 1.5 vs Qwen4 vs Mistral 5 Nano on one RTX PRO 6000 96 GB, vLLM vs Basalt 0.10: **300/300 tool calls, 0/0 foreign-script leaks** (Muse), Qwen4 26/54 word leaks & 10/37 foreign-script leaks, 240K prefill 10 s (Qwen4) vs 50-56 s (Muse), DFlash-2 single 67→113 tok/s but 64x 2449→649 | Most complete Muse-Glimmer/Qwen4/Mistral-5-Nano table yet; second-hand, one rig |
+| 295 | X, @thedelost, 09 Dec, 15.5K views | "Harness, Loops & Graphs: How to build AI agents that actually finish the job" — "most people try to make their agents smarter when they should be making their systems better" | Harness-over-model thesis; no measurement |
+| 296 | X, @0xCodez | "Software Factory" setup: 4 bots — lead (splits work, writes no code), builder (opens PRs), verifier (runs the real app, records proof), gardener (turns repeated mistakes into ...); "at Cursor one timer fix turned into 183 timers in 5 weeks — more agents just copy faster" | Role separation + proof-recording verifier; anecdote |
 
 Full index, provenance and per-item sidecars: one `<NNN>.md` per kept capture, transcription
 included. `SKIPPED.md` records what was rejected and why.
