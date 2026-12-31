@@ -31,3 +31,31 @@ Measured by the 11:45 manager cycle (2026-12-31):
 - Note: `logs/nightly.log` kept only the `FAIL gate-press-queue` header on both nights (no
   reason line, unlike 12-25..28) while the gate's own named log keeps it; cause not
   established, no repair attempted, no change made to iimage.
+
+## Q81 - plan-loop's claim clash does not understand glob patterns: a row declaring `src/*.rs` and a row declaring `src/view.rs` run side by side (measured 2026-12-31 12:16)
+
+`C:\Users\kevin\plan-loop\scripts\plan-dispatch.ps1` `Test-TaskPathDeclared` matches only an exact
+path or a folder prefix (`$p -eq $d`, `$p.StartsWith($d + '\')`). Callers pass declared entries
+through `Get-TaskFiles` (normalized lowercase, `/` folded to `\`), and `Select-TaskToClaim` asks
+both directions, so a folder (`docs/`) and a file under it (`docs/plan.json`) clash correctly.
+Measured with the script's own functions:
+
+```
+Get-TaskFiles @('src/*.rs')    -> src\*.rs
+Test-TaskPathDeclared 'src\view.rs' @('src\*.rs')  -> False
+Test-TaskPathDeclared 'src\*.rs'    @('src\view.rs') -> False
+```
+
+So a row declaring a wildcard pattern and a row declaring a file it matches are both claimable
+side by side - the same bug shape gstack #6013 fixed (HARNESS-NEWS-2026-12-30 section 1.2, and
+the 2026-12-31 03:30 harness-lab row `two-live-workers-cannot-share-a-file-by-pattern`, whose
+note names "wiring it into the dispatcher" as a later row). Latent today, not live: no row's
+`files` in harness-lab, swarm-lab, local-llm-lab or `ai_bench/image-models-20261020` contains
+`*`, `?`, `{` or `[` (scanned 2026-12-31 12:17). plan-loop has no rows store (`plan-status`
+reports "no ledger"), so the manager did not edit the engine.
+
+Question for Kevin: should plan-loop's claim clash use written-pattern overlap semantics
+(`tools/pattern-overlap.py` in harness-lab: two patterns clash only when some file name fits
+both, case-insensitive, `**`/`?`/`[...]`/braces understood, a plain folder covering everything
+below it, an unreadable pattern failing closed), and until then refuse a row that declares a
+glob by name instead of treating it as a literal path that clashes with nothing?

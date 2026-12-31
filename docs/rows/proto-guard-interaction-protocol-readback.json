@@ -1,0 +1,14 @@
+{
+  "id": "proto-guard-interaction-protocol-readback",
+  "title": "The harness lab records arXiv 2612.48936 (ProtoGuard: runtime-enforced interaction protocol lifts agent-team completion 4.1% -> 98.9%, cuts tokens 91.5%) and states its consequence for run-plan.ps1",
+  "acceptance": "python tools/gate-proto-guard-interaction-protocol-readback.py must exit 0: docs/evidence/proto-guard-interaction-protocol-readback.md records arXiv 2612.48936 (submitted 2026-12-30, announced 12-31): interactions specified as multiparty session types drafted by an LLM and refined by a checker, role-specific contracts, deterministic monitoring and pre-delivery gating; goal completion rose 4.1% (skills-only baseline) to 98.9% with no protocol violations and mean token cost per successful run fell 91.5%; names deadlock, decisions that never propagate and an action taken before approval as the failures workflow graphs miss; states the caveats (skills-only baseline is a low bar, results macro-averaged, protocol is LLM-drafted) and the consequence for this lab (run-plan.ps1 enforces at the ledger level; our surfaces have no multi-agent message protocol to encode, so the finding is not measured here); python tools/check-docs.py --root . exits 0",
+  "note": "Source: HARNESS-NEWS-2026-12-31.md section 1.4 (outside the seven-item shortlist). Read-only; files none today. If the abstract contradicts a figure in the scan, record the correction rather than the claim.",
+  "files": [
+    "tools/gate-proto-guard-interaction-protocol-readback.py",
+    "docs/evidence/proto-guard-interaction-protocol-readback.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager"
+}

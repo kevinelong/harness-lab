@@ -1,0 +1,15 @@
+{
+  "id": "harness-compare-records-steps-per-attempt",
+  "title": "tools/harness-compare.py records steps (assistant turns) per attempt, because Vals measures harnesses differing up to 2.6x in steps while accuracy stays within 6 points and our report carries no steps field",
+  "acceptance": "python tools/gate-harness-compare-records-steps.py must exit 0: python tools/harness-compare.py --selftest-steps exits 0 over two stub attempts and prints one line per arm carrying steps - arm steps-a (its session transcript records 2 assistant turns) reads steps=2, arm steps-b (no session transcript) reads steps=null; an attempt record carries steps = the number of assistant turns in the session transcript (a measured 0 when the transcript exists with none; null when no transcript was recorded, never 0), never folded into the token counts; the existing scoring tokens first_run, timed_out, bugs_left, ties and judge_approved_wrong are preserved; docs/evidence/harness-compare-records-steps-per-attempt.md records the base state (no steps field, Vals figures 46,166 vs 26,557 vs 17,498 = 2.6x, 58.63% vs 60.75% vs 63.60% within 6 points) and both fixture outcomes; python tools/check-docs.py --root . exits 0",
+  "note": "Source: HARNESS-NEWS-2026-12-31.md section 2.9 (Vals Harness Benchmark, www.vals.ai/benchmarks/harness-benchmark updated 2026-12-09) and section 4. Vals reports steps moving up to 2.6x per harness (Claude Opus 5.5: 46,166 Claude Code, 26,557 Pi, 17,498 OpenCode; GPT-6.2 Sol: 11,005 / 8,264 / 5,793; Gemini: 14,404 / 10,967 / 7,715) while accuracy stays within 6 points; harness-compare.py sums tokens, minutes and cost but carries no steps, so a harness taking 2.6x the turns for the same tokens cannot be told. A readback row (s3) already recorded the benchmark; this is the column it named as absent.",
+  "files": [
+    "tools/harness-compare.py",
+    "tools/gate-harness-compare-records-steps.py",
+    "docs/evidence/harness-compare-records-steps-per-attempt.md"
+  ],
+  "kind": "feature",
+  "size": "small",
+  "budget": 30,
+  "origin": "manager"
+}
