@@ -1,0 +1,12 @@
+# The harness lab records arXiv 2612.49090 (Cooked Data, Clean Report): 14 models flag 70.8% of tables whose numbers contradict but 5.4% of merely too-regular ones, and states the consequence for our evidence notes - cooked-data-clean-report-readback
+
+Task: cooked-data-clean-report-readback
+Started: 2026-12-31 14:44
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
