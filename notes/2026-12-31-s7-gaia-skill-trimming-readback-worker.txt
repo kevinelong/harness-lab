@@ -1,0 +1,12 @@
+# The harness lab records gaia rc16: trimming skills to first sentences makes models miss them, an unattended run handed back its final-check line, and four unit tests passed on regressions - s7-gaia-skill-trimming-readback
+
+Task: s7-gaia-skill-trimming-readback
+Started: 2026-12-31 11:58
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
