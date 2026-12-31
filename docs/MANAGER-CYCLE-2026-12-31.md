@@ -144,3 +144,48 @@
   `protocol-check.ps1` -> ok true, 0 failures; `check-claims.py` -> ok (38).
 - Left for Kevin: Q81 (plan-loop glob clash), Q80 (iimage wheel-storm now named), Q78 (installed
   binary / Start Menu), Q79, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`.
+
+## 12:45 (cycle 1 of this launch, 20 min budget)
+
+- **No stop condition.** free physical 32.41 GiB; commit headroom 53.85 GiB; nvidia-smi twice
+  2 % / 2417 MiB then 9 % / 2417 MiB; no `llama-server`; WSL: no running distributions;
+  manager lock `logs/manager.pid` 110828 (this cycle); working tree clean at start
+  (HEAD `6cba6a5` = the driver's claim bookkeeping, `origin/master` `138535e`).
+- **Held / review PRs: none** (brief). Nothing to merge or review.
+- **A round is live in harness-lab** (driver pid 6468, row
+  `harness-compare-records-steps-per-attempt`, started 12:44:37, 30 min budget) - fleet-round's
+  work, not started here; its worktree is disjoint from the rows below. Its turn note made
+  `notes/INDEX.md` stale mid-cycle (see checks).
+- **Ledgers.** harness-lab pending 1 + running 1 at start -> pending 3 | running 1 | done 110 of
+  114 after this cycle; swarm-lab pending 1 `a2-decompose-merge-and-judge-vote-arms`, preflight
+  `-Main main` **released** (gate FAIL `no results/swarm-decompose-*.json`); local-llm-lab 0
+  pending (done 66 of 66); diagram-bench 1 pending `recent-window-measurement`, frozen (`ai_bench`
+  noRounds prefix, Q71); zimage-native blocked 1 of 2 (`port-gaps`, decide-fate, preflight
+  unclassified, work landed in iimage `dd945c3`; tree has `M logs/nightly.log` only); iimage dry
+  237 of 237. Every pending head row preflights `released` - healthy claimable, no prose head row,
+  no repair needed.
+- **Blocked row checked:** zimage-native `port-gaps` remains the 12-14 decide-fate block, not a
+  checker defect. Left.
+- **Queued 2 fresh rows** from HARNESS-NEWS-2026-12-31 sections 1.5-1.6 (the seven shortlist items
+  s1-s7, ProtoGuard 1.4 and the Vals steps column 2.9 were already rowed), each with a
+  base-failing gate (`e3133d5`, pushed; `origin/master` = `e3133d5`):
+  1. `budget-collaboration-share-policy-readback` (`kind none`, small) - arXiv 2612.48433: 2,160
+     self-play mazes over two studies, success 100% at budget factor 3.0 -> 15% at 1.0, mid-game
+     raise 1.0 -> 1.5 won 20 of 20, 70% of decisive clues vs 19% of confirming ones shared,
+     persistent history reported more; states the disclosure-policy consequence for run-plan.ps1
+     one-shot briefs, not measured here.
+  2. `desertsoc-group-totals-hide-redistribution-readback` (`kind none`, small) - arXiv
+     2612.48376: 4,883 DesertSoc runs, one upgraded seat cut unchanged peers' arrival 47.9 pp
+     (OpenAI) / 34.8 pp (Gemini) while group totals tied in 14 of 24 pairs and survivors flipped
+     in 11; states the composition-beside-total consequence for swarm-lab voting arms and
+     harness-compare per-type cells, not measured here.
+- **Checks after last edit:** both gates -> exit 1 (evidence missing, red at base);
+  `check-row-id-path.py --id <id>` -> OK 175 / 193 chars; `plan-state.ts sync --repo
+  C:/Users/kevin/harness-lab` -> `{"added":2,"pruned":[]}`; `plan-status.ps1 -Regenerate` ->
+  view rewritten; commit `e3133d5` pushed (`origin/master` = `e3133d5`); `run-plan.ps1 -Preflight
+  -DryRun` -> all 3 pending rows **released** (gate FAIL at base); `check-docs.py --root .` ->
+  824 md, only FAIL `notes/INDEX.md is stale` from the live round's turn note (not these files;
+  clean again by the time of this commit); `gate-row-id-path.py` -> 8/9, the one FAIL its
+  check-docs sub-check hitting that same live-round staleness.
+- Left for Kevin: Q81 (plan-loop glob clash), Q80 (iimage wheel-storm now named), Q78 (installed
+  binary / Start Menu), Q79, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`.
