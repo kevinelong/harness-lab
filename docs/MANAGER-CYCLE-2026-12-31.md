@@ -189,3 +189,46 @@
   check-docs sub-check hitting that same live-round staleness.
 - Left for Kevin: Q81 (plan-loop glob clash), Q80 (iimage wheel-storm now named), Q78 (installed
   binary / Start Menu), Q79, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`.
+
+## 13:15 (cycle 1 of this launch, 20 min budget)
+
+- **No stop condition.** free physical 32.34 GiB; commit headroom 18.23 GiB; nvidia-smi twice
+  0 % / 2376 MiB then 0 % / 2376 MiB; no `llama-server`; ollama tray only; manager lock
+  `logs/manager.pid` 122904 (this cycle); working tree clean at start (HEAD `b17f473` =
+  `origin/master`).
+- **Held / review PRs: none** (brief). Nothing to merge or review.
+- **Landing since last cycle:** `harness-compare-records-steps-per-attempt` landed at `b17f473`
+  (13:02, round ran 1083.6 s / 18.06 min measured, driver pid 6468 exited). Trunk re-checked
+  after: `check-docs.py --root .` ok (826 md), `check-claims.py --root .` ok (38 marked claims),
+  `gate-row-id-path.py` 9/9, `protocol-check.ps1 -Repo . -Json` ok true (5 checks, 0 failures).
+- **Ledgers.** harness-lab pending 3 | running 0 | done 111 of 114 at start -> now pending 5 of
+  116 after this cycle; swarm-lab **a round is live** (row `a2-decompose-merge-and-judge-vote-arms`,
+  log started 13:14:36, 90 min budget, worker high effort - fleet-round's, not started here);
+  local-llm-lab 0 pending (66/66, 12:09 row landed `52b0776`); diagram-bench 1 pending
+  `recent-window-measurement`, frozen (`ai_bench` noRounds prefix, Q71); zimage-native blocked 1
+  of 2 (`port-gaps`, decide-fate 12-14, preflight unclassified, work landed in iimage `dd945c3`,
+  tree has `M logs/nightly.log` only); iimage dry 237 of 237.
+- **Claimability verified:** 5 pending rows preflighted `-DryRun` -> all **released** (gate FAIL
+  at base, evidence missing): budget-collaboration, desertsoc, proto-guard, asking-or-confirming,
+  cooked-data. No prose head row, no repair needed; the only blocked row (zimage-native
+  `port-gaps`) remains the 12-14 decide-fate, not a checker defect.
+- **Queued 2 fresh rows** from HARNESS-NEWS-2026-12-31 section 1.7 (the s1-s7 shortlist, Vals
+  steps, ProtoGuard, budget-collab and DesertSoc were already rowed; section 1.7 was not), each
+  with a base-failing gate (`01a51aa`, pushed; `origin/master` = `01a51aa`):
+  1. `asking-or-confirming-first-option-readback` (`kind none`, small) - arXiv 2612.49042:
+     21,289 clarifying multiple-choice questions to >3,000 people in SWE-chat and Agent Arena;
+     developers take the agent's first option 59% / something else 31% / leave 10% open, general
+     users 33% / 46% / 21%; LLM user simulators differ from people. Consequence for our `ask`
+     forms and brief menus: option order is not neutral.
+  2. `cooked-data-clean-report-readback` (`kind none`, small) - arXiv 2612.49090: 14 models on
+     240 fabricated + 120 genuine results tables; 70.8% solved where numbers contradict vs 5.4%
+     where every number is possible and the table is only too regular; a flaw checklist raises
+     that to 25.4%. Consequence for evidence notes and harness-compare reports.
+- **Checks after last edit:** both gates -> exit 1 (evidence missing, red at base);
+  `check-row-id-path.py --id <id>` -> OK 175 / 157 chars; `plan-state.ts sync --repo
+  C:/Users/kevin/harness-lab` -> `{"added":2,"pruned":[]}`; `plan-status.ps1 -Regenerate` ->
+  view rewritten (docs/PLAN.json is git-ignored); `check-docs.py --root .` -> ok (826 md);
+  commit `01a51aa` pushed (`origin/master` = `01a51aa`); `run-plan.ps1 -Preflight -DryRun` ->
+  5 pending rows, all **released**.
+- Left for Kevin: Q81 (plan-loop glob clash), Q80 (iimage wheel-storm now named), Q78 (installed
+  binary / Start Menu), Q79, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`.
