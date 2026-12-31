@@ -52,3 +52,47 @@
   `plan-status.ps1 -Regenerate` -> view rewritten; `run-plan.ps1 -Preflight -DryRun` -> 1 released;
   `plan-status.ps1` -> pending 1 | running 0 | done 102 of 103; commit `99d567f` pushed
   (`origin/master` = `99d567f`); notes committed and pushed after this section.
+
+## 11:45 (cycle 1 of this launch, 20 min budget)
+
+- **No stop condition.** free physical 30.29 GiB; commit headroom 17.88 GiB; nvidia-smi twice
+  3 % / 2064 MiB then 2 % / 2051 MiB; WSL: no running distributions; manager lock
+  `logs/manager.pid` 103032 (this cycle); harness-lab clean at start (`0bf9240` =
+  `origin/master`).
+- **Held / review PRs: none** (brief). Nothing to merge or review.
+- **Blocked row checked:** zimage-native `port-gaps` is the 12-14 decide-fate block (preflight
+  unclassified - the acceptance names no command; the work landed in iimage as `dd945c3`); not
+  a checker defect; working tree has `M logs/nightly.log` only. Left.
+- **Claimability (`run-plan.ps1 -Preflight -DryRun`):**
+  - harness-lab 6 pending (`s2`..`s7`, the 11:44 shortlist rows); head
+    `s2-dismissive-asides-in-the-log-readback` **released** - gate FAIL
+    `docs/evidence/s2-dismissive-asides-in-the-log-readback.md is missing`; all 6 the same;
+    driver not alive (fleet-round will take it).
+  - swarm-lab 2 pending; `a1-majority-voting-arm-and-agreement-pilot` **released** - gate FAIL
+    `no results/swarm-voting-*.json` (run with `-Main main`; without it preflight reads
+    `origin/master`, absent in this main-branch repo - not a defect).
+  - local-llm-lab: a round is live (driver pid 15680, row
+    `gate-llamacpp-newest-tag-and-its-readbacks`, started 11:43:43, 5 pending left) - not probed.
+  - diagram-bench 1 pending `recent-window-measurement`, released (03:30 note), frozen (Q71).
+  - iimage dry 237 of 237.
+- **No repair needed, no row queued:** 13 pending rows already wait across harness-lab (6),
+  local-llm-lab (5), swarm-lab (2); the only red fleet gate (iimage `gate-press-queue`) has its
+  cause named below and its decision is Kevin's (Q78/Q80).
+- **Nightly answer measured (Q80):** iimage `logs/gate-gate-press-queue-20261231-031314.log`
+  and `...-20261230-031333.log` both show `FAIL  cargo test -- --test-threads=1 exits 0 exit 101:
+  ... view::decode_thread_tests::a_wheel_storm_on_999_slots_keeps_the_loop_and_keeps_what_it_decoded`
+  (1011 passed, 1 failed; 241.18 s on 12-31, 243.01 s on 12-30) - the same test that failed the
+  12-25..12-28 sweeps (Q78 note, 12-29). So `gate-press-queue` is the wheel-storm flake, **not**
+  Q78's installed-binary defect. Other nightly: harness-lab pass 4.9 s, local-llm-lab pass 8.6 s
+  (fast-forward `d58f01a -> 35001bc`), swarm-lab pass 0.6 s, zimage-native pass 1.5 s.
+  Observation: `logs/nightly.log` kept only the gate header line for `gate-press-queue` on both
+  nights (no reason line, unlike 12-25..28) while the gate's own named log has it; not
+  reproduced, noted under Q80.
+- Left for Kevin: Q78 (installed binary / Start Menu), Q80 (wheel-storm now named), Q79,
+  Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`, iimage wheel-storm assertions.
+- **Checks after last edit:** `python tools/check-claims.py --root .` -> ok (36 marked
+  claims, selftest ok) exit 0; `python tools/check-docs.py --root .` -> 810 md, its only FAIL
+  was `notes/INDEX.md is stale` from a round that started in this repo at 11:46:32 (driver pid
+  113604, row `s2-dismissive-asides-in-the-log-readback`) writing its turn note - not these
+  notes; no other FAIL. Notes committed (three docs files only) and pushed while the round
+  writes its own disjoint files.
