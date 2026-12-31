@@ -5,8 +5,37 @@ Started: 2026-12-31 11:48
 
 ## What this turn changed
 
+- SOURCES.md: added the Vals Harness Benchmark row (www.vals.ai/benchmarks/harness-benchmark, updated 2026-12-09) to
+  the "Added by the scan" table and closed standing question 3 with the measured numbers and its agreement with
+  Agent Arena (12-16).
+- docs/evidence/s3-vals-harness-benchmark-is-a-source-row.md: primary page read 2026-12-31; 155 tasks, three models
+  x three harnesses, per-harness accuracy/cost/duration, computed spreads and ratios, native harness never cheapest,
+  steps up to 2.6x; closes standing question 3.
+- tools/gate-vals-harness-benchmark.py: extended the seeded gate to require name/URL/figures in BOTH documents and a
+  2026-12-31 closure inside the standing-question 3 block.
+
 ## What was measured
+
+- Page www.vals.ai/benchmarks/harness-benchmark read 2026-12-31: header "Updated 12/9/2026", charts Dec 09/Dec 10
+  2026, changelog 12/17/26 regrade (Vibe Code Bench v1.1.1, overall -1..3 pp).
+- Accuracy spreads: Gemini 4 Neon 54.87-53.01 = 1.86 pp; Claude Opus 5.5 63.60-58.63 = 4.97 pp; GPT-6.2 Sol
+  60.62-58.29 = 2.33 pp (all within 6 points).
+- Cost ratios: Sol 3.18/1.33 = 2.39x; Gemini 7.12/4.73 = 1.51x; Opus 26.29/19.95 = 1.32x ($1.33-$3.18; $4.73-$7.12;
+  $19.95-$26.29). Native never cheapest: Claude Code $26.29 vs Pi $19.95; Antigravity $7.12 vs OpenCode $4.73;
+  Codex $1.61 vs Pi $1.33.
+- Steps: Opus 46,166 Claude Code / 26,557 Pi / 17,498 OpenCode = 2.64x; Sol 11,005 / 8,264 / 5,793 = 1.90x (page's
+  per-task median 1.6x); Gemini 14,404 / 10,967 / 7,715 = 1.87x.
+- Base gate exit 1 (evidence missing); after edits gate exit 0; check-docs --root . exit 0 after regenerating
+  notes/INDEX.md with tools/notes-index.ps1.
 
 ## Not done, and why
 
+- The benchmark itself is not run here: paid hosted models across five coding benchmarks (read-only row).
+
 ## What is now fragile
+
+- tools/check-docs.py fails while notes/INDEX.md is stale; regenerate with tools/notes-index.ps1 whenever a note lands.
+  Its default -Repo is the main tree C:\Users\kevin\harness-lab; inside a worktree pass -Repo <worktree> or the
+  main tree's INDEX.md is rewritten instead (hit once this turn, restored, then regenerated in the worktree).
+- The Vals page carries a 12/17/26 changelog under a 12/9/2026 header; a future read should re-check which figures
+  moved after the regrade.
