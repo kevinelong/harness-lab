@@ -1,0 +1,12 @@
+# The harness lab records arXiv 2612.48376 (DesertSoc) and states the team-metric consequence: upgrading one seat cut unchanged peers' survival 47.9 and 34.8 pp while group totals tied in 14 of 24 pairs and survivors flipped in 11 - desertsoc-group-totals-hide-redistribution-readback
+
+Task: desertsoc-group-totals-hide-redistribution-readback
+Started: 2026-12-31 14:59
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
