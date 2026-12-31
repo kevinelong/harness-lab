@@ -2,11 +2,44 @@
 
 Task: s1-multi-agent-structure-versus-voting-readback
 Started: 2026-12-31 11:43
+Finished: 2026-12-31
 
 ## What this turn changed
 
+- Wrote docs/evidence/s1-multi-agent-structure-versus-voting-readback.md (read-only readback):
+  - arXiv 2612.47592 (Shi Wang, Chuyue Wang, cs.MA), submitted 2026-12-30T02:14:42Z, announced 12-31;
+    fetched the abstract from export.arxiv.org / arxiv.org on 2026-12-31.
+  - Abstract-verified: 9.2 pp / 2.5x cost multi-hop win at minimal effort; from medium effort on no
+    tested structure reliably beats majority voting at the same number of calls; code high-effort
+    lead 4.5 pts (95% interval -0.1 to 9.1), homogeneous solvers 4.1; no reliable pooled role
+    specialization advantage; agreement pilot across 90 settings: 90% agreement, 72% of >=3-point
+    gains detected, 8% false alarms.
+  - Marked as secondhand (Agents Watch 12-31, not in the abstract): default role set trails majority
+    voting by 1.2 pts (mathematics) and 1.3 (code) at medium effort; Holm p = 0.003; 68.4% vs 71.3%
+    at matched cost ($0.0033/question).
+  - No contradiction with the scan found.
+  - Consequence for swarm-lab: baseline single 15/30 (1 call) vs planner_reviewer 21/30 (3 calls)
+    must be compared against a majority-voting arm at the same number of calls; names the pending
+    row a1-majority-voting-arm-and-agreement-pilot; notes the temperature-0 baseline cannot supply
+    the pilot's agreement statistic.
+- Regenerated notes/INDEX.md via tools/notes-index.ps1 (the driver note was unindexed at base:
+  check-docs failed on it before the file landed).
+- No change to tools/gate-multi-agent-voting-readback.py (seeded gate already carries the check).
+
 ## What was measured
+
+- Base: `python tools/gate-multi-agent-voting-readback.py` exit 1 (evidence file missing);
+  `python tools/check-docs.py --root .` exit 1 (notes/INDEX.md stale, 1 note missing).
+- After writing: gate exit 0 (`gate: OK - 2612.47592 recorded with its swarm-lab consequence`);
+  notes-index wrote 132 notes; check-docs exit 0 (419 md files); check-claims exit 0 (36 marked
+  claims, selftest ok).
 
 ## Not done, and why
 
+- Paper PDF not downloaded; only the abstract was fetched. No swarm-lab inference run (out of
+  scope; a1 row owns it).
+
 ## What is now fragile
+
+- The 1.2 / 1.3 medium-effort numbers are secondhand from Agents Watch; the abstract does not
+  print them. If a future reader needs them primary, fetch the paper.
