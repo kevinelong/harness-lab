@@ -5,8 +5,28 @@ Started: 2026-12-31 15:29
 
 ## What this turn changed
 
+Wrote docs/evidence/handoff-loses-question-hang-readback.md (records UKGovernmentBEIS/inspect_ai
+#7728 and #7725, the caveat that the figures were read from the PR reports rather than run, and
+the consequence for run-plan.ps1's unattended rounds and brief handoffs). No loop code, no
+run-plan.ps1, no scripts beyond the row's gate. Regenerated notes/INDEX.md with
+tools/notes-index.ps1.
+
 ## What was measured
+
+- Base gate: `python tools/gate-handoff-loses-question-hang-readback.py` exit 1 (evidence missing).
+- Re-read 2026-12-31 via `gh api` in WSL: #7728 merged 2026-12-31T14:47:41Z; #7725 merged
+  2026-12-30T19:41:39Z; latest release 0.3.299 (2026-12-29T21:36:11Z); both PR bodies read
+  for the 15 s timeout, 4 model calls vs none, and 1/2/3 briefing-copy figures.
+- After writing the file: gate exit 0; `python tools/check-docs.py --root .` exit 0.
 
 ## Not done, and why
 
+- inspect was not run, no inspect_ai clone/install, no local reproduction: read-only kind:none
+  row, the brief says to state the consequence and not change the loop.
+- No change to run-plan.ps1 or rounds.ps1.
+
 ## What is now fragile
+
+- Both fixes sit on inspect_ai main after release 0.3.299; names may change.
+- An expert handoff that worked before the fix can now hit message_limit earlier.
+- The driver's timeout/quiet verdict proves silence, not the cause of the hang.
