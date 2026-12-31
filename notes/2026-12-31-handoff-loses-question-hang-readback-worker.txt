@@ -1,0 +1,12 @@
+# The harness lab records inspect_ai #7728 and #7725 and states the unattended-hang consequence: a handoff that looks fine silently hangs a driver because the expert loses the user's question - handoff-loses-question-hang-readback
+
+Task: handoff-loses-question-hang-readback
+Started: 2026-12-31 15:29
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
