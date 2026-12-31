@@ -5,8 +5,36 @@ Started: 2026-12-31 14:44
 
 ## What this turn changed
 
+- `docs/evidence/cooked-data-clean-report-readback.md` - new readback of arXiv 2612.49090
+  "Cooked Data, Clean Report" (submitted 2026-12-30T18:43Z, announced 12-31; 14 models on 240
+  fabricated and 120 genuine tables): 70.8% solved where numbers contradict, 5.4% where every
+  number is possible and the table is too regular (e.g. one column equals another plus a
+  constant), checklist naming each flaw kind raises that only to 25.4%. Caveats (table-only
+  audit, synthetic planted flaws) and the consequence for our evidence notes and
+  harness-compare reports (a too-regular report hides errors a contradiction does not);
+  harness-lab tool files changed today: none.
+- `tools/gate-cooked-data-clean-report-readback.py` - tightened from bare substrings to the
+  claims the acceptance names (dates, 14 models, 240/120, 70.8/5.4/25.4, column-plus-constant
+  example, table-only audit, synthetic flaws, evidence notes, harness-compare, hides errors,
+  files none today).
+- `notes/INDEX.md` - regenerated with `tools/notes-index.ps1 -Repo <worktree>` (the script's
+  default -Repo is the main tree; run it with -Repo pointing at the worktree).
+
 ## What was measured
+
+- Base: `python tools/gate-cooked-data-clean-report-readback.py` -> exit 1 (evidence missing).
+- After: gate exit 0 (`gate: OK - 2612.49090 recorded with its plausibility consequence`),
+  `python tools/check-docs.py --root .` exit 0 (after index regen),
+  `python tools/check-claims.py --root .` exit 0 (44 claims).
+- arXiv abstract read 2026-12-31; it agrees with the scan figures, so no correction recorded.
 
 ## Not done, and why
 
+- No tool/report-format change: row is `kind: none`, read-only; no regularity check was run on
+  our notes/reports corpus, and the evidence says so.
+
 ## What is now fragile
+
+- `tools/notes-index.ps1` defaults `-Repo` to `C:\Users\kevin\harness-lab`, so running it
+  without `-Repo` from a worktree writes the main tree's `notes/INDEX.md` (happened here once;
+  main tree's index got rewritten with 142 entries, same content shape).
