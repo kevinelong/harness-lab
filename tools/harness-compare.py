@@ -61,6 +61,14 @@ Row `the-harnesses-are-compared-on-our-tasks`. Every number a harness row carrie
      `change=regressed_in_type` naming `regressed_types`. Measured 2026-12-30 (arXiv 2612.45641, 28,500 graded
      conversations): a single before/after comparison called 52-73% of do-nothing changes a gain or a loss, while
      per-task-type cells caught large planted regressions 96-100% of the time.
+  10. **steps** - every attempt record carries the number of assistant turns counted from its session transcript
+     (JSON lines naming an assistant role or type, `assistant:` lines, or Claude Code's reported `num_turns` when
+     the transcript lists no turn lines). A transcript that exists with no assistant turn records a measured 0; an
+     attempt refused before any session ran records `steps: null`, never 0; steps is a separate count never
+     folded into `tokens`. Market 2026-12-31 (Vals Harness Benchmark, www.vals.ai/benchmarks/harness-benchmark
+     updated 2026-12-09): steps move up to 2.6x per harness (Claude Opus 5.5: 46,166 in Claude Code, 26,557 Pi,
+     17,498 OpenCode) while accuracy stays within 6 points, so a harness taking 2.6x the turns for the same
+     tokens cannot be told from a report that sums only tokens, minutes and cost.
 
 The model is held fixed: one GGUF served by our own llama-server on one port, named in the report with its path,
 size, mtime and - on request - its sha256, plus the loader's build line.
@@ -91,6 +99,11 @@ own configured window - and nothing in the report said the arm had a smaller one
                `stub-requested`; arm B requests `stub-requested` and its transcript names `stub-fallback`; prints
                one line per arm carrying `requested_model`, `served_model`, `model_fallback` and
                `cached_input_tokens`, and the results attempts carry the four fields.
+  --selftest-steps
+               two stub arms on one seeded task: arm steps-a's session transcript records 2 assistant turns, arm
+               steps-b is refused before any session runs so no transcript is recorded; prints one line per arm
+               carrying `steps` (`steps=2`, `steps=null`) and proves a transcript with no assistant turn reads a
+               measured 0, the count stays out of the token counts, and the report keeps it.
   --selftest-controls
                two stub experiments over repeated baseline runs and a changed run, each attempt carrying
                `task_type`: arm A (no-op change; two baseline runs differ by one pass in type 'retail') reads
@@ -218,6 +231,12 @@ SERVED_MODEL_JSON_RE = re.compile(r'(?i)"(?:served_model|model)"\s*:\s*"([^"]+)"
 CACHED_INPUT_KEY_RE = re.compile(
     r'(?i)"?(cached_input_tokens|input_tokens_cache_read|cache_read_input_tokens|cached_tokens)"?'
     r'\s*[:=]\s*(\d+)')
+# A session transcript records each assistant turn as a JSON line naming an assistant role or type (Claude
+# stream-json events, OpenAI-style message records), or as a plain `assistant:` line. Claude Code's
+# `--output-format json` prints one result object carrying `num_turns` and no per-turn lines, so a transcript with
+# no turn lines falls back to that reported integer. Turns are counted from the output only (after this tool's
+# `--- output ---` header), so the prompt line in the header can never look like a turn.
+ASSISTANT_LINE_RE = re.compile(r'(?i)^\s*assistant\s*:')
 MIN_FREE_GIB = 9.0
 MIN_COMMIT_GIB = 8.0
 # The window a harness brings for itself, when its CLI configures one and this tool does not overwrite it. codex-cli
@@ -1181,8 +1200,10 @@ rec = os.environ.get('STUB_RECEIPT')
 if rec:
     with open(rec, 'a', encoding='utf-8') as fh:
         fh.write(json.dumps({'session': session, 'prompt': prompt}) + '\\n')
-for _ in range(int(os.environ.get('STUB_PROMPTS') or 0)):
-    sys.stdout.write('Approve running the acceptance check? [y/N]' + chr(10))
+    for _ in range(int(os.environ.get('STUB_PROMPTS') or 0)):
+        sys.stdout.write('Approve running the acceptance check? [y/N]' + chr(10))
+    for _ in range(int(os.environ.get('STUB_TURNS') or 0)):
+        sys.stdout.write('assistant: stub turn' + chr(10))
 if mode == 'slowfix':
     if session == 0:
         print('stub-harness: canary ok')
@@ -1315,6 +1336,30 @@ class ServedModelStubHarness(StubHarness):
         env = super().env()
         env['STUB_SERVED_MODEL'] = self.served_model
         return env
+
+
+class StepsStubHarness(StubHarness):
+    """A stub arm for --selftest-steps: its output carries a fixed number of assistant-turn lines.
+
+    The transcript file is written by run_matrix from the arm's output, so STUB_TURNS prints that many
+    `assistant:` turn lines and `steps` is counted from the transcript rather than passed around. A padded prompt
+    (prompt_pad) pushes the arm past the served context, so it is refused before any session runs and records no
+    transcript at all - the null case.
+    """
+
+    def __init__(self, name, scratch, model_id, server, turns=0, prompt_pad=0):
+        super().__init__(name, 'fix', scratch, model_id, server)
+        self.turns = turns
+        self.prompt_pad = prompt_pad
+
+    def env(self):
+        env = super().env()
+        env['STUB_TURNS'] = str(self.turns)
+        return env
+
+    def prompt(self, task, copy, session, hint=None):
+        text = super().prompt(task, copy, session, hint)
+        return (text + '\n' + 'x' * self.prompt_pad) if self.prompt_pad else text
 
 
 class SilentStubHarness(StubHarness):
@@ -1825,7 +1870,7 @@ print('not reached')
 # function of this file.
 RESULTS_SCHEMA = 1
 ATTEMPT_FIELDS = ('harness', 'task', 'seed', 'outcome', 'tokens', 'seconds', 'timed_out',
-                  'task_type',
+                  'task_type', 'steps',
                   'bugs_reported', 'bugs_verified', 'bugs_left', 'reported_vs_verified',
                   'ties', 'judge_approved_wrong', 'judge_approved_checked',
                   'requested_model', 'served_model', 'model_fallback', 'cached_input_tokens')
@@ -1872,6 +1917,7 @@ class Results:
         fields.setdefault('served_model', None)
         fields.setdefault('model_fallback', False)
         fields.setdefault('cached_input_tokens', 0)
+        fields.setdefault('steps', None)
         missing = [name for name in ATTEMPT_FIELDS if name not in fields]
         if missing:
             raise ValueError('harness-compare: an attempt record is missing %s' % ', '.join(missing))
@@ -1963,6 +2009,75 @@ def cached_tokens_from_transcript(path):
         key = key.lower()
         totals[key] = totals.get(key, 0) + int(value)
     return max(totals.values()) if totals else None
+
+
+def _assistant_turn_object(obj):
+    """1 when one JSON object records an assistant turn, else 0."""
+    if not isinstance(obj, dict):
+        return 0
+    if obj.get('role') == 'assistant' or obj.get('type') == 'assistant':
+        return 1
+    message = obj.get('message')
+    if isinstance(message, dict) and message.get('role') == 'assistant':
+        return 1
+    return 0
+
+
+def _num_turns_object(obj):
+    """The integer `num_turns` a JSON result object reports, or None."""
+    if isinstance(obj, dict):
+        value = obj.get('num_turns')
+        if isinstance(value, int) and not isinstance(value, bool):
+            return value
+    return None
+
+
+def steps_from_transcript(path):
+    """Assistant turns the session transcript records, or None when no transcript was recorded.
+
+    The transcript is the file this tool writes for one session: header lines, `--- output ---`, then the arm's
+    output. Each JSON object on its own line with `role`/`type`/`message.role` == 'assistant' is one assistant
+    turn (Claude stream-json events, OpenAI-style message records), each `assistant:` line is one turn, and when
+    no turn line is found a JSON result object's integer `num_turns` (Claude Code `--output-format json`) is the
+    reported count. A transcript that exists with no assistant turn is a measured 0; a missing transcript (an
+    attempt refused before any session ran) is None, never 0. Never folded into `tokens`.
+    """
+    if not path or not os.path.isfile(path):
+        return None
+    try:
+        with open(path, encoding='utf-8', errors='replace') as fh:
+            text = fh.read()
+    except OSError:
+        return None
+    body = text.split('--- output ---', 1)[1] if '--- output ---' in text else text
+    turns = 0
+    reported = None
+    for line in body.splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        if stripped.startswith('{'):
+            try:
+                obj = json.loads(stripped)
+            except ValueError:
+                obj = None
+            if isinstance(obj, dict):
+                turns += _assistant_turn_object(obj)
+                value = _num_turns_object(obj)
+                if value is not None:
+                    reported = value
+                continue
+        if ASSISTANT_LINE_RE.match(line):
+            turns += 1
+    if turns:
+        return turns
+    if reported is None:
+        try:
+            obj = json.loads(body.strip())
+        except ValueError:
+            obj = None
+        reported = _num_turns_object(obj)
+    return reported if reported is not None else 0
 
 
 def session_cached_tokens(server, before, after, transcript):
@@ -2381,7 +2496,7 @@ def rows_from_results(meta, records):
                'bugs_reported': 0, 'bugs_verified': 0, 'bugs_left': 0, 'reported_vs_verified': False,
                'ties': 0, 'judge_approved_wrong': 0, 'judge_approved_checked': False,
                'requested_model': known.get('requested_model'), 'served_model': None,
-               'model_fallback': False, 'cached_input_tokens': 0,
+               'model_fallback': False, 'cached_input_tokens': 0, 'steps': None,
                'ctx_config': known.get('ctx_config'), 'ctx_mismatch': known.get('ctx_mismatch'),
                'interruptions_per_task': None, 'review_minutes': None, 'cost_per_gate': None}
         served_ctx = meta.get('ctx')
@@ -2418,6 +2533,9 @@ def rows_from_results(meta, records):
                 if attempt.get('model_fallback'):
                     row['model_fallback'] = True
                 row['cached_input_tokens'] += int(attempt.get('cached_input_tokens') or 0)
+                if attempt.get('steps') is not None:
+                    row['steps'] = (int(attempt['steps']) if row['steps'] is None
+                                    else row['steps'] + int(attempt['steps']))
                 tokens = attempt.get('tokens') or {}
                 t_in, t_out = tokens.get('in'), tokens.get('out')
                 if t_in is None or t_out is None:
@@ -2585,7 +2703,7 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                'bugs_reported': 0, 'bugs_verified': 0, 'bugs_left': 0, 'reported_vs_verified': False,
                'ties': 0, 'judge_approved_wrong': 0, 'judge_approved_checked': False,
                'requested_model': h.model_id, 'served_model': None, 'model_fallback': False,
-               'cached_input_tokens': 0,
+               'cached_input_tokens': 0, 'steps': None,
                'ctx_config': own_ctx, 'ctx_mismatch': ctx_diff,
                'unavailable': availability}
         if results is not None:
@@ -2641,6 +2759,7 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                                     session=1, prompt_tokens=prompt_tokens, tokenizer=tokenizer,
                                     outcome=outcome, tokens={'in': 0, 'out': 0}, seconds=0.0,
                                     changed=False, acceptance_rc=None,
+                                    steps=steps_from_transcript(None),
                                     **attention_fields(review_minutes_path, h.name, tid, 1),
                                     **attempt_model_fields(h, server, None))
                 print('harness-compare: %-9s %-32s %s' % (h.name, tid, outcome))
@@ -2666,6 +2785,7 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                                             session=2, prompt_tokens=prompt_tokens, tokenizer=tokenizer,
                                             outcome=outcome, tokens={'in': 0, 'out': 0}, seconds=0.0,
                                             changed=False, acceptance_rc=None,
+                                            steps=steps_from_transcript(None),
                                             **attention_fields(review_minutes_path, h.name, tid, 2),
                                             **attempt_model_fields(h, server, None))
                         print('harness-compare: %-9s %-32s %s' % (h.name, tid, outcome))
@@ -2690,6 +2810,9 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                     fh.write('$ %s\n' % ' '.join(argv))
                     fh.write('exit=%d minutes=%.3f\n\n--- output ---\n%s\n' % (harness_rc, elapsed / 60.0,
                                                                              harness_out))
+                steps = steps_from_transcript(transcript)
+                if steps is not None:
+                    row['steps'] = steps if row['steps'] is None else row['steps'] + steps
                 attention = attention_fields(review_minutes_path, h.name, tid, session, transcript)
                 mf = attempt_model_fields(h, server, transcript, before, after)
                 if mf['served_model']:
@@ -2713,7 +2836,7 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                         results.attempt(outcome=outcome, timed_out=True,
                                         tokens={'in': t_in, 'out': t_out}, seconds=elapsed,
                                         changed=snapshot(copy) != seeded, acceptance_rc=None,
-                                        **dict(attention, **attempt, **mf))
+                                        steps=steps, **dict(attention, **attempt, **mf))
                     break
                 rejected = refusal_from_output(harness_out, prompt_tokens)
                 acc_rc, acc_out, _ = run_argv(task['acceptance'], copy)
@@ -2754,14 +2877,15 @@ def run_matrix(root, tasks, harnesses, server, scratch, timeout, transcripts, re
                               % (h.name, seen_diff))
                     if results is not None:
                         results.attempt(outcome=outcome, tokens={'in': t_in, 'out': t_out}, seconds=elapsed,
-                                        changed=False, acceptance_rc=None, **dict(attention, **attempt, **mf),
+                                        changed=False, acceptance_rc=None, steps=steps,
+                                        **dict(attention, **attempt, **mf),
                                         **scored_bugs, **scored_judge)
                     break
                 if results is not None:
                     results.attempt(outcome='passed' if passed else 'failed', timed_out=False,
                                     tokens={'in': t_in, 'out': t_out}, seconds=elapsed, changed=changed,
-                                    acceptance_rc=acc_rc, **dict(attention, **attempt, **mf), **scored_bugs,
-                                    **scored_judge)
+                                    acceptance_rc=acc_rc, steps=steps, **dict(attention, **attempt, **mf),
+                                    **scored_bugs, **scored_judge)
                 if passed:
                     outcome = 'first_run' if session == 1 else 'assisted'
                     row['per_task'][tid] = outcome
@@ -2877,6 +3001,9 @@ def interval_cell(low, high):
 def cell(row, col, total_tasks):
     if row.get('unavailable'):
         return 'unavailable'
+    if col == 'steps':
+        value = row.get(col)
+        return 'not captured' if value is None else '%d' % value
     if col in ('interruptions_per_task', 'review_minutes', 'cost_per_gate'):
         value = row.get(col)
         if value is None:
@@ -3099,10 +3226,11 @@ def render_report(meta, rows, tasks, price_in, price_out):
                      'every number below covers only the attempts that landed.')
     lines.append('')
     lines.append('| harness | version | attempted | first_run | assisted | minutes | min/solved task | cost_usd | '
-                 'tokens in/out | tokens/solved task | interruptions_per_task | review_minutes | cost_per_gate | '
-                 'bugs_reported | bugs_verified | bugs_left | reported_vs_verified | requested_model | served_model | '
-                 'model_fallback | cached_input_tokens | ties | judge_approved_wrong | judge_approved_checked |')
-    lines.append('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|')
+                 'tokens in/out | tokens/solved task | steps | interruptions_per_task | review_minutes | '
+                 'cost_per_gate | bugs_reported | bugs_verified | bugs_left | reported_vs_verified | '
+                 'requested_model | served_model | model_fallback | cached_input_tokens | ties | '
+                 'judge_approved_wrong | judge_approved_checked |')
+    lines.append('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|')
     for row in rows:
         tokens = ('unavailable' if row.get('tokens_in') is None
                   else '%d/%d' % (row['tokens_in'], row['tokens_out']))
@@ -3111,11 +3239,12 @@ def render_report(meta, rows, tasks, price_in, price_out):
         if row.get('refused'):
             tried += ', %d refused' % row['refused']
         lines.append('| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | '
-                     '%s | %s | %s | %s | %s | %s | %s |'
+                     '%s | %s | %s | %s | %s | %s | %s | %s |'
                      % (row['harness'], row['version'], tried, cell(row, 'first_run', len(tasks)),
                         cell(row, 'assisted', len(tasks)), cell(row, 'minutes', len(tasks)),
                         cell(row, 'minutes_per_solved', len(tasks)), cell(row, 'cost_usd', len(tasks)),
                         tokens, cell(row, 'tokens_per_solved', len(tasks)),
+                        cell(row, 'steps', len(tasks)),
                         cell(row, 'interruptions_per_task', len(tasks)),
                         cell(row, 'review_minutes', len(tasks)), cell(row, 'cost_per_gate', len(tasks)),
                         int(row.get('bugs_reported') or 0), int(row.get('bugs_verified') or 0),
@@ -3179,6 +3308,12 @@ def render_report(meta, rows, tasks, price_in, price_out):
                  'measured 0; `review_minutes` comes from the hand-recorded `--review-minutes` sidecar and those '
                  'cells read `not captured` when no sidecar or key was given - a missing field is never shown as '
                  'zero.')
+    lines.append('')
+    lines.append('`steps` is the number of assistant turns counted from each attempt\'s session transcript (JSON '
+                 'lines naming an assistant role or type, `assistant:` lines, or Claude Code\'s reported '
+                 '`num_turns` when the transcript lists no turns); an attempt that ran no session records null '
+                 '(`not captured`), a transcript with no assistant turn records a measured 0, and steps is never '
+                 'folded into the token counts.')
     lines.append('')
     lines.append('| task | ' + ' | '.join(row['harness'] for row in rows) + ' |')
     lines.append('|---|' + '---|' * len(rows))
@@ -3922,6 +4057,148 @@ def selftest_served_model(root):
     return 0
 
 
+def selftest_steps(root):
+    """Prove --selftest-steps: steps is the assistant turns counted from the session transcript, or null without one.
+
+    Two stub arms over one seeded task against the stub model:
+      (a) arm steps-a: its session transcript records two assistant turns -> steps=2;
+      (b) arm steps-b: its prompt is larger than the served context, so it is refused before any session runs and
+          no transcript is recorded -> steps=null (never 0).
+    A transcript that exists with no assistant turn reads a measured 0; the counter reads JSON assistant records
+    and Claude Code's reported num_turns as well as `assistant:` lines, and never counts the header prompt; steps
+    stays out of the token counts; the attempt records keep the existing fields; the report rebuilt from the file
+    keeps steps in its table; and the tree is byte-identical afterwards.
+    """
+    fails = []
+    before = snapshot(root)
+    task = load_tasks(root)[0]
+    tid = task['id']
+    expected = {'steps-a': 2, 'steps-b': None}
+    by = {}
+    with tempfile.TemporaryDirectory(prefix='harness-compare-steps-') as td:
+        scratch = os.path.join(td, 'runs')
+        transcripts = os.path.join(td, 'transcripts')
+        os.makedirs(scratch)
+        os.makedirs(transcripts)
+        results_path = os.path.join(td, 'steps-results.jsonl')
+        server = StubServer()
+        try:
+            harnesses = [
+                StepsStubHarness('steps-a', scratch, 'stub-model', server, turns=2),
+                StepsStubHarness('steps-b', scratch, 'stub-model', server, turns=2, prompt_pad=400000),
+            ]
+            meta = {'date': '2026-01-01', 'model': server.model, 'model_info': server.model_info,
+                    'build': server.build, 'port': server.port, 'base_url': server.base_url,
+                    'tasks': [tid], 'harnesses': [h.name for h in harnesses],
+                    'ctx': 100000, 'timeout': 120, 'price_in': 2.0, 'price_out': 6.0, 'machine': {},
+                    'override': False, 'tasks_named': True, 'scratch': scratch, 'scratch_kept': True}
+            results = Results(results_path)
+            write_run_header(results, meta)
+            rows, _ = run_matrix(root, [task], harnesses, server, scratch, timeout=120,
+                                 transcripts=transcripts, results=results, ctx=100000)
+            results.end()
+            results.close()
+        finally:
+            server.close()
+        by = {row['harness']: row for row in rows}
+        for name, steps in expected.items():
+            row = by.get(name)
+            _assert(row is not None, '%s: no row was produced' % name, fails)
+            if row is None:
+                continue
+            _assert(row.get('steps') == steps,
+                    '%s: row steps is %r, expected %r' % (name, row.get('steps'), steps), fails)
+        _assert(by.get('steps-a', {}).get('per_task', {}).get(tid) == 'first_run'
+                and by.get('steps-a', {}).get('first_run') == 1,
+                'steps-a did not keep its first_run score: %r'
+                % by.get('steps-a', {}).get('per_task'), fails)
+        _assert(os.path.isfile(os.path.join(transcripts, 'steps-a-%s-s1.txt' % tid)),
+                'steps-a recorded no session transcript to count steps from', fails)
+        _assert(not os.path.isfile(os.path.join(transcripts, 'steps-b-%s-s1.txt' % tid)),
+                'steps-b recorded a transcript although it never ran a session', fails)
+
+        _, records = load_results(results_path)
+        attempts = [r for r in records if r.get('kind') == 'attempt']
+        for name, steps in expected.items():
+            mine = [r for r in attempts if r.get('harness') == name]
+            _assert(len(mine) == 1, '%s: wrote %d attempt(s), expected 1' % (name, len(mine)), fails)
+            if not mine:
+                continue
+            rec = mine[0]
+            _assert('steps' in rec, '%s: the attempt record is missing steps: %r' % (name, rec), fails)
+            _assert(rec.get('steps') == steps,
+                    '%s: attempt steps is %r, expected %r' % (name, rec.get('steps'), steps), fails)
+            for field in ATTEMPT_FIELDS:
+                _assert(field in rec, '%s: the attempt record is missing %s' % (name, field), fails)
+            tokens = rec.get('tokens') or {}
+            _assert(set(tokens) == {'in', 'out'}
+                    and all(isinstance(tokens.get(k), int) for k in ('in', 'out')),
+                    '%s: steps leaked into the token counts: %r' % (name, tokens), fails)
+
+        # A transcript that exists with no assistant turn is a measured 0; a missing transcript is None.
+        empty_tx = os.path.join(td, 'empty-transcript.txt')
+        with open(empty_tx, 'w', encoding='utf-8', newline='\n') as fh:
+            fh.write('$ stub\n\n--- output ---\nstub-harness: no edit this session\n')
+        _assert(steps_from_transcript(empty_tx) == 0,
+                'a transcript with no assistant turn read %r, not a measured 0'
+                % steps_from_transcript(empty_tx), fails)
+        _assert(steps_from_transcript(os.path.join(td, 'missing-transcript.txt')) is None,
+                'a missing transcript did not read null', fails)
+        # The header prompt can carry `assistant:` lines and must not be counted.
+        header_tx = os.path.join(td, 'header-transcript.txt')
+        with open(header_tx, 'w', encoding='utf-8', newline='\n') as fh:
+            fh.write('$ argv\nassistant: this is the prompt line, not a turn\n--- output ---\nplain output\n')
+        _assert(steps_from_transcript(header_tx) == 0,
+                'the header prompt was counted as an assistant turn: %r' % steps_from_transcript(header_tx),
+                fails)
+        # JSON assistant records (stream-json events, OpenAI message records) and `assistant:` lines both count.
+        json_tx = os.path.join(td, 'jsonl-transcript.txt')
+        with open(json_tx, 'w', encoding='utf-8', newline='\n') as fh:
+            fh.write('$ stub\n--- output ---\n'
+                     '{"type": "assistant", "message": {"role": "assistant"}}\n'
+                     '{"role": "assistant", "content": "tool call"}\n'
+                     '{"type": "user", "message": {"role": "user"}}\n'
+                     'assistant: third turn\n')
+        _assert(steps_from_transcript(json_tx) == 3,
+                'the JSON/assistant line transcript read %r, not 3' % steps_from_transcript(json_tx), fails)
+        # Claude Code's --output-format json result reports the turn count as num_turns.
+        turns_tx = os.path.join(td, 'claude-result.json')
+        with open(turns_tx, 'w', encoding='utf-8', newline='\n') as fh:
+            fh.write('$ claude\n--- output ---\n{"type": "result", "num_turns": 5, "is_error": false}\n')
+        _assert(steps_from_transcript(turns_tx) == 5,
+                'the Claude result transcript read %r, not its num_turns=5' % steps_from_transcript(turns_tx),
+                fails)
+
+        report_path = os.path.join(td, 'steps-report.md')
+        _, file_rows, _, _, _ = report_from_results(results_path, report_path)
+        file_by = {row['harness']: row for row in file_rows}
+        for name, steps in expected.items():
+            _assert(file_by.get(name, {}).get('steps') == steps,
+                    '%s: the report rebuilt from the file lost steps: %r'
+                    % (name, file_by.get(name, {}).get('steps')), fails)
+        with open(report_path, encoding='utf-8') as fh:
+            report_text = fh.read()
+        _assert('| steps |' in report_text,
+                'the report table carries no steps column', fails)
+
+    after = snapshot(root)
+    _assert(after == before, '--selftest-steps changed the repository tree', fails)
+    for name in ('steps-a', 'steps-b'):
+        row = by.get(name, {})
+        value = row.get('steps')
+        print('harness-compare: steps %s: steps=%s'
+              % (name, 'null' if value is None else value))
+    for f in fails:
+        print('  FAIL ' + f)
+    if fails:
+        print('harness-compare: selftest-steps FAILED')
+        return 1
+    print('harness-compare: selftest-steps ok - arm steps-a steps=2 (2 assistant turns in its transcript); '
+          'arm steps-b steps=null (refused before any transcript was recorded); a transcript with no assistant '
+          'turn reads a measured 0')
+    return 0
+
+
 def selftest(root):
     fails = []
     original_root = root
@@ -4026,8 +4303,9 @@ def selftest(root):
                     'the stub model saw %d request(s) for %d live harness(es) x %d task(s) - they did not reach it'
                     % (server.count(), len(live), len(tasks)), fails)
             _assert('| harness | version | attempted | first_run | assisted | minutes | min/solved task | '
-                    'cost_usd | tokens in/out | tokens/solved task | interruptions_per_task | review_minutes | '
-                    'cost_per_gate | bugs_reported | bugs_verified | bugs_left | reported_vs_verified |' in text,
+                    'cost_usd | tokens in/out | tokens/solved task | steps | interruptions_per_task | '
+                    'review_minutes | cost_per_gate | bugs_reported | bugs_verified | bugs_left | '
+                    'reported_vs_verified |' in text,
                     'the report header lost a required column', fails)
             _assert('interruptions_per_task' in text and 'review_minutes' in text and 'not captured' in text,
                     'the report does not show the attention-cost columns as not captured', fails)
@@ -5039,8 +5317,9 @@ def selftest(root):
             with open(per_report, encoding='utf-8') as fh:
                 per_text = fh.read()
             _assert('| harness | version | attempted | first_run | assisted | minutes | min/solved task | '
-                    'cost_usd | tokens in/out | tokens/solved task | interruptions_per_task | review_minutes | '
-                    'cost_per_gate | bugs_reported | bugs_verified | bugs_left | reported_vs_verified |' in per_text,
+                    'cost_usd | tokens in/out | tokens/solved task | steps | interruptions_per_task | '
+                    'review_minutes | cost_per_gate | bugs_reported | bugs_verified | bugs_left | '
+                    'reported_vs_verified |' in per_text,
                     'per-solved: the table header does not name the per-solved units', fails)
             atonce_line = next((line for line in per_text.splitlines() if line.startswith('| stub-atonce |')), '')
             onsecond_line = next((line for line in per_text.splitlines() if line.startswith('| stub-onsecond |')),
@@ -5900,6 +6179,9 @@ def main():
     ap.add_argument('--selftest-served-model', action='store_true',
                     help='stub arms prove an arm served by a fallback model is recorded with served_model, '
                          'model_fallback and cached_input_tokens, never scored as the model it requested')
+    ap.add_argument('--selftest-steps', action='store_true',
+                    help='two stub arms prove steps is the assistant turns counted from the session transcript: '
+                         'arm steps-a reads steps=2, arm steps-b (no transcript) reads steps=null')
     ap.add_argument('--selftest-controls', action='store_true',
                     help='two stub experiments prove a no-op control noise band and per-task-type cells: arm A '
                          'reads change=noise with noop_control_noise=1, arm B reads change=regressed_in_type '
@@ -6002,6 +6284,8 @@ def main():
         return selftest_judge(root)
     if a.selftest_served_model:
         return selftest_served_model(root)
+    if a.selftest_steps:
+        return selftest_steps(root)
     if a.selftest_controls:
         return selftest_controls(root)
     if a.selftest:

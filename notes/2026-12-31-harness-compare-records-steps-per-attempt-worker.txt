@@ -5,8 +5,35 @@ Started: 2026-12-31 12:44
 
 ## What this turn changed
 
+- tools/harness-compare.py: steps_from_transcript(path) counts assistant turns in the session transcript
+  (JSON lines with role/type/message.role == assistant, `assistant:` lines, or Claude Code's reported
+  num_turns when no turn lines exist), reading only the output after the --- output --- header. Missing
+  transcript -> None; existing transcript with no turn -> 0. ATTEMPT_FIELDS gains `steps`
+  (Results.attempt defaults it to None); run_matrix counts it from the transcript it writes and records
+  steps=null for prompt refusals where no transcript exists; rows_from_results sums it (None until a
+  transcript was recorded); cell/report add a steps column with `not captured` for None. Steps never
+  enters tokens. StepsStubHarness + --selftest-steps added.
+- docs/evidence/harness-compare-records-steps-per-attempt.md: base state, Vals figures (46,166 vs 26,557
+  vs 17,498 = 2.6x; 58.63% vs 60.75% vs 63.60% within 6 points), both fixture outcomes.
+- notes/INDEX.md regenerated with tools/notes-index.ps1 for this worktree (the driver-created note needed
+  indexing for check-docs).
+
 ## What was measured
+
+- python tools/harness-compare.py --selftest-steps -> exit 0: steps-a steps=2, steps-b steps=null.
+- python tools/gate-harness-compare-records-steps.py -> exit 0 (gate: OK).
+- python tools/check-docs.py --root . -> exit 0 (426 markdown files).
+- --selftest-timeout, --selftest-bugs-left, --selftest-judge, --selftest-served-model,
+  --selftest-controls -> exit 0; --selftest -> exit 0 (after updating the two table-header
+  assertions for the new steps column).
 
 ## Not done, and why
 
+- No real harness run (no model loaded); steps is proven with stub arms and transcript fixtures.
+
 ## What is now fragile
+
+- Steps counts only what the transcript records: arms printing plain prose with no turn markers read a
+  measured 0; Claude Code's JSON result supplies num_turns.
+- tools/notes-index.ps1 defaults -Repo to the main tree C:\Users\kevin\harness-lab even when run from a
+  worktree - pass -Repo explicitly (also reverted an accidental main-tree INDEX write this turn).
