@@ -430,3 +430,18 @@ Dated, appended rather than woven into the rows above, so a row's original readi
   (*what are teams actually paying for, in harness terms*) gets **no new claim**. Sponsors in the
   free part name Anthropic/NYT/Harvey/Cognition as turbopuffer customers; no control or number.
   `HARNESS-NEWS-2026-12-30.md` §7.
+- **2026-12-31 — swyx / Latent Space: read, moved in window, no harness measurement.** In-window:
+  *"How AI Agents are Transforming Healthcare | Dhruv Parthasarathy, Commure"*
+  (**2026-12-30T22:45Z**, show notes) — agents write and send **70%** of insurance appeals, the
+  voice on an insurer call is sometimes another AI agent, and two agents negotiate a claim where
+  each side's incentive is to understate the other's work (vendor interview, self-reported,
+  unaudited; one company in one billing system); and *"[AINews] Alibaba ships the #3 Image model
+  (and the #1 TTS model)"* (**2026-12-31T06:33Z**, a model roundup). Row's question (*which
+  harness patterns are being productised?*) answered: agent-mediated institutional negotiation,
+  no measurement. `HARNESS-NEWS-2026-12-31.md` §7.
+- **2026-12-31 — Kent Beck: read, moved (post dated 2026-12-30T15:43Z, before window start; not
+  read before), no claim.** "Human Need: Connection" (free): an autistic person's reflection —
+  *"my ability to create value is mostly gated by my ability to connect with people"*. No
+  numbers, no test, no control, nothing on augmented coding; row's question (*is "augmented
+  coding" producing a measurable practice?*) gains nothing measurable. Earlier findings
+  (12-14, 12-22, 12-26, 12-28) stand. `HARNESS-NEWS-2026-12-31.md` §7.
