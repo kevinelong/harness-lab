@@ -1,0 +1,12 @@
+# The gstack-evals #692/#691 review is recorded: a skill must beat the cheapest working arm and two outside readers checked the claim - s4-gstack-eval-skill-must-beat-the-cheapest-working-arm
+
+Task: s4-gstack-eval-skill-must-beat-the-cheapest-working-arm
+Started: 2026-12-31 11:51
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
