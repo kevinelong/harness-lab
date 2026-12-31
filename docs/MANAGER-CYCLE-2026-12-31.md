@@ -280,3 +280,45 @@
   `db917f1`); `run-plan.ps1 -Preflight -DryRun` -> 5 pending rows, every one **released**
   (`handoff-loses-question-hang-readback released - gate: FAIL - docs/evidence/... is missing`);
   ledger pending 5 | running 1 | done 111 of 117.
+
+## 14:15 (cycle 1 of this launch, 20 min budget)
+
+- **No stop condition.** free physical 32.72 GiB, commit headroom 53.01 GiB (measured 14:15);
+  nvidia-smi twice 1 % / 1964 MiB then 0 % / 1964 MiB; no `llama-server`; WSL: no running
+  distributions; manager lock `logs/manager.pid` 110260 (this cycle); harness-lab HEAD
+  `f639481` then clean tree; swarm-lab driver pid 117824 alive (a2 re-run in progress).
+- **Held / review PRs: none** (brief). Nothing to merge or review.
+- **Landing since 13:45:** `asking-or-confirming-first-option-readback` landed at `f639481`
+  (harness-lab ledger now pending 5 | done 112 of 117 at start of this cycle).
+- **Ledgers.** harness-lab pending 5 at start -> pending 7 of 119 after this cycle; swarm-lab
+  pending 0 | running 1 | done 4 of 5 (`a2-decompose-merge-and-judge-vote-arms`, re-claimed
+  after the 13:45 declaration repair); local-llm-lab 0 pending (66/66); zimage-native blocked
+  1 of 2 (`port-gaps`, 12-14 decide-fate, preflight unclassified, `M logs/nightly.log` only);
+  diagram-bench 1 pending `recent-window-measurement` frozen at `ai_bench/image-models-20261020`
+  (Q71); iimage dry 237/237. harness-lab nightly 12-31 pass 4.9 s; swarm-lab nightly pass 0.6 s.
+- **Claimability verified:** 5 pre-existing pending rows preflighted `-DryRun` -> all
+  **released** (gate FAIL at base, evidence missing). No prose head row, no repair needed;
+  the only blocked row (zimage-native `port-gaps`) is the 12-14 decide-fate, not a checker
+  defect.
+- **Queued 2 fresh rows** from HARNESS-NEWS-2026-12-31 section 2 (2.1-2.5 and 2.7-2.8 were
+  unrowed; s1-s7, 1.4-1.7, 2.6 and 2.9 already rowed), each with a base-failing gate
+  (`cea7180`, pushed; `origin/master` = `cea7180`):
+  1. `skill-description-trim-loses-installed-skill-readback` (`kind none`, small) - gaia
+     #12200: #12065 cut every skill to its first sentence, so a large model never loaded the
+     check-in skill; full description restored unless window very small or `--prompt-size
+     short`; +5 KB / ~1,200 tokens; declared unproven by its own page. Plus #12201 (four unit
+     tests could pass on regressions) and #10994 ("check claims where they land", not in the
+     reply). Consequence for our 240-char trigger check (18 of 61).
+  2. `evaluator-audits-evidence-behind-lift-claims-readback` (`kind none`, small) -
+     SkillEvaluator #1252 (failed skill access is not activation), #1251 (check arms/versions
+     before generation), #1216 (tuning-case overlap), #1218 (duplicate trace inputs), #1215
+     (the only matched attempt can reverse a comparison of arm means). Consequence for
+     `lab-evidence-discipline` and harness-compare reports.
+- **Checks after last edit:** both new gates -> exit 1 (evidence missing, red at base);
+  `check-row-id-path.py --id ...` -> OK 197 chars each; `check-docs.py --root .` -> ok (830 md);
+  `check-claims.py --root .` -> ok (38 marked claims); `protocol-check.ps1 -Repo . -Json` ->
+  ok true (5 checks, 0 failures); `plan-state.ts sync` + `plan-status.ps1 -Regenerate` -> view
+  rewritten (`docs/PLAN.json` git-ignored); commit `cea7180` pushed (`origin/master` =
+  `cea7180`); `run-plan.ps1 -Preflight -DryRun` -> 7 pending rows, every one **released**.
+- Left for Kevin: Q81 (plan-loop glob clash), Q80 (iimage wheel-storm now named), Q78
+  (installed binary / Start Menu), Q79, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`.
