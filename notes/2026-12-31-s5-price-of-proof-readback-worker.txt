@@ -1,0 +1,12 @@
+# The harness lab records arXiv 2612.49132 The Price of Proof: cost per verifier-accepted function, the formal spec as the cheapest intervention, and the 1.7x vs 2.8x result - s5-price-of-proof-readback
+
+Task: s5-price-of-proof-readback
+Started: 2026-12-31 11:54
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
