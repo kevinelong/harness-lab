@@ -2,7 +2,8 @@
 """Gate for s6-skillevaluator-audit-rules-readback.
 
 Fails at base because docs/evidence/s6-skillevaluator-audit-rules-readback.md
-does not exist.
+does not exist. When the file exists, every item the row's acceptance names
+must be recorded in it.
 """
 import os
 import sys
@@ -21,8 +22,10 @@ if not os.path.isfile(EV):
     fail("docs/evidence/s6-skillevaluator-audit-rules-readback.md is missing")
 text = open(EV, encoding="utf-8").read()
 low = text.lower()
-need = ["skillevaluator", "#1252", "#1215", "#1216", "#1218", "#1251",
-        "activation", "overlap", "duplicate", "matched"]
+need = ["skillevaluator", "v1.5.0", "33 commits", "frontmatter",
+        "#1252", "#1215", "#1216", "#1218", "#1251",
+        "activation", "overlap", "duplicate", "matched",
+        "paired", "reverse", "arm means", "before generation"]
 missing = [n for n in need if n.lower() not in low]
 if missing:
     fail("evidence missing: %s" % ", ".join(missing))
