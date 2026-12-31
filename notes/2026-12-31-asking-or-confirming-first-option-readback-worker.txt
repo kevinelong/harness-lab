@@ -5,8 +5,36 @@ Started: 2026-12-31 13:44
 
 ## What this turn changed
 
+- docs/evidence/asking-or-confirming-first-option-readback.md: records arXiv 2612.49042 "Asking or
+  Confirming? How People and Simulated Users Answer AI Agents' Clarifying Questions" (Chen, Zhu,
+  Li, Zheng; cs.CL/cs.AI/cs.HC/cs.SE), submitted 2026-12-30T18:24Z, announced 12-31; read from the
+  primary abstract (matches HARNESS-NEWS-2026-12-31.md 1.7 and SOURCES.md:2011, no correction).
+  21,289 clarifying multiple-choice questions put to >3,000 people in two public logs (SWE-chat,
+  Agent Arena): developers take the agent's first option 59%, answer something else 31%, leave 10%
+  open; general users 33% / 46% / 21%. LLM user simulators leave the menu at most 4% vs people 17%
+  (devs) and 34% (general); recommended baselines are the first-option rule and fixed answer rates.
+  Caveats: observational public chat logs, multiple-choice menus only. Consequence for our ask
+  forms and brief menus (omp ask forms, agent-written briefs/questions): a recommended option
+  placed first is confirmed more than asked; option order is not neutral. Files none today.
+- notes/INDEX.md regenerated (140 notes) so check-docs lists this turn's note.
+
 ## What was measured
+
+- Red at base: `python tools/gate-asking-or-confirming-first-option-readback.py` -> FAIL, exit 1
+  (evidence missing).
+- Green after the evidence file: same gate -> OK, exit 0.
+- `python tools/check-docs.py --root .` -> exit 0 after INDEX regeneration.
+- `python tools/check-claims.py --root .` -> selftest ok, 38 claims ok, exit 0.
+- arxiv.org/abs/2612.49042 read 2026-12-31; all figures match the scan.
 
 ## Not done, and why
 
+- No form or brief template was changed: the row is kind none / read-only. Recorded the working
+  rule (do not present the agent's favourite first and read the answer as an open ask; report
+  first-option and fixed-rate baselines for simulators) for a future row if a form is built.
+- Paper PDF not fetched; the abstract carries every figure the acceptance names.
+
 ## What is now fragile
+
+- check-docs fails in any worktree whose driver-created turn note is not yet in notes/INDEX.md;
+  regenerate with tools/notes-index.ps1 -Repo <worktree>.
