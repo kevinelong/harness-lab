@@ -5,8 +5,28 @@ Started: 2026-12-31 15:14
 
 ## What this turn changed
 
+- docs/evidence/evaluator-audits-evidence-behind-lift-claims-readback.md: records
+  NVIDIA/SkillEvaluator (33 commits in the scan window, 34 on re-read, release still v1.5.0)
+  #1252 (06:11Z), #1251 (06:15Z), #1216 (03:21Z), #1218 (03:22Z), #1215 (03:20Z), the
+  gstack-evals #443/#444 exposure analogy, the caveat that qualification decisions are
+  declared unchanged, and the consequence for lab-evidence-discipline and harness-compare.
+- tools/gate-evaluator-audits-evidence-behind-lift-claims-readback.py: seeded gate
+  checks the evidence file records every named item.
+
 ## What was measured
+
+- Base: gate exit 1 (evidence file missing).
+- gh api re-read 2026-12-31: PR merge timestamps/titles, releases/latest v1.5.0
+  (2026-12-16T03:46:58Z), commits since 2026-12-30T16:15:00Z = 34.
+- After: gate exit 0; python tools/check-docs.py --root . exit 0.
 
 ## Not done, and why
 
+- No change to lab-evidence-discipline, tools/check-skills-spec.py or tools/harness-compare.py
+  (read-only kind: none row); no SkillEvaluator run or clone.
+
 ## What is now fragile
+
+- The PRs are on main after v1.5.0; field names (evidence_overlap, comparison, unknown
+  activation) may change in a later release.
+- The 33 vs 34 commit count is a day-window artifact.
