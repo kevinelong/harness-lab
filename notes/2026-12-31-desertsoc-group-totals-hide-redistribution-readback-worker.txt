@@ -2,11 +2,42 @@
 
 Task: desertsoc-group-totals-hide-redistribution-readback
 Started: 2026-12-31 14:59
+Finished: 2026-12-31
 
 ## What this turn changed
 
+- `docs/evidence/desertsoc-group-totals-hide-redistribution-readback.md`: records arXiv
+  2612.48376 (DesertSoc, submitted 2026-12-30T12:43Z, announced 12-31), the design (routing,
+  lotteries, trade + seven extended maps, 4,883 runs, solo-calibrated OpenAI and Gemini
+  pairings, exact optima), the measured numbers, the caveats and the team-metric consequence.
+- `tools/gate-desertsoc-redistribution-readback.py`: tightened from bare substrings to the
+  acceptance's claims (timestamp, testbed, 47.9 / 34.8, 14 of 24, flipped in 11, 384,
+  correlational, two model families, composition, swarm-lab, harness-compare, per-type,
+  not measured here).
+- `notes/INDEX.md`: regenerated with `tools/notes-index.ps1 -Repo <this worktree>`.
+- No harness-lab tool, harness-compare report or swarm-lab arm was edited.
+
 ## What was measured
+
+- Primary abstract fetched 2026-12-31 from https://arxiv.org/abs/2612.48376: confirms
+  "Upgrading the strongest voter collapses consent and cuts unchanged peers' arrival rates by
+  47.9 pp in OpenAI and 34.8 pp in Gemini", the 4,883 runs on solo-calibrated OpenAI and Gemini
+  pairings, three core scenarios plus seven extended maps, and blind coding.
+- Secondary (Agents Watch 12-31, recorded in scan section 1.5): group arrival totals tied in
+  14 of 24 pairs under both rules while who survived flipped in 11; speech-to-vote blind-coded
+  on 384 day-two merchant-to-trader units and correlational. These are attributed as secondhand
+  in the evidence note.
+- Gate: FAIL before the evidence file existed, exit 0 after; `check-docs.py --root .` exit 0
+  after regenerating notes/INDEX.md.
 
 ## Not done, and why
 
+- No composition column or per-arm breakdown was added to swarm-lab or harness-compare: this
+  row is a read-only readback (`kind: none`, files none today), and the acceptance forbids
+  claiming any measurement here.
+
 ## What is now fragile
+
+- The 14 of 24, 11 flips and 384-unit count come from the Agents Watch secondary reading; if
+  the paper PDF differs from that summary, the scan rather than the abstract would be wrong.
+- `notes/INDEX.md` must stay in sync with new turn notes; `check-docs.py` fails when stale.
