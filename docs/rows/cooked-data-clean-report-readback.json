@@ -1,0 +1,14 @@
+{
+  "id": "cooked-data-clean-report-readback",
+  "title": "The harness lab records arXiv 2612.49090 (Cooked Data, Clean Report): 14 models flag 70.8% of tables whose numbers contradict but 5.4% of merely too-regular ones, and states the consequence for our evidence notes",
+  "acceptance": "python tools/gate-cooked-data-clean-report-readback.py must exit 0: docs/evidence/cooked-data-clean-report-readback.md records arXiv 2612.49090 (submitted 2026-12-30T18:43Z, announced 12-31; 14 models on 240 fabricated and 120 genuine results tables): models solve 70.8% of items where the numbers contradict each other but 5.4% where every number is possible and the table is simply too regular (for example one column equals another plus a constant); a checklist naming each flaw kind raises that only to 25.4%; states the caveats (table-only audit, synthetic flaws) and the consequence for our evidence notes and harness-compare reports (a too-regular report hides errors a contradiction does not), naming files none today.",
+  "note": "Source: HARNESS-NEWS-2026-12-31.md section 1.7 (outside the seven-item shortlist). Read-only; files none today. If the abstract contradicts a figure in the scan, record the correction rather than the claim.",
+  "files": [
+    "tools/gate-cooked-data-clean-report-readback.py",
+    "docs/evidence/cooked-data-clean-report-readback.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager"
+}

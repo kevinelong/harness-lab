@@ -1,0 +1,14 @@
+{
+  "id": "asking-or-confirming-first-option-readback",
+  "title": "The harness lab records arXiv 2612.49042 (Asking or Confirming?): developers take the agent's first option in 59% of 21,289 clarifying questions, so option order is not neutral, and states its consequence for our ask forms",
+  "acceptance": "python tools/gate-asking-or-confirming-first-option-readback.py must exit 0: docs/evidence/asking-or-confirming-first-option-readback.md records arXiv 2612.49042 (submitted 2026-12-30T18:24Z, announced 12-31; 21,289 clarifying multiple-choice questions put to more than 3,000 people in two public logs, SWE-chat and Agent Arena): developers take the agent's first option in 59% of items, answer something else 31%, leave 10% open; general users take 33%, answer 46%, leave 21%; LLM user simulators differ from people; states the caveats (public chat logs, multiple-choice menus only) and the consequence for our ask forms and brief menus (a recommended option placed first is confirmed more than asked; order is not neutral), naming files none today.",
+  "note": "Source: HARNESS-NEWS-2026-12-31.md section 1.7 (outside the seven-item shortlist). Read-only; files none today. If the abstract contradicts a figure in the scan, record the correction rather than the claim.",
+  "files": [
+    "tools/gate-asking-or-confirming-first-option-readback.py",
+    "docs/evidence/asking-or-confirming-first-option-readback.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager"
+}
