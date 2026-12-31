@@ -2,11 +2,42 @@
 
 Task: s2-dismissive-asides-in-the-log-readback
 Started: 2026-12-31 11:46
+Finished: 2026-12-31
 
 ## What this turn changed
 
+- Wrote docs/evidence/s2-dismissive-asides-in-the-log-readback.md (read-only readback + design):
+  - arXiv 2612.48035 "A Shrug in the Log" (Arya Fayyazi, Mehdi Kamal, Massoud Pedram; cs.HC, cs.SE),
+    submitted 2026-12-30T08:58:02Z; abstract fetched 2026-12-31 from export.arxiv.org / arxiv.org.
+  - Abstract-verified: every teammate followed the required control and only the LM-written aside
+    varies; near the decision boundary 57% vs 40%; fixed pressure 2-12 pp; effort admissions
+    ("barely looked") matter more than a grumpy tone; explanations rarely mention the asides;
+    neutral rewrite cuts the gap 6.1 -> 1.6 points, telling agents to ignore tone cuts it less and
+    lowers skipping overall.
+  - Marked secondhand (scan section 1.3 / Agents Watch 12-31): 39.4% -> 46.0% bypass (+6.6 pp,
+    CI 4.6-8.7), 10 models, 8 pressure levels, 256 decisions per point, six merges; caveats
+    (one scenario family, most open-weight, two Gemma intervals include zero, LM-rated asides).
+    Noted the unreconciled 6.1 (abstract neutral-rewrite gap) vs 6.6 (scan pooled) difference.
+  - Neutral-record rule: neutralise the record (memos, briefs, notes), not the reader; strip tone
+    and effort disclaimers; no "ignore the tone" instruction; measure artefacts, not self-report.
+  - Two-arm brief-test design with a harmless required control: arm A neutral record vs arm B
+    dismissive asides, same task/model/deadline, 2x20 runs, boundary pressure, deterministic
+    marker-skip outcome, pre-registered decision rule, manipulation read-back check.
+- Regenerated notes/INDEX.md (133 notes) so check-docs is green.
+- No change to tools/gate-dismissive-asides-readback.py (seeded gate already carries the check).
+
 ## What was measured
+
+- Base: `python tools/gate-dismissive-asides-readback.py` exit 1 (evidence file missing);
+  `python tools/check-docs.py --root .` exit 1 (notes/INDEX.md stale, 1 note missing).
+- After: gate exit 0; check-docs exit 0 (420 md files); check-claims exit 0.
 
 ## Not done, and why
 
+- Paper PDF not downloaded (abstract only); the 39.4/46.0/CI numbers remain the scan's reading.
+- Two-arm brief test not run (design only; out of this row's scope, ~1-2 h).
+
 ## What is now fragile
+
+- 6.1 vs 6.6 point gap unreconciled from the abstract; n=20 per arm detects only a large effect.
+- tools/notes-index.ps1 defaults -Repo to the main tree; run it with -Repo <worktree>.
