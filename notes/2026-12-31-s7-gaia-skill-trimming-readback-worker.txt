@@ -4,9 +4,24 @@ Task: s7-gaia-skill-trimming-readback
 Started: 2026-12-31 11:58
 
 ## What this turn changed
+- Wrote docs/evidence/s7-gaia-skill-trimming-readback.md: readback of amd/gaia v0.28.3-rc16
+  commits in HARNESS-NEWS-2026-12-31.md section 2.7 / shortlist item 7.
 
 ## What was measured
+- Base gate red (evidence missing), check-docs red on notes/INDEX.md only.
+- gh api 2026-12-31: v0.28.3-rc16 prerelease published 2026-12-31T14:34:22Z (latest final
+  still v0.28.2, 2026-12-26); 43 commits since 2026-12-30T16:15Z vs scan's 40 (window count);
+  PRs #12200/#12189/#12201/#10994 bodies read and agree with the scan.
+- tools/check-skills-spec.py: 61 SKILL.md checked, 18 errors (2 triggers past char 240,
+  16 without "Use when" in the first 240) - the 240-char trigger rule is a presence check.
+- tools/gate-skill-description-240.py exit 0; tools/gate-gaia-skill-trimming.py exit 0
+  after evidence; tools/check-docs.py --root . exit 0 after notes-index.
 
 ## Not done, and why
+- Read-only row; no checker port and no live GAIA run. #12200's routing fix is not yet
+  proven by a scenario eval (the PR says so).
 
 ## What is now fragile
+- Findings sit on a prerelease (rc16); the next RC's eval (gaia_skills_selection,
+  select_check_in) is where #12200 and #12189 are confirmed. The 240-char rule cannot prove
+  routing.
