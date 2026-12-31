@@ -1,0 +1,12 @@
+# The harness lab records NVIDIA/SkillEvaluator #1252/#1251/#1216/#1218/#1215 and states the paired-lift-claim consequence for our lab-evidence discipline: the only matched attempt can reverse a comparison of arm means, and failed skill access is not activation - evaluator-audits-evidence-behind-lift-claims-readback
+
+Task: evaluator-audits-evidence-behind-lift-claims-readback
+Started: 2026-12-31 15:14
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
