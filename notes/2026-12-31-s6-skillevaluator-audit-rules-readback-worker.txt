@@ -1,0 +1,12 @@
+# The harness lab records NVIDIA/SkillEvaluator's audit rules: failed skill access is not activation, and lift claims must be checked for tuning-case overlap and duplicate traces - s6-skillevaluator-audit-rules-readback
+
+Task: s6-skillevaluator-audit-rules-readback
+Started: 2026-12-31 11:56
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
