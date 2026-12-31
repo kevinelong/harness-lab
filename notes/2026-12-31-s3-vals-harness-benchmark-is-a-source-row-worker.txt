@@ -1,0 +1,12 @@
+# SOURCES.md adds the Vals Harness Benchmark (155 tasks, three models x three harnesses): accuracy within 6 points, cost up to 2.4x per test, native harness never cheapest - s3-vals-harness-benchmark-is-a-source-row
+
+Task: s3-vals-harness-benchmark-is-a-source-row
+Started: 2026-12-31 11:48
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
