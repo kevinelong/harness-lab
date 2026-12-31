@@ -1,0 +1,14 @@
+{
+  "id": "skill-description-trim-loses-installed-skill-readback",
+  "title": "The harness lab records gaia #12200 (cutting every skill description to its first sentence made large models miss installed skills) and #12201/#10994, and states its consequence for the 240-character trigger rule in tools/check-skills-spec.py",
+  "acceptance": "python tools/gate-skill-description-trim-loses-installed-skill-readback.py must exit 0: docs/evidence/skill-description-trim-loses-installed-skill-readback.md records amd/gaia #12200 (merged 2026-12-31T14:25Z: #12065 had cut every skill to its first sentence for all models, so the 'Use when the user says good morning...' trigger was gone and a large model never loaded the check-in skill; large models now see the full description again unless the window is very small or --prompt-size short; small models unchanged; cost about 5 KB / ~1,200 tokens on the first request; not proven yet, no scenario eval run, the next RC should watch gaia_skills_selection), #12201 (2026-12-31T14:26Z: four unit tests could pass even when the behaviour regressed - parse-error recovery checks read a result key process_query does not return, memory tests accepted missing extraction or used a tautology, gateway/secret-hygiene tests only asserted when a file existed or an exception was raised) and #10994 (2026-12-30T23:17Z: the release-testing skill makes 'Check claims where they land' a step of every pass - remembered / erased / reminder proved on the Memory page, Scheduled or on disk, not in the reply; same task repeated three times because one pass hid a fake that showed one try in three), and states the consequence for our tools/check-skills-spec.py 240-character trigger check (18 of 61 descriptions flagged) and the gate-* known-bad-fixture rule, plus the caveat that #12200 is declared unproven by its own page.",
+  "note": "Source: HARNESS-NEWS-2026-12-31.md section 2.7 (outside the seven-item shortlist). Read-only: the evidence file records the measurements and the consequence; do not change tools/check-skills-spec.py in this row.",
+  "files": [
+    "tools/gate-skill-description-trim-loses-installed-skill-readback.py",
+    "docs/evidence/skill-description-trim-loses-installed-skill-readback.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager"
+}

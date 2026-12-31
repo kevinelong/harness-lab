@@ -1,0 +1,14 @@
+{
+  "id": "evaluator-audits-evidence-behind-lift-claims-readback",
+  "title": "The harness lab records NVIDIA/SkillEvaluator #1252/#1251/#1216/#1218/#1215 and states the paired-lift-claim consequence for our lab-evidence discipline: the only matched attempt can reverse a comparison of arm means, and failed skill access is not activation",
+  "acceptance": "python tools/gate-evaluator-audits-evidence-behind-lift-claims-readback.py must exit 0: docs/evidence/evaluator-audits-evidence-behind-lift-claims-readback.md records NVIDIA/SkillEvaluator (33 commits in the window, release still v1.5.0) #1252 (2026-12-31T06:11Z: distinguish failed skill access from confirmed activation - withhold credit for copied-only traces and late skill use, recognise registered plugin skill aliases, verify nested skill results and current-trial evidence; the same exposure distinction gstack-evals #443/#444 measured when a helper refusal was scored as not exercised), #1251 (06:15Z: check evaluation arms and local agent versions before generation), #1216 (03:21Z: report repeated source identifiers and compare selected assessment cases against all tuning cases, without changing qualification decisions), #1218 (03:22Z: compare recorded behaviour on duplicate trace inputs without exposing values), and #1215 (03:20Z: audit paired lift claims against matched evidence - the only matched attempt can reverse a comparison of arm means), and states the consequence for our lab-evidence-discipline skill and harness-compare reports, plus the caveat that these are evaluator-side audits whose effect on qualification decisions is declared unchanged by their author.",
+  "note": "Source: HARNESS-NEWS-2026-12-31.md section 2.5 (outside the seven-item shortlist). Read-only: the evidence file records the measurements and the consequence; do not change tools/check-skills-spec.py or the skill in this row.",
+  "files": [
+    "tools/gate-evaluator-audits-evidence-behind-lift-claims-readback.py",
+    "docs/evidence/evaluator-audits-evidence-behind-lift-claims-readback.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager"
+}
