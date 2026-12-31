@@ -1,0 +1,14 @@
+{
+  "id": "desertsoc-group-totals-hide-redistribution-readback",
+  "title": "The harness lab records arXiv 2612.48376 (DesertSoc) and states the team-metric consequence: upgrading one seat cut unchanged peers' survival 47.9 and 34.8 pp while group totals tied in 14 of 24 pairs and survivors flipped in 11",
+  "acceptance": "python tools/gate-desertsoc-redistribution-readback.py must exit 0: docs/evidence/desertsoc-group-totals-hide-redistribution-readback.md records arXiv 2612.48376 (submitted 2026-12-30T12:43Z, announced 12-31; DesertSoc, a deterministic testbed across routing, lotteries and trade plus seven extended maps, 4,883 runs on solo-calibrated OpenAI and Gemini pairings with exact optima): replacing the strongest voter with a stronger model cut unchanged peers' arrival rates by 47.9 percentage points (OpenAI games) and 34.8 (Gemini) while group arrival totals tied in 14 of 24 pairs under both rules and who survived flipped in 11; speech-to-vote links are blind-coded on 384 day-two units and correlational; states the caveats (two model families, solo-calibrated pairings, single-seat replacements are not a general claim about stronger models) and the consequence for our coordination benchmarks (swarm-lab's voting arms and harness-compare's per-type cells should report composition beside the group total, because a team-score tie can hide redistribution; not measured here, no change made today); python tools/check-docs.py --root . must exit 0",
+  "note": "Source: HARNESS-NEWS-2026-12-31.md section 1.5 (outside the seven-item shortlist). Read-only; files none today.",
+  "files": [
+    "tools/gate-desertsoc-redistribution-readback.py",
+    "docs/evidence/desertsoc-group-totals-hide-redistribution-readback.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager"
+}

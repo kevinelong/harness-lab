@@ -1,0 +1,14 @@
+{
+  "id": "budget-collaboration-share-policy-readback",
+  "title": "The harness lab records arXiv 2612.48433 (two agents sharing a budget) and states the brief-disclosure consequence: tighter budgets plan better and execute worse, 70% of decisive clues are shared against 19% of confirming ones, and persistent history moved teams to report more",
+  "acceptance": "python tools/gate-budget-collaboration-readback.py must exit 0: docs/evidence/budget-collaboration-share-policy-readback.md records arXiv 2612.48433 (submitted 2026-12-30T13:21Z, announced 12-31; two gpt-6-luna instances sharing a budget for moves and messages in 2,160 self-play mazes over two studies; an exact Bayesian benchmark separates unshared evidence from imperfect integration): success fell from 100% of mazes at a budget factor of 3.0 to 15% at 1.0; raising the budget mid-game 1.0 -> 1.5 won 20 of 20 mazes; tighter budgets widened the gap from unshared evidence with no detectable increase in the integration gap; agents stated 70% of decisive clues but only 19% of confirming ones at the tightest budget; teams with persistent conversation history reported more than the same content as instructions; states the caveats (two instances of one model, a narrow maze, absolute rates depend on the full-information construction, style effects come from brief manipulation) and the consequence for run-plan.ps1 worker briefs (one-shot instructions mean what gets shared is a disclosure policy, not a reasoning limit; not measured here, no change made today); python tools/check-docs.py --root . must exit 0",
+  "note": "Source: HARNESS-NEWS-2026-12-31.md section 1.6 (outside the seven-item shortlist). Read-only; files none today.",
+  "files": [
+    "tools/gate-budget-collaboration-readback.py",
+    "docs/evidence/budget-collaboration-share-policy-readback.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager"
+}
