@@ -1,0 +1,12 @@
+# The harness lab records arXiv 2612.47592 (multi-agent structure adds little over majority voting) and states the consequence for the swarm-lab voting arm - s1-multi-agent-structure-versus-voting-readback
+
+Task: s1-multi-agent-structure-versus-voting-readback
+Started: 2026-12-31 11:43
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
