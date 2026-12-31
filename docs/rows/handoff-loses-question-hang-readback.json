@@ -1,0 +1,14 @@
+{
+  "id": "handoff-loses-question-hang-readback",
+  "title": "The harness lab records inspect_ai #7728 and #7725 and states the unattended-hang consequence: a handoff that looks fine silently hangs a driver because the expert loses the user's question",
+  "acceptance": "python tools/gate-handoff-loses-question-hang-readback.py must exit 0: docs/evidence/handoff-loses-question-hang-readback.md records UKGovernmentBEIS/inspect_ai #7728 (2026-12-31T14:47Z: basic_agent() passed only the last assistant message to execute_tools(), so a react() expert since 0.3.225 loses the user's question and an unattended eval hangs - a mock eval hit the 15 s timeout on 0.3.225, 0.3.298 and main; the fix passes the full conversation, and earlier messages now count toward the expert's message_limit so a custom agent with message_limit(12) made 4 model calls on main and none with the fix) and #7725 (a handoff() input filter returning [] raised IndexError since 0.3.126, and a one-message briefing reused across three samples arrived as 1, 2 and 3 copies on main), names the consequence for run-plan.ps1's unattended rounds and brief handoffs, and carries a caveat saying what was read rather than run",
+  "note": "Source: HARNESS-NEWS-2026-12-31.md section 2.6 (outside the seven-item shortlist). Read-only: files none today; inspect is installed in WSL but was not run today. State the consequence, do not change the loop.",
+  "files": [
+    "tools/gate-handoff-loses-question-hang-readback.py",
+    "docs/evidence/handoff-loses-question-hang-readback.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager"
+}

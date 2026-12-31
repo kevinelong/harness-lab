@@ -232,3 +232,49 @@
   5 pending rows, all **released**.
 - Left for Kevin: Q81 (plan-loop glob clash), Q80 (iimage wheel-storm now named), Q78 (installed
   binary / Start Menu), Q79, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`.
+
+## 13:45 (cycle 1 of this launch, 20 min budget)
+
+- **No stop condition.** free physical 32+ GiB (measured 13:45); nvidia-smi twice 3 % / 2388 MiB
+  then 0 % / 2363 MiB; no `llama-server`, ollama idle tray only; WSL: no running distributions;
+  manager lock `logs/manager.pid` 115044 (this cycle); harness-lab HEAD `a208650` (driver
+  bookkeeping) on a clean tree.
+- **Held / review PRs: none** (brief). Nothing to merge or review.
+- **A round is live in harness-lab** (driver pid 4000, row
+  `asking-or-confirming-first-option-readback`, owner w1) - fleet-round's, not started here.
+- **Blocked row diagnosed and repaired (swarm-lab).** `a2-decompose-merge-and-judge-vote-arms`
+  was blocked at 13:27 - `2 file(s) outside the declaration: swarm\runner.py, swarm\selftest.py`.
+  The 13:14 round (17.54 min measured) had measured decompose_merge 22/30 (119,934 tok, 294.2 s)
+  and judge_vote 15/30 (95,259 tok, 133.1 s) at n=3 and fixed judge_vote's `KeyError 'winner'` on
+  a prose judge reply (+27 lines `swarm/runner.py`, +23 `swarm/selftest.py`), committed `deaabeb`
+  on `plan/a2-decompose-merge-and-judge-vote-arms`. Re-measured in the kept worktree at 13:52:
+  `python tools/gate-swarm-decompose.py` -> `gate: OK` exit 0, `selftest` exit 0. **The scope
+  checker was right; the row spec was wrong** - it named only `tools/swarm_runner.py`, while a1's
+  row had declared `swarm/`. Not a checker defect, not Q81 (plain paths, no globs).
+  Repair (`1138910`, pushed, `origin/main` = `1138910`): `docs/rows/a2-...json` now declares
+  `swarm/runner.py` and `swarm/selftest.py` with the verdict in its note; `plan-state.ts set`
+  moved the row blocked -> pending (pending 1 | done 4 of 5); `docs/STATE.md` updated. The driver
+  archives the kept branch and re-runs the row fresh on re-claim (~18 min model time again for a
+  spec typo). Steering left with `manager.py --say swarm-lab --row a2-...` (`e8854ec`, pushed):
+  a manager row naming an un-measured arm must name the module that implements it, not its CLI
+  wrapper.
+- **Ledgers.** harness-lab pending 4 | running 1 | done 111 of 116 at start -> pending 5 of 116
+  after this cycle; all 4 pre-existing pending rows preflight **released** (gate FAIL at base,
+  evidence missing); local-llm-lab 0 pending (66/66); diagram-bench 1 pending
+  `recent-window-measurement`, frozen (`ai_bench` noRounds prefix, Q71); zimage-native blocked 1
+  of 2 (`port-gaps`, 12-14 decide-fate, not a checker defect, tree has `M logs/nightly.log`
+  only); iimage dry 237 of 237.
+- **Queued 1 fresh row** from HARNESS-NEWS-2026-12-31 section 2.6 (2.2/2.3/2.4/2.6/2.8 unrowed;
+  s1-s7, 1.4-1.7 and 2.9 already rowed): `handoff-loses-question-hang-readback` (`kind none`,
+  small) - inspect_ai #7728 (basic_agent() passed only the last assistant message to
+  execute_tools(), so a react() expert since 0.3.225 loses the user's question and an unattended
+  eval hangs - mock eval hit the 15 s timeout on 0.3.225, 0.3.298 and main; fix passes the full
+  conversation; message_limit(12) made 4 model calls on main, none with the fix) and #7725
+  (handoff input filter returning [] raised IndexError since 0.3.126; reused briefing arrived as
+  1, 2, 3 copies). Gate red at base (evidence missing), check-row-id-path OK (163 chars).
+- Left for Kevin: Q81, Q80, Q78, Q79, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`, and the
+  swarm-lab a2 re-run cost.
+- **Checks after last edit:** new gate -> exit 1 (evidence missing) at base;
+  `check-row-id-path.py --id ...` -> OK 163 chars; `plan-state.ts sync` -> added 1, pruned [];
+  `plan-status.ps1 -Regenerate` -> view rewritten; `run-plan.ps1 -Preflight -DryRun` -> 4
+  pre-existing pending rows released, new row committed below and re-checked; commit pushed.
