@@ -5,8 +5,33 @@ Started: 2026-12-31 11:56
 
 ## What this turn changed
 
+- Wrote docs/evidence/s6-skillevaluator-audit-rules-readback.md: readback of NVIDIA/SkillEvaluator
+  v1.5.0 (33 commits in scan window, 34 on re-read) from PRs #1252/#1215/#1216/#1218/#1251
+  fetched 2026-12-31 via gh api; records failed skill access as unknown not activation, the
+  tuning-case overlap audit, duplicate trace-input comparison, paired lift claims where the
+  only matched attempt reverses the mean comparison, arm/version preflight before generation,
+  and what tools/check-skills-spec.py (frontmatter only) lacks.
+- Strengthened tools/gate-skillevaluator-readback.py to require v1.5.0, 33 commits,
+  frontmatter, paired, reverse, arm means and before generation in addition to the PR tokens.
+- Regenerated notes/INDEX.md with tools/notes-index.ps1.
+
 ## What was measured
+
+- Base: python tools/gate-skillevaluator-readback.py exit 1 (evidence file missing);
+  python tools/check-docs.py --root . exit 1 (notes/INDEX.md stale for this turn's note).
+- gh api on NVIDIA/SkillEvaluator: latest release v1.5.0 published 2026-12-16T03:46:58Z;
+  pull 1251/1252/1215/1216/1218 merged 2026-12-31T03:21Z-06:15Z with the quoted bodies;
+  commits since 2026-12-30T16:15Z = 34 (scan counted 33).
+- After the edits: python tools/gate-skillevaluator-readback.py exit 0;
+  python tools/check-docs.py --root . exit 0.
 
 ## Not done, and why
 
+- No port of the rules and no SkillEvaluator install/run: read-only row (kind none), port is a
+  separate row (1-2 h) with its own design recorded.
+
 ## What is now fragile
+
+- The rules are on SkillEvaluator main after v1.5.0, not in a release; report field names
+  (evidence_overlap, comparison) may change.
+- The 33 vs 34 commit count is a day-window count and one more commit landed since the scan cut.
