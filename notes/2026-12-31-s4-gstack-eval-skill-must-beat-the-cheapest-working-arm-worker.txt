@@ -5,8 +5,35 @@ Started: 2026-12-31 11:51
 
 ## What this turn changed
 
+- Wrote docs/evidence/s4-gstack-eval-skill-must-beat-the-cheapest-working-arm.md from the two
+  merged garrytan/gstack-evals PRs (gh pr view 692 and 691, read 2026-12-31):
+  - #692 (merged 2026-12-31T10:41Z): /land-and-deploy 23/27 vs plain Opus 5.6 9/27 on nine
+    releases built to go wrong; two plain sentences got 21/27; the lead over the two sentences
+    rests on two lucky endings, p=.2 one-sided. Attack read (GPT-6.3 Astra) initially said don't
+    publish; outside voice (Gemini 4 Neon) matched every number, 2 serious findings adopted.
+    Independent recount: every number recomputed by a new script from raw session records.
+  - #691 (merged 2026-12-30T22:06Z): changed /plan-ceo-review 17 vs 6 on 40 taken-back changes,
+    but 4 vs 6 on 8 healthy changes, so by the rule the win doesn't stand. Outside voice
+    (Astra) 4 serious; attack read (Gemini) 2 serious including the second disputed case
+    (7 vs 2, p=.0898) and Grok's 10-to-1 from 13 chosen changes.
+  - Transferable rule: a skill must beat the cheapest working arm (two plain sentences, not
+    plain), and two outside readers - an attack read and an independent recount - check the
+    claim before it is published.
+- Regenerated notes/INDEX.md (135 notes) so check-docs passes.
+- tools/gate-gstack-cheapest-arm.py existed at base (red on missing evidence); no change needed.
+
 ## What was measured
+
+- `python tools/gate-gstack-cheapest-arm.py` -> exit 0 ("gate: OK - gstack-evals #692/#691 rule
+  recorded").
+- `python tools/check-docs.py --root .` -> exit 0 ("422 markdown file(s)", "check-docs: ok").
 
 ## Not done, and why
 
+Nothing outstanding. No gstack instrument runs here (process-only row).
+
 ## What is now fragile
+
+Notes index freshness depends on notes/INDEX.md being regenerated after the turn note is
+created; this turn did it (135 notes). The driver creates the turn note before the worker
+starts, so any worker running check-docs must regenerate INDEX or see it stale.
