@@ -96,3 +96,51 @@
   113604, row `s2-dismissive-asides-in-the-log-readback`) writing its turn note - not these
   notes; no other FAIL. Notes committed (three docs files only) and pushed while the round
   writes its own disjoint files.
+
+## 12:15 (cycle 1 of this launch, 20 min budget)
+
+- **No stop condition.** free physical 32.66 GiB; commit headroom 18.98 GiB; nvidia-smi twice
+  0 % / 2408 MiB then 1 % / 2409 MiB; no llama-server (idle ollama tray pid 58384 only); WSL: no
+  running distributions; manager lock `logs/manager.pid` 80432 = this cycle's manager-loop
+  (started 12:14:10); harness-lab clean at start (`87775c5` = `origin/master` before the push).
+- **Held / review PRs: none** (brief). Nothing to merge or review.
+- **Ledgers.** harness-lab pending 0 | done 110 of 110 at start (s1..s7 and
+  `two-live-workers-cannot-share-a-file-by-pattern` all landed; `87775c5`); swarm-lab pending 2
+  (`a1-majority-voting-arm-and-agreement-pilot`, `a2` depends_on a1; preflight `-Main main`:
+  both **released** - gate FAIL `no results/swarm-voting-*.json` / `no results/swarm-decompose-
+  *.json`, healthy claimable rows); local-llm-lab dry 66 of 66 (b13876 staged and repack pair
+  measured, `52b0776`); diagram-bench 1 pending `recent-window-measurement` released, frozen
+  (`ai_bench` noRounds prefix, Q71); zimage-native blocked 1 of 2 (`port-gaps`, decide-fate -
+  preflight unclassified, work landed in iimage `dd945c3`; tree has `M logs/nightly.log` only).
+  iimage dry 237 of 237 (brief).
+- **Trunk green:** `check-docs.py --root .` ok (822 md); `check-claims.py --root .` ok (38
+  marked claims); `gate-row-id-path.py` 9/9; `protocol-check.ps1 -Repo . -Json` `{"ok":true,
+  "checks":5,"failures":[]}`; harness-lab nightly 12-31 pass 4.9 s.
+- **No repair needed:** the only blocked row is zimage-native `port-gaps` (decide-fate, Q-documented
+  12-14); no prose head row; the 12-31 scan's seven shortlist items are all landed (s1-s7, a1 in
+  swarm-lab). Fleet claimable rows were down to swarm-lab's 2, so queued 2 fresh rows from
+  HARNESS-NEWS-2026-12-31 (`876676a`, pushed; `origin/master` = `876676a`):
+  1. `harness-compare-records-steps-per-attempt` (`kind feature`, small) - section 2.9 Vals:
+     steps move up to 2.6x per harness (Opus 5.5: 46,166 / 26,557 / 17,498) while accuracy stays
+     within 6 points; harness-compare.py sums tokens/minutes/cost but has no steps field (s3
+     readback named the column absent). Gate red at base (--selftest-steps exit 2, 5 FAIL lines).
+  2. `proto-guard-interaction-protocol-readback` (`kind none`, small) - section 1.4 arXiv
+     2612.48936: 4.1% -> 98.9% goal completion, tokens per solved run -91.5%, runtime-enforced
+     multiparty session-type protocol, action-before-approval failure. Gate red at base
+     (evidence missing).
+- **Q81 filed (measured 12:16, new):** plan-loop's `Test-TaskPathDeclared` matches exact path or
+  folder prefix only; `Get-TaskFiles('src/*.rs')` -> `src\*.rs`, and it clashes with
+  `src\view.rs` in neither direction (`False`/`False`), so a row declaring a glob and a row
+  declaring a file it matches are both claimable side by side (the gstack #6013 shape the
+  03:30 row's note called "wiring it into the dispatcher is a later row"). Latent: 0 rows in
+  harness-lab / swarm-lab / local-llm-lab / image-models-20261020 declare `*?{[` in `files`.
+  plan-loop has no rows store, engine untouched; question in `docs/QUESTIONS-2026-12-31.md`.
+- **Checks after last edit:** both new gates -> exit 1 (red at base: 5 FAIL lines / evidence
+  missing); `check-docs.py --root .` -> ok (822 md) exit 0; `gate-row-id-path.py` -> 9/9 exit 0;
+  `bun plan-state.ts sync --repo C:/Users/kevin/harness-lab` -> added 2, pruned [];
+  `plan-status.ps1 -Regenerate` -> view rewritten; `plan-status.ps1` -> pending 2 | running 0 |
+  done 110 of 112, next `harness-compare-records-steps-per-attempt`; commit `876676a` pushed,
+  `run-plan.ps1 -Preflight -DryRun` -> both rows **released** (gate FAIL at base);
+  `protocol-check.ps1` -> ok true, 0 failures; `check-claims.py` -> ok (38).
+- Left for Kevin: Q81 (plan-loop glob clash), Q80 (iimage wheel-storm now named), Q78 (installed
+  binary / Start Menu), Q79, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`.
