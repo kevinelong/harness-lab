@@ -1,0 +1,12 @@
+# The harness lab records arXiv 2612.48035 (A Shrug in the Log) and writes the neutral-record rule and a two-arm brief-test design with a harmless required control - s2-dismissive-asides-in-the-log-readback
+
+Task: s2-dismissive-asides-in-the-log-readback
+Started: 2026-12-31 11:46
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
