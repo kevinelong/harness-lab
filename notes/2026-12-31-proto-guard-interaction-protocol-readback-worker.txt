@@ -5,8 +5,21 @@ Started: 2026-12-31 15:44
 
 ## What this turn changed
 
+- Wrote docs/evidence/proto-guard-interaction-protocol-readback.md: records arXiv 2612.48936 (ProtoGuard, submitted 2026-12-30, announced 12-31), its design (MPST drafted by an LLM, refined by a checker, role-specific contracts, deterministic monitoring, pre-delivery gating), figures (goal completion 4.1% -> 98.9%, no protocol violations, token cost per trial run -91.5%, execution time 249.6 s -> 47.6 s, external baselines <=22.6%), failures named (deadlock, non-propagating decisions, action before approval), caveats (skills-only baseline low bar, macro-averaged, LLM-drafted protocol), and the lab consequence (run-plan.ps1 enforces at the ledger level; no multi-agent message protocol here, so not measured).
+- Recorded correction: the scan says 91.5% is "per successful run"; the arXiv abstract says "per trial run" - recorded the abstract's wording.
+- Regenerated notes/INDEX.md via tools/notes-index.ps1. No code or loop change.
+
 ## What was measured
+
+- Base: python tools/gate-proto-guard-interaction-protocol-readback.py exit 1 (evidence missing); python tools/check-docs.py --root . exit 1 (notes/INDEX.md stale).
+- Re-read https://arxiv.org/abs/2612.48936 on 2026-12-31 (abstract confirmed figures and the per-trial-run wording).
+- After the file: gate exit 0; check-docs exit 0.
 
 ## Not done, and why
 
+- No change to run-plan.ps1 or loop code: read-only kind none row, no message protocol to encode. No paper benchmark reproduced.
+
 ## What is now fragile
+
+- Scan wording drift ("per successful run" vs abstract "per trial run"): cite the abstract.
+- 22.6% baseline ceiling and 249.6 s -> 47.6 s timing are abstract-only, not re-read in the paper body.
