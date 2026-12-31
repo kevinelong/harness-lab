@@ -5,8 +5,42 @@ Started: 2026-12-31 03:44
 
 ## What this turn changed
 
+- `tools/pattern-overlap.py`: standalone guard. `patterns_overlap(left, right)` compiles
+  each glob (braces, `**`/`**/`/`*`/`?`/`[...]`, trailing `/` folder, backslash, `./`) to a
+  Thompson NFA and tests the product automaton for a shared path, case-insensitive on every
+  system; unreadable patterns fail closed (overlap). `--selftest` prints each pair both ways
+  round and checks the stated result; `--random-check N` checks witnesses and sampled paths.
+- `docs/evidence/two-live-workers-cannot-share-a-file-by-pattern.md`: base measurement and
+  the selftest, random-check and gate results.
+- `notes/INDEX.md`: regenerated with `tools/notes-index.ps1` for this turn's claim note
+  (Q79 claim-bookkeeping defect; same as 52a0bda), so check-docs exits 0.
+
 ## What was measured
+
+- Base: gate exited 1 (tool and evidence missing, check-docs stale on the claim note);
+  `python tools/pattern-overlap.py --selftest` exited 2 (file absent).
+- `python tools/pattern-overlap.py --selftest`: exit 0, 14 lines (7 pairs both ways):
+  `add*.py | list*.py -> no overlap`, `a* | *b -> overlap`,
+  `src/Foo*.rs | src/foo1.rs -> overlap`, `src/**/*.py | src/a/b/c.py -> overlap`,
+  `{a,b}.txt | b.txt -> overlap`, `docs/ | docs/plan.json -> overlap`,
+  `src/[ | src/x.py -> overlap`.
+- `python tools/pattern-overlap.py --random-check 4000 --seed 20261231 --paths 6000`:
+  4000 pairs, 1558 overlapping with a witness matching both, 0 unreadable, 0 soundness
+  failures, 0 missed shared paths over 6000 paths / 103 patterns (4.5 s).
+- Edge probe: 40 checks over folder, `**/`, class, brace, backslash, `./`, empty and
+  malformed patterns; 0 failures.
+- `python tools/gate-two-live-workers-cannot-share-a-file-by-pattern.py`: exit 0
+  (`gate: OK`). `python tools/check-docs.py --root .`: exit 0 (411 md).
+  `check-task-set.py --root .`: ok. `check-row-id-path.py`: OK (185 chars).
 
 ## Not done, and why
 
+Wiring the check into the dispatcher/manager is a later row (the row note says so); this
+row adds the standalone tool, its selftest and the evidence only.
+
 ## What is now fragile
+
+- `notes/INDEX.md` will go stale again on the next claim note until the driver regenerates
+  it (Q79); each worker has to run `tools/notes-index.ps1` like this turn did.
+- `patterns_overlap` treats a pattern without `/` as root-level only, not any-depth like
+  gitignore; and only a trailing `/` marks a folder.
