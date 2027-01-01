@@ -4,9 +4,31 @@ Task: market-sweep-rows-name-runnable-gates
 Started: 2026-12-31 19:59
 
 ## What this turn changed
+- Rewrote acceptance of docs/rows/a-skipped-record-is-not-counted-as-checked.json to open with
+  `python tools/gate-skipped-record-counts.py must exit 0` and of
+  docs/rows/git-fixtures-clear-inherited-git-config.json to open with
+  `python tools/gate-git-fixtures-identity.py must exit 0`.
+- Authored tools/gate-skipped-record-counts.py (check-comments.py counts a record skipped, not
+  checked, below MIN_ROWS; prints both counts; nothing-judged instead of ok) and
+  tools/gate-git-fixtures-identity.py (the eight fixture selftests exit 0 under a foreign git
+  identity and GIT_CONFIG_PARAMETERS="'commit.gpgsign=true'").
+- Replaced the claim-seeded tools/gate-market-rows-runnable-gates.py with a fuller version that
+  checks each 'Rows filed' row's acceptance prefix, gate existence, expected gate names for the
+  two rewritten rows, and exits 0 of each unique gate on this tree.
+- Added docs/evidence/market-sweep-rows-name-runnable-gates.md.
 
 ## What was measured
+- python tools/gate-skipped-record-counts.py exit 0 (1.4 s), all 10 checks PASS.
+- python tools/gate-git-fixtures-identity.py exit 0 (34.8 s): control git var sees foreign-actor,
+  all eight selftests exit 0 (claim-vs-git, check-pushed-claims, gate-nightly-stale-trunk,
+  gate-pushed-claim-checker, gate-row-acceptance, manager --selftest, rounds.ps1 -StopSelfTest,
+  test-rounds-views.ps1).
+- python tools/gate-market-rows-runnable-gates.py exit 0 (41.2 s), 14 PASS lines.
+- manager._acceptance_command extracts the three gate commands from the three row specs.
 
 ## Not done, and why
+- Nothing deferred; row is not marked done (driver owns that).
 
 ## What is now fragile
+- gate-market-rows-runnable-gates.py runs the three gates it names, so its runtime is ~41 s and
+  grows with gate-git-fixtures-identity's eight selftests.
