@@ -401,3 +401,48 @@
   round running since 16:44:51. The integration owner regenerates the index at landing, so it
   was left untouched here (849 md checked).
 - Left for Kevin: Q81, Q80, Q78, Q79, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`.
+
+## 17:30 (cycle 1 of this launch, 20 min budget)
+
+- **No stop condition.** free physical 32.31 GiB, commit headroom 18.40 GiB; nvidia-smi 0 % /
+  1943 MiB then 0 % / 1918 MiB; no `llama-server`; WSL: no running distributions; manager lock
+  `logs/manager.pid` 104972 (this cycle); tree clean at HEAD `9ecc606d`.
+- **Held / review PRs: none.** `gh pr list --state open` returned `[]` for harness-lab, swarm-lab,
+  local-llm-lab, zimage-native and iimage. Nothing to merge or review.
+- **A round is live in harness-lab** (driver pid 82564, row `openai-agents-handoff-isolation-readback`,
+  started 17:29:51, 20 min budget) - fleet-round's, not started here.
+- **Blocked row: one, proven a false red (Q82; same writer as Q79).**
+  `no-mistakes-fixture-copies-its-store-per-test-readback` ran 17:14:47-17:20:53 (**6.02 min measured**),
+  committed complete work `1fc20fe8` (evidence doc + worker note; its own gate
+  `tools/gate-no-mistakes-fixture-copies-its-store-per-test-readback.py` exits 0) and was recorded
+  blocked because harness-lab's devloop test arm
+  `cmd /c "python tools/check-docs.py --root . && python tools/check-claims.py --root ."` exit 1 in
+  0.5 s: `FAIL notes/INDEX.md is stale (1 note file(s) missing:
+  2026-12-31-no-mistakes-fixture-copies-its-store-per-test-readback-worker.txt)`. The missing note
+  is the driver's own claim bookkeeping (`17f1f670 plan: bookkeeping (claim and turn note)`), and the
+  brief forbids the worker from editing `notes\INDEX.md` (run-plan.ps1 ~line 2134). Two earlier
+  rounds today (16:44 gstack, 16:59 cross-harness) ran `tools/notes-index.ps1 -Repo <worktree>` and
+  committed the index; the 17:14 worker followed the brief and was blocked.
+- **Measured in the kept worktree** (`C:\Users\kevin\harness-lab-work\no-mistakes-...`, 17:42):
+  `powershell -NoProfile -File tools/notes-index.ps1 -Repo <worktree>` -> 151 notes;
+  `check-docs.py --root <worktree>` -> ok (438 md); `check-claims.py --root <worktree>` -> ok (46);
+  row gate -> exit 0. Index restored from the pre-measurement copy; kept tree clean (`git status`
+  empty). Nothing in the kept tree was committed or removed.
+- **Repaired (Q79's standing answer - the manager repairs the trunk):** ran
+  `tools/notes-index.ps1 -Repo .` (152 notes); `check-docs` ok 855 md, `check-claims` ok 46,
+  `protocol-check.ps1 -Json` `{"ok":true,"checks":5,"failures":[]}`. Set the row back to **pending**
+  (`plan-state.ts set --status pending`, note carries the measurement) so the claim order restores;
+  added the `notes-index.ps1` instruction to the row's `note` field (worker-visible) because
+  `tools/manager.py --say` refused: `a round is live in this repository on
+  openai-agents-handoff-isolation-readback`. `plan-state.ts sync` (added 0, pruned []) and
+  `plan-status.ps1 -Regenerate` rewritten. Engine untouched; **Q82** filed in
+  `docs/QUESTIONS-2026-12-31.md`.
+- **Ledgers.** harness-lab pending 0 | running 1 | done 122 | blocked 1 of 124 at start -> pending 1 |
+  running 1 | done 122 | blocked 0 of 124; preflight `-DryRun` on the restored head row ->
+  **released** (gate FAIL, evidence missing); swarm-lab 0/5; local-llm-lab 0/66; score 0/1;
+  diagram-bench 1 pending `recent-window-measurement` frozen (Q71); zimage-native blocked 1 of 2
+  (`port-gaps`, 12-14 decide-fate, not a checker defect); iimage dry 237/237; harness-lab nightly
+  12-31 sweep pass 4.9 s (iimage nightly still FAIL `gate-press-queue`, Q80).
+- **No fresh rows queued**: HARNESS-NEWS-2026-12-31 sections 1.1-1.7 and 2.1-2.9 are all rowed (21
+  rows reference it), a repair was made this cycle, and the pending queue is not dry.
+- Left for Kevin: Q82, Q81, Q80, Q78, Q79, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`.

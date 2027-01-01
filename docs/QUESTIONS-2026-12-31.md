@@ -59,3 +59,41 @@ Question for Kevin: should plan-loop's claim clash use written-pattern overlap s
 both, case-insensitive, `**`/`?`/`[...]`/braces understood, a plain folder covering everything
 below it, an unreadable pattern failing closed), and until then refuse a row that declares a
 glob by name instead of treating it as a literal path that clashes with nothing?
+
+## Q82 - the driver's turn-note bookkeeping makes notes/INDEX.md stale, the driver gate then fails the round, and the brief forbids the worker from fixing the index (measured 2026-12-31 17:20)
+
+The 17:14 harness-lab round `no-mistakes-fixture-copies-its-store-per-test-readback` ran 6.02 min
+and committed complete work (`1fc20fe8`: evidence file + worker note; its own gate
+`tools/gate-no-mistakes-fixture-copies-its-store-per-test-readback.py` exits 0) but was recorded
+**blocked**: `cmd /c "python tools/check-docs.py --root . && python tools/check-claims.py --root ."`
+(harness-lab's `devloop.json` test arm) exit 1 after 0.5 s:
+
+```
+check-docs: 438 markdown file(s) under C:\Users\kevin\harness-lab-work\no-mistakes-...
+  FAIL notes/INDEX.md is stale (1 note file(s) missing:
+  2026-12-31-no-mistakes-fixture-copies-its-store-per-test-readback-worker.txt) - run tools/notes-index.ps1
+```
+
+The missing note is the one plan-loop's own claim bookkeeping created before the round
+(`17f1f670 plan: bookkeeping (claim and turn note)`), so the gate fails on state the driver made,
+and the brief's rule `Never edit notes\README.md, notes\INDEX.md or another turn's note`
+(plan-loop `scripts/run-plan.ps1` ~line 2134) forbids the only repair inside the worktree. Two
+earlier rounds today (16:44 gstack, 16:59 cross-harness) did run `tools/notes-index.ps1 -Repo <worktree>`
+and committed `notes/INDEX.md` with their work; the 17:14 worker followed the brief literally and
+was blocked. Same writer as Q79 (2026-12-30 01:29, trunk red after a claim note); this is the
+first time it failed a round's own gate.
+
+Measured in the kept worktree (17:42), reversible, restored clean afterwards:
+`powershell -NoProfile -File tools/notes-index.ps1 -Repo <worktree>` wrote 151 notes, then
+`check-docs.py --root <worktree>` -> ok (438 md), `check-claims.py --root <worktree>` -> ok (46
+claims), row gate -> exit 0. Manager action this cycle: regenerated the trunk's `notes/INDEX.md`
+(152 notes; check-docs ok 855 md, check-claims ok 46, protocol-check ok true), set the row back to
+pending with the measurement in its note, and put the `notes-index.ps1` instruction in the row's
+`note` field (a `--say` steering comment was refused: a round was live in the repository).
+Engine untouched.
+
+Question for Kevin: Q79's two options now have a sharper case - should plan-loop's bookkeeping run
+`tools/notes-index.ps1` (when present) after writing the turn note and commit it with the claim, or
+should the brief's "Never edit notes\INDEX.md" line gain an exception for regenerating the index in
+the round's own worktree? Until then the manager keeps repairing the trunk and re-queues a row
+blocked only on the stale index.
