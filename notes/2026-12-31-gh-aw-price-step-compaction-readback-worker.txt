@@ -5,8 +5,44 @@ Started: 2026-12-31 16:29
 
 ## What this turn changed
 
+- Added `docs/evidence/gh-aw-price-step-compaction-readback.md`: readback of github/gh-aw's 3
+  commits extending price-step compaction (#94772 2026-12-30T17:58Z Pi, #94773 17:56Z Codex,
+  #94762 17:09Z Claude) from #94566 (recorded 2026-12-30), the measured rule (5x above a token
+  threshold, compact below the step, sub-agents use their own model's threshold, session file
+  records `compaction_ceilings:`), and the consequence for `tools/harness-compare.py` and our
+  local server.
+- `tools/gate-gh-aw-price-step-compaction-readback.py` unchanged (already seeded on the base,
+  red before the evidence file, green after).
+- Regenerated `notes/INDEX.md` with `tools/notes-index.ps1` (this turn's note was added; no
+  hand edit).
+- No change to `tools/harness-compare.py` (row note: read-only).
+
 ## What was measured
+
+- Base: `python tools/gate-gh-aw-price-step-compaction-readback.py` exit 1
+  (`gate: FAIL - docs/evidence/gh-aw-price-step-compaction-readback.md is missing`).
+- `tools/harness-compare.py` (6348 lines): report table header has 25 columns, none a
+  threshold or compaction column; `rg -c compaction` = 0; `rg -c 'price.step'` = 0; one
+  `ceiling` hit (:3068, budget sentence) and one `threshold` hit (:2230, noise band);
+  `ctx_mismatch` 36 hits; `cost_usd` is linear tokens x stated tariff (:2587, :2922) with a
+  zero tariff for local llama-server (:21-24); context refusal parsed at :842-848, measured
+  2026-12-05 (54 requests 35119 > 32768) at :1400-1417.
+- After the file landed: gate exit 0 (`gate: OK - gh-aw price-step compaction recorded with
+  the harness-compare consequence`), `python tools/check-docs.py --root .` exit 0
+  (`check-docs: ok`).
 
 ## Not done, and why
 
+- No tool change: the row note says read-only, so no cost-threshold / compaction column was
+  added to `tools/harness-compare.py`.
+- Upstream PR diffs were not fetched in this row; the ids, times, engines and the 5x / 100k /
+  160k->80k numbers are quoted from HARNESS-NEWS-2026-12-31.md 2.8 and
+  HARNESS-NEWS-2026-12-30.md 2.5.
+
 ## What is now fragile
+
+- `tools/harness-compare.py` still cannot express a model's price step or a harness's
+  compaction ceiling (`compaction_ceilings:` in a session file is invisible to the report),
+  and `cost_usd` stays linear under any step price.
+- The threshold/multiplier are provider-side and per model; a harness hardcoding 100k goes
+  stale when a model's step changes.
