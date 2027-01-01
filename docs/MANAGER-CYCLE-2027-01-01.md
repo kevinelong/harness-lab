@@ -89,3 +89,49 @@ pushed at the end.
   to the driver; `Parser::ParseFile` reports no error. No test asserted the old text.
 - Left for Kevin: Q84, Q83, Q81, Q80, Q78, Q71, Q73, Q74, zimage-native `port-gaps`.
   Next session: HARNESS-NEWS-2027-01-01 shortlist items 2, 4, 7 are still unfiled.
+
+## 09:00 (cycle 3 of the day, 1 cycle of 1, 20 min budget)
+
+- **No stop condition.** free physical 31.57 GiB, commit headroom 18.86 GiB (limit 71.96 GiB,
+  committed 53.09 GiB); nvidia-smi 0 % / 1863 MiB then 6 % / 1863 MiB 5 s later; no
+  `llama-server` (ollama tray pair only, nothing resident); WSL Ubuntu Stopped;
+  `logs/manager.pid` 98344 is this launch's `manager-loop.ps1 -Cycles 1 -Minutes 20`.
+- **Held / review PRs: none.** `gh pr list --state open` returned `[]` for harness-lab,
+  swarm-lab, local-llm-lab, iimage, plan-loop.
+- **Blocked rows: two, neither a checker defect.** zimage-native `port-gaps` (decide-fate,
+  unchanged, its work is in iimage). local-llm-lab
+  `laptop-swarm-single-vs-planner-reviewer-2027-01-01` blocked at 08:37 by its round: the row
+  names the 8 GB RTX 4060 laptop (laptop model path, llama.cpp build, tailnet peer and SSH
+  host all absent on this desktop) and the request doc forbids a desktop run. Environment,
+  not a checker defect.
+- **Ledgers at 09:03.** harness-lab 1 pending | done 131 of 132 (the 08:44 round landed
+  `claude-bridge-unknown-stop-is-a-refusal` at `16d9b258c`, 421.6 s measured); local-llm-lab
+  0 pending | 66 done | 1 blocked of 67; zimage-native 0 pending | 1 done | 1 blocked of 2;
+  diagram-bench 1 pending frozen (Q71, `noRounds`); iimage not touched.
+- **Preflight 09:03:58 (4.5 s).** `shrug-aside-brief-two-arm-test` **released** (gate FAIL -
+  `tools/aside-brief-test.py is missing`); the new row **released** (`FAIL tie 5/5:
+  disagreements is 0 (got None)`). No repair needed.
+- **Queued one fresh row** from HARNESS-NEWS-2027-01-01 (landed 08:20, `0940e5ac`), ranked
+  shortlist 4 (arXiv 2612.50984: one paired disagreement count per planned pair; inspect_ai
+  #7778 agentrial): `harness-compare-prints-paired-disagreements` (feature, small, 30 min,
+  origin market), commit `cf9e200d59`. `comparison_pair` (:3050) gains `disagreements`,
+  `disagree_harness_only`, `disagree_plain_only`; `ranking_lines` (:3140) prints
+  `paired disagreements: N (harness-only X, plain-only Y)` on the line that states the lead,
+  in the ranked, refused and tie forms. Gate `tools/gate-harness-compare-disagreements.py`:
+  **12 FAIL / 1 PASS at base** (only check-docs passes). The fixture runs through a new
+  narrow `--selftest-disagreements` flag (`a7cf8808c4`): the full
+  `tools/harness-compare.py --selftest` was timed today and did not finish in **2m55s**
+  (killed), too slow to sit in a gate; the narrow flag follows `--selftest-steps` /
+  `--selftest-controls`. check-task-set 133 rows ok, check-row-id-path OK (177 chars),
+  check-docs ok. harness-lab now 2 pending of 133.
+- **Q85 filed** on the engine surface. News items 2 and 7 both target `run-plan.ps1` and the
+  news measured `C:/Users/kevin/iimage/scripts/run-plan.ps1` (4,789 lines, Dec 14 14:32)
+  while devloop.json's runner is `C:/Users/kevin/plan-loop/scripts/run-plan.ps1` (4,806
+  lines, Dec 31 19:02); `tools/check-engine-copies.ps1` names the three iimage copies;
+  plan-loop has no `docs/rows` and `plan-status.ps1` reports "no ledger", so an engine
+  change cannot be queued as a row there. Items 2 and 7 left unfiled - one row this cycle,
+  not three, rather than a row pointing at a stale copy.
+- Left for Kevin: Q85, Q84, Q83, Q81, Q80, Q78, Q71, Q73, Q74, zimage-native `port-gaps`,
+  local-llm-lab `laptop-swarm-single-vs-planner-reviewer-2027-01-01`.
+  Next session: shortlist items 2 and 7 need Q85's answer first; item 6 builds on the pending
+  `shrug-aside-brief-two-arm-test`.

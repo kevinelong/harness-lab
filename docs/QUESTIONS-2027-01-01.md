@@ -21,3 +21,20 @@ shape held and the 08:00 cycle left them both running (the harness-lab one lande
 scheduled fleet-round/overnight path? If it was a chat session, one line in
 `docs/LOOP-MANAGEMENT.md` naming that path would keep the next reader from treating a pinned
 launch as an anomaly.
+
+## Q85 - where does a change to the plan engine (plan-loop's run-plan.ps1) get queued? (measured 2027-01-01 09:04)
+
+HARNESS-NEWS-2027-01-01 ranked shortlist items 2 (a retry brief carries the failing gate's
+observed discrepancy) and 7 (a coordinator's partial reply must not suppress the final answer)
+both target `run-plan.ps1`. The scan measured `C:/Users/kevin/iimage/scripts/run-plan.ps1`
+(4,789 lines, Dec 14 14:32), but devloop.json's runner is
+`C:/Users/kevin/plan-loop/scripts/run-plan.ps1` (4,806 lines, Dec 31 19:02), and
+`tools/check-engine-copies.ps1` names three extra engine copies inside iimage (`run-plan.ps1`,
+`plan-status.ps1`, `plan-dispatch.ps1`) whose removal its header calls a person's call
+(plan-loop's docs/STATE.md has asked for it since 2026-12-09). `C:/Users/kevin/plan-loop` has
+no `docs/rows` and `scripts/plan-status.ps1 -Repo C:/Users/kevin/plan-loop` reports "no
+ledger", so an engine change cannot be queued as a row there, and a row naming iimage's copy
+would edit a stale file. Question for Kevin: should engine rows be filed in harness-lab (an
+evidence row with a gate that drives plan-loop's copy, as tools/gate-* do for harness-compare),
+should plan-loop gain the row loop, or should iimage's copies be removed first? Until then,
+items 2 and 7 stay unfiled.
