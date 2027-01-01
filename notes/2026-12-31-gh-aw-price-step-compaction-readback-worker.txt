@@ -1,0 +1,12 @@
+# The harness lab records github/gh-aw #94772/#94773/#94762 price-step compaction and states that the cost-threshold column tools/harness-compare.py cannot express is a context wall for our local server, not a price step - gh-aw-price-step-compaction-readback
+
+Task: gh-aw-price-step-compaction-readback
+Started: 2026-12-31 16:29
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
