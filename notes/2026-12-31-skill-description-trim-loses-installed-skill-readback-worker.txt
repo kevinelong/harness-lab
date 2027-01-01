@@ -5,8 +5,40 @@ Started: 2026-12-31 15:59
 
 ## What this turn changed
 
+- Wrote docs/evidence/skill-description-trim-loses-installed-skill-readback.md recording
+  amd/gaia #12200 (merged 2026-12-31T14:25Z: #12065 cut every skill description to its first
+  sentence for all models; "Use when the user says good morning..." trigger lost; large model
+  never loaded check-in skill; large models now get the full description unless window is
+  very small or --prompt-size short; small models unchanged; ~5 KB / ~1,200 tokens on the
+  first request; declared unproven, no scenario eval yet, next RC watches
+  gaia_skills_selection), #12201 (2026-12-31T14:26Z: four unit tests passed on regressions -
+  parse-error recovery read a result key process_query does not return; memory tests
+  accepted missing extraction or a tautology; gateway/secret-hygiene tests only asserted
+  when a file existed or an exception was raised) and #10994 (2026-12-30T23:17Z: "Check
+  claims where they land" as a step of every pass - proved on Memory page / Scheduled / on
+  disk, not in the reply; same task repeated three times because one pass hid a one-in-three
+  fake).
+- Stated the consequence: our tools/check-skills-spec.py 240-character trigger rule flags
+  18 of 61 vendored SKILL.md descriptions (measured) and is a presence check, not a routing
+  guarantee; #12201 is why gate-* checks start from a known-bad fixture; #10994 matches
+  skill://lab-evidence-discipline.
+- Left tools/check-skills-spec.py unchanged (read-only row).
+
 ## What was measured
+
+- Base: python tools/gate-skill-description-trim-loses-installed-skill-readback.py -> exit 1
+  (evidence file missing).
+- python tools/check-skills-spec.py --json -> 61 checked, 18 errors, 3 warnings.
+- After writing evidence: gate -> exit 0; tools/gate-skill-description-240.py -> exit 0;
+  check-docs -> exit 0 after notes-index.ps1.
 
 ## Not done, and why
 
+- No live GAIA run, clone or scenario eval: read-only row, and #12200 is declared unproven
+  by its own PR page.
+
 ## What is now fragile
+
+- #12200's routing fix is text-only, unproven until the next RC's gaia_skills_selection eval.
+- The 240-char trigger rule only checks trigger text presence inside the prefix; it cannot
+  measure routing.
