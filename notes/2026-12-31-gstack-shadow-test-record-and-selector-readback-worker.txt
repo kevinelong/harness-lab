@@ -1,0 +1,12 @@
+# The harness lab records the gstack v1.116.2.0 window (shadow test-record job #6030, selector exit 0 #6024, harm rule #6023) and states the suite-gate consequence - gstack-shadow-test-record-and-selector-readback
+
+Task: gstack-shadow-test-record-and-selector-readback
+Started: 2026-12-31 16:44
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
