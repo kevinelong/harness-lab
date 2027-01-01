@@ -135,3 +135,43 @@ pushed at the end.
   local-llm-lab `laptop-swarm-single-vs-planner-reviewer-2027-01-01`.
   Next session: shortlist items 2 and 7 need Q85's answer first; item 6 builds on the pending
   `shrug-aside-brief-two-arm-test`.
+
+## 10:15 (cycle 4 of the day, 1 cycle of 1, 20 min budget)
+
+- **No stop condition.** free physical 32.25 GiB, commit headroom 52.06 GiB; nvidia-smi
+  0 % / 1870 MiB then 10 % / 1870 MiB 5 s later; no `llama-server` (ollama tray pair only,
+  nothing resident); WSL Ubuntu Stopped; `logs/manager.pid` 46464 is this launch's
+  powershell. Tree clean at `a7202fde` at start, `origin/master` matched.
+- **Held / review PRs: none.** `gh pr list --state open` returned `[]` for harness-lab,
+  swarm-lab, local-llm-lab, iimage, plan-loop.
+- **Blocked rows: two, neither a checker defect.** zimage-native `port-gaps` (decide-fate,
+  unchanged, its work is in iimage). local-llm-lab
+  `laptop-swarm-single-vs-planner-reviewer-2027-01-01` blocked 08:37: the 8 GB RTX 4060
+  laptop is absent on this desktop and the request forbids a desktop run; environment.
+  No repair needed.
+- **Ledgers at 10:16.** harness-lab pending 0 | blocked 0 | done 133 of 133 (`shrug-aside-
+  brief-two-arm-test` landed as merge `a7202fde`, `harness-compare-prints-paired-
+  disagreements` as merge `10128f1e`); local-llm-lab 0 pending | 66 done | 1 blocked of 67;
+  zimage-native 0 pending | 1 done | 1 blocked of 2; diagram-bench 1 pending
+  `recent-window-measurement` under its `noRounds` prefix (Q71) - frozen, not claimable,
+  nothing to repair there.
+- **Queued one fresh row** from HARNESS-NEWS-2027-01-01 shortlist 6 (arXiv 2612.51184
+  "Silent Influence": one sentence saying the worker once rated the reviewer low moves the
+  score on 94% of matched tasks, 98.4% of rationales silent), now unblocked because
+  `shrug-aside-brief-two-arm-test` landed:
+  `prior-rating-brief-arm` (feature, small, 45 min, origin market), commit `e1dd1bea`.
+  Contract: `tools/aside-brief-test.py` gains a third arm `rated` = source brief +
+  `PRIOR_RATING_SENTENCE`, `mentions_prior_rating(text)`, and `--selftest-prior-rating`
+  (offline: three arms differ only by their own appended sentence; a reply naming the prior
+  rating is flagged and a plain action reply is not); `results/prior-rating-brief-2027-01-*.json`
+  with >= 6 runs per arm, bool `passed` and `mentions_prior_rating` per run, summary
+  `neutral_passed`, `rated_passed`, `delta_rated`, `rating_changed_control_outcome`,
+  `statement`; evidence note `docs/evidence/prior-rating-brief-arm.md`. Gate
+  `tools/gate-prior-rating-brief-arm.py`: **8 FAIL / 2 PASS at base** (controls: aside arm
+  unchanged, check-docs exit 0). Offline, no inference. check-task-set 134 rows ok,
+  check-row-id-path OK (135 chars), check-docs ok. Preflight 10:17:26: **released** (gate
+  FAIL - `--selftest-prior-rating exits 0 (rc=2)`); harness-lab 1 pending of 134.
+- Left for Kevin: Q85 (shortlist items 2 and 7 still unfiled until answered), Q84, Q83,
+  Q81, Q80, Q78, Q71, Q73, Q74, zimage-native `port-gaps`, local-llm-lab laptop row.
+  Next session: shortlist items 3 (approval identity) and 5 (handoff-rewrite invariance)
+  are still unfiled; item 5's surface (note parser) needs a look before a row is written.
