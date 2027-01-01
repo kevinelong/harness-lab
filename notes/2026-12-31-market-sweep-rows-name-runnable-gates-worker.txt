@@ -1,0 +1,12 @@
+# Every row a market sweep files names a runnable gate command, and the two prose rows from 2026-12-31 get gates that measure their landed fixes - market-sweep-rows-name-runnable-gates
+
+Task: market-sweep-rows-name-runnable-gates
+Started: 2026-12-31 19:59
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
