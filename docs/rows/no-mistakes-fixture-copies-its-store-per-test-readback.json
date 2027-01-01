@@ -1,0 +1,14 @@
+{
+  "id": "no-mistakes-fixture-copies-its-store-per-test-readback",
+  "title": "The harness lab records kunchenguid/no-mistakes #1954/#1951/#1986/#1872 (a ready database and git repository copied into each test; a Unix 60 s run wait) and states the per-test store consequence for fixtures that share plan-state.db",
+  "acceptance": "python tools/gate-no-mistakes-fixture-copies-its-store-per-test-readback.py must exit 0: docs/evidence/no-mistakes-fixture-copies-its-store-per-test-readback.md records kunchenguid/no-mistakes (4 commits): #1954 copy a ready database and git repository into each test instead of sharing one, #1951 give Unix the 60 s run wait Windows already has, #1986 combine repeated --skip flags, #1872 request required Copilot reviews from CI; states the consequence for our instruments: scripts/test-plan-rows.ps1 clones the trunk and copies the live plan-state.db beside the clone (measured 2026-12-01: 85 of 88 while a row file existed only untracked, 88 of 88 once committed), so a fixture that mutates a shared store leaks state between tests and a wait measured on one platform must be measured on the other",
+  "note": "Source: HARNESS-NEWS-2026-12-31.md section 2.9 (no-mistakes window, outside the shortlist). Read-only: record the measurements and the consequence, do not change plan-loop.",
+  "files": [
+    "tools/gate-no-mistakes-fixture-copies-its-store-per-test-readback.py",
+    "docs/evidence/no-mistakes-fixture-copies-its-store-per-test-readback.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 15,
+  "origin": "manager"
+}

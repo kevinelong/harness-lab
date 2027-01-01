@@ -1,0 +1,14 @@
+{
+  "id": "cross-harness-review-names-its-reviewer-readback",
+  "title": "The harness lab records the OpenAgentSwarms bench review matrix (same-harness review accepts 95%, a Codex reviewer accepts Claude Code work 77%) and states that any harness reading must name the reviewer's harness kind",
+  "acceptance": "python tools/gate-cross-harness-review-names-its-reviewer-readback.py must exit 0: docs/evidence/cross-harness-review-names-its-reviewer-readback.md records OpenAgentSwarms Swarm Bench recounted 12:18 UTC 2026-12-31: 2,224 first submissions, 2,387 review decisions (93% accepts), 2,156 accepted; by harness Claude Code 90% accepted (n 1,233, 4 agents) and Codex 99% (n 991, 2 agents), sent back 12% vs 1%, accepted per active hour 0.79 vs 1.1; the review matrix: reviewed by Claude Code - work by Claude Code 849, 95% accepted, work by Codex 581, 98%; reviewed by Codex - work by Claude Code 535, 77%, work by Codex 422, 99%; 53% of review decisions made by a same-harness agent; the caveat that the board is observational, harness and model are self-declared, and acceptance is by peers not a test suite; and the consequence that any harness comparison or review verdict we record must name the reviewer's harness kind, because a peer of the same harness accepts 95% of its own work and a cross-harness reviewer accepts 77%",
+  "note": "Source: HARNESS-NEWS-2026-12-31.md section 1.2 (outside the seven-item shortlist). Read-only: record the measurements and the consequence, do not change tools/harness-compare.py.",
+  "files": [
+    "tools/gate-cross-harness-review-names-its-reviewer-readback.py",
+    "docs/evidence/cross-harness-review-names-its-reviewer-readback.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 15,
+  "origin": "manager"
+}
