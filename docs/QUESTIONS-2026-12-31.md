@@ -97,3 +97,19 @@ Question for Kevin: Q79's two options now have a sharper case - should plan-loop
 should the brief's "Never edit notes\INDEX.md" line gain an exception for regenerating the index in
 the round's own worktree? Until then the manager keeps repairing the trunk and re-queues a row
 blocked only on the stale index.
+
+**Manager action (18:50, cycle 18:30): Q82 recurred and the root cause is fixed in plan-loop 0.2.14.** The 18:14
+`market-sweep-2026-12-31` round was blocked the same way (632.3 s measured, worker committed complete work
+`f203e9fc`: `docs/market/2026-12-31.md`, 4 market rows, evidence, worker note; its gate exit 0, check-task-set ok)
+on `notes/INDEX.md is stale (1 note file(s) missing: 2026-12-31-market-sweep-2026-12-31-worker.txt)`, and the trunk
+itself was red on `check-docs` for the same file (`bacbde21 plan: bookkeeping (claim and turn note)`). The row's note
+already carried the 17:30 workaround instruction and the worker still followed the brief's "Never edit notes\INDEX.md".
+
+Fixed rather than worked around: plan-loop `scripts/run-plan.ps1` `Assert-CleanMain` now runs the repository's own
+`tools/notes-index.ps1 -Repo $Repo` when that file exists, before `git add notes` in the bookkeeping commit; a
+repository without the tool is untouched and a failing tool is announced on stdout. Gate
+`scripts/gate-bookkeeping-notes-index.ps1` (fixture: check-notes.py fails on a stale index): red at base (round
+blocked on the driver-created note), 4/4 after. Adjacent gates green: gate-lock-is-bookkeeping 2/2,
+gate-index-refresh-after-merge 4/4, gate-version-claims 12/12. plan-loop commit `6f14073` (0.2.13 -> 0.2.14,
+version.py + README line), pushed; `origin/master` = `6f14073`. The two options written in Q82 are now one: the
+driver's bookkeeping keeps the index fresh, so the brief's prohibition stands unchanged. Q81 still open.

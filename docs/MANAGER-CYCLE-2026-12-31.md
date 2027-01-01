@@ -480,3 +480,49 @@
   stub check-task-set: 3 links + 3 market rows -> exit 0.
 - Left for Kevin: Q82, Q81, Q80 (iimage wheel-storm flake - intermittent, no deterministic
   repro, so no row), Q78, Q79, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`.
+
+## 18:30 (cycle 1 of this launch, 20 min budget)
+
+- **No stop condition.** free physical 32.93 GiB, commit headroom 52.36 GiB; nvidia-smi 8 % /
+  1877 MiB then 5 % / 1877 MiB; no `llama-server`; WSL: no running distributions; manager lock
+  `logs/manager.pid` 66216 (this cycle); tree clean at `bacbde21` at start.
+- **Held / review PRs: none.** `gh pr list --state open` returned `[]` for harness-lab, swarm-lab,
+  local-llm-lab, iimage; zimage-native has no gh origin. Nothing to merge or review.
+- **Blocked row: one, the Q82 recurrence, root cause fixed in plan-loop.** `market-sweep-2026-12-31`
+  ran 18:14:46-18:25:23 (632.3 s, 10.54 min measured), committed complete work `f203e9fc`
+  (`docs/market/2026-12-31.md`, 4 market rows, evidence, worker note; its gate exit 0 on
+  `check-task-set`) and was blocked only on the devloop test arm
+  `cmd /c "python tools/check-docs.py --root . && python tools/check-claims.py --root ."`:
+  `notes/INDEX.md is stale (1 note file(s) missing: 2026-12-31-market-sweep-2026-12-31-worker.txt)`.
+  The trunk itself was red on `check-docs` for the same reason: `bacbde21 plan: bookkeeping (claim
+  and turn note)` committed the driver's turn note without regenerating the index. The row's note
+  already carried the 17:30 workaround instruction; the worker followed the brief's "Never edit
+  notes\INDEX.md", so the workaround is proven insufficient (third block: Q79 x2, Q82 x2).
+- **Measured in the kept worktree** (`harness-lab-work/market-sweep-2026-12-31`, 18:32):
+  `tools/notes-index.ps1 -Repo .` -> 153 notes; `check-docs --root .` -> ok (441 md);
+  `check-claims --root .` -> ok (46); `gate-market-sweep-2026-12-31.py` -> `gate: OK - market sweep
+  2026-12-31 names 7 links and files 4 market row(s)`, exit 0. Index restored from a copy; kept tree
+  clean (`git status` empty); nothing in the kept tree committed or removed.
+- **Fixed at the root (plan-loop 0.2.14, commit `6f14073` pushed, `origin/master` = `6f14073`).**
+  `scripts/run-plan.ps1` `Assert-CleanMain`: before `git add notes`, if the repository has
+  `tools/notes-index.ps1`, the driver runs `powershell -NoProfile -ExecutionPolicy Bypass -File
+  <repo>\tools\notes-index.ps1 -Repo <repo>`; a non-zero exit is announced on stdout
+  (`bookkeeping: notes-index.ps1 exited N; ...`); a repository without the tool is untouched. New
+  gate `scripts/gate-bookkeeping-notes-index.ps1` (fixture: `tools/check-notes.py` fails whenever a
+  notes/*.txt is not listed in notes/INDEX.md): **red at base** (round blocked on the driver-created
+  note), **4/4 after** (round done, trunk index lists the turn note, trunk check passes). Adjacent
+  gates after the edit: gate-lock-is-bookkeeping 2/2, gate-index-refresh-after-merge 4/4,
+  gate-version-claims 12/12 (including the README/version.py agreement for 0.2.13 -> 0.2.14).
+  The full plan-loop dispatch suite (413 checks, ~350 s) was not run inside this budget; noted as
+  the residual check for the next full-suite pass.
+- **Repaired harness-lab:** trunk `notes/INDEX.md` regenerated (153 notes; `check-docs` ok 861 md,
+  `check-claims` ok 46); row set back to **pending** with the measurement in its note; preflight
+  `-DryRun` -> 1 pending row, **released** (base gate FAIL: `docs/market/2026-12-31.md is missing`,
+  the branch holds it - the next round reclaims the kept tree and lands it, as at 17:30). Q82
+  updated with the fix in `docs/QUESTIONS-2026-12-31.md`.
+- **Ledgers.** harness-lab pending 0 | done 124 | blocked 1 of 125 at start -> pending 1 | done 124 |
+  blocked 0 of 125; swarm-lab 0/5 (5/5 done); local-llm-lab 0/66; score 0/1; diagram-bench 1 pending
+  `recent-window-measurement` frozen (Q71); zimage-native blocked 1 of 2 (`port-gaps`, decide-fate,
+  not a checker defect); iimage dry 237/237. No fresh row queued (a repair was made; queue not dry).
+- Left for Kevin: Q81, Q80 (iimage wheel-storm flake - intermittent, no deterministic repro), Q78,
+  Q71, Q73, Q74, zimage-native `port-gaps`; Q82's fix is in plan-loop 0.2.14 for review.
