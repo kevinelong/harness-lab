@@ -4,9 +4,27 @@ Task: no-mistakes-fixture-copies-its-store-per-test-readback
 Started: 2026-12-31 17:14
 
 ## What this turn changed
+- Wrote docs/evidence/no-mistakes-fixture-copies-its-store-per-test-readback.md: readback of
+  kunchenguid/no-mistakes (4 commits) from HARNESS-NEWS-2026-12-31.md section 2.9 - #1954 copy
+  a ready database and git repository into each test, #1951 Unix 60 s run wait Windows already
+  had, #1986 combine repeated --skip flags, #1872 required Copilot reviews from CI - and the
+  consequence for our instruments: test-plan-rows.ps1 clones the trunk and copies the live
+  plan-state.db beside the clone (85 of 88 untracked, 88 of 88 committed, 2026-12-01), so a
+  fixture mutating a shared store leaks state and a wait measured on one platform must be
+  measured on the other. Kept the seeded gate unchanged.
 
 ## What was measured
+- Gate: python tools/gate-no-mistakes-fixture-copies-its-store-per-test-readback.py exit 1 at
+  base (evidence missing), exit 0 after (gate: OK, 2026-12-31).
+- python tools/check-claims.py --root . -> ok (46 claims, 2026-12-31).
+- Instrument check: plan-loop/scripts/test-plan-rows.ps1 lines 552-565 clone the trunk and copy
+  logs/plan-state.db beside the clone; docs/LOOP-MANAGEMENT.md lines 115-120 carry the
+  85-of-88 / 88-of-88 2026-12-01 measurement.
 
 ## Not done, and why
+- Read-only row: no fixture, plan-loop script or store changed.
 
 ## What is now fragile
+- The upstream commit descriptions come from the scan's section 2.9 summary, not an upstream
+  clone; the numbers for our instruments are the 2026-12-01/12-02 measurements in
+  docs/LOOP-MANAGEMENT.md.
