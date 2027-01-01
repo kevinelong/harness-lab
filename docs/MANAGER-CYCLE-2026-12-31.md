@@ -357,3 +357,47 @@
   `run-plan.ps1 -Preflight -DryRun` -> 3 pending rows, all **released**; ledger pending 3 |
   done 119 of 122.
 - Left for Kevin: Q81, Q80, Q78, Q79, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`.
+
+## 16:45 (cycle 1 of this launch, 20 min budget)
+
+- **No stop condition.** free physical 31.24 GiB, commit headroom 53.75 GiB; nvidia-smi 0 % /
+  1886 MiB; no `llama-server`; WSL: no running distributions; manager lock `logs/manager.pid`
+  111852 (this cycle); harness-lab tree clean at HEAD `439cde7` (driver bookkeeping).
+- **Held / review PRs: none.** `gh pr list --state open` returned `[]` for harness-lab,
+  swarm-lab, local-llm-lab, zimage-native and iimage. Nothing to merge or review.
+- **A round is live in harness-lab** (driver pid 77196, row
+  `gstack-shadow-test-record-and-selector-readback`, started 16:44:51, 20 min budget) -
+  fleet-round's, not started here.
+- **Blocked row unchanged:** zimage-native 1 of 2 blocked, `port-gaps` - the 12-14 decide-fate
+  (preflight unclassified, work landed in iimage as `dd945c3`, repo stops per
+  `docs/RESUME.md`). Not a checker defect; stays for Kevin.
+- **Ledgers.** harness-lab pending 1 | running 1 | done 120 of 122 at start -> pending 3 |
+  running 1 | done 120 of 124 after this cycle; swarm-lab 0/5; local-llm-lab 0/66; score 0/1;
+  zimage-native 1 done + 1 blocked; diagram-bench frozen (Q71); iimage dry 237/237.
+  `openai-agents-handoff-isolation-readback` preflighted **released** (gate FAIL, evidence
+  missing) before and after the queue edit; no repair needed.
+- **Queued 2 fresh rows** from the last unrowed sections of HARNESS-NEWS-2026-12-31 (1.2,
+  2.9), each with a base-failing gate (`d29f11a`, pushed; `origin/master` = `d29f11a`):
+  1. `cross-harness-review-names-its-reviewer-readback` (1.2) - OpenAgentSwarms bench recount
+     12:18 UTC 12-31: 2,224 first submissions, 2,387 review decisions (93%), 2,156 accepted;
+     Claude Code 90% accepted (n 1,233), Codex 99% (n 991); matrix: Claude Code reviewer
+     accepts Claude Code work 849 at 95% and Codex work 581 at 98%; Codex reviewer accepts
+     Claude Code work 535 at 77% and Codex work 422 at 99%; 53% of decisions same-harness;
+     observational, self-declared. Consequence: a harness reading names its reviewer's kind.
+  2. `no-mistakes-fixture-copies-its-store-per-test-readback` (2.9) - kunchenguid/no-mistakes
+     4 commits: #1954 copy a ready database and git repository into each test, #1951 Unix 60 s
+     run wait Windows already has, #1986 combine repeated `--skip`, #1872 required Copilot
+     reviews from CI. Consequence: `test-plan-rows.ps1` copies the live `plan-state.db` beside
+     its clone (85 of 88 untracked, 88 of 88 committed, 2026-12-01) - a fixture mutating a
+     shared store leaks state, and a wait measured on one platform must be measured on both.
+- **Checks after last edit:** both new gates -> exit 1 (evidence missing, red at base);
+  `check-row-id-path.py --id` -> OK 187 / 199 chars; `check-claims.py --root .` -> ok (46);
+  `plan-state.ts sync` (bun) -> added 2, pruned []; `plan-status.ps1 -Regenerate` -> view
+  rewritten (`docs/PLAN.json` git-ignored); commit `d29f11a` pushed (`origin/master` =
+  `d29f11a`); `run-plan.ps1 -Preflight -DryRun` -> 3 pending rows, all **released**; ledger
+  pending 3 | running 1 | done 120 of 124.
+- **check-docs FAIL is the live round's note, not this cycle:** `notes/INDEX.md` is missing
+  `2026-12-31-gstack-shadow-test-record-and-selector-readback-worker.txt`, written by the
+  round running since 16:44:51. The integration owner regenerates the index at landing, so it
+  was left untouched here (849 md checked).
+- Left for Kevin: Q81, Q80, Q78, Q79, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`.
