@@ -565,3 +565,29 @@
   should `gate-market-sweep-2026-12-31.py` require each filed row's acceptance to name
   `python tools/gate-<row>.py`?), Q81, Q80, Q78, Q71, Q73, Q74, zimage-native `port-gaps`; the
   remaining prose row `git-fixtures-clear-inherited-git-config` needs its gate authored (next repair).
+
+## 19:45 (cycle 1 of this launch, 20 min budget)
+
+- **No stop condition.** free physical 31.55 GiB, commit headroom 53.03 GiB; nvidia-smi
+  0 % / 2112 MiB then 4 % / 2112 MiB; no `llama-server`; WSL: no running distributions; tree
+  clean at `606fe743`; lock ours 79460.
+- **Held / review PRs: none** (`gh pr list --state open` empty on harness-lab, swarm-lab,
+  local-llm-lab, zimage-native, iimage, plan-loop). Nothing to merge or review.
+- **Fleet drained since 19:00.** The 19:00 repairs landed: `git-fixtures-clear-inherited-git-config`
+  merged at `606fe743` and the new row `market-sweep-rows-name-runnable-gates` queued below.
+  harness-lab 0 pending / 128 done of 128 at start -> now pending 1 of 129; swarm-lab 0/5;
+  local-llm-lab 0/66; score 0/1; diagram-bench 1 pending `recent-window-measurement` frozen
+  (Q71); zimage-native blocked 1 of 2 (`port-gaps`, decide-fate, not a checker defect);
+  iimage dry 237/237. No blocked row is a checker defect; no repair needed.
+- **Queued 1 fresh row** `market-sweep-rows-name-runnable-gates` +
+  `tools/gate-market-rows-runnable-gates.py` (`ceacee71`, pushed; `origin/master` = `ceacee71`),
+  from the morning's own record (Q83): two of the three rows the 18:30 sweep filed carry prose
+  acceptance (`a-skipped-record-is-not-counted-as-checked`, `git-fixtures-clear-inherited-git-config`),
+  which is why preflight answered `unclassified` at 19:00 and the cycle authored the head row's gate
+  by hand. Gate red at base (2 FAIL, names both rows; claude-bridge row passes: its gate exits 0 at
+  trunk); `check-task-set` ok (129 rows), `check-docs` ok (872 md), `check-claims` ok (50);
+  `plan-state.ts sync` added 1; `plan-status.ps1 -Regenerate` rewritten; preflight after push ->
+  **released** (gate FAIL at base `606fe743`).
+- Left for Kevin: Q83 (should gate-market-sweep-<date>.py require every filed row's acceptance to
+  name a runnable gate), Q81, Q80, Q78, Q71, Q73, Q74, zimage-native `port-gaps`.
+  Cycle note: `docs/MANAGER-CYCLE-2026-12-31.md`.
