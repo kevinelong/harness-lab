@@ -1,0 +1,12 @@
+# Test and gate fixtures that create git repositories clear inherited GIT_* identity and config, so a hostile environment cannot change or break the fixture commit - git-fixtures-clear-inherited-git-config
+
+Task: git-fixtures-clear-inherited-git-config
+Started: 2026-12-31 19:29
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
