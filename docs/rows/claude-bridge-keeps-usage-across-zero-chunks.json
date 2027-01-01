@@ -1,0 +1,14 @@
+{
+  "id": "claude-bridge-keeps-usage-across-zero-chunks",
+  "title": "The Claude bridge keeps a reported usage total when a stream sends a zero-usage chunk after it, and names a stream that ends on zero usage",
+  "acceptance": "`tools/claude-bridge.py` `StreamTranslator.usage` keeps the last non-zero prompt/completion token counts when an OpenAI-compatible stream reports zero usage after a non-zero chunk, a later non-zero chunk replaces them, and a stream that ends on zero usage after having reported usage is refused by name - an SSE `error` event naming zero usage and no normal `message_stop`, with the bridge log naming it - instead of finishing with 0 tokens. `--selftest` adds a fake stream that sends usage 21/2 then 0/0 then 21/2 (finished stream carries message_delta usage 21/2), a fake stream that sends 21/2 then 0/0 and ends (error event naming zero usage and no message_stop), and keeps the existing empty, text and tool streams passing.",
+  "note": "Market 2026-12-31: UKGovernmentBEIS/inspect_ai 0.3.299 (PR #7645 merged 2026-12-31T17:18:42Z, 85f59c41418f, https://github.com/UKGovernmentBEIS/inspect_ai/pull/7645) fixes a Chat Completions stream that reports usage and then an intermediate (0,0,0) finish chunk before the final totals: ChatCompletionStreamReceipt now preserves the prior non-zero usage, records _zero_usage_after_usage, clears it when a later chunk reports non-zero usage, and validate() after the stream still refuses a stream that ends on zero usage after reporting usage (ValueError). Our tools/claude-bridge.py StreamTranslator.usage (:318-324) assigns any chunk's prompt_tokens/completion_tokens that is not None, including 0, and finish() (:337-341) emits those totals with no validation. Measured today by driving StreamTranslator directly: usage 21/2 followed by 0/0 leaves input_tokens=0, output_tokens=0; a later 33/4 restores, so a stream that ends on zero reports 0 tokens to Claude Code as the session's usage. Fix: ignore zero-after-usage in usage(), track the state, and refuse in _stream()/finish() when it never recovers.",
+  "files": [
+    "tools/claude-bridge.py",
+    "docs/evidence/claude-bridge-keeps-usage-across-zero-chunks.md"
+  ],
+  "kind": "fix",
+  "size": "small",
+  "budget": 25,
+  "origin": "market"
+}

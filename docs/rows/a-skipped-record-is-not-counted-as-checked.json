@@ -1,0 +1,14 @@
+{
+  "id": "a-skipped-record-is-not-counted-as-checked",
+  "title": "A record skipped for too few rows is named as skipped, not counted in the checked total, and a zero-judged run does not print ok",
+  "acceptance": "`tools/check-comments.py` counts a record in its checked total only when `judge_record` judged it (at least MIN_ROWS rows); a record with fewer rows is reported as skipped, the summary line carries both counts (`check-comments: N record(s) checked, M skipped under ...`), a run that judged 0 records prints a nothing-judged line instead of `check-comments: ok` while keeping exit 0 for skip-only input, and exit 1 remains only for a record that fails judging. `--selftest` proves a two-row record prints checked 0 and skipped 1 with exit 0 and no `check-comments: ok`, a mixed healthy+two-row directory prints checked 1 and skipped 1, and a top-only record still fails exit 1.",
+  "note": "Market 2026-12-31: NVIDIA/SkillEvaluator v1.5.0 (PR #1230 merged 2026-12-31 local / 2027-01-01T02:19:57Z UTC, d2f49e2fabcf, https://github.com/NVIDIA/SkillEvaluator/pull/1230) found that a Python script skipped by lint for a syntax error was counted in the checked-script total of the success summary, so the details now separate checked from skipped ('Checked 0 script(s); skipped 1 due to syntax errors: ...'). microsoft/agensh v1.6 issue #73 (2026-12-30T22:29:39Z, https://github.com/microsoft/agensh/issues/73) reports the sibling: a tester whose case is invalid or skipped prints the same 'no case fails' headline as a passing case when ran=0, and asks the headline to show what ran (0 checked, 1 skipped) without treating a skip as a failure. We share the shape: tools/check-comments.py judge_record returns (True, 'skip ... too few to judge a distribution') when a record has fewer than MIN_ROWS=3 rows (:35, :98-99), and run() prints 'check-comments: %d record(s) checked' from len(files) (:152-153) then 'check-comments: ok' (:157) with exit 0. Measured on a two-row file: 'skip ... 2 row(s) < 3 - too few to judge a distribution', 'check-comments: 1 record(s) checked', 'check-comments: ok', exit 0. Fix: count only judged records, name skipped in the summary, and never print ok when zero were judged.",
+  "files": [
+    "tools/check-comments.py",
+    "docs/evidence/a-skipped-record-is-not-counted-as-checked.md"
+  ],
+  "kind": "fix",
+  "size": "small",
+  "budget": 20,
+  "origin": "market"
+}
