@@ -446,3 +446,37 @@
 - **No fresh rows queued**: HARNESS-NEWS-2026-12-31 sections 1.1-1.7 and 2.1-2.9 are all rowed (21
   rows reference it), a repair was made this cycle, and the pending queue is not dry.
 - Left for Kevin: Q82, Q81, Q80, Q78, Q79, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`.
+
+## 18:00 (cycle 1 of this launch, 20 min budget)
+
+- **No stop condition.** free physical 32.91 GiB, commit headroom 19.58 GiB; nvidia-smi 0 % /
+  1892 MiB then 6 % / 1892 MiB; ollama tray only, no `llama-server`; WSL: no running
+  distributions; manager lock `logs/manager.pid` 76752 (this cycle); tree clean at `f5b721d1`.
+- **Held / review PRs: none.** `gh pr list --state open` returned `[]` for harness-lab,
+  swarm-lab, local-llm-lab, zimage-native and iimage. Nothing to merge or review.
+- **The 17:30 repair worked:** `no-mistakes-fixture-copies-its-store-per-test-readback` was
+  re-claimed, ran, and landed at `831e90a5` (merge of plan branch + worker note + index), so
+  harness-lab went 123 of 124 -> **124 of 124 done, pending 0** at cycle start.
+- **The fleet is drained.** harness-lab 0 | done 124 of 124 -> pending 1 of 125 (this cycle);
+  swarm-lab 0/5; local-llm-lab 0/66; score 0/1; iimage dry 237/237; zimage-native blocked 1 of 2
+  (`port-gaps`, 12-14 decide-fate, not a checker defect; tree has `M logs/nightly.log` only);
+  diagram-bench 1 pending `recent-window-measurement` frozen (Q71, ai_bench noRounds prefix).
+  Nothing claimable anywhere; no repair; no merge.
+- **HARNESS-NEWS-2026-12-31 is fully rowed (21 rows) and all 21 landed** (shortlist s1-s7,
+  sections 1.1-1.7 / 2.1-2.9; checked all 21 row files). The last market sweep was
+  `docs/market/2026-12-14.md` (17 days ago), so the AGENTS.md "drained queue -> look outward"
+  step applies.
+- **Queued 1 fresh row** `market-sweep-2026-12-31` + `tools/gate-market-sweep-2026-12-31.py`
+  (`f5b721d1`, pushed; `origin/master` = `f5b721d1`): the sweep must write
+  `docs/market/2026-12-31.md` naming >=3 candidates (product, version, date, source link,
+  verdict) against our surfaces, file 3-5 rows (origin market, link in note), and keep
+  `check-task-set.py` green. Medium, 45 min, kind none, origin manager. The row's note carries
+  the Q79/Q82 worktree index instruction.
+- **Checks after last edit:** gate -> exit 1 at base (`docs/market/2026-12-31.md is missing`);
+  `check-row-id-path.py --id` -> OK 135 chars; `check-docs.py` -> ok (859 md); `check-claims.py`
+  -> ok (46); `check-task-set.py` -> ok (12 tasks); `plan-state.ts sync` -> added 1, pruned [];
+  `plan-status.ps1 -Regenerate` -> view rewritten; commit pushed; preflight `-DryRun` ->
+  **released** (gate FAIL, evidence missing). Gate pass path measured in a temp tree with a
+  stub check-task-set: 3 links + 3 market rows -> exit 0.
+- Left for Kevin: Q82, Q81, Q80 (iimage wheel-storm flake - intermittent, no deterministic
+  repro, so no row), Q78, Q79, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`.
