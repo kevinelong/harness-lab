@@ -1,0 +1,12 @@
+# The harness lab records kunchenguid/no-mistakes #1954/#1951/#1986/#1872 (a ready database and git repository copied into each test; a Unix 60 s run wait) and states the per-test store consequence for fixtures that share plan-state.db - no-mistakes-fixture-copies-its-store-per-test-readback
+
+Task: no-mistakes-fixture-copies-its-store-per-test-readback
+Started: 2026-12-31 17:14
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
