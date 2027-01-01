@@ -1,0 +1,12 @@
+# A deterministic scanner finds dismissive asides in our teammate logs (manager memos, state notes, worker notes) and records the neutralised replacements - teammate-aside-tone-scan
+
+Task: teammate-aside-tone-scan
+Started: 2027-01-01 07:59
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
