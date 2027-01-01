@@ -5,8 +5,44 @@ Started: 2026-12-31 16:44
 
 ## What this turn changed
 
+- Wrote docs/evidence/gstack-shadow-test-record-and-selector-readback.md (read-only readback):
+  - gstack v1.116.2.0 (6 commits, no new release): #6033 (2026-12-31T09:19Z, /office-hours
+    works out four things before judging and removed the six fixed questions and forced
+    alternatives; /spec checks four things in code and live system; the changed paid cases
+    were not run), #6030 (07:56Z, separate free-test-shadow job picks test files a change
+    can reach, writes MISS or NOT CHECKED, replay of 136 past runs (56 failed, 80 passed)
+    picked every repository test that failed and kept 79% of the test time, rules adjusted
+    on the same 136 runs; a hung recorder ended NOT RECORDED and the run stayed green),
+    #6028 (05:44Z, auq-format-gate failed 6 of 6 and passes 5 of 5 with a new sentence,
+    health-reporting knew failed but not fails), #6023 (2026-12-30T21:07Z, /plan-ceo-review
+    or /autoplan harm has to leave the plan or say who is hit and why that stays; a
+    warning, later check or off switch is not a step), #6025 (16:43Z, Minitest tests found
+    for changed Ruby files), #6024 (16:24Z, browse text returned the whole page with exit 0
+    for a bad selector, now fails Selector not found).
+  - Consequence: #6030 is a shadow recorder that fits our suite-gate experiments (record
+    what a gate would have skipped, name NOT RECORDED, change nothing that runs); #6024 is
+    the gate-passed-over-a-violation class; #6023 is a rule for our plan pages.
+- Regenerated notes/INDEX.md with tools/notes-index.ps1 -Repo <worktree> (149 notes; the
+  script defaults to the main tree, so pass -Repo).
+- tools/gate-gstack-shadow-test-record-and-selector-readback.py was seeded at base; no
+  change needed.
+
 ## What was measured
+
+- Base: `python tools/gate-gstack-shadow-test-record-and-selector-readback.py` exit 1
+  ("evidence file is missing"); check-docs exit 1 (notes/INDEX.md stale, 1 note missing).
+- After: gate exit 0 ("gate: OK - gstack v1.116.2.0 window recorded with the suite-gate
+  consequence"); `python tools/check-docs.py --root .` exit 0 (436 markdown files,
+  "check-docs: ok").
 
 ## Not done, and why
 
+- No gate, suite-gate, check-claims or driver change (row note: read-only, files none
+  today). Upstream PR diffs not fetched; figures quoted from HARNESS-NEWS-2026-12-31.md
+  section 2.2.
+
 ## What is now fragile
+
+- #6033's changed paid cases were not run; #6030's replay is in-sample (rules tuned on
+  the same 136 runs) and a hung recorder is silent except for its NOT RECORDED record.
+- Selector-style checks can still pass over a wider match where they do not fail by name.
