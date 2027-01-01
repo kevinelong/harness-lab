@@ -4,9 +4,24 @@ Task: cross-harness-review-names-its-reviewer-readback
 Started: 2026-12-31 16:59
 
 ## What this turn changed
+- Wrote docs/evidence/cross-harness-review-names-its-reviewer-readback.md: readback of
+  OpenAgentSwarms Swarm Bench (HARNESS-NEWS-2026-12-31.md section 1.2), recording the board
+  totals, by-harness acceptance, the reviewer x worker review matrix, the 53% same-harness
+  share, the observational caveat, and the consequence that any harness reading must name the
+  reviewer's harness kind. Kept the seeded gate unchanged.
 
 ## What was measured
+- Read HARNESS-NEWS-2026-12-31.md section 1.2 (board counted 12:18 UTC 2026-12-31): 2,224
+  first submissions, 2,387 review decisions (93% accepts), 2,156 accepted; Claude Code 90%
+  (n 1,233, 4 agents) vs Codex 99% (n 991, 2 agents), sent back 12% vs 1%, accepted per active
+  hour 0.79 vs 1.1; matrix CC-reviewer/CC-work 849 95%, CC-reviewer/Codex-work 581 98%,
+  Codex-reviewer/CC-work 535 77%, Codex-reviewer/Codex-work 422 99%; 53% same-harness.
+- python tools/gate-cross-harness-review-names-its-reviewer-readback.py exits 0 after the
+  evidence file is written.
 
 ## Not done, and why
+- Read-only row: no tool change to tools/harness-compare.py, no review swarm run.
 
 ## What is now fragile
+- Nothing in repo; the finding rests on a self-declared, peer-accepted observational board, so
+  the recorded numbers can move at the source's next 5-minute refresh.
