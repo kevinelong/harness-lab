@@ -5,8 +5,42 @@ Started: 2027-01-01 07:59
 
 ## What this turn changed
 
+- wrote `tools/note-aside-scan.py`, a deterministic (no model) scanner for dismissive asides and
+  effort disclaimers in the teammate records the plan loop writes. An explicit 9-phrase table
+  (3 dismissive asides, 6 effort disclaimers) is matched case-insensitively over
+  `docs/MANAGER-CYCLE-*.md`, `docs/STATE-*.md` and `notes/*-worker.txt`; every hit records file,
+  line, phrase, kind and the neutralised replacement. `--selftest` proves a known-bad fixture is
+  flagged by name and a clean fixture (an ordinary imperative line plus ordinary "whatever"
+  prose) is not; `--scan --out` writes the baseline JSON; `--apply PATH [--write]` rewrites an
+  authored record with the replacements and preserves line endings.
+- wrote `results/aside-tone-baseline-2027-01-01.json`: scan of 222 record files (20712 lines):
+  **1 hit**, a quotation of arXiv 2612.48035's effort-disclaimer example in the dated
+  `notes/2026-12-31-s2-dismissive-asides-in-the-log-readback-worker.txt` line 14. Historical dated
+  notes are listed, not rewritten.
+- wrote `docs/evidence/teammate-aside-tone-scan.md` with the phrase table, the flagged line and
+  its neutralised replacement, the `--apply` demonstration on a temp copy, and the gate runs.
+
 ## What was measured
+
+- `python tools/note-aside-scan.py --selftest` -> exit 0 (`selftest: OK - known-bad fixture
+  flagged by name (the dismissive aside and the effort disclaimer); clean fixture flagged nothing; neutralised
+  rewrite rescans clean; record globs scanned 3 files and skipped notes/README.md`).
+- `python tools/note-aside-scan.py --scan --out results/aside-tone-baseline-2027-01-01.json` ->
+  exit 0, 222 files / 20712 lines / 9 phrases / 1 hit.
+- `python tools/gate-aside-tone-scan.py` -> exit 0 (base: exit 1 - scanner, baseline and evidence
+  missing).
+- `python tools/check-docs.py --root .` -> exit 0; `python tools/check-claims.py` -> exit 0.
 
 ## Not done, and why
 
+- The two-arm brief test is the next row (`shrug-aside-brief-two-arm-test`, depends on this
+  row's phrase list); not touched here.
+- No authored memo, state note or worker note in the corpus carried a dismissive aside: the one
+  hit is a literal quotation of the paper. Nothing in the historical corpus was rewritten.
+
 ## What is now fragile
+
+- The phrase list is deliberately short: "whatever" alone is not matched because it appears in
+  ordinary prose ("whatever the verdict"), so a bare dismissive "whatever" would go unflagged.
+- The scanner cannot tell a quotation from a teammate's own aside; it flags both and leaves the
+  reader to judge (the baseline hit is a quotation).
