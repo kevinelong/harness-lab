@@ -322,3 +322,38 @@
   `cea7180`); `run-plan.ps1 -Preflight -DryRun` -> 7 pending rows, every one **released**.
 - Left for Kevin: Q81 (plan-loop glob clash), Q80 (iimage wheel-storm now named), Q78
   (installed binary / Start Menu), Q79, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`.
+
+## 16:15 (cycle 1 of this launch, 20 min budget)
+
+- **No stop condition.** free physical 32.44 GiB, commit headroom 52.15 GiB (measured 16:15);
+  nvidia-smi 0 % / 1839 MiB; no `llama-server`, ollama tray only; WSL: no running
+  distributions; manager lock `logs/manager.pid` 102184 (this cycle).
+- **Held / review PRs: none** (brief). Nothing to merge or review.
+- **Blocked row unchanged:** zimage-native 1 of 2 blocked, `port-gaps` - the 12-14 decide-fate
+  (preflight unclassified, work landed in iimage as `the-press-queue-branch-lands-on-the-trunk`
+  `dd945c3`, repo stops per `docs/RESUME.md`; tree has `M logs/nightly.log` only, driver not
+  alive). Not a checker defect; stays for Kevin.
+- **Everything else drained since 14:15.** harness-lab pending 0 | done 119 of 119 at start
+  (the 7 rows from 14:15 all landed; last `f675907`); swarm-lab 0 | done 5 of 5 (a2 landed);
+  local-llm-lab 0 | done 66 of 66; score 0 | done 1 of 1; diagram-bench 1 pending
+  `recent-window-measurement` frozen (`ai_bench` noRounds prefix, Q71); iimage dry 237/237;
+  `quotes` reports "no ledger" (registered, `check.py` only, never ported).
+- **Queued 3 fresh rows** from the last unrowed sections of HARNESS-NEWS-2026-12-31 (2.2, 2.3,
+  2.8; 2.1/2.4-2.7 and s1-s7 were already rowed), each with a base-failing gate
+  (`ed6b229`, pushed; `origin/master` = `ed6b229`):
+  1. `gstack-shadow-test-record-and-selector-readback` (2.2) - gstack v1.116.2.0 window:
+     #6030 shadow test-record job (136-run replay picked every failing test, kept 79% of test
+     time, MISS/NOT CHECKED, NOT RECORDED stayed green), #6024 selector returned whole page
+     exit 0, #6023 harm rule, #6033/#6028/#6025.
+  2. `openai-agents-handoff-isolation-readback` (2.3) - openai-agents-python #7161/#7154/
+     #7151/#7145/#7155/#7150/#7144/#7149 + JS #3269/#3272/#3230/#3260, v0.30.0;
+     delegation-boundary consequence for `run-plan.ps1` and a future multi-agent loop.
+  3. `gh-aw-price-step-compaction-readback` (2.8) - gh-aw #94772/#94773/#94762 price-step
+     compaction for Pi/Codex/Claude; cost-threshold column `tools/harness-compare.py` lacks.
+- **Checks after last edit:** all 3 gates -> exit 1 (evidence missing, red at base);
+  `check-row-id-path.py --id` -> OK 185 / 171 / 163 chars; `check-docs.py --root .` -> ok
+  (845 md); `check-claims.py --root .` -> ok (46); `plan-state.ts sync` -> added 3, pruned [];
+  `plan-status.ps1 -Regenerate` -> view rewritten; commit `ed6b229` pushed;
+  `run-plan.ps1 -Preflight -DryRun` -> 3 pending rows, all **released**; ledger pending 3 |
+  done 119 of 122.
+- Left for Kevin: Q81, Q80, Q78, Q79, Q76/Q77, Q71, Q73, Q74, zimage-native `port-gaps`.
