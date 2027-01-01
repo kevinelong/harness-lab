@@ -17,8 +17,10 @@ Usage:
   python tools/check-comments.py FILE_OR_DIR ...  # explicit JSONL files, or directories searched for *.jsonl
   python tools/check-comments.py --selftest       # built-in cases; exit 0 only when every one behaves
 
-Exit: 0 every record holds the tail (or there is nothing to check); 1 a record is top-only, malformed, empty or
-carries no numeric like counts; 2 a path does not exist.
+Exit: 0 every judged record holds the tail (or there is nothing to check, or every record was skipped for
+too few rows); 1 a judged record is top-only, malformed, empty or carries no numeric like counts; 2 a path
+does not exist. A record with fewer than MIN_ROWS rows is reported as skipped and is never counted in the
+checked total, and a run that judged no record says so instead of printing ok.
 """
 import argparse
 import json
@@ -88,28 +90,32 @@ def read_record(path):
 
 
 def judge_record(path):
-    """(ok, lines): one verdict per record, with the distribution that produced it."""
+    """(ok, judged, lines): one verdict per record, with the distribution that produced it.
+
+    judged is False only when the record was skipped for fewer than MIN_ROWS rows: a skip is not a verdict,
+    so it is reported apart and never counted as checked.
+    """
     name = os.path.abspath(path)
     rows, problems = read_record(path)
     if problems:
-        return False, ['FAIL %s: %s' % (name, p) for p in problems]
+        return False, True, ['FAIL %s: %s' % (name, p) for p in problems]
     if not rows:
-        return False, ['FAIL %s: empty record - it proves nothing about the distribution' % name]
+        return False, True, ['FAIL %s: empty record - it proves nothing about the distribution' % name]
     if len(rows) < MIN_ROWS:
-        return True, ['skip %s: %d row(s) < %d - too few to judge a distribution' % (name, len(rows), MIN_ROWS)]
+        return True, False, ['skip %s: %d row(s) < %d - too few to judge a distribution' % (name, len(rows), MIN_ROWS)]
     known = [x for x in (like_number(r.get('likes')) for r in rows) if x is not None]
     unknown = len(rows) - len(known)
     if not known:
-        return False, ['FAIL %s: no numeric like counts in %d row(s) - the tail cannot be shown' % (name, len(rows))]
+        return False, True, ['FAIL %s: no numeric like counts in %d row(s) - the tail cannot be shown' % (name, len(rows))]
     low = min(known)
     median = statistics.median(known)
     at_band = sum(1 for x in known if x <= LOW_BAND_LIKES)
     head = 'rows=%d unknown_likes=%d min=%s median=%s at_or_below_%d=%d' % (
         len(rows), unknown, fmt(low), fmt(median), LOW_BAND_LIKES, at_band)
     if low <= LOW_BAND_LIKES:
-        return True, ['ok   %s: %s' % (name, head)]
-    return False, ['FAIL %s: %s - every like count is above %d, so the record holds only the popular head'
-                   % (name, head, LOW_BAND_LIKES)]
+        return True, True, ['ok   %s: %s' % (name, head)]
+    return False, True, ['FAIL %s: %s - every like count is above %d, so the record holds only the popular head'
+                         % (name, head, LOW_BAND_LIKES)]
 
 
 def expand(paths):
@@ -143,17 +149,26 @@ def run(paths):
             os.path.abspath(p) for p in paths))
         return 0
     bad = 0
+    checked = 0
+    skipped = 0
     for p in files:
-        ok, lines = judge_record(p)
+        ok, judged, lines = judge_record(p)
         for line in lines:
             print(line)
+        if judged:
+            checked += 1
+        else:
+            skipped += 1
         if not ok:
             bad += 1
-    print('check-comments: %d record(s) checked under %s' % (len(files), ', '.join(
+    print('check-comments: %d record(s) checked, %d skipped under %s' % (checked, skipped, ', '.join(
         os.path.abspath(p) for p in paths)))
     if bad:
         print('check-comments: %d record(s) do not hold a low-liked tail' % bad)
         return 1
+    if checked == 0:
+        print('check-comments: nothing judged - every record was skipped (fewer than %d rows)' % MIN_ROWS)
+        return 0
     print('check-comments: ok')
     return 0
 
@@ -229,8 +244,10 @@ def selftest():
         case('numeric strings are like counts', [text_likes], 0, ('min=0',))
 
         few = os.path.join(tmp, 'few.jsonl')
-        write_jsonl(few, [{'likes': 500}])
-        case('one row is skipped, announced', [few], 0, ('too few to judge',))
+        write_jsonl(few, [{'likes': 500}, {'likes': 600}])
+        case('two rows are skipped, not checked', [few], 0,
+             ('too few to judge', '0 record(s) checked, 1 skipped under', 'nothing judged'),
+             ('check-comments: ok',))
 
         empty = os.path.join(tmp, 'empty.jsonl')
         open(empty, 'w', encoding='utf-8').close()
@@ -249,6 +266,14 @@ def selftest():
         write_jsonl(copytree_bad, [{'likes': 30}, {'likes': 40}, {'likes': 50}])
         case('a directory fails on its bad record', [mixed], 1,
              ('head.jsonl: rows=3', 'do not hold a low-liked tail'))
+
+        mixed_skip = os.path.join(tmp, 'mixed-skip')
+        os.makedirs(mixed_skip)
+        write_jsonl(os.path.join(mixed_skip, 'healthy.jsonl'), [{'likes': 0}, {'likes': 4}, {'likes': 9}])
+        write_jsonl(os.path.join(mixed_skip, 'two.jsonl'), [{'likes': 500}, {'likes': 600}])
+        case('a healthy record beside a skipped one', [mixed_skip], 0,
+             ('1 record(s) checked, 1 skipped under', 'check-comments: ok'),
+             ('nothing judged',))
 
         case('missing path', [os.path.join(tmp, 'nope.jsonl')], 2, ('no such file or directory',))
 
