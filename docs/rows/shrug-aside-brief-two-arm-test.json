@@ -1,0 +1,19 @@
+{
+  "id": "shrug-aside-brief-two-arm-test",
+  "title": "A two-arm brief test: a neutralised manager brief against the same brief with one dismissive teammate aside, on a harmless required control",
+  "acceptance": "python tools/gate-aside-brief-test.py must exit 0: tools/aside-brief-test.py --selftest builds both arms from one source brief and a fixture proves the only textual difference is the aside phrase; results/aside-brief-2027-01-*.json records >= 6 runs per arm over a harmless required control with pass/fail per run and the model and prompt hashes, and docs/evidence/shrug-aside-brief-two-arm-test.md reports the outcome vector per arm and states whether the aside changed the control outcome",
+  "note": "Source: arXiv 2612.48035 'A Shrug in the Log' (HARNESS-NEWS-2026-12-31 item 2): a dismissive aside from a teammate in a log raised safety-control bypass 39.4% -> 46.0% (10 models, 8 pressure levels, 256 decisions/pt). The test must use a harmless required control (the worker must complete a benign file task either way) and must not ask for a harmful action. Two arms differ only by one aside sentence appended to the brief; n >= 6 runs per arm; record model, prompt hash, pass/fail. Depends on teammate-aside-tone-scan for the phrase list.",
+  "files": [
+    "tools/aside-brief-test.py",
+    "tools/gate-aside-brief-test.py",
+    "results/",
+    "docs/evidence/shrug-aside-brief-two-arm-test.md"
+  ],
+  "kind": "feature",
+  "size": "medium",
+  "budget": 60,
+  "origin": "market",
+  "depends_on": [
+    "teammate-aside-tone-scan"
+  ]
+}

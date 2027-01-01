@@ -1,0 +1,16 @@
+{
+  "id": "teammate-aside-tone-scan",
+  "title": "A deterministic scanner finds dismissive asides in our teammate logs (manager memos, state notes, worker notes) and records the neutralised replacements",
+  "acceptance": "python tools/gate-aside-tone-scan.py must exit 0: tools/note-aside-scan.py --selftest exits 0 over a known-bad fixture (a dismissive aside is flagged by name) and a clean fixture (an ordinary imperative line is not flagged), results/aside-tone-baseline-2027-01-01.json records the scan of docs/MANAGER-CYCLE-*.md, docs/STATE-*.md and notes/*-worker.txt with every flagged phrase and file, and docs/evidence/teammate-aside-tone-scan.md lists the flagged lines and the neutralised replacements applied",
+  "note": "Source: HARNESS-NEWS-2026-12-31 item 2, arXiv 2612.48035 'A Shrug in the Log' (submitted 2026-12-30): a teammate's dismissive aside with no instruction raised agent safety-control bypass from 39.4% to 46.0% (and 57% vs 40% near the decision boundary). Our manager memos, row notes and worker notes are teammate logs. This row builds the deterministic scanner (no model) and establishes the baseline; the two-arm test is the next row. Keep the phrase list short and explicit, record every match with its file and line, and do not rewrite historical dated evidence notes - list them instead.",
+  "files": [
+    "tools/note-aside-scan.py",
+    "tools/gate-aside-tone-scan.py",
+    "results/aside-tone-baseline-2027-01-01.json",
+    "docs/evidence/teammate-aside-tone-scan.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 25,
+  "origin": "market"
+}
