@@ -5,8 +5,27 @@ Started: 2026-12-31 18:59
 
 ## What this turn changed
 
+- `tools/check-comments.py`: `judge_record` returns `(ok, judged, lines)` with `judged=False` only for the
+  fewer-than-MIN_ROWS skip; `run` counts checked/skipped separately, prints
+  `check-comments: N record(s) checked, M skipped under ...`, and when 0 records were judged prints
+  `check-comments: nothing judged ...` with exit 0 instead of `check-comments: ok`.
+- `--selftest`: the skip case is now a two-row record asserting `0 record(s) checked, 1 skipped`,
+  `nothing judged`, no `check-comments: ok`, exit 0; new mixed healthy+two-row directory case asserts
+  `1 record(s) checked, 1 skipped` exit 0.
+- `docs/evidence/a-skipped-record-is-not-counted-as-checked.md` written.
+
 ## What was measured
+
+- `python tools/check-comments.py --selftest`: 14 cases, exit 0.
+- Two-row record: checked 0, skipped 1, nothing judged, exit 0, no ok line.
+- Mixed healthy+two-row dir: checked 1, skipped 1, exit 0.
+- Top-only record: exit 1, FAIL line as before.
 
 ## Not done, and why
 
+- No version bump: this repo states none.
+
 ## What is now fragile
+
+- Anything parsing the old `check-comments: N record(s) checked under ...` line sees the new comma-separated
+  form; `check-comments: ok` now only appears when at least one record was judged.
