@@ -445,3 +445,28 @@ Dated, appended rather than woven into the rows above, so a row's original readi
   numbers, no test, no control, nothing on augmented coding; row's question (*is "augmented
   coding" producing a measurable practice?*) gains nothing measurable. Earlier findings
   (12-14, 12-22, 12-26, 12-28) stand. `HARNESS-NEWS-2026-12-31.md` §7.
+- **2027-01-01 — Armin Ronacher: read, moved (new post 2027-01-01), and the row's question is
+  answered with error messages as the oracle.** "Agents Don't Hallucinate"
+  (`lucumr.pocoo.org/2027/1/1/agents-dont-hallucinate/`): a model given only a toy-language
+  binary compiler runs `--help`, dumps strings/symbols (the posted run embedded the standard
+  library source), probes token positions in a script and groups errors, and after **about five
+  minutes** writes an example program and preliminary documentation; a second session (Claude
+  Opus 5.6 in pi) writes programs from the doc and fixes it where wrong (unit literal `()`
+  works). DeepSeek V4.1 Flash does the same in about the same time by a different trajectory,
+  and so does the run with the stdlib encoded and no doc strings. His claim: in a loop
+  hallucinations are wasted tokens, and what keeps output checkable is the pushback — *"Good
+  interpreters, validators for strict file formats and increasingly formal verification systems
+  like Lean"*, *"What survives is what nothing pushed back on"*, and tool errors as progressive
+  disclosure. No control, gold set or cost; a session demonstration. Applies here: the failing
+  acceptance command's stderr is our oracle, and `harness-compare.py`'s assisted arm is the
+  measured version. `HARNESS-NEWS-2027-01-01.md` §7, §2.13.
+- **2027-01-01 — Simon Willison: read, moved, still no instrument.** In-window: "unkernel"
+  (**2026-12-31T23:47:39Z**) — a Linux kernel compiled to WebAssembly (Pooya Parsa), smaller
+  than v86 because syscalls are handled by the kernel running as native WASM; `uv run --with
+  unkernel-rs` gives `Linux unkernel 7.3.4+ ... aarch64`; used by `computerplease` inside
+  Cloudflare Durable Objects — a **sandbox substrate**, not a check; "Grok 5 and River-1-Base"
+  (**23:33:36Z**) gives model numbers only (Grok 5 1.8T-parameter looped transformer, closed
+  beta; River-1-Base 2.66T open weight, 52.8B active, 1M context, ~1.38M GB300 GPU-hours,
+  ~$7.5M); "Quoting Ben Collins" (**2027-01-01T01:39:12Z**) is a quote post whose body did not
+  extract. No test, gold case, control or measured comparison; row's question answered **no
+  instrument** for the sixteenth scan running. `HARNESS-NEWS-2027-01-01.md` §7.
