@@ -1,0 +1,18 @@
+{
+  "id": "market-sweep-rows-name-runnable-gates",
+  "title": "Every row a market sweep files names a runnable gate command, and the two prose rows from 2026-12-31 get gates that measure their landed fixes",
+  "acceptance": "python tools/gate-market-rows-runnable-gates.py must exit 0: every row named in the 'Rows filed' section of docs/market/2026-12-31.md carries an acceptance that opens with 'python tools/gate-<name>.py must exit 0' and that gate exists under tools/ and exits 0 on this tree - rewriting the two prose rows (a-skipped-record-is-not-counted-as-checked, git-fixtures-clear-inherited-git-config) and authoring tools/gate-skipped-record-counts.py (check-comments.py counts a record as skipped, not checked, when it judged fewer than MIN_ROWS rows, and prints both counts) and tools/gate-git-fixtures-identity.py (the fixture selftests named by that row still exit 0 with a foreign GIT_AUTHOR_NAME/GIT_COMMITTER_NAME and GIT_CONFIG_PARAMETERS='commit.gpgsign=true' set) - so a sweep cannot file rows preflight classifies unclassified (Q83)",
+  "note": "Measured 2026-12-31 (Q83 in docs/QUESTIONS-2026-12-31.md): the 18:30 `market-sweep-2026-12-31` round filed three rows with prose acceptance and no gate script, so `run-plan.ps1 -Preflight -DryRun` at 19:00:58 answered `claude-bridge-keeps-usage-across-zero-chunks unclassified - the acceptance names no command` and the next row (`git-fixtures-...`) was mis-read as `released` by the extractor defect fixed in plan-loop 0.2.15 (d92f2c2). The 19:00 cycle repaired the head row by hand (tools/gate-claude-bridge-usage.py, exit 1 at base, acceptance rewritten); the other two landed with prose acceptance (`git-fixtures-clear-inherited-git-config` at 606fe743, `a-skipped-record-is-not-counted-as-checked` earlier) and have no gate of their own. Measured at trunk 19:46: tools/gate-market-rows-runnable-gates.py exits 1 naming both prose rows; the landed fixes measure green by hand (`python tools/claim-vs-git.py --selftest` exits 0 with GIT_CONFIG_PARAMETERS=\"'commit.gpgsign=true'\" and foreign GIT_AUTHOR_NAME/GIT_COMMITTER_NAME; `python tools/check-comments.py` prints `62 record(s) checked, 8 skipped` and exit 0). Kevin's Q83 asks whether gate-market-sweep-<date>.py should require every filed row's acceptance to name a runnable gate; the conservative choice is this row, which repairs the measured instance and leaves the sweep-template decision to him.",
+  "files": [
+    "tools/gate-market-rows-runnable-gates.py",
+    "docs/rows/a-skipped-record-is-not-counted-as-checked.json",
+    "docs/rows/git-fixtures-clear-inherited-git-config.json",
+    "tools/gate-skipped-record-counts.py",
+    "tools/gate-git-fixtures-identity.py",
+    "docs/evidence/market-sweep-rows-name-runnable-gates.md"
+  ],
+  "kind": "fix",
+  "size": "small",
+  "budget": 30,
+  "origin": "manager"
+}
