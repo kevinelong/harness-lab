@@ -1,0 +1,15 @@
+{
+  "id": "harness-compare-prints-paired-disagreements",
+  "title": "tools/harness-compare.py reports the paired disagreement count (harness-only and plain-only) beside the lead in its ranking section, with selftest fixtures for a tie with zero disagreements and a 5/5 lead with five",
+  "acceptance": "python tools/gate-harness-compare-disagreements.py must exit 0: comparison_pair returns disagreements plus disagree_harness_only and disagree_plain_only over the common scored tasks (tie 5/5 -> 0 and 0; 5/5 against 0/5 -> 5 harness-only; split 4 harness-only + 2 plain-only -> 6), ranking_lines prints 'paired disagreements: N (harness-only X, plain-only Y)' on the line that states the lead in both the ranked and refused sections and in the tie bullet, and tools/harness-compare.py --selftest exits 0 with the two new fixtures; docs/evidence/harness-compare-prints-paired-disagreements.md records the base measurement of each gate check",
+  "note": "Source: HARNESS-NEWS-2027-01-01 ranked shortlist 4, arXiv 2612.50984 (submitted 2026-12-31T17:42Z): 74 non-tied SWE-bench Verified pairs, 160 tasks against the 287 the same power needs from totals alone - one disagreement count per planned pair. inspect_ai listed agentrial on 2026-12-31T22:07Z (#7778) as the external paired-log comparator. Measured at base 2027-01-01 on tools/harness-compare.py: comparison_pair (:3050) returns common, first_run, assisted, plain_first_run, plain_assisted, lead, lead_low, lead_high, separated, minutes, too_few and reason with no per-pair disagreement count; ranking_lines (:3140) states the lead and the 95% CI only. A lead of 5 over 10 common tasks from five harness-only wins is not the same evidence as one from ten wins cancelled by five plain-only losses, and totals alone hide the difference. Gate tools/gate-harness-compare-disagreements.py is committed and fails 8 of 8 checks at base (selftest skipped at base by design); offline, no model and no inference needed.",
+  "files": [
+    "tools/harness-compare.py",
+    "tools/gate-harness-compare-disagreements.py",
+    "docs/evidence/harness-compare-prints-paired-disagreements.md"
+  ],
+  "kind": "feature",
+  "size": "small",
+  "budget": 30,
+  "origin": "market"
+}
