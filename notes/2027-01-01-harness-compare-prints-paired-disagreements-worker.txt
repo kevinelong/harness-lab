@@ -1,0 +1,12 @@
+# tools/harness-compare.py reports the paired disagreement count (harness-only and plain-only) beside the lead in its ranking section, with a --selftest-disagreements fixture for a tie with zero disagreements and a 5/5 lead with five - harness-compare-prints-paired-disagreements
+
+Task: harness-compare-prints-paired-disagreements
+Started: 2027-01-01 09:44
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
