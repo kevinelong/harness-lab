@@ -1,0 +1,12 @@
+# The harness lab records openai-agents-python #7161/#7154/#7151/#7145 and openai-agents-js #3269/#3272/#3230/#3260 and states the delegation-boundary consequence for run-plan.ps1 and a future multi-agent loop - openai-agents-handoff-isolation-readback
+
+Task: openai-agents-handoff-isolation-readback
+Started: 2026-12-31 17:29
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
