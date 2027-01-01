@@ -1,0 +1,15 @@
+{
+  "id": "market-sweep-2026-12-31",
+  "title": "The next candidates come from comparable products, each with a source and a date (market sweep 2026-12-31)",
+  "acceptance": "python tools/gate-market-sweep-2026-12-31.py must exit 0: docs/market/2026-12-31.md exists and names at least three candidates, each with a product, a version, a date, an http(s) source link and a verdict - already handled (naming the file, symbol or test that proves it), missing, or shared bug shape - against this repository's surfaces rather than from memory; a 'Rows filed' section names the 3-5 rows it filed, smallest first, each existing in docs/rows with origin market and its note carrying a source link and this sweep's date; python tools/check-task-set.py --root . exits 0",
+  "note": "Queue drained 2026-12-31 after the last HARNESS-NEWS-2026-12-31 row landed (commit 831e90a5): harness-lab pending 0 | done 124 of 124, swarm-lab 5/5, local-llm-lab 66/66, iimage 237/237, score 1/1; only diagram-bench recent-window-measurement (frozen, Q71) and zimage-native port-gaps (blocked decide-fate) remain. HARNESS-NEWS-2026-12-31 is fully rowed (21 rows) and the last market sweep is docs/market/2026-12-14.md (17 days ago). AGENTS.md: a drained queue is the moment to look outward. Comparable set for this repo: what the harness comparison measures and what its tools claim to prove - gstack, gstack-evals, no-mistakes, compound-engineering-plugin, amd/gaia, vercel-labs/skills, NVIDIA/SkillEvaluator, inspect_ai, gh-aw, openai-agents, cursor/plugins - and the agents the comparison runs (omp, opencode, codex, claude). Obligations: name product, version and date and link the issue or release note; check every candidate against our surface by file, symbol, test or named absence (a candidate we already handle is written down with the test that proves it); file 3-5 rows smallest first, origin market, source link in the note; the sweep itself is this row. Read-only outside this repo: do not edit plan-loop or other product repos, do not publish. Before finishing: the driver's own bookkeeping turn note in notes/ makes notes/INDEX.md stale (Q79/Q82); in your worktree run powershell -NoProfile -File tools/notes-index.ps1 -Repo . and commit notes/INDEX.md with your work.",
+  "files": [
+    "tools/gate-market-sweep-2026-12-31.py",
+    "docs/market/2026-12-31.md",
+    "docs/rows"
+  ],
+  "kind": "none",
+  "size": "medium",
+  "budget": 45,
+  "origin": "manager"
+}
