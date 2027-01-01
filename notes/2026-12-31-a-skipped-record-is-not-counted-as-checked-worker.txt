@@ -1,0 +1,12 @@
+# A record skipped for too few rows is named as skipped, not counted in the checked total, and a zero-judged run does not print ok - a-skipped-record-is-not-counted-as-checked
+
+Task: a-skipped-record-is-not-counted-as-checked
+Started: 2026-12-31 18:59
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
