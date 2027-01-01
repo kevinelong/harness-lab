@@ -118,5 +118,16 @@ and **16 skipped**, `301` skipped (pool cue A-joint diagram). **301 of 301 pulle
 **82** AI/LLM sidecars and **219** skipped non-AI captures (see `SKIPPED.md`); **0 remain
 untriaged**. `TLDR.md` carries the synthesis and the table.
 
+Pull 8 (2027-01-01): newest album label **Dec 31, 2026, 2:37:19 PM** - **1 new capture**
+(`raw/302.jpg`, 318,782 B; `manifest-part10.json`), kept: LinkedIn post by Akshay Pachra
+(DailyDoseOfDS) on **LastKV**, 1-layer shared KV for older history (256K-token Qwen4-35B-A3B
+session ~5 GB -> 0.5 GB; 6 -> 32 coding agents on one H100 at ~95% of baseline). **302 of 302
+pulled; 302 triaged**: **83** AI/LLM sidecars and **219** skipped non-AI captures (see
+`SKIPPED.md`); **0 remain untriaged**. An early DOM read of the album briefly listed ~11 extra
+tiles (Dec 31 10:32 PM landscape, Dec 30 11:32 PM burst/stacks, Dec 29 9:05 PM stack, etc.) that
+vanished on reload - Google's automatic album had temporarily included non-screenshot uploads
+(the one sampled was a dark animal photo); none was pulled. `TLDR.md` carries the synthesis and
+the table.
+
 Each kept item gets `<NNN>.md` alongside with transcription, notes, links and branches; non-AI
 items go to `SKIPPED.md` by number and category so coverage stays auditable.

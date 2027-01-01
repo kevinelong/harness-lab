@@ -1,13 +1,14 @@
 # Phone screenshots — TL;DR (work in progress)
 
-**301 phone captures** (2026-10-04 → 2026-12-30): the original 85-item window (Oct 4–Nov 11) was
+**302 phone captures** (2026-10-04 → 2026-12-31): the original 85-item window (Oct 4–Nov 11) was
 pulled 2026-11-12, 102 more (Nov 12–Dec 19) were pulled 2026-12-20, 14 more (Dec 20–21)
 were pulled 2026-12-21, **91 more (Dec 21 07:40 → Dec 28 06:53)** were pulled 2026-12-28 as
 Pull 4, **6 more (Dec 28 06:59:34 → 07:13:38)** were pulled 2026-12-29 as Pull 5,
 **2 more (Dec 29 7:58:28 PM and 8:40:16 PM)** were pulled 2026-12-30 as Pull 6, and
-**1 more (Dec 30, 11:26:56 PM)** was pulled 2026-12-31 as Pull 7 (`301`).
-**301 of 301 triaged** (`001`-`301`): **82** AI/LLM sidecars and **219** skipped rows listed in
-`SKIPPED.md` (301 captures: 82 kept + 219 skipped); **0 remain untriaged**. `277`-`298` cleared
+**1 more (Dec 30, 11:26:56 PM)** was pulled 2026-12-31 as Pull 7 (`301`), and **1 more
+(Dec 31, 2:37:19 PM)** was pulled 2027-01-01 as Pull 8 (`302`).
+**302 of 302 triaged** (`001`-`302`): **83** AI/LLM sidecars and **219** skipped rows listed in
+`SKIPPED.md` (302 captures: 83 kept + 219 skipped); **0 remain untriaged**. `277`-`298` cleared
 2026-12-31 (6 kept — 282, 285, 287, 292, 295, 296 — 16 skipped; `301` skipped). `042`-`085` cleared 2026-12-28
 (6 kept, 38 skipped); `202`-`217` cleared 2026-12-28 (2 kept — 204, 212 — 14 skipped);
 `218`-`229` cleared 2026-12-29 (7 kept — 220, 221, 224, 225, 226, 228, 229 — 5 skipped);
@@ -33,6 +34,12 @@ sidecars keep their numbers. `293`-`298` = Pull 5, `299`-`300` = Pull 6, `301` =
 
 Full index, provenance and per-item sidecars: one `<NNN>.md` per kept capture, transcription
 included. `SKIPPED.md` records what was rejected and why.
+
+## Kept 2027-01-01 (302)
+
+| # | Source | The claim | Why it matters here |
+|---|---|---|---|
+| 302 | LinkedIn, Akshay Pachra (Co-Founder DailyDoseOfDS), posted ~Dec 30 2026 | **LastKV** (100% open-source): keeps one shared older-history KV across layers — Qwen4-35B-A3B's 10 growing-cache layers cut to 1, **256K context ~5 GB -> 0.5 GB**; single H100: **6 -> 32 coding agents at once**, ~95% of original average benchmark score | Third same-week sighting of 1-layer shared KV (with HN 51130214 on 12-31, basalt #5659, arXiv 2612.48556); gated Qwen4 pack, second-hand, no harness/build here |
 
 ## The 41, by what they're worth to us
 
@@ -167,6 +174,13 @@ as **Pull 5 = `raw/293.jpg`-`raw/298.jpg`**, and triaged `230`-`241` (7 kept —
 234, 235, 238, 241 — 5 skipped). The 4:04:32 PM label was not among the album labels found in
 this pass; 293-298 are the six items newer than `raw/202.jpg`.
 Nothing in Google Photos was modified; the album auto-archives after 30 days, so `raw/` is the
-durable copy. 2026-12-30 check: album reachable via relay; two Dec 29 captures pulled as Pull 6
+durable copy. **2027-01-01 check (Pull 8):** the album was reachable through the relay; after a
+page reload it listed one capture newer than `raw/301.jpg` — **Dec 31, 2026, 2:37:19 PM** — pulled
+as `raw/302.jpg` (`raw/manifest-part10.json`), triaged as kept (`302.md`). Transient note: an
+earlier DOM read of the album listed ~11 further tiles (Dec 31 10:32:01 PM landscape; Dec 30
+11:32:28-11:33:07 PM burst and stacks; Dec 30 11:21:57/10:48:29 PM; Dec 29 9:05 / 8:32) that were
+gone after a reload — the one sampled (Dec 31 10:32:01 PM, 1600x1200) was a dark photo of an
+animal, i.e. Google's automatic album had briefly misclassified non-screenshot uploads and then
+dropped them. Pull 7 and earlier remain unchanged. 2026-12-30 check: album reachable via relay; two Dec 29 captures pulled as Pull 6
 (`299`, `300`) and the Dec 29 stack was not listed today; triaged `242`-`253` and `254`-`276` +
 `299`-`300` (12 kept, 25 skipped); 22 untriaged remain (`277`-`298`).
