@@ -10,3 +10,27 @@ Started: 2026-12-31 17:29
 ## Not done, and why
 
 ## What is now fragile
+
+- Added docs/evidence/openai-agents-handoff-isolation-readback.md: openai-agents-python
+  (13 commits) and openai-agents-js (14 commits) release still v0.30.0 (2026-12-24), the
+  fixes #7161 (13:46Z, workspace snapshots; JS #3269), #7154 (09:17Z, approvals and
+  workspaces), #7153 (11:09Z, RunState/default model; JS #3272), #7151 (05:13Z, stale inline
+  compaction vs concurrent Session turns; JS #3230/#3267), #7145 (23:52Z, paused runs after a
+  failed sandbox save; JS #3260), #7155 (input guardrails; JS #3268), #7150 (03:44Z,
+  enablement on copied function tools; JS #3264), #7144, #7149.
+- Consequence: the delegation-failure shape for run-plan.ps1 and a future multi-agent loop;
+  no OpenAI SDK runs in our box. No loop change.
+
+## What was measured
+
+- gate tools/gate-openai-agents-handoff-isolation-readback.py: exit 1 at base (filed
+  missing) -> exit 0 after.
+- check-docs.py --root .: exit 0 after regenerating notes/INDEX.md (was stale at base).
+
+## Not done, and why
+
+- Nothing outside the readback; the loop is not changed.
+
+## What is now fragile
+
+- Nothing new; notes/INDEX.md must be regenerated whenever a note file is added.
