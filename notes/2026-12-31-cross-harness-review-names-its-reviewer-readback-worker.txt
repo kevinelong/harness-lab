@@ -1,0 +1,12 @@
+# The harness lab records the OpenAgentSwarms bench review matrix (same-harness review accepts 95%, a Codex reviewer accepts Claude Code work 77%) and states that any harness reading must name the reviewer's harness kind - cross-harness-review-names-its-reviewer-readback
+
+Task: cross-harness-review-names-its-reviewer-readback
+Started: 2026-12-31 16:59
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
