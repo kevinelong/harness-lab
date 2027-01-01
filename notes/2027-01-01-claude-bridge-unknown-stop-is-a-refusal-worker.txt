@@ -5,8 +5,33 @@ Started: 2027-01-01 08:44
 
 ## What this turn changed
 
+- `tools/claude-bridge.py`: `STOP_MAP` maps `content_filter` to `refusal`; new
+  `UNKNOWN_STOP_REASON = 'refusal'` is the fallback in both `response_for_anthropic` and
+  `StreamTranslator.finish()`; the four known stops keep their mapping. Both bridge log
+  lines now print the mapped `stop` and the raw upstream `finish_reason`, with
+  `StreamTranslator.stop_reason` stored for the streaming line.
+- `docs/evidence/claude-bridge-unknown-stop-is-a-refusal.md`: base gate output (5 FAIL at
+  base), post-fix gate output, usage gate, selftest, full finish_reason mapping probe and
+  the raw finish_reason bridge log lines.
+
 ## What was measured
+
+- `python tools/gate-claude-bridge-stop.py`: base exit 1 (5 FAIL: content_filter and unknown
+  values arrived as `end_turn` in both paths); after change exit 0, 10/10 PASS.
+- `python tools/gate-claude-bridge-usage.py`: exit 0 after change.
+- `python tools/claude-bridge.py --selftest`: exit 0.
+- Offline probe against a stub upstream: `content_filter`, `schema_enforcement_failed` and
+  `unknown` all reach clients as `refusal` in both paths; `stop`, `length`, `tool_calls`,
+  `function_call`, `None` unchanged. Bridge logs `finish_reason=content_filter` etc.
+- `python tools/check-docs.py --root .`: ok.
 
 ## Not done, and why
 
+- No live model run: the acceptance requires only the offline gate and selftest; no
+  inference was loaded (lab resource rules unchanged).
+
 ## What is now fragile
+
+- `STOP_MAP` still contains only these entries; a future OpenAI finish_reason added upstream
+  will report `refusal` until added to `STOP_MAP` — deliberate, since an unknown stop is now
+  visible instead of silently normal.

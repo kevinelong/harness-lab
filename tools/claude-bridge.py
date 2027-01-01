@@ -17,7 +17,8 @@ Translation is deliberately mechanical: `system` (string or blocks), `messages` 
 `tool_result` blocks, `tools`/`tool_choice`, and OpenAI tool calls back as Anthropic `tool_use` blocks. Nothing is
 added to a response: if the model says nothing, the client receives a message with no content blocks and
 `end_turn`, so the proxy cannot make a task pass by itself. `--selftest` proves exactly that, including running a
-seeded task's acceptance command through an empty upstream and showing it stays red.
+seeded task's acceptance command through an empty upstream and showing it stays red. An upstream stop the bridge
+does not recognise, or a content filter, is reported as `refusal`, never `end_turn`.
 
 Not translated, on purpose: thinking blocks (dropped - our local model is not a thinking model), `output_config`
 (effort/format), `metadata`, `context_management`, and cache-control hints. The report names the harness's traffic,
@@ -42,7 +43,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 DEFAULT_MAX_OUTPUT = 2048
 STOP_MAP = {'stop': 'end_turn', 'length': 'max_tokens', 'tool_calls': 'tool_use',
-            'function_call': 'tool_use', 'content_filter': 'end_turn'}
+            'function_call': 'tool_use', 'content_filter': 'refusal'}
+# Any stop the bridge does not understand (measured 2027-01-01: Anthropic's schema_enforcement_failed) is a
+# refusal the client can act on, never a normal end_turn the client treats as a finished turn.
+UNKNOWN_STOP_REASON = 'refusal'
 SKIP_DIRS = {'.git', 'logs', 'notes', 'ai-posts-2026-11', 'photos-posts', '__pycache__', 'node_modules',
              '.venv', '.hc', 'target', 'dist', 'build'}
 SKIP_SUFFIXES = ('.pyc', '.pyo')
@@ -235,7 +239,8 @@ def response_for_anthropic(upstream, model, message_id=None):
         blocks.append({'type': 'tool_use', 'id': call.get('id') or 'toolu_%d' % index,
                        'name': function.get('name') or 'tool',
                        'input': _tool_input(function.get('arguments'))})
-    stop_reason = 'tool_use' if calls else STOP_MAP.get(choice.get('finish_reason') or 'stop', 'end_turn')
+    finish_reason = choice.get('finish_reason') or 'stop'
+    stop_reason = 'tool_use' if calls else STOP_MAP.get(finish_reason, UNKNOWN_STOP_REASON)
     usage = upstream.get('usage') or {}
     return {'id': message_id or 'msg_bridge_%d' % int(time.time() * 1000), 'type': 'message',
             'role': 'assistant', 'model': model, 'content': blocks, 'stop_reason': stop_reason,
@@ -267,6 +272,7 @@ class StreamTranslator:
         self.usage_reported = False
         self.zero_usage_after_usage = False
         self.finish_reason = None
+        self.stop_reason = None
         self.started = False
 
     def emit(self, event, payload):
@@ -349,8 +355,8 @@ class StreamTranslator:
             self.emit('content_block_stop', {'type': 'content_block_stop',
                                              'index': self.blocks[index]['index']})
         self.blocks = {}
-        stop_reason = 'tool_use' if (self.finish_reason in ('tool_calls', 'function_call')) else \
-            STOP_MAP.get(self.finish_reason or 'stop', 'end_turn')
+        stop_reason = STOP_MAP.get(self.finish_reason or 'stop', UNKNOWN_STOP_REASON)
+        self.stop_reason = stop_reason
         self.emit('message_delta', {'type': 'message_delta',
                                     'delta': {'stop_reason': stop_reason, 'stop_sequence': None},
                                     'usage': {'input_tokens': self.input_tokens,
@@ -469,9 +475,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._error(502, 'the fixed model is unreachable: %s' % exc)
         message = response_for_anthropic(payload, upstream['model'])
         usage = payload.get('usage') or {}
-        print('bridge: upstream usage in=%s out=%s blocks=%d stop=%s'
+        raw_finish = (((payload.get('choices') or [{}])[0]) or {}).get('finish_reason')
+        print('bridge: upstream usage in=%s out=%s blocks=%d stop=%s finish_reason=%s'
               % (usage.get('prompt_tokens'), usage.get('completion_tokens'), len(message['content']),
-                 message['stop_reason']), flush=True)
+                 message['stop_reason'], raw_finish), flush=True)
         self._json(200, message)
 
     def _stream(self, upstream):
@@ -530,13 +537,14 @@ class Handler(BaseHTTPRequestHandler):
                 pass
             return
         if translator.finish():
-            print('bridge: upstream stream usage in=%d out=%d stop=%s'
+            print('bridge: upstream stream usage in=%d out=%d stop=%s finish_reason=%s'
                   % (translator.input_tokens, translator.output_tokens,
-                     translator.finish_reason or 'stop'), flush=True)
+                     translator.stop_reason or '(none)', translator.finish_reason or 'stop'), flush=True)
         else:
-            print('bridge: upstream stream ended on zero usage after reporting usage in=%d out=%d stop=%s'
+            print('bridge: upstream stream ended on zero usage after reporting usage in=%d out=%d stop=%s '
+                  'finish_reason=%s'
                   % (translator.input_tokens, translator.output_tokens,
-                     translator.finish_reason or 'stop'), flush=True)
+                     translator.stop_reason or '(none)', translator.finish_reason or 'stop'), flush=True)
 
 
 # --- selftest: the translator, and the bridge's own inability to do the work ----------------------------------
