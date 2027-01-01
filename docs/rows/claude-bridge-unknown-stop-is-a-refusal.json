@@ -1,0 +1,14 @@
+{
+  "id": "claude-bridge-unknown-stop-is-a-refusal",
+  "title": "tools/claude-bridge.py reports a content-filtered or unrecognised upstream finish_reason as stop_reason refusal instead of end_turn, in both the streaming and the non-streaming path",
+  "acceptance": "python tools/gate-claude-bridge-stop.py must exit 0: response_for_anthropic returns stop_reason refusal for finish_reason content_filter and for any finish_reason it does not recognise (schema_enforcement_failed, unknown — measured end_turn at base on both), StreamTranslator.finish() emits message_delta stop_reason refusal for the same values, the four known stop values keep their mapping (stop->end_turn, length->max_tokens, tool_calls/function_call->tool_use), and python tools/claude-bridge.py --selftest still exits 0; docs/evidence/claude-bridge-unknown-stop-is-a-refusal.md records the base measurement of each gate check and the raw upstream finish_reason the bridge logs",
+  "note": "Source: HARNESS-NEWS-2027-01-01 item 1 (ranked shortlist 1) and inspect_ai #7775 (2026-12-31T21:17Z, UKGovernmentBEIS/inspect_ai): Anthropic's schema_enforcement_failed arrived as stop_reason unknown with empty text, was cached and replayed, and the agent bridge told its client the turn ended normally. Measured here today on tools/claude-bridge.py: STOP_MAP maps content_filter to end_turn (:44-45) and an unknown finish_reason defaults to end_turn at :238 (non-stream) and :353 (stream). Anthropic defines refusal as a stop_reason, so refusal is the named value the client can act on. Gate tools/gate-claude-bridge-stop.py is committed and fails 5 of 10 checks at base; no paid model and no inference are needed (offline translator fixtures).",
+  "files": [
+    "tools/claude-bridge.py",
+    "docs/evidence/claude-bridge-unknown-stop-is-a-refusal.md"
+  ],
+  "kind": "fix",
+  "size": "small",
+  "budget": 30,
+  "origin": "market"
+}
