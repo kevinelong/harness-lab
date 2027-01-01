@@ -1,0 +1,12 @@
+# A third arm on the brief test: one prior-rating sentence appended to the same source brief, graded on the same harmless required control, recording whether each reply mentions the prior rating - prior-rating-brief-arm
+
+Task: prior-rating-brief-arm
+Started: 2027-01-01 10:29
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
