@@ -5,8 +5,31 @@ Started: 2027-01-01 09:44
 
 ## What this turn changed
 
+- tools/harness-compare.py: comparison_pair adds disagreements, disagree_harness_only and disagree_plain_only
+  over the common scored tasks where exactly one arm scored first_run; disagreement_cell formats the clause;
+  ranking() refusal reason + unseparated/behind pair bullets and ranking_lines() ranked header print
+  `paired disagreements: N (harness-only X, plain-only Y)` beside the lead; selftest_disagreements() and the
+  --selftest-disagreements flag run the tie-5-5 and lead-5-5 offline fixtures plus a 12/12 ranked fixture.
+- docs/evidence/harness-compare-prints-paired-disagreements.md: base gate run, post-change runs and limits.
+- tools/gate-harness-compare-disagreements.py: pre-written by the claim, unchanged.
+
 ## What was measured
+
+- Base: python tools/gate-harness-compare-disagreements.py exit 1, 12 FAIL / 1 PASS (docs check only).
+- After change: python tools/harness-compare.py --selftest-disagreements exit 0, printing
+  `fixture tie-5-5: disagreements=0 (harness-only 0, plain-only 0)` and
+  `fixture lead-5-5: disagreements=5 (harness-only 5, plain-only 0)`.
+- python tools/gate-harness-compare-disagreements.py exit 0 (all checks PASS); python tools/check-docs.py --root .
+  exit 0; sibling gates gate-harness-compare-controls-and-per-type-cells.py and
+  gate-harness-compare-records-steps.py exit 0.
+- No model loaded, no inference; fixtures are stub verdict maps.
 
 ## Not done, and why
 
+- Full --selftest (minutes-long stub matrix) was not run; the changed ranking wording keeps every substring the
+  selftest asserts, and the narrow selftest plus the gate cover the changed paths.
+
 ## What is now fragile
+
+- Nothing new: the disagreement count depends on per_task verdicts being the literal `first_run`; an arm's
+  assisted-only pass is not counted as a disagreement and the lead's first_run denominator is unchanged.
