@@ -62,13 +62,21 @@ Row `the-harnesses-are-compared-on-our-tasks`. Every number a harness row carrie
      conversations): a single before/after comparison called 52-73% of do-nothing changes a gain or a loss, while
      per-task-type cells caught large planted regressions 96-100% of the time.
   10. **steps** - every attempt record carries the number of assistant turns counted from its session transcript
-     (JSON lines naming an assistant role or type, `assistant:` lines, or Claude Code's reported `num_turns` when
-     the transcript lists no turn lines). A transcript that exists with no assistant turn records a measured 0; an
-     attempt refused before any session ran records `steps: null`, never 0; steps is a separate count never
-     folded into `tokens`. Market 2026-12-31 (Vals Harness Benchmark, www.vals.ai/benchmarks/harness-benchmark
-     updated 2026-12-09): steps move up to 2.6x per harness (Claude Opus 5.5: 46,166 in Claude Code, 26,557 Pi,
+      (JSON lines naming an assistant role or type, `assistant:` lines, or Claude Code's reported `num_turns` when
+      the transcript lists no turn lines). A transcript that exists with no assistant turn records a measured 0; an
+      attempt refused before any session ran records `steps: null`, never 0; steps is a separate count never
+      folded into `tokens`. Market 2026-12-31 (Vals Harness Benchmark, www.vals.ai/benchmarks/harness-benchmark
+      updated 2026-12-09): steps move up to 2.6x per harness (Claude Opus 5.5: 46,166 in Claude Code, 26,557 Pi,
      17,498 OpenCode) while accuracy stays within 6 points, so a harness taking 2.6x the turns for the same
-     tokens cannot be told from a report that sums only tokens, minutes and cost.
+      tokens cannot be told from a report that sums only tokens, minutes and cost.
+  11. **paired disagreements** - `comparison_pair` counts the common scored tasks where exactly one arm scored
+      `first_run`: `disagree_harness_only` (the contender passed, the plain arm did not), `disagree_plain_only`
+      (the opposite) and `disagreements` (their sum). `ranking_lines` prints
+      `paired disagreements: N (harness-only X, plain-only Y)` on the line that states the lead in the ranked
+      section, on the refusal reason line and on each pair bullet, so a lead of 5 from five harness-only wins is
+      never read the same as a lead of 5 from ten wins cancelled by five plain-only losses. Market 2027-01-01
+      (arXiv 2612.50984, submitted 2026-12-31T17:42Z): 74 non-tied SWE-bench Verified pairs, 160 tasks against
+      the 287 the same power needs from totals alone - one disagreement count per planned pair.
 
 The model is held fixed: one GGUF served by our own llama-server on one port, named in the report with its path,
 size, mtime and - on request - its sha256, plus the loader's build line.
@@ -104,6 +112,12 @@ own configured window - and nothing in the report said the arm had a smaller one
                steps-b is refused before any session runs so no transcript is recorded; prints one line per arm
                carrying `steps` (`steps=2`, `steps=null`) and proves a transcript with no assistant turn reads a
                measured 0, the count stays out of the token counts, and the report keeps it.
+  --selftest-disagreements
+               two offline stub fixtures over five common tasks, no model and no server: fixture tie-5-5 (both
+               arms pass 5/5) reads disagreements=0; fixture lead-5-5 (harness 5/5 against plain 0/5) reads
+               disagreements=5, harness-only 5, plain-only 0; prints one line per fixture and proves
+               `ranking_lines` prints the count on the line that states the lead in the ranked and refused
+               sections and in the tie bullet.
   --selftest-controls
                two stub experiments over repeated baseline runs and a changed run, each attempt carrying
                `task_type`: arm A (no-op change; two baseline runs differ by one pass in type 'retail') reads
@@ -3048,18 +3062,38 @@ def score_over(row, task_ids):
 
 
 def comparison_pair(plain, row, total_tasks):
-    """One contender against the control over the tasks both attempted and scored."""
+    """One contender against the control over the tasks both attempted and scored.
+
+    The paired disagreement count reads the common scored tasks where exactly one arm scored `first_run`:
+    `disagree_harness_only` is the contender passing a task the plain arm failed, `disagree_plain_only` the
+    opposite, and `disagreements` their sum. A lead of 5 from five harness-only wins and a lead of 5 from ten
+    wins cancelled by five plain-only losses carry the same lead and a different count (arXiv 2612.50984).
+    """
     common = sorted(scored_tasks(plain) & scored_tasks(row))
     first, assisted = score_over(row, common)
     plain_first, plain_assisted = score_over(plain, common)
+    per_plain = plain.get('per_task') or {}
+    per_row = row.get('per_task') or {}
+    harness_only = sum(1 for tid in common
+                       if per_row.get(tid) == 'first_run' and per_plain.get(tid) != 'first_run')
+    plain_only = sum(1 for tid in common
+                     if per_plain.get(tid) == 'first_run' and per_row.get(tid) != 'first_run')
     too_few = total_tasks is not None and len(common) * 2 < total_tasks
     low, high = difference_interval(first, len(common), plain_first, len(common))
     return {'harness': row['harness'], 'row': row, 'common': len(common), 'tasks': common,
             'first_run': first, 'assisted': assisted,
             'plain_first_run': plain_first, 'plain_assisted': plain_assisted,
             'lead': first - plain_first, 'lead_low': low, 'lead_high': high,
+            'disagreements': harness_only + plain_only,
+            'disagree_harness_only': harness_only, 'disagree_plain_only': plain_only,
             'separated': low is not None and low > 0.0,
             'minutes': row.get('minutes') or 0.0, 'too_few': too_few, 'reason': ''}
+
+
+def disagreement_cell(pair):
+    """The paired disagreement clause printed beside a lead in the ranking section."""
+    return ('paired disagreements: %d (harness-only %d, plain-only %d)'
+            % (pair['disagreements'], pair['disagree_harness_only'], pair['disagree_plain_only']))
 
 
 def ranking(rows, total_tasks=None):
@@ -3107,16 +3141,18 @@ def ranking(rows, total_tasks=None):
             continue
         if pair['lead_low'] is not None and pair['lead_low'] <= 0.0 <= pair['lead_high']:
             pair['reason'] = ('`%s`, scored %d/%d first_run against the plain arm\'s %d/%d over %d common '
-                              'task(s) - 95%% CI for the difference %s includes zero: not separated'
+                              'task(s) - 95%% CI for the difference %s includes zero: not separated; %s'
                               % (pair['harness'], pair['first_run'], pair['common'],
                                  pair['plain_first_run'], pair['common'], pair['common'],
-                                 interval_cell(pair['lead_low'], pair['lead_high'])))
+                                 interval_cell(pair['lead_low'], pair['lead_high']),
+                                 disagreement_cell(pair)))
         else:
             pair['reason'] = ('`%s`, scored %d/%d first_run against the plain arm\'s %d/%d over %d common '
-                              'task(s) - 95%% CI for the difference %s lies below zero: behind the plain arm'
+                              'task(s) - 95%% CI for the difference %s lies below zero: behind the plain arm; %s'
                               % (pair['harness'], pair['first_run'], pair['common'],
                                  pair['plain_first_run'], pair['common'], pair['common'],
-                                 interval_cell(pair['lead_low'], pair['lead_high'])))
+                                 interval_cell(pair['lead_low'], pair['lead_high']),
+                                 disagreement_cell(pair)))
     unseparated = [pair for pair in eligible if not pair['separated']]
     separated = [pair for pair in eligible if pair['separated']]
     best = max(eligible, key=lambda pair: (pair['first_run'], pair['assisted'], -pair['minutes']))
@@ -3125,9 +3161,10 @@ def ranking(rows, total_tasks=None):
         return {'status': 'refused', 'plain': plain, 'best': best, 'ranked': [], 'dropped': dropped,
                 'unseparated': unseparated, 'pairs': pairs,
                 'reason': 'The best harness, `%s`, scored %d/%d first_run against the plain arm\'s %d/%d over '
-                          '%d common task(s) - a lead of %d task(s): 95%% CI for the difference %s; %s'
+                          '%d common task(s) - a lead of %d task(s), %s: 95%% CI for the difference %s; %s'
                           % (best['harness'], best['first_run'], best['common'],
                              best['plain_first_run'], best['common'], best['common'], best['lead'],
+                             disagreement_cell(best),
                              interval_cell(best['lead_low'], best['lead_high']),
                              'the interval includes zero, so they are not separated and these results do not '
                              'rank the harnesses' if includes_zero else
@@ -3151,10 +3188,11 @@ def ranking_lines(rows, total_tasks):
         return lines
     best = decision['best']
     lines = ['## Ranking', '',
-             '`%s` scores %s against the plain arm\'s %s over %d common task(s) - a lead of %d task(s), '
+             '`%s` scores %s against the plain arm\'s %s over %d common task(s) - a lead of %d task(s), %s, '
              '95%% CI for the difference %s. The plain arm is the control and is not ranked.'
              % (best['harness'], rate_cell(best['first_run'], best['common']),
                 rate_cell(best['plain_first_run'], best['common']), best['common'], best['lead'],
+                disagreement_cell(best),
                 interval_cell(best['lead_low'], best['lead_high'])), '']
     for index, pair in enumerate(decision['ranked'], 1):
         row = pair['row']
@@ -4196,6 +4234,77 @@ def selftest_steps(root):
     print('harness-compare: selftest-steps ok - arm steps-a steps=2 (2 assistant turns in its transcript); '
           'arm steps-b steps=null (refused before any transcript was recorded); a transcript with no assistant '
           'turn reads a measured 0')
+    return 0
+
+
+def selftest_disagreements(root):
+    """Prove --selftest-disagreements: comparison_pair counts paired disagreements over the common scored
+    tasks and ranking_lines prints the count on the line that states the lead, with no model and no server.
+
+    Two offline stub fixtures over five common tasks:
+      (a) fixture tie-5-5: both arms pass 5/5 -> disagreements=0 (harness-only 0, plain-only 0), refused with
+          the count on the refusal line and on the tie bullet;
+      (b) fixture lead-5-5: the harness passes 5/5 and the plain arm 0/5 -> disagreements=5 (harness-only 5,
+          plain-only 0), refused with the count on the refusal line and on the pair bullet.
+    A 12-task 12/12 against 0/12 fixture proves the ranked section's lead line carries the clause too, and the
+    tree is byte-identical afterwards.
+    """
+    fails = []
+    before = snapshot(root)
+
+    def stub_pair(name, plain_passed, harness_passed, total):
+        plain = {'harness': PLAIN_NAME, 'minutes': 1.0,
+                 'per_task': {'t%02d' % i: ('first_run' if i in plain_passed else 'failed')
+                              for i in range(total)}}
+        contender = {'harness': name, 'minutes': 1.0,
+                     'per_task': {'t%02d' % i: ('first_run' if i in harness_passed else 'failed')
+                                  for i in range(total)}}
+        return comparison_pair(plain, contender, total), [plain, contender], total
+
+    fixtures = [
+        ('tie-5-5', 5, set(range(5)), set(range(5)), 0, 0, 0),
+        ('lead-5-5', 5, set(), set(range(5)), 5, 5, 0),
+    ]
+    observed = {}
+    for name, total, plain_ids, harness_ids, want_dis, want_ho, want_po in fixtures:
+        pair, rows, task_total = stub_pair(name, plain_ids, harness_ids, total)
+        got = (pair.get('disagreements'), pair.get('disagree_harness_only'), pair.get('disagree_plain_only'))
+        observed[name] = got
+        _assert(got == (want_dis, want_ho, want_po),
+                '%s: comparison_pair returned %r, expected %r'
+                % (name, got, (want_dis, want_ho, want_po)), fails)
+        clause = 'paired disagreements: %d (harness-only %d, plain-only %d)' % got
+        lines = ranking_lines(rows, task_total)
+        _assert(clause in '\n'.join(lines),
+                '%s: ranking_lines did not print %r' % (name, clause), fails)
+        lead = pair.get('lead')
+        _assert(any('a lead of %d task(s)' % lead in line and clause in line for line in lines),
+                '%s: the line stating the lead does not carry %r' % (name, clause), fails)
+        _assert(any(line.startswith('- ') and clause in line for line in lines),
+                '%s: the refusal bullet does not carry %r' % (name, clause), fails)
+
+    pair, rows, task_total = stub_pair('stub-best', set(), set(range(12)), 12)
+    _assert((pair.get('disagreements'), pair.get('disagree_harness_only'),
+             pair.get('disagree_plain_only')) == (12, 12, 0),
+            'ranked fixture: comparison_pair returned %r'
+            % ((pair.get('disagreements'), pair.get('disagree_harness_only'),
+                pair.get('disagree_plain_only')),), fails)
+    clause = 'paired disagreements: 12 (harness-only 12, plain-only 0)'
+    _assert(any('a lead of 12 task(s)' in line and clause in line for line in ranking_lines(rows, task_total)),
+            'ranked fixture: the lead line does not carry %r' % clause, fails)
+
+    after = snapshot(root)
+    _assert(after == before, '--selftest-disagreements changed the repository tree', fails)
+    for name, _total, _plain, _harness, _dis, _ho, _po in fixtures:
+        dis, ho, po = observed.get(name, (None, None, None))
+        print('fixture %s: disagreements=%s (harness-only %s, plain-only %s)' % (name, dis, ho, po))
+    for f in fails:
+        print('  FAIL ' + f)
+    if fails:
+        print('harness-compare: selftest-disagreements FAILED')
+        return 1
+    print('harness-compare: selftest-disagreements ok - tie 5/5 reads 0 disagreements and a 5/5 lead reads 5 '
+          'harness-only, with the count printed on the line that states the lead')
     return 0
 
 
@@ -6182,6 +6291,10 @@ def main():
     ap.add_argument('--selftest-steps', action='store_true',
                     help='two stub arms prove steps is the assistant turns counted from the session transcript: '
                          'arm steps-a reads steps=2, arm steps-b (no transcript) reads steps=null')
+    ap.add_argument('--selftest-disagreements', action='store_true',
+                    help='two offline stub fixtures prove comparison_pair counts paired disagreements in both '
+                         'directions and ranking_lines prints the count beside the lead: tie-5-5 reads '
+                         'disagreements=0, lead-5-5 reads disagreements=5 (harness-only 5, plain-only 0)')
     ap.add_argument('--selftest-controls', action='store_true',
                     help='two stub experiments prove a no-op control noise band and per-task-type cells: arm A '
                          'reads change=noise with noop_control_noise=1, arm B reads change=regressed_in_type '
@@ -6286,6 +6399,8 @@ def main():
         return selftest_served_model(root)
     if a.selftest_steps:
         return selftest_steps(root)
+    if a.selftest_disagreements:
+        return selftest_disagreements(root)
     if a.selftest_controls:
         return selftest_controls(root)
     if a.selftest:
