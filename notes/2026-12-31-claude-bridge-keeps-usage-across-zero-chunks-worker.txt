@@ -5,8 +5,24 @@ Started: 2026-12-31 19:14
 
 ## What this turn changed
 
+- `tools/claude-bridge.py`: `StreamTranslator.usage` now keeps the last non-zero prompt/completion
+  token counts across a zero-usage chunk, replaces them on a later non-zero chunk and clears the
+  zero-after-usage flag; `finish()` emits `message_delta` with the kept usage then an SSE `error`
+  event naming zero usage with no `message_stop` when the stream ends on zero usage after reporting
+  usage; `Handler._stream` logs the refusal. `--selftest` gained `usage-zero-then-total` and
+  `usage-zero-end` fake streams and checks.
+- `docs/evidence/claude-bridge-keeps-usage-across-zero-chunks.md`: evidence record.
+
 ## What was measured
+
+- Before: `python tools/gate-claude-bridge-usage.py` exit 1, 3 failures.
+- After: `python tools/gate-claude-bridge-usage.py` exit 0, 5 PASS checks.
+- `python tools/claude-bridge.py --selftest` exit 0, all streams (empty, text, tool, zero-then-total,
+  zero-end) green.
 
 ## Not done, and why
 
 ## What is now fragile
+
+- A stream that reports no usage at all still finishes with 0 tokens and no error (existing behaviour,
+  outside this row's scope).
