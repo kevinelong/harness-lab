@@ -52,3 +52,40 @@ pushed at the end.
   session should read `HARNESS-NEWS-2027-01-01.md` and queue 1-3 rows from it.
 - Left for Kevin: Q84 (below), Q83, Q81, Q80, Q78, Q71, Q73, Q74, zimage-native `port-gaps`.
   Cycle note: this file.
+
+## 08:30 (cycle 2 of the day, 1 cycle of 1, 20 min budget)
+
+- **No stop condition.** free physical 31.64 GiB, commit headroom 18.78 GiB; nvidia-smi
+  11 % / 1873 MiB then 0 % / 1873 MiB 5 s later; no `llama-server`; WSL: no running
+  distributions; `logs/manager.pid` 30452 is this launch's `manager-loop.ps1` (created 08:29:10).
+- **Held / review PRs: none.** `gh pr list --state open` returned `[]` for harness-lab,
+  swarm-lab, local-llm-lab, iimage, plan-loop. Launcher measured held=0 review=0.
+- **A fleet round is live and was left alone:** fleet-round.ps1 pid 32548 -> rounds.ps1
+  `-Max 1` (pid 19016) -> local-llm-lab `laptop-swarm-single-vs-planner-reviewer-2027-01-01`
+  (driver 10280, started 08:29:30, pending cap 40). Disjoint repository, so this cycle only
+  wrote harness-lab.
+- **Blocked: zimage-native `port-gaps`** (decide-fate, its work is already in iimage, the repo
+  stops per its RESUME.md). Not a checker defect; unchanged.
+- **Ledgers.** harness-lab 1 pending | done 130 of 131 at start -> **2 pending of 132** after
+  this cycle; swarm-lab 1 pending (`a4`, `a3` landed at `0165af4`, 0.6.0), 7 of 8 done;
+  local-llm-lab 0 pending | 1 running; diagram-bench 1 pending frozen (Q71); zimage-native
+  0 pending | 1 blocked. No repair needed - both harness-lab rows are claimable.
+- **Preflight (08:31:56).** `shrug-aside-brief-two-arm-test` **released** (`gate: FAIL -
+  tools/aside-brief-test.py is missing`); the new `claude-bridge-unknown-stop-is-a-refusal`
+  **released** (`FAIL non-stream: content_filter is stop_reason refusal (got 'end_turn')`).
+- **Queued one row** from `HARNESS-NEWS-2027-01-01.md` (landed 08:20, `0940e5ac`), shortlist 1:
+  `claude-bridge-unknown-stop-is-a-refusal` (fix, small, 30 min, origin market), commit
+  `a77de964`. `claude-bridge.py` maps `content_filter` to `end_turn` (STOP_MAP :44-45) and an
+  unknown `finish_reason` to `end_turn` at :238 and :353; inspect_ai #7775 is the same defect
+  on the eval side. Gate `tools/gate-claude-bridge-stop.py`: 10 checks, 5 FAIL at base, 5 PASS
+  (controls: stop->end_turn, length->max_tokens, `--selftest` exit 0). Offline fixtures, no
+  inference. check-task-set 132 rows ok, check-row-id-path OK (169 chars), check-docs ok.
+- **Fixed the brief's preflight vocabulary (manager-loop.ps1:280-286).** The brief defined
+  `released` as "the acceptance names no runnable command ... the claim is released" and
+  `unclassified` as "the command does not exist at base". run-plan.ps1:2779-2784 says the
+  opposite: `released` = the command exits non-zero at base (healthy, claimable),
+  `unclassified` = the acceptance names no runnable command or one not at base. A manager
+  following the brief would have blocked every healthy head row. Text corrected, line-anchored
+  to the driver; `Parser::ParseFile` reports no error. No test asserted the old text.
+- Left for Kevin: Q84, Q83, Q81, Q80, Q78, Q71, Q73, Q74, zimage-native `port-gaps`.
+  Next session: HARNESS-NEWS-2027-01-01 shortlist items 2, 4, 7 are still unfiled.

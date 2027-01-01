@@ -277,11 +277,13 @@ WHAT TO DO: exactly one cycle, in this order of value:
 3. Otherwise: check whether the fleet can actually CLAIM anything before calling the queues healthy. "Pending" is not
    "claimable": read plan-status.ps1's `next:` line and run
    `powershell -NoProfile -File C:\Users\kevin\plan-loop\scripts\run-plan.ps1 -Repo <path> -Preflight -DryRun` for any
-   project whose head row looks like prose. The verdicts mean: `released` = the row's acceptance names no runnable
-   command (the session runs, the driver cannot verify, the claim is released); `refused` = the command exits 0 at base,
-   so the gate cannot tell fixed from unfixed; `unclassified` = the command does not exist at base. When the head row of
-   a queue is one of those the loop bounces on it: queue ONE small repair row whose acceptance is a runnable check (the
-   head row's spec must name a command that exists and fails at base) and block the head row with the measured verdict
+   project whose head row looks like prose. The verdicts mean (run-plan.ps1:2779-2784): `released` = the acceptance
+   command exits non-zero at the base commit, so the failure it names is real and the row is claimable; `refused` = the
+   command exits 0 at base, so the gate cannot tell fixed from unfixed; `unclassified` = the acceptance names no
+   runnable command, or names one that is not at the base commit. A `released` head row is healthy - do not block it.
+   When the head row of a queue is `refused` or `unclassified` the loop bounces on it: queue ONE small repair row whose
+   acceptance is a runnable check (the head row's spec must name a command that exists and fails at base) and block the
+   head row with the measured verdict
    in its note (`bun C:\Users\kevin\plan-loop\scripts\plan-state.ts set --repo <path> --row <id> --status blocked
    --note "<verdict and the command it named>"`) so the claim order moves to the next row. One repair per cycle is
    enough; record the verdict in the note. Queue 1-3 fresh rows from the fleet's record only when no repair is needed.
