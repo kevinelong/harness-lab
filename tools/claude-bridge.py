@@ -24,6 +24,8 @@ Not translated, on purpose: thinking blocks (dropped - our local model is not a 
 not these client hints.
 """
 import argparse
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -262,6 +264,8 @@ class StreamTranslator:
         self.blocks = {}
         self.input_tokens = 0
         self.output_tokens = 0
+        self.usage_reported = False
+        self.zero_usage_after_usage = False
         self.finish_reason = None
         self.started = False
 
@@ -318,10 +322,23 @@ class StreamTranslator:
     def usage(self, usage):
         if not isinstance(usage, dict):
             return
-        if usage.get('prompt_tokens') is not None:
-            self.input_tokens = usage['prompt_tokens']
-        if usage.get('completion_tokens') is not None:
-            self.output_tokens = usage['completion_tokens']
+        prompt = usage.get('prompt_tokens')
+        completion = usage.get('completion_tokens')
+        if prompt is None and completion is None:
+            return
+        if not prompt and not completion:
+            # An intermediate (0, 0) chunk after a reported total must not erase it; remember that the stream
+            # ended on zero usage unless a later chunk reports non-zero usage again.
+            if self.usage_reported:
+                self.zero_usage_after_usage = True
+            return
+        if prompt:
+            self.input_tokens = prompt
+            self.usage_reported = True
+        if completion:
+            self.output_tokens = completion
+            self.usage_reported = True
+        self.zero_usage_after_usage = False
 
     def finish(self):
         self.start()
@@ -338,7 +355,14 @@ class StreamTranslator:
                                     'delta': {'stop_reason': stop_reason, 'stop_sequence': None},
                                     'usage': {'input_tokens': self.input_tokens,
                                               'output_tokens': self.output_tokens}})
+        if self.zero_usage_after_usage:
+            self.emit('error', {'type': 'error', 'error': {
+                'type': 'api_error',
+                'message': 'the upstream stream ended on zero usage after reporting usage '
+                           '(in=%d out=%d)' % (self.input_tokens, self.output_tokens)}})
+            return False
         self.emit('message_stop', {'type': 'message_stop'})
+        return True
 
 
 # --- the proxy ------------------------------------------------------------------------------------------------
@@ -505,10 +529,14 @@ class Handler(BaseHTTPRequestHandler):
             except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
                 pass
             return
-        translator.finish()
-        print('bridge: upstream stream usage in=%d out=%d stop=%s'
-              % (translator.input_tokens, translator.output_tokens,
-                 translator.finish_reason or 'stop'), flush=True)
+        if translator.finish():
+            print('bridge: upstream stream usage in=%d out=%d stop=%s'
+                  % (translator.input_tokens, translator.output_tokens,
+                     translator.finish_reason or 'stop'), flush=True)
+        else:
+            print('bridge: upstream stream ended on zero usage after reporting usage in=%d out=%d stop=%s'
+                  % (translator.input_tokens, translator.output_tokens,
+                     translator.finish_reason or 'stop'), flush=True)
 
 
 # --- selftest: the translator, and the bridge's own inability to do the work ----------------------------------
@@ -569,9 +597,28 @@ class FakeUpstreamHandler(BaseHTTPRequestHandler):
                                                          'finish_reason': finish}]}
         if mode == 'empty':
             send(chunk({}, 'stop'))
-        elif mode == 'text':
-            send(chunk({'role': 'assistant', 'content': 'REA'}))
-            send(chunk({'content': 'DY'}, 'stop'))
+        elif mode in ('text', 'usage-zero-then-total', 'usage-zero-end'):
+            if mode == 'text':
+                send(chunk({'role': 'assistant', 'content': 'REA'}))
+                send(chunk({'content': 'DY'}, 'stop'))
+            elif mode == 'usage-zero-then-total':
+                send(chunk({'role': 'assistant', 'content': 'hi'}, 'stop'))
+                send({'id': 'fake', 'object': 'chat.completion.chunk', 'choices': [],
+                      'usage': {'prompt_tokens': 21, 'completion_tokens': 2, 'total_tokens': 23}})
+                send({'id': 'fake', 'object': 'chat.completion.chunk', 'choices': [],
+                      'usage': {'prompt_tokens': 0, 'completion_tokens': 0, 'total_tokens': 0}})
+                send({'id': 'fake', 'object': 'chat.completion.chunk', 'choices': [],
+                      'usage': {'prompt_tokens': 21, 'completion_tokens': 2, 'total_tokens': 23}})
+                self.wfile.write(b'data: [DONE]\n\n')
+                return
+            else:
+                send(chunk({'role': 'assistant', 'content': 'hi'}, 'stop'))
+                send({'id': 'fake', 'object': 'chat.completion.chunk', 'choices': [],
+                      'usage': {'prompt_tokens': 21, 'completion_tokens': 2, 'total_tokens': 23}})
+                send({'id': 'fake', 'object': 'chat.completion.chunk', 'choices': [],
+                      'usage': {'prompt_tokens': 0, 'completion_tokens': 0, 'total_tokens': 0}})
+                self.wfile.write(b'data: [DONE]\n\n')
+                return
         else:
             send(chunk({'role': 'assistant',
                         'tool_calls': [{'index': 0, 'id': 'call_1', 'type': 'function',
@@ -731,6 +778,31 @@ def selftest(root):
                                 for p in payloads if p.get('type') == 'content_block_delta')
             check(json.loads(delivered) == {'command': 'ls'},
                   'the tool stream lost its arguments: %r' % delivered)
+
+            # 4b. A zero-usage chunk after reported usage keeps the total; ending on zero usage is refused by name.
+            upstream.mode = 'usage-zero-then-total'
+            code, text = _post_json(bridge.url, '/v1/messages', stream_body)
+            events = _read_sse(text)
+            payloads = _sse_payloads(text)
+            delta = next((p for p in payloads if p.get('type') == 'message_delta'), {})
+            check((delta.get('usage') or {}) == {'input_tokens': 21, 'output_tokens': 2},
+                  'a zero-usage chunk after 21/2 then 21/2 lost the usage: %r' % delta)
+            check('message_stop' in events and 'error' not in events,
+                  'the stream ending on a restored total did not finish normally: %r' % events)
+
+            upstream.mode = 'usage-zero-end'
+            logged = io.StringIO()
+            with contextlib.redirect_stdout(logged):
+                code, text = _post_json(bridge.url, '/v1/messages', stream_body)
+            events = _read_sse(text)
+            payloads = _sse_payloads(text)
+            check('error' in events and 'message_stop' not in events,
+                  'a stream ending on zero usage after reporting usage was not refused: %r' % events)
+            errors = [p for p in payloads if p.get('type') == 'error']
+            check(any('zero' in json.dumps(p or {}).lower() for p in errors),
+                  'the zero-usage refusal did not name zero usage: %r' % errors)
+            check('zero usage' in logged.getvalue(),
+                  'the bridge log did not name the zero-usage stream: %r' % logged.getvalue())
 
             # 5. The point of the row: the proxy cannot pass a task by doing nothing. Seed the empty-document
             #    task into a copy, run a session-shaped pair of requests through an empty upstream, and show the
