@@ -28,6 +28,27 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NIGHTLY = os.path.join(ROOT, 'tools', 'nightly.ps1')
 
+_GIT_CALLER_ENV = (
+    'GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_AUTHOR_DATE',
+    'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL', 'GIT_COMMITTER_DATE',
+    'GIT_CONFIG_PARAMETERS', 'GIT_CONFIG_COUNT',
+    'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_SYSTEM',
+    'GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE',
+)
+
+
+def clear_git_fixture_env():
+    """Drop the caller's git identity and injected config so the fixture's own repo config decides.
+
+    GIT_AUTHOR_*/GIT_COMMITTER_* and GIT_CONFIG_PARAMETERS/GIT_CONFIG_COUNT (GIT_CONFIG_KEY_*/
+    GIT_CONFIG_VALUE_*) rank above the repository's user.* config, so a foreign harness could
+    overwrite the fixture identity or abort its commit with commit.gpgsign=true.
+    """
+    for key in list(os.environ):
+        if key in _GIT_CALLER_ENV or key.startswith('GIT_CONFIG_KEY_') or key.startswith('GIT_CONFIG_VALUE_'):
+            os.environ.pop(key, None)
+
+
 SWEEP_CMD = (
     '@echo off\r\n'
     'if not exist marker.txt ( echo STALE-TRUNK & exit /b 1 )\r\n'
@@ -54,6 +75,7 @@ def make_repo(base, name, ahead_commit=False):
     subprocess.run(['git', 'clone', '-q', origin, seed], check=True, capture_output=True)
     git(seed, 'config', 'user.email', 'gate@example.invalid')
     git(seed, 'config', 'user.name', 'gate')
+    git(seed, 'config', 'commit.gpgsign', 'false')
     os.makedirs(os.path.join(seed, 'docs'), exist_ok=True)
     with open(os.path.join(seed, 'docs', 'PLAN.json'), 'w', encoding='utf-8') as f:
         f.write('{"rows": []}\n')
@@ -73,6 +95,7 @@ def make_repo(base, name, ahead_commit=False):
     if ahead_commit:
         git(work, 'config', 'user.email', 'gate@example.invalid')
         git(work, 'config', 'user.name', 'gate')
+        git(work, 'config', 'commit.gpgsign', 'false')
         with open(os.path.join(work, 'local.txt'), 'w', encoding='utf-8') as f:
             f.write('local work\n')
         git(work, 'add', 'local.txt')
@@ -81,6 +104,7 @@ def make_repo(base, name, ahead_commit=False):
 
 
 def main():
+    clear_git_fixture_env()
     checks = []
 
     def check(name, ok, detail=''):

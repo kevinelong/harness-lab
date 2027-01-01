@@ -34,6 +34,29 @@ CHECKER = os.path.join(ROOT, "tools", "check-pushed-claims.py")
 EV = os.path.join(ROOT, "docs", "evidence", "pushed-claim-checker.md")
 DOCS = os.path.join(ROOT, "tools", "check-docs.py")
 
+_GIT_CALLER_ENV = (
+    "GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_AUTHOR_DATE",
+    "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL", "GIT_COMMITTER_DATE",
+    "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT",
+    "GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM",
+    "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE",
+)
+
+
+def clear_git_fixture_env():
+    """Drop the caller's git identity and injected config so the fixture's own repo config decides.
+
+    GIT_AUTHOR_*/GIT_COMMITTER_* and GIT_CONFIG_PARAMETERS/GIT_CONFIG_COUNT (GIT_CONFIG_KEY_*/
+    GIT_CONFIG_VALUE_*) rank above the repository's user.* config, so a foreign harness could
+    overwrite the fixture identity or abort its commit with commit.gpgsign=true.
+    """
+    for key in list(os.environ):
+        if key in _GIT_CALLER_ENV or key.startswith("GIT_CONFIG_KEY_") or key.startswith("GIT_CONFIG_VALUE_"):
+            os.environ.pop(key, None)
+
+
+clear_git_fixture_env()
+
 problems = []
 
 
@@ -64,6 +87,7 @@ else:
                        timeout=60)
         git(local, "config", "user.email", "gate@example.invalid")
         git(local, "config", "user.name", "gate")
+        git(local, "config", "commit.gpgsign", "false")
         git(local, "remote", "add", "origin", origin)
         with open(os.path.join(local, "a.txt"), "w") as fh:
             fh.write("one\n")

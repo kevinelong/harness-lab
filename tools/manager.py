@@ -985,6 +985,27 @@ def _git(root, *args, timeout=30):
     return subprocess.run(['git', '-C', root] + list(args), capture_output=True, text=True, timeout=timeout)
 
 
+_GIT_CALLER_ENV = (
+    'GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_AUTHOR_DATE',
+    'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL', 'GIT_COMMITTER_DATE',
+    'GIT_CONFIG_PARAMETERS', 'GIT_CONFIG_COUNT',
+    'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_SYSTEM',
+    'GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE',
+)
+
+
+def clear_git_fixture_env():
+    """Drop the caller's git identity and injected config so the selftest fixture's own repo config decides.
+
+    GIT_AUTHOR_*/GIT_COMMITTER_* and GIT_CONFIG_PARAMETERS/GIT_CONFIG_COUNT (GIT_CONFIG_KEY_*/
+    GIT_CONFIG_VALUE_*) rank above the repository's user.* config, so a foreign harness could
+    overwrite the fixture identity or abort its commit with commit.gpgsign=true.
+    """
+    for key in list(os.environ):
+        if key in _GIT_CALLER_ENV or key.startswith('GIT_CONFIG_KEY_') or key.startswith('GIT_CONFIG_VALUE_'):
+            os.environ.pop(key, None)
+
+
 # --- unblock: the row's acceptance command, measured at the clean trunk --------------------------------------------
 #
 # The extractor mirrors plan-loop's Get-AcceptanceCommand (run-plan.ps1): the first runnable command an acceptance
@@ -2699,12 +2720,14 @@ def selftest():
     global _REQUEST_LOG
     _REQUEST_LOG = False
     import tempfile
+    clear_git_fixture_env()
     d = tempfile.mkdtemp(prefix='manager-selftest-')
     os.makedirs(os.path.join(d, 'logs'), exist_ok=True)
     os.makedirs(os.path.join(d, 'docs', 'rows'), exist_ok=True)
     subprocess.run(['git', 'init', '-q', d], capture_output=True, text=True)
     subprocess.run(['git', '-C', d, 'config', 'user.email', 'selftest@example.invalid'], capture_output=True, text=True)
     subprocess.run(['git', '-C', d, 'config', 'user.name', 'selftest'], capture_output=True, text=True)
+    subprocess.run(['git', '-C', d, 'config', 'commit.gpgsign', 'false'], capture_output=True, text=True)
     with open(os.path.join(d, 'README.md'), 'w', encoding='utf-8') as fh:
         fh.write('fixture\n')
     os.makedirs(os.path.join(d, 'tools'), exist_ok=True)

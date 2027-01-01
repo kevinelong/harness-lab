@@ -25,6 +25,27 @@ $rounds = Join-Path $PSScriptRoot 'rounds.ps1'
 $problems = @()
 $out = @()
 
+# The throwaway fixtures write their commit identity and signing into their own repository config;
+# the caller's GIT_* identity and config injections rank above that, so they are dropped first.
+function Clear-GitFixtureEnvironment {
+    foreach ($name in @(
+        'GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_AUTHOR_DATE',
+        'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL', 'GIT_COMMITTER_DATE',
+        'GIT_CONFIG_PARAMETERS', 'GIT_CONFIG_COUNT',
+        'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_SYSTEM',
+        'GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE')) {
+        [Environment]::SetEnvironmentVariable($name, $null, 'Process')
+    }
+    foreach ($key in @([Environment]::GetEnvironmentVariables().Keys)) {
+        $k = "$key"
+        if ($k -like 'GIT_CONFIG_KEY_*' -or $k -like 'GIT_CONFIG_VALUE_*') {
+            [Environment]::SetEnvironmentVariable($k, $null, 'Process')
+        }
+    }
+}
+
+Clear-GitFixtureEnvironment
+
 $registryPath = if ($Registry) { $Registry } else { Join-Path (Split-Path -Parent $PSScriptRoot) 'devloop.json' }
 $runner = ''
 try { $runner = "$((Get-Content -Raw -Encoding utf8 -LiteralPath $registryPath | ConvertFrom-Json).runner)".Trim() } catch { }
@@ -61,6 +82,7 @@ function New-ViewFixture([string]$Name, [string]$Row, [string]$Mode, [string]$St
         $null = & git -C $repo init -q -b master 2>&1
         $null = & git -C $repo config user.name rounds-views-test 2>&1
         $null = & git -C $repo config user.email views@example.invalid 2>&1
+        $null = & git -C $repo config commit.gpgsign false 2>&1
         $null = & git -C $repo config core.autocrlf false 2>&1
         $null = & git -C $repo add -A 2>&1
         $null = & git -C $repo commit -q -m 'fixture: one pending row spec' 2>&1

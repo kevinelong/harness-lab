@@ -5,8 +5,39 @@ Started: 2026-12-31 19:29
 
 ## What this turn changed
 
+Added `clear_git_fixture_env()` to tools/claim-vs-git.py, tools/check-pushed-claims.py,
+tools/gate-nightly-stale-trunk.py, tools/gate-pushed-claim-checker.py,
+tools/gate-row-acceptance.py and tools/manager.py, and `Clear-GitFixtureEnvironment` to
+tools/rounds.ps1 and tools/test-rounds-views.ps1. Each caller drops GIT_AUTHOR_*/GIT_COMMITTER_*
+(NAME, EMAIL, DATE), GIT_CONFIG_PARAMETERS, GIT_CONFIG_COUNT, GIT_CONFIG_KEY_*/GIT_CONFIG_VALUE_*
+and GIT_CONFIG_GLOBAL/SYSTEM plus GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE before the fixture's first
+`git init`. Every throwaway fixture repository now also sets `commit.gpgsign false` beside its
+user.name and user.email, and the three rounds.ps1 selftests and test-rounds-views.ps1 do the same.
+
 ## What was measured
+
+- Baseline: with `GIT_CONFIG_PARAMETERS="'commit.gpgsign=true'"` and a foreign identity, a
+  fixture-shaped commit fails (`gpg failed to sign the data`, exit 128); a local
+  `commit.gpgsign=false` alone still fails because command-line config outranks repo config.
+- All eight selftests exit 0 under `GIT_CONFIG_PARAMETERS="'commit.gpgsign=true'"` plus foreign
+  GIT_AUTHOR_NAME/EMAIL/COMMITTER_NAME/EMAIL; rounds.ps1 -SelfTest and -CloseSelfTest also exit 0.
+- A temporary sitecustomize/git.cmd harness observed every fixture commit's
+  `%an|%ae|%cn|%ce`: claims 3, pushed claims 8, gate-pushed 11, nightly 5, gate-row 12,
+  manager 9, rounds -StopSelfTest 2, rounds -SelfTest 1, rounds -CloseSelfTest 3, views 2 —
+  all fixture identities, zero foreign names/emails/dates.
+- Same eight selftests pass with GIT_CONFIG_COUNT/KEY/VALUE injecting commit.gpgsign=true and
+  user.name=foreign-config-user plus invalid GIT_AUTHOR_DATE/GIT_COMMITTER_DATE.
+- py_compile OK; PowerShell parser OK on rounds.ps1 and test-rounds-views.ps1.
+- Evidence: docs/evidence/git-fixtures-clear-inherited-git-config.md.
 
 ## Not done, and why
 
+- Global/system git config is not stripped; local user.* and commit.gpgsign=false outrank it.
+- No version bump: repository states no version.
+
 ## What is now fragile
+
+- Each tool carries its own private copy of the scrub helper (no shared module is in this row's
+  declared files); a new fixture tool must add the same scrub or it inherits the caller's GIT_*.
+- Git command-line config (GIT_CONFIG_PARAMETERS/GIT_CONFIG_COUNT) outranks repo config, so the
+  local `commit.gpgsign=false` is only effective together with the env scrub.
