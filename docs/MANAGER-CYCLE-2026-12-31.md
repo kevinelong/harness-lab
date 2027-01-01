@@ -526,3 +526,42 @@
   not a checker defect); iimage dry 237/237. No fresh row queued (a repair was made; queue not dry).
 - Left for Kevin: Q81, Q80 (iimage wheel-storm flake - intermittent, no deterministic repro), Q78,
   Q71, Q73, Q74, zimage-native `port-gaps`; Q82's fix is in plan-loop 0.2.14 for review.
+
+## 19:00 (cycle 1 of this launch, 20 min budget)
+
+- **No stop condition.** free physical 31.08 GiB, commit headroom 54.02 GiB; nvidia-smi 0 % / 1898 MiB;
+  no `llama-server`; WSL: no running distributions; tree clean at `d3a08026`.
+- **Held / review PRs: none** (launcher: none; nothing to merge or review).
+- **A round is live in harness-lab** (row `a-skipped-record-is-not-counted-as-checked`, started 18:59:54,
+  driver pid 44960, 20 min budget) - fleet-round's, not started here. The 18:30 repair worked: the
+  18:14 market-swept row landed at `d79ba1fc`; the sweep filed 3 market rows (`origin: market`), one
+  running and two pending.
+- **Head pending row `claude-bridge-keeps-usage-across-zero-chunks` bounced: preflight said
+  `unclassified - the acceptance names no command`** (measured `-Preflight -DryRun` 19:00:58). Its
+  sibling `git-fixtures-clear-inherited-git-config` was reported `released` with the extracted command
+  `py --selftest, tools/rounds.ps1 -StopSelfTest` (exit 2, `Unknown option: --selftest`) - the
+  extractor matched `py` inside `tools/manager.py --selftest` (a filename extension, preceded by `.`
+  which `AcceptanceStarts` treats as a sentence boundary). Both sweep rows name prose.
+- **Repaired the head row (one repair):** authored `tools/gate-claude-bridge-usage.py` (measured
+  **exit 1 at base**, 3 checks: a zero chunk after 21/2 erased the usage to 0/0; a zero-ending stream
+  emitted `message_stop`; no `error` event naming zero usage; `claude-bridge.py --selftest` green) and
+  rewrote the row's acceptance to `python tools/gate-claude-bridge-usage.py must exit 0: ...`; commit
+  `f4abe7a0`, pushed (`origin/master` = `f4abe7a0`). Preflight after: `claude-bridge... released - FAIL
+  a zero-usage chunk after 21/2 keeps message_delta usage 21/2 (got {'input_tokens': 0,
+  'output_tokens': 0})` (log `preflight-20261231-190258`). `check-docs` ok (866 md), `check-claims`
+  ok (46), `plan-state.ts sync` added 0, `plan-status.ps1 -Regenerate` rewritten.
+- **Fixed the checker at the root (plan-loop 0.2.15, commit `d92f2c2`, pushed; `origin/master` =
+  `d92f2c2`).** `Get-AcceptanceCommand`'s runner regex now refuses a word preceded by a filename
+  character (`(?<![\w./\\-])`), so `.py` no longer reads as the `py` runner; `gate-preflight.ps1`
+  gained fixture row `prose-py-filename` (acceptance naming `tools/manager.py --selftest` must be
+  unclassified): **11/11 after** (the same phrase measured matching at 19:00:58 before the fix);
+  `gate-version-claims.ps1` 12/12; `version.py` + README line 0.2.14 -> 0.2.15. Live re-measure after
+  the push: `git-fixtures-clear-inherited-git-config unclassified - the acceptance names no command`.
+- **Ledgers.** harness-lab pending 2 | running 1 | done 125 | blocked 0 of 128; swarm-lab 0/5;
+  local-llm-lab 0/66; score 0/1; diagram-bench 1 pending `recent-window-measurement` frozen (Q71);
+  zimage-native blocked 1 of 2 (`port-gaps`, 12-14 decide-fate, not a checker defect); iimage dry
+  237/237. No blocked row anywhere is a checker defect; nothing to merge; no fresh row factored.
+- **Left for Kevin:** Q83 (the market sweep filed 3 rows with prose acceptance and no gate script -
+  should `gate-market-sweep-2026-12-31.py` require each filed row's acceptance to name
+  `python tools/gate-<row>.py`?), Q81, Q80, Q78, Q71, Q73, Q74, zimage-native `port-gaps`; the
+  remaining prose row `git-fixtures-clear-inherited-git-config` needs its gate authored (next repair).

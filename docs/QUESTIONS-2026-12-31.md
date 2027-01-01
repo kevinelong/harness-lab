@@ -113,3 +113,18 @@ blocked on the driver-created note), 4/4 after. Adjacent gates green: gate-lock-
 gate-index-refresh-after-merge 4/4, gate-version-claims 12/12. plan-loop commit `6f14073` (0.2.13 -> 0.2.14,
 version.py + README line), pushed; `origin/master` = `6f14073`. The two options written in Q82 are now one: the
 driver's bookkeeping keeps the index fresh, so the brief's prohibition stands unchanged. Q81 still open.
+
+## Q83 - the market sweep's filed rows name no runnable acceptance, so preflight classifies them unclassified (measured 2026-12-31 19:00)
+
+The 18:30 sweep landed (`d79ba1fc`) with 3 market rows (`claude-bridge-keeps-usage-across-zero-chunks`,
+`git-fixtures-clear-inherited-git-config`, `a-skipped-record-is-not-counted-as-checked`), each written
+with a prose acceptance and no `python tools/gate-<row>.py` command; `gate-market-sweep-2026-12-31.py`
+checks the sweep file and the row count, not the rows' acceptance shape. Measured `-Preflight -DryRun`
+19:00:58: the head row `unclassified - the acceptance names no command`; the second row was mis-read as
+`released` by a separate extractor defect (fixed in plan-loop 0.2.15, `d92f2c2`), and reads
+`unclassified` after the fix. The manager repaired the head row this cycle by authoring
+`tools/gate-claude-bridge-usage.py` (exit 1 at base, 3 failing checks) and rewriting its acceptance.
+
+Question for Kevin: should `gate-market-sweep-<date>.py` require every filed row's acceptance to name
+`python tools/gate-<row>.py` and that the gate exits non-zero at base, so a sweep cannot file rows the
+loop bounces on?
