@@ -1,0 +1,12 @@
+# tools/claude-bridge.py reports a content-filtered or unrecognised upstream finish_reason as stop_reason refusal instead of end_turn, in both the streaming and the non-streaming path - claude-bridge-unknown-stop-is-a-refusal
+
+Task: claude-bridge-unknown-stop-is-a-refusal
+Started: 2027-01-01 08:44
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
