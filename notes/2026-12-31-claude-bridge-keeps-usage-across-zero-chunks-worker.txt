@@ -1,0 +1,12 @@
+# The Claude bridge keeps a reported usage total when a stream sends a zero-usage chunk after it, and names a stream that ends on zero usage - claude-bridge-keeps-usage-across-zero-chunks
+
+Task: claude-bridge-keeps-usage-across-zero-chunks
+Started: 2026-12-31 19:14
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
