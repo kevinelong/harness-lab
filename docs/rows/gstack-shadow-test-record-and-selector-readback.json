@@ -1,0 +1,14 @@
+{
+  "id": "gstack-shadow-test-record-and-selector-readback",
+  "title": "The harness lab records the gstack v1.116.2.0 window (shadow test-record job #6030, selector exit 0 #6024, harm rule #6023) and states the suite-gate consequence",
+  "acceptance": "python tools/gate-gstack-shadow-test-record-and-selector-readback.py must exit 0: docs/evidence/gstack-shadow-test-record-and-selector-readback.md records gstack v1.116.2.0 (6 commits, no new release): #6033 (merged 2026-12-31T09:19Z: /office-hours works out four things before judging and removed the six fixed questions and forced alternatives; /spec checks four things in code and live system; the changed paid cases were not run), #6030 (07:56Z: a separate free-test-shadow job picks the test files a change can reach, compares them with failed files, writes MISS or NOT CHECKED, and replay of 136 past runs (56 failed, 80 passed) picked every repository test that failed and kept 79% of the test time, with the rules adjusted on those same 136 runs; a hung recorder ended NOT RECORDED and the run stayed green), #6028 (05:44Z: auq-format-gate failed 6 of 6 and passes 5 of 5 with a new sentence; health-reporting knew failed but not fails), #6023 (2026-12-30T21:07Z: when /plan-ceo-review or /autoplan finds a harm, the plan it recommends has to stop doing it or say who is hit and why that stays; a warning, later check or off switch is not a step), #6025 (16:43Z: Minitest tests found for changed Ruby files) and #6024 (16:24Z: browse text selector returned the whole page with exit 0 for a bad selector and now fails Selector not found); states the consequence that a shadow recorder fits our suite-gate experiments, that #6024 is the gate-passed-over-a-violation class, and that #6023 is a rule for our plan pages; python tools/check-docs.py --root . must exit 0",
+  "note": "Source: HARNESS-NEWS-2026-12-31.md section 2.2 (outside the seven-item shortlist). Read-only: files none today; record the measurements and the consequence, do not change any gate.",
+  "files": [
+    "tools/gate-gstack-shadow-test-record-and-selector-readback.py",
+    "docs/evidence/gstack-shadow-test-record-and-selector-readback.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager"
+}

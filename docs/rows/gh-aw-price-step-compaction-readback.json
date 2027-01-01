@@ -1,0 +1,14 @@
+{
+  "id": "gh-aw-price-step-compaction-readback",
+  "title": "The harness lab records github/gh-aw #94772/#94773/#94762 price-step compaction and states that the cost-threshold column tools/harness-compare.py cannot express is a context wall for our local server, not a price step",
+  "acceptance": "python tools/gate-gh-aw-price-step-compaction-readback.py must exit 0: docs/evidence/gh-aw-price-step-compaction-readback.md records github/gh-aw (3 commits): #94772 (2026-12-30T17:58Z, Pi), #94773 (17:56Z, Codex) and #94762 (17:09Z, Claude) extend the price-step compaction from #94566 (recorded 2026-12-30) so compaction starts before the long-context input price rises; states the measured rule that some models cost 5x more above a token threshold, that compaction must start below the step, that sub-agents use their own model's threshold, and that the session file records compaction_ceilings; states the consequence that cost-threshold compaction is still the column tools/harness-compare.py cannot express and that our local server has a context wall, not a price step; python tools/check-docs.py --root . must exit 0",
+  "note": "Source: HARNESS-NEWS-2026-12-31.md section 2.8 (outside the seven-item shortlist). Read-only: files none today; record the measurements and the consequence, do not change tools/harness-compare.py.",
+  "files": [
+    "tools/gate-gh-aw-price-step-compaction-readback.py",
+    "docs/evidence/gh-aw-price-step-compaction-readback.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 15,
+  "origin": "manager"
+}

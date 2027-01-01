@@ -1,0 +1,14 @@
+{
+  "id": "openai-agents-handoff-isolation-readback",
+  "title": "The harness lab records openai-agents-python #7161/#7154/#7151/#7145 and openai-agents-js #3269/#3272/#3230/#3260 and states the delegation-boundary consequence for run-plan.ps1 and a future multi-agent loop",
+  "acceptance": "python tools/gate-openai-agents-handoff-isolation-readback.py must exit 0: docs/evidence/openai-agents-handoff-isolation-readback.md records openai-agents-python (13 commits) and openai-agents-js (14 commits), release still v0.30.0 (2026-12-24), and the fixes: #7161 (2026-12-31T13:46Z: prevent sandbox handoffs from overwriting workspace snapshots; JS #3269), #7154 (09:17Z: prevent declared handoffs from redirecting approvals and workspaces), #7153 (11:09Z: preserve RunState ownership across default model updates; JS #3272), #7151 (05:13Z: prevent stale inline compaction from hiding concurrent Session turns; JS #3230 and #3267), #7145 (2026-12-30T23:52Z: prevent resuming paused runs after a failed sandbox save; JS #3260), #7155 (11:09Z: isolate converted messages for each input guardrail; JS #3268), #7150 (03:44Z: rebind approval and enablement methods on copied function tools; JS #3264), #7144 (separately declared inputs under ephemeral sandbox directories) and #7149; states the consequence that this is the delegation-failure shape our run-plan.ps1 and a future multi-agent loop will hit (a handoff deciding whose workspace and which approvals apply, and compaction racing a concurrent turn) and that no OpenAI SDK runs in our box; python tools/check-docs.py --root . must exit 0",
+  "note": "Source: HARNESS-NEWS-2026-12-31.md section 2.3 (outside the seven-item shortlist). Read-only: record the measurements and the consequence, do not change the loop.",
+  "files": [
+    "tools/gate-openai-agents-handoff-isolation-readback.py",
+    "docs/evidence/openai-agents-handoff-isolation-readback.md"
+  ],
+  "kind": "none",
+  "size": "small",
+  "budget": 20,
+  "origin": "manager"
+}
