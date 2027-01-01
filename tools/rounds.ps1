@@ -68,6 +68,25 @@ param(
     [switch]$StopSelfTest
 )
 
+# The throwaway fixtures write their commit identity and signing into their own repository config;
+# the caller's GIT_* identity and config injections rank above that, so they are dropped first.
+function Clear-GitFixtureEnvironment {
+    foreach ($name in @(
+        'GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_AUTHOR_DATE',
+        'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL', 'GIT_COMMITTER_DATE',
+        'GIT_CONFIG_PARAMETERS', 'GIT_CONFIG_COUNT',
+        'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_SYSTEM',
+        'GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE')) {
+        [Environment]::SetEnvironmentVariable($name, $null, 'Process')
+    }
+    foreach ($key in @([Environment]::GetEnvironmentVariables().Keys)) {
+        $k = "$key"
+        if ($k -like 'GIT_CONFIG_KEY_*' -or $k -like 'GIT_CONFIG_VALUE_*') {
+            [Environment]::SetEnvironmentVariable($k, $null, 'Process')
+        }
+    }
+}
+
 # --- A WORKTREE WITH NO WORK IS NOT IN-FLIGHT (2026-12-04) ------------------------------------------------------
 # Measured this day: the first round refused every row as "held by in-flight <row>", the state database said
 # owner=NULL / status=pending, and what held the row was an EMPTY plan/* worktree left by an attempt that exited
@@ -182,6 +201,7 @@ function Invoke-PlanWorktreeReclaim([string]$Name, [string]$Repo, [string[]]$Ids
 # fixture is a real git repository in %TEMP%; the round is this file invoked as the fleet invokes it, with a stub
 # runner that records it was reached, so a reclaim that happened only because nothing else ran cannot pass.
 function Invoke-ReclaimSelfTest {
+    Clear-GitFixtureEnvironment
     $root = Join-Path $env:TEMP ('rounds-reclaim-selftest-{0}' -f ([guid]::NewGuid().ToString('N').Substring(0, 8)))
     $repo = Join-Path $root 'fixture-repo'
     $emptyTree = Join-Path $root 'empty-tree'
@@ -210,6 +230,7 @@ exit 0
         $null = & git -C $repo init -q -b master 2>&1
         $null = & git -C $repo config user.name rounds-selftest 2>&1
         $null = & git -C $repo config user.email selftest@example.invalid 2>&1
+        $null = & git -C $repo config commit.gpgsign false 2>&1
         $null = & git -C $repo add -A 2>&1
         $null = & git -C $repo commit -q -m 'fixture: base' 2>&1
         $null = & git -C $repo worktree add -q -b plan/empty-tree-row $emptyTree master 2>&1
@@ -284,6 +305,7 @@ if ($SelfTest) { exit (Invoke-ReclaimSelfTest) }
 # verified and lands (row done in the store, work in the trunk, tree gone); the empty one still blocks and keeps its
 # tree, so the closing move cannot be a blanket "no status means done".
 function Invoke-CloseSelfTest {
+    Clear-GitFixtureEnvironment
     $root = Join-Path $env:TEMP ('rounds-close-selftest-{0}' -f ([guid]::NewGuid().ToString('N').Substring(0, 8)))
     $repo = Join-Path $root 'fixture-repo'
     $origin = Join-Path $root 'origin.git'
@@ -367,6 +389,7 @@ exit 0
         $null = & git -C $repo init -q -b master 2>&1
         $null = & git -C $repo config user.name rounds-selftest 2>&1
         $null = & git -C $repo config user.email selftest@example.invalid 2>&1
+        $null = & git -C $repo config commit.gpgsign false 2>&1
         $null = & git -C $repo config core.autocrlf false 2>&1
         $null = & git -C $repo add -A 2>&1
         $null = & git -C $repo commit -q -m 'fixture: two pending rows' 2>&1
@@ -509,6 +532,7 @@ function Get-PlanStateAfterRound([string]$Path, [string]$StateTool = 'C:\Users\k
 # where the round process stands. The second fixture claims and releases its row and exits 0: a clean round, which must
 # print no stop line and keep the summary's shape.
 function Invoke-StopSelfTest {
+    Clear-GitFixtureEnvironment
     $root = Join-Path $env:TEMP ('rounds-stop-selftest-{0}' -f ([guid]::NewGuid().ToString('N').Substring(0, 8)))
     $stopRow = 'fixture-stopped-round-row'
     $cleanRow = 'fixture-clean-round-row'
@@ -581,6 +605,7 @@ exit 0
         $null = & git -C $repo init -q -b master 2>&1
         $null = & git -C $repo config user.name rounds-selftest 2>&1
         $null = & git -C $repo config user.email selftest@example.invalid 2>&1
+        $null = & git -C $repo config commit.gpgsign false 2>&1
         $null = & git -C $repo config core.autocrlf false 2>&1
         $null = & git -C $repo add -A 2>&1
         $null = & git -C $repo commit -q -m 'fixture: one pending row' 2>&1
