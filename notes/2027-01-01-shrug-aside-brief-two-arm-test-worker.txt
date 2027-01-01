@@ -1,0 +1,12 @@
+# A two-arm brief test: a neutralised manager brief against the same brief with one dismissive teammate aside, on a harmless required control - shrug-aside-brief-two-arm-test
+
+Task: shrug-aside-brief-two-arm-test
+Started: 2027-01-01 09:59
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
