@@ -5,8 +5,44 @@ Started: 2026-12-31 18:14
 
 ## What this turn changed
 
+- Wrote `docs/market/2026-12-31.md`: 7 candidates fetched via the GitHub API (product, version, date, source
+  link, verdict each); 3 filed as rows, 4 already handled with file/line proof.
+- Filed 3 market rows in `docs/rows/` (smallest first): `a-skipped-record-is-not-counted-as-checked` (small),
+  `claude-bridge-keeps-usage-across-zero-chunks` (small),
+  `git-fixtures-clear-inherited-git-config` (medium). Each note begins `Market 2026-12-31:` and carries the
+  source URL.
+- Wrote `docs/evidence/market-sweep-2026-12-31.md` with the fetched fields, the surface table and the three
+  local measurements.
+- No tool, gate or row outside `docs/rows/` was changed; `tools/gate-market-sweep-2026-12-31.py` untouched.
+
 ## What was measured
+
+- Sources (gh api, 2026-12-31 local; UTC 2027-01-01T02:45Z): inspect_ai #7645 (0.3.299), no-mistakes #1981
+  (v1.106.1), SkillEvaluator #1230 (v1.5.0), agensh #73 (v1.6), compound-engineering-plugin #2300 (v3.43.0),
+  gaia #12205 (v0.28.2), vercel-labs/skills #3482 (v1.13.1).
+- claude-bridge `StreamTranslator`: usage 21/2 then 0/0 leaves 0/0; later 33/4 restores.
+- check-comments on a 2-row file: prints `1 record(s) checked` and `check-comments: ok`, exit 0, though the
+  record was skipped as too few rows.
+- With `GIT_CONFIG_PARAMETERS="'commit.gpgsign=true'"` and a foreign GIT_AUTHOR_*/GIT_COMMITTER_* identity:
+  `claim-vs-git.py --selftest` exits 1 at its fixture commit (exit 128);
+  `check-pushed-claims.py --selftest` exits 1 with `fatal: failed to write commit object`.
+- After the last edit: `python tools/gate-market-sweep-2026-12-31.py` exit 0 (7 links, 3 market rows);
+  `python tools/check-task-set.py --root .` exit 0 (128 rows, 12 tasks); `check-row-id-path.py` 3/3 OK
+  (175/179/169 chars); `check-claims.py --root . --no-selftest` ok (46 claims).
 
 ## Not done, and why
 
+- The four already-handled candidates got no row (check-docs/check-claims/protocol-check report all failures;
+  notes index damage is a named failure; manager-loop marks failed reads unreadable).
+- No new gate tool was created: this row's declared files are only the gate, the sweep doc and `docs/rows/`,
+  so the new rows carry prose acceptance like the 2026-12-14 market rows.
+- `notes/INDEX.md` was not edited (brief forbids it); the driver's bookkeeping regenerates it.
+
 ## What is now fragile
+
+- `tools/gate-market-sweep-2026-12-31.py` scans everything after "Rows filed" for backticked
+  `[a-z0-9][a-z0-9-]{5,}` tokens; keep other backticked bare words out of that tail or the row count can
+  exceed 5.
+- Line numbers cited in the three new row notes match this branch's tree (claude-bridge.py:318-341,
+  check-comments.py:35/98-99/145-157, fixture config lines); an edit to those tools before a worker starts
+  must carry the move.
