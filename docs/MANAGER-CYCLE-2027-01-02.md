@@ -234,3 +234,37 @@ CYCLE-PART `2027-01-02`; sections are appended under 40 lines each.
 - Left for Kevin: Q85, Q84, Q83, Q81, Q80, Q78, Q71, Q73, Q74, zimage-native `port-gaps`,
   local-llm-lab laptop row, shortlist item 3 (plan-loop), item 7 (paid). Cycle note:
   `docs/MANAGER-CYCLE-2027-01-02.md` (section 04:00).
+
+## 04:40 (cycle 1 of 1, 20 min budget)
+
+- **No stop condition.** free physical 35.47 GiB (gate 6), commit headroom 55.02 GiB (gate 4);
+  nvidia-smi answered twice 5 s apart at 0 % / 1596 MiB of 12227; no llama-server or
+  llama-perplexity (ollama tray pair only, nothing resident); WSL: no running distributions;
+  no held/review PRs (`gh pr list --state open` empty on harness-lab, swarm-lab, local-llm-lab,
+  iimage, plan-loop). Nightly 2027-01-02T02:30 passed in every repo with a nightly.log read
+  (iimage, fc, sim, tile-lab, local-llm-lab, harness-lab).
+- **A round is live in harness-lab itself**: `a-skill-evidence-ledger-with-a-context-bill`
+  (medium, 60 min) claimed 04:29:51, driver pid 109712, heartbeat alive, worktree under
+  harness-lab-work. Ledger: running 1 | done 139 | blocked 0 of 140. Left alone.
+- **Blocked rows: three, none a checker defect.** local-llm-lab
+  `laptop-swarm-single-vs-planner-reviewer-2027-01-01` (environment) and
+  `muse-glimmer-true8gb-quantization-improvement` (measured row result, 6 Q8_0-imatrix
+  candidates worse on WikiText-2, blocked at `ff1e1d5bc7`); zimage-native `port-gaps`
+  (decide-fate, work in iimage). No repair.
+- **Nothing queued this cycle.** The 2027-01-02 HARNESS-NEWS shortlist is exhausted bar the
+  two person items already recorded: item 3 (plan-loop delivery gate, Q85 non-devloop target)
+  and item 7 (paid behaviour case, paid tokens or local-model time - must not start
+  inference). Section 2's two candidates (gstack #693 budget-ledger race, gaia #12289 decimal
+  comma) both say "reading only / no files today", so no row is drawn from them.
+- **Steering refused by the manager surface**: `manager.py --say harness-lab --row
+  a-briefs-precedent-list-is-capped-and-recorded --text ...` answered `ok: false` ("a round is
+  live in this repository ... steering waits until it ends and can be sent again then"). The
+  judgement is recorded here instead: `tools/precedent.py` landed (merge `3d6ad7b3`, 04:22) as
+  a module with a CLI and **no caller** - nothing invokes `record()` when a worker brief is
+  written, because the worker brief is built by plan-loop's New-Brief (engine change, Q85).
+  Do not queue a harness-lab row claiming the brief is bounded/recorded until Q85 is answered.
+- **Left for Kevin:** Q85 (engine rows / the precedent wiring), Q84, Q83, Q81, Q80, Q78, Q71,
+  Q73, Q74, zimage-native `port-gaps`, local-llm-lab laptop row, shortlist item 3 (plan-loop)
+  and item 7 (paid). Next cycle: re-read the live round's verdict; harness-lab queue goes dry
+  when it lands (140 of 140), so the next fresh rows must come from the 2027-01-03 scan or a
+  person's answer to Q85. Cycle note: `docs/MANAGER-CYCLE-2027-01-02.md` (section 04:40).
