@@ -301,3 +301,46 @@ CYCLE-PART `2027-01-02`; sections are appended under 40 lines each.
   local-llm-lab laptop row, 2027-01-02 shortlist item 7 (paid behaviour case). Next session:
   2027-01-02 record is exhausted; the 2027-01-01 record is exhausted too (item 5 filed here).
   Cycle note: this section.
+
+## 08:00 (cycle 1 of 1, 20 min budget) - STOP CONDITION: a worker round is writing this tree
+
+- **No resource stop condition** (08:00-08:02: free physical 34.60 GiB, commit headroom 16.73 GiB;
+  nvidia-smi answered twice 5 s apart at 4 % then 3 %, 1637 MiB of 12227; no llama-server or
+  llama-perplexity; WSL Ubuntu Stopped). Held/review PRs: none (brief). Nightly 2027-01-02T02:30
+  passed in every repo read: iimage app-driven 87.8 s, fc 199.6 s, sim 147 s, tile-lab 2.8 s,
+  local-llm-lab 0.4 s, harness-lab 2.1 s.
+- **Blocked rows unchanged, none a checker defect, no repair**: local-llm-lab 2 of 68
+  (`laptop-swarm-single-vs-planner-reviewer-2027-01-01` - environment: request is for the 8 GB
+  RTX 4060 laptop, worker ran on the desktop; `muse-glimmer-true8gb-quantization-improvement` -
+  measured blocked at 6 Q8_0-imatrix candidates worse on WikiText-2); zimage-native `port-gaps`
+  (decide-fate, work handed to iimage). Nothing new in either note.
+- **Unexpected concurrent actor at 08:00:28-08:01:02 (not this cycle)**: an external process
+  (pid 5284, since exited) committed `62189759` queueing the two remaining HARNESS-NEWS-2027-01-02
+  shortlist items - 3 `a-delivery-gate-for-a-changed-acceptance` and 7
+  `a-paid-behaviour-case-for-a-skill` (gates `tools/gate-delivery-gate-acceptance.py`,
+  `tools/gate-paid-behaviour-case.py`) - then launched two `tools/rounds.ps1` at 08:00:57:
+  `-Only local-llm-lab -Minutes 240` (pid 54200) and `-Only harness-lab -Minutes 120` (pid 121108,
+  which spawned driver pid 56560 with `-Test 'cmd /c "python tools/check-docs.py --root . &&
+  python tools/check-claims.py --root ."'`). The commit is pushed and origin/master matches.
+- **STOP CONDITION - a worker round is writing the same tree**: harness-lab row
+  `a-delivery-gate-for-a-changed-acceptance` claimed 08:01:02 by driver pid 56560 (claim file
+  .git/plan-claims/..., worktree `C:\Users\kevin\harness-lab-work\a-delivery-gate-for-a-changed-acceptance`
+  at b13abedd, budget 60 min); its bookkeeping commit `b13abedd` is on master. This cycle wrote
+  these two note files only and touched nothing the round owns; committed immediately so the
+  trunk is clean before the round can merge.
+- **local-llm-lab now has TWO workers on one repository** - a violation of the one-worker rule,
+  reported not killed (not this cycle's work): fleet-round's `the-latest-llamacpp-tag-b13915-is-
+  staged-with-checksum-verified-assets` (claim pid 16628, started 07:59:54, worker omp.exe pid
+  23564 alive, worktree `local-llm-lab-work\the-latest-llamacpp-...`, heartbeat alive) AND the
+  concurrent rounds.ps1's `unsloth-fork-readbacks-1226-1225` (driver pid 78392, claim 08:01:02).
+  The second round's attempt on the-latest-llamacpp was refused by the claim
+  (`plan-20270102-080100-...log`: "held ... a concurrent worker"), yet the ledger now shows
+  the-latest-llamacpp **pending** (updated 08:01:57) while its claim file still names pid 16628
+  and its worker is alive - a state/claim divergence for a person to resolve.
+- **Claimability**: the remaining pending harness-lab row `a-paid-behaviour-case-for-a-skill`
+  preflight 08:01:09 **released** (base b13abedd, exit 1: `docs/evidence/a-paid-behaviour-case-for-a-skill.md`
+  is missing). Both new gates fail at base. Nothing queued: 2027-01-02 record exhausted (items 3
+  and 7 were queued externally 08:00:28); no repair needed.
+- Left for Kevin: the local-llm-lab two-worker collision and pending-while-claimed row; Q85, Q84,
+  Q83, Q81, Q80, Q78, Q71, Q73, Q74; zimage-native `port-gaps`; local-llm-lab laptop row.
+  Cycle note: this section.
