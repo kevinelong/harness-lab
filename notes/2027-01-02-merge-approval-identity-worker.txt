@@ -1,0 +1,12 @@
+# A merge approval is keyed to the PR head it reviewed: manager.py records repo#number@head, refuses a drifted target by name, and proves the refusal offline - merge-approval-identity
+
+Task: merge-approval-identity
+Started: 2027-01-02 01:12
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
