@@ -70,3 +70,43 @@ CYCLE-PART `2027-01-02`; sections are appended under 40 lines each.
   and claim as soon as the round's memory is released.
 - **Left for Kevin**: nothing new. Prior opens unchanged: Q85, Q84, Q83, Q81, Q80, Q78,
   Q71, Q73, Q74, zimage-native `port-gaps`, local-llm-lab laptop row.
+
+## 01:30 (cycle 1 of 1, 20 min budget)
+
+- **No stop condition.** free physical 17.03 GiB (gate 6), commit headroom 15.36 GiB (gate 4);
+  nvidia-smi answered both probes 5 s apart at 1576 MiB of 12227; no llama-server or
+  llama-perplexity; WSL Ubuntu Stopped. The 01:00 stop condition (0.78 / 2.29 GiB, the
+  perplexity phase of the live local-llm-lab round) has cleared on its own; the round was
+  left alone.
+- **Held / review PRs: none.** `gh pr list --state open` returned `[]` for harness-lab,
+  swarm-lab, local-llm-lab, iimage, plan-loop. Nothing to merge or review.
+- **Blocked rows: two, neither a checker defect.** local-llm-lab
+  `laptop-swarm-single-vs-planner-reviewer-2027-01-01` (the 8 GB RTX 4060 laptop is absent and
+  the request forbids a desktop run - environment); zimage-native `port-gaps` (decide-fate).
+  `plan-status.ps1` on `C:/Users/kevin/zimage-native` failed only because the path is
+  `C:\Users\kevin\zimage\zimage-native` per devloop.json; its block is unchanged from 00:44.
+- **The 00:44 row landed:** `merge-approval-identity` done at `5a483849` (merge of
+  `18764b8a`, 111 s, gate exit 0). harness-lab was 135 done of 136? no - 135 of 135 with the
+  queue dry, so a fresh row was queued (below). Ledgers: harness-lab now pending 1 | done 135
+  of 136; local-llm-lab running 1 | done 66 | blocked 1 of 68 (driver alive pid 4432);
+  diagram-bench 1 pending frozen under the `noRounds` prefix (Q71).
+- **Queued one fresh row** from `HARNESS-NEWS-2027-01-02.md` ranked shortlist 2 (measured in
+  that scan: check-skills-spec.py scans 61 SKILL.md files under ~/.omp/vendor and ~/.omp/skills
+  with ROOTS hard-coded at line 17; config.yml registers 46 files in three directories and not
+  superpowers; one duplicate `name:` `test-driven-development` in agent-skills and superpowers;
+  gstack #6056 says two skills sharing a name load neither; the protocol check has a known-bad
+  fixture but no clean must-allow arm). Contract: `a-skill-name-is-unique-among-the-registered-roots`
+  (feature, small, 45 min, origin market), commit `ebff5b0d` (pushed; `5a483849..ebff5b0d`).
+  `tools/check-skills-spec.py` gains a duplicate-name error (`duplicate name <name>: <file1>,
+  <file2>`, exit 1, one per shared name), `--json duplicates` as {name, files}, `--registered`
+  (scan only skills.customDirectories of ~/.omp/agent/config.yml) and `--config PATH`, an
+  absent configured root or a missing customDirectories key an error by name; fixtures
+  `tools/fixtures/duplicate-skills/` (root-a/same-name, root-b/same-name) and
+  `tools/fixtures/clean-skills/` (unique-alpha, unique-beta); spec-baseline.txt accepts the new
+  duplicate error; evidence note `docs/evidence/a-skill-name-is-unique-among-the-registered-roots.md`.
+  Gate `tools/gate-skill-duplicate-name.py`: 7 FAIL at base; check-task-set 136 rows ok,
+  check-row-id-path OK (189 chars), check-docs ok. Preflight 01:32:12 **released**.
+- Left for Kevin: Q85 (shortlist items 2 and 7 of 01-01), Q84, Q83, Q81, Q80, Q78, Q71, Q73,
+  Q74, zimage-native `port-gaps`, local-llm-lab laptop row. Next session: 01-02 shortlist items
+  1 (clean must-allow arm for protocol-check), 3 (delivery gate for a changed acceptance) and
+  4 (harness-compare exposure/weighting) are still unfiled; item 2 is this row.
