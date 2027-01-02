@@ -5,8 +5,44 @@ Started: 2027-01-02 03:15
 
 ## What this turn changed
 
+- tools/harness-compare.py:
+  - comparison_pair(plain, row, total_tasks) gains weighted_lift = (first_run - plain_first_run)/common,
+    per_attempt_lift = first_run/row.sessions - plain_first_run/plain.sessions (None without a positive
+    sessions count on both arms), exposed = |row['exposed_tasks'] & common| (None without the key), and
+    withheld = exposed == 0 with a reason naming 'no activation' and 'withheld'. Helpers _positive_sessions,
+    exposure_cell, lift_cell; disagreement_cell now prints the two lift clauses and the exposure clause
+    beside `paired disagreements`, so every line stating a lead carries them.
+  - ranking(): withheld pairs get their own bucket treated like too_few (never eligible, never ranked,
+    reported in the refusal reason and under Not ranked by ranking_lines); a run with only withheld
+    contenders refuses with best = None.
+  - selftest_exposure(root) and --selftest-exposure: five offline stub fixtures (equal-attempts,
+    unequal-attempts, no-exposure, no-record, ranked-with-withheld), one line each, tree byte-identical.
+  - Docstring items 12, the --selftest-exposure mode entry, argparse flag and dispatch.
+- docs/evidence/harness-compare-exposure-and-weighted-lift.md: sources NVIDIA/SkillEvaluator #1325, #1326,
+  #1329, both lift readings and the measured outputs.
+- No repo version exists, so none was invented; row file unchanged.
+
 ## What was measured
+
+- python tools/gate-harness-compare-exposure-and-weighted-lift.py -> exit 0
+  (`gate: OK - exposure, weighted and per-attempt lift gated`), 2027-01-02.
+- python tools/harness-compare.py --selftest-exposure -> exit 0, fixtures:
+  equal-attempts weighted_lift=+1.00 per_attempt_lift=+1.00 exposed=3 withheld=False;
+  unequal-attempts weighted_lift=+0.33 per_attempt_lift=-0.13 exposed=3 withheld=False;
+  no-exposure exposed=0 withheld=True; no-record per_attempt_lift=none exposed=None withheld=False;
+  ranked-with-withheld stub-ranked ranked, stub-dark-ranked under Not ranked.
+- python tools/harness-compare.py --selftest-disagreements -> exit 0.
+- python tools/harness-compare.py --selftest -> exit 0 (580.65 s, 12 tasks x 5 stub harnesses, offline).
+- python tools/check-docs.py --root . -> exit 0 (`check-docs: ok`).
 
 ## Not done, and why
 
+- Nothing outstanding. The runners still never write `exposed_tasks`, so live reports print
+  `exposure not captured` until a caller records it; that is honest, not a stub.
+
 ## What is now fragile
+
+- disagreement_cell is now a multi-clause string; tests that compare it verbatim rather than by substring
+  would need updating (the existing --selftest-disagreements checks substrings and passes).
+- The refusal wording 'No harness shares enough scored tasks with the plain arm to rank' is now also used
+  when every contender is withheld; existing selftest still checks the 'too few common tasks' substring.
