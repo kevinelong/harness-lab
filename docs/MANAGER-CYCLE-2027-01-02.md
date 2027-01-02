@@ -430,3 +430,40 @@ CYCLE-PART `2027-01-02`; sections are appended under 40 lines each.
   blocked row is the Q86 runner-seat row; diagram-bench 1 pending is frozen (Q71).
 - Left for Kevin: Q87, Q86, Q85, Q84, Q83, Q81, Q80, Q78, Q71, Q73, Q74, zimage-native
   `port-gaps`, local-llm-lab laptop row. Cycle note: this section.
+
+## 09:30 (cycle 1 of 1, 20 min budget)
+
+- **No stop condition** (09:30-09:33: free physical 33.04 GiB (gate 6), commit headroom 56.45 GiB
+  (gate 4); nvidia-smi answered twice 5 s apart 0 % / 1637 MiB then 2 % / 1637 MiB of 12227; no
+  llama-server, llama-perplexity or llama-cli; WSL: no running distributions; logs/manager.pid
+  71368 is this launch's launcher; harness-lab has no logs/run-plan.pid).
+- **Held / review PRs: none.** `gh pr list --state open` returned `[]` on harness-lab,
+  swarm-lab, local-llm-lab, iimage, plan-loop, fc, zimage-native and diagram-bench.
+- **The 09:00 repair landed and cleared the refusal.** local-llm-lab row
+  `the-unsloth-fork-build-row-names-a-gate-that-fails-at-base` merged at `61beef2b76d1`
+  (09:21:25, done). `unsloth-fork-1226-1225-build-and-two-runs`'s acceptance on origin/main now
+  names `python tools/gate-unsloth-fork-1226-1225-build.py`, which exists at base and exits 1
+  (`docs/evidence/unsloth-fork-1226-1225-build-and-two-runs.md is missing`, re-measured 09:31),
+  so the row would preflight **released** rather than refused.
+- **The row stays blocked on Q87 (Kevin's sanction), not on a checker defect.** Its own note
+  gates the fork build (AGPLv3 fork, two base branches, two ~20 min runs) on Kevin; the 09:00
+  cycle set the re-open condition as "repair on main AND Kevin's answer". Store note updated
+  with the measurement (09:31:17); Q87 carries the update.
+- **A round is live in local-llm-lab, left alone** (disjoint repo): `the-b13915-build-readbacks-
+  are-measured` claimed 09:29 by w1 (driver pid 75384 published in logs/run-plan.pid). Ledger
+  pending 2 | running 1 | done 71 | blocked 3 of 77; the two pending rows
+  (`modulator-pathguide-harness-ablation`, `tool-call-grammar-determinism-probes-b13876`) share
+  `results/` with the running row, so "nothing claimable" is the normal overlap, not a stuck
+  queue. No preflight needed: those rows preflighted released at 08:31.
+- **Ledgers.** harness-lab pending 0 | done 144 | blocked 1 of 145
+  (`plan-loop-refuses-a-changed-acceptance-at-delivery`, the Q86 runner-seat row - queue dry,
+  left for Kevin); swarm-lab 0/8; local-llm-lab as above; iimage 0/237; score 0/1;
+  diagram-bench frozen (Q71); zimage-native `port-gaps` decide-fate.
+- **Nightly (2027-01-02 sweep):** iimage sweep FAIL - `gate-installed-binary` (Q78) and
+  `gate-press-queue` 238 s exit 1 (Q80, the same wheel-storm flake as 12-27..01-01); app-driven
+  pass 87.8 s. harness-lab, local-llm-lab, swarm-lab nightly pass. Both iimage failures already
+  filed; nothing new to file.
+- **Nothing queued**: 2027-01-02 and 2027-01-01 news shortlists exhausted (all ranked items
+  filed/landed), no unrowed section item.
+- Left for Kevin: Q87, Q86, Q85, Q84, Q83, Q81, Q80, Q78, Q71, Q73, Q74, zimage-native
+  `port-gaps`, local-llm-lab laptop row. Cycle note: this section.

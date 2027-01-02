@@ -43,3 +43,11 @@ two base branches) plus two short runs (~20 min total)". Question for Kevin: onc
 lands, does the sanction stand (reopen the row to build and run), or does the row stay blocked?
 Conservative action: the row stays blocked in the store until a later cycle sees the repair on
 main AND Kevin's answer here or in the row note.
+
+**Update 09:30 (repair landed, still needs the answer):** the 09:00 repair row
+`the-unsloth-fork-build-row-names-a-gate-that-fails-at-base` landed on origin/main at
+`61beef2` (2027-01-02 09:21:25). The refused row's acceptance now names
+`python tools/gate-unsloth-fork-1226-1225-build.py`, which exists at base and exits 1
+(`docs/evidence/unsloth-fork-1226-1225-build-and-two-runs.md is missing`, re-measured 09:31),
+so the row would preflight `released`. The row stays blocked in the store on the sanction
+alone until Kevin answers here or in the row note.
