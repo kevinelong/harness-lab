@@ -1,0 +1,12 @@
+# A skill's behaviour is tested by a paid case that types the command into a small project and asserts the result, beside the static spec check - a-paid-behaviour-case-for-a-skill
+
+Task: a-paid-behaviour-case-for-a-skill
+Started: 2027-01-02 08:14
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
