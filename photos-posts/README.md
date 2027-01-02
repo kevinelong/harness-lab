@@ -129,5 +129,13 @@ vanished on reload - Google's automatic album had temporarily included non-scree
 (the one sampled was a dark animal photo); none was pulled. `TLDR.md` carries the synthesis and
 the table.
 
+Pull 9 (2027-01-02): album reachable through the relay; two captures newer than `raw/302.jpg` -
+**Jan 1, 2027, 12:00:35 PM** and **Jan 1, 2027, 11:08:42 AM** - pulled as `raw/303.jpg` (408,725 B)
+and `raw/304.jpg` (318,130 B) (`manifest-part11.json`), both triaged as **skipped non-AI** (303:
+Google image-search result, stone-wall "The Village Inn" sign; 304: Google search result on OLCC
+minor postings for pool halls & bars). **304 of 304 pulled; 304 triaged**: **83** AI/LLM sidecars
+and **221** skipped non-AI captures (see `SKIPPED.md`); **0 remain untriaged**. `TLDR.md` carries
+the synthesis and the table.
+
 Each kept item gets `<NNN>.md` alongside with transcription, notes, links and branches; non-AI
 items go to `SKIPPED.md` by number and category so coverage stays auditable.

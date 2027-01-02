@@ -225,10 +225,14 @@ Every number is accounted for. Anything not listed here has a sidecar `<NNN>.md`
 | 297 | 2026-12-28 07:00 | Pickleball player ratings: Mike Clark / Mike E Clark / Mike Clarke (drcues.com) | personal sports app (non-AI) |
 | 298 | 2026-12-28 06:59 | Pickleball player ratings: Chris Johnston / Christine Johnston / christina johnston (drcues.com) | personal sports app (non-AI) |
 | 301 | 2026-12-30 23:26 | Facebook group post (The OFFICIAL Cue Ma..., Christopher Walker): "Cue A-joint construction" diagram — 4 joint types, steel rod 3/8"-10, tenon sizing | pool cue making (non-AI) |
+| 303 | 2027-01-01 12:00 | Google image-search result: photo of a stone wall sign "The Village Inn" (two search thumbnails below: "Village Inn Studios & RV Park" and "The Village Restaurant") | travel / sign photo search (non-AI) |
+| 304 | 2027-01-01 11:08 | Google search result: "Common OLCC Minor Postings for Pool Halls & Bars" (Number 7 no later than 9:00 p.m.; Number 3A or 4 custom hours; Number 2 separated bar area) | regulatory info / non-AI (Oregon liquor licensing) |
 
-**301 captures pulled; 301 triaged** (`001`-`301`): 82 kept with sidecars, 219 skipped here;
+**304 captures pulled; 304 triaged** (`001`-`304`): 83 kept with sidecars, 221 skipped here;
 **0 remain untriaged**. `277`-`298` triaged 2026-12-31 (6 kept — 282, 285, 287, 292, 295, 296 — 16 skipped);
 `301` pulled 2026-12-31 as Pull 7 (Dec 30 11:26:56 PM) and skipped (pool cue diagram).
+`302` pulled 2027-01-01 as Pull 8 (Dec 31 2:37:19 PM) and kept (`302.md`).
+`303`-`304` pulled 2027-01-02 as Pull 9 (Jan 1 12:00:35 PM and 11:08:42 AM) and skipped (Google image-search sign photo; OLCC minor postings search).
 `293`-`298` pulled 2026-12-29 as Pull 5, `299`-`300` pulled 2026-12-30 as Pull 6.
 `042`-`085` triaged 2026-12-28 (38 skipped, 6 kept: 043, 044, 051, 052, 053, 057).
 `202`-`217` triaged 2026-12-28 (14 skipped, 2 kept: 204, 212).
@@ -238,3 +242,4 @@ Every number is accounted for. Anything not listed here has a sidecar `<NNN>.md`
 `254`-`276` triaged 2026-12-30 (17 skipped: 254, 256, 257, 258, 260, 261, 263, 265, 266, 267, 269, 271, 272, 273, 274, 275, 276; 6 kept: 255, 259, 262, 264, 268, 270).
 `299`-`300` triaged 2026-12-30 (1 skipped: 299; 1 kept: 300).
 `277`-`298` and `301` triaged 2026-12-31 (17 skipped: 277-281, 283, 284, 286, 288-291, 293, 294, 297, 298, 301; 6 kept: 282, 285, 287, 292, 295, 296).
+`303`-`304` triaged 2027-01-02 (2 skipped: 303, 304; 0 kept).

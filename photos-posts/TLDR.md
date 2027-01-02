@@ -1,14 +1,16 @@
 # Phone screenshots — TL;DR (work in progress)
 
-**302 phone captures** (2026-10-04 → 2026-12-31): the original 85-item window (Oct 4–Nov 11) was
+**304 phone captures** (2026-10-04 → 2027-01-01): the original 85-item window (Oct 4–Nov 11) was
 pulled 2026-11-12, 102 more (Nov 12–Dec 19) were pulled 2026-12-20, 14 more (Dec 20–21)
 were pulled 2026-12-21, **91 more (Dec 21 07:40 → Dec 28 06:53)** were pulled 2026-12-28 as
 Pull 4, **6 more (Dec 28 06:59:34 → 07:13:38)** were pulled 2026-12-29 as Pull 5,
 **2 more (Dec 29 7:58:28 PM and 8:40:16 PM)** were pulled 2026-12-30 as Pull 6, and
-**1 more (Dec 30, 11:26:56 PM)** was pulled 2026-12-31 as Pull 7 (`301`), and **1 more
-(Dec 31, 2:37:19 PM)** was pulled 2027-01-01 as Pull 8 (`302`).
-**302 of 302 triaged** (`001`-`302`): **83** AI/LLM sidecars and **219** skipped rows listed in
-`SKIPPED.md` (302 captures: 83 kept + 219 skipped); **0 remain untriaged**. `277`-`298` cleared
+**1 more (Dec 30, 11:26:56 PM)** was pulled 2026-12-31 as Pull 7 (`301`), **1 more
+(Dec 31, 2:37:19 PM)** was pulled 2027-01-01 as Pull 8 (`302`), and **2 more (Jan 1, 11:08:42 AM
+and 12:00:35 PM)** were pulled 2027-01-02 as Pull 9 (`303`, `304`).
+**304 of 304 triaged** (`001`-`304`): **83** AI/LLM sidecars and **221** skipped rows listed in
+`SKIPPED.md` (304 captures: 83 kept + 221 skipped); **0 remain untriaged**. `303`-`304` cleared
+2027-01-02 (0 kept, 2 skipped). `277`-`298` cleared
 2026-12-31 (6 kept — 282, 285, 287, 292, 295, 296 — 16 skipped; `301` skipped). `042`-`085` cleared 2026-12-28
 (6 kept, 38 skipped); `202`-`217` cleared 2026-12-28 (2 kept — 204, 212 — 14 skipped);
 `218`-`229` cleared 2026-12-29 (7 kept — 220, 221, 224, 225, 226, 228, 229 — 5 skipped);
@@ -19,7 +21,7 @@ Pull 4, **6 more (Dec 28 06:59:34 → 07:13:38)** were pulled 2026-12-29 as Pull
 Numbering: `001`-`085` are newest-first within the Oct 4–Nov 11 pull; `086`-`187` are newest-first
 within the Nov 12–Dec 19 pull; `188`-`201` are newest-first within the Dec 20–21 pull; `202`-`292`
 are newest-first within the Pull 4 window (Dec 21 07:40 → Dec 28 06:53), appended so existing
-sidecars keep their numbers. `293`-`298` = Pull 5, `299`-`300` = Pull 6, `301` = Pull 7.
+sidecars keep their numbers. `293`-`298` = Pull 5, `299`-`300` = Pull 6, `301` = Pull 7, `302` = Pull 8, `303`-`304` = Pull 9.
 
 ## Kept 2026-12-31 (282, 285, 287, 292, 295, 296)
 
@@ -181,6 +183,6 @@ earlier DOM read of the album listed ~11 further tiles (Dec 31 10:32:01 PM lands
 11:32:28-11:33:07 PM burst and stacks; Dec 30 11:21:57/10:48:29 PM; Dec 29 9:05 / 8:32) that were
 gone after a reload — the one sampled (Dec 31 10:32:01 PM, 1600x1200) was a dark photo of an
 animal, i.e. Google's automatic album had briefly misclassified non-screenshot uploads and then
-dropped them. Pull 7 and earlier remain unchanged. 2026-12-30 check: album reachable via relay; two Dec 29 captures pulled as Pull 6
+dropped them. **2027-01-02 check (Pull 9):** the album was reachable through the relay (tab on a photo page, reloaded, then the album grid); it listed two captures newer than `raw/302.jpg` — **Jan 1, 2027, 12:00:35 PM** (`303`) and **Jan 1, 2027, 11:08:42 AM** (`304`) — pulled as `raw/303.jpg` (408,725 B) and `raw/304.jpg` (318,130 B) (`raw/manifest-part11.json`); both skipped as non-AI (303 Google image-search result: stone-wall "The Village Inn" sign; 304 Google search result: "Common OLCC Minor Postings for Pool Halls & Bars"). 304 of 304 triaged, 0 untriaged; 83 sidecars, 221 skipped. Pull 7 and earlier remain unchanged. 2026-12-30 check: album reachable via relay; two Dec 29 captures pulled as Pull 6
 (`299`, `300`) and the Dec 29 stack was not listed today; triaged `242`-`253` and `254`-`276` +
 `299`-`300` (12 kept, 25 skipped); 22 untriaged remain (`277`-`298`).
