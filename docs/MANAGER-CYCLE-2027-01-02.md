@@ -86,9 +86,9 @@ CYCLE-PART `2027-01-02`; sections are appended under 40 lines each.
   `plan-status.ps1` on `C:/Users/kevin/zimage-native` failed only because the path is
   `C:\Users\kevin\zimage\zimage-native` per devloop.json; its block is unchanged from 00:44.
 - **The 00:44 row landed:** `merge-approval-identity` done at `5a483849` (merge of
-  `18764b8a`, 111 s, gate exit 0). harness-lab was 135 done of 136? no - 135 of 135 with the
-  queue dry, so a fresh row was queued (below). Ledgers: harness-lab now pending 1 | done 135
-  of 136; local-llm-lab running 1 | done 66 | blocked 1 of 68 (driver alive pid 4432);
+  `18764b8a`, 111 s, gate exit 0). harness-lab was 135 done of 135 with the queue dry, so a
+  fresh row was queued (below). Ledgers: harness-lab now pending 1 | done 135 of 136;
+  local-llm-lab running 1 | done 66 | blocked 1 of 68 (driver alive pid 4432);
   diagram-bench 1 pending frozen under the `noRounds` prefix (Q71).
 - **Queued one fresh row** from `HARNESS-NEWS-2027-01-02.md` ranked shortlist 2 (measured in
   that scan: check-skills-spec.py scans 61 SKILL.md files under ~/.omp/vendor and ~/.omp/skills
