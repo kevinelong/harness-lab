@@ -151,3 +151,41 @@ CYCLE-PART `2027-01-02`; sections are appended under 40 lines each.
   local-llm-lab laptop row. Next session: 01-02 shortlist items 3 (delivery gate for a
   changed acceptance), 4 (harness-compare exposure/weighting), 5 (precedent list), 6, 7 are
   unfiled; item 1 is this row. Cycle note: `docs/MANAGER-CYCLE-2027-01-02.md`.
+
+## 02:45 (cycle 1 of 1, 20 min budget)
+
+- **No stop condition.** free physical 35.72 GiB (gate 6), commit headroom 16.76 GiB (gate 4);
+  nvidia-smi answered twice 5 s apart at 0 % / 3 %, 1571 MiB of 12227; no llama-server, no
+  llama-perplexity; WSL Ubuntu Stopped; harness-lab tree clean at `d98ca34c` (HEAD ==
+  origin/master ref). No `logs/run-plan.pid` (round idle); `omp-fleet-round` task Ready, next at
+  02:59:09.
+- **Held / review PRs: none** (brief's measured state; nothing to merge or review).
+- **Blocked rows: three, none a checker defect.** local-llm-lab
+  `laptop-swarm-single-vs-planner-reviewer-2027-01-01` (environment: 8 GB laptop absent); the
+  00:44 round `muse-glimmer-true8gb-quantization-improvement` ended **blocked** at commit
+  `ff1e1d5bc7` (6 Q8_0-imatrix candidates worse on WikiText-2, best E 10.203; dkl-probe needs a
+  96 GB host or GPTQ - a measured row result, not a false block); zimage-native `port-gaps`
+  (decide-fate, unchanged since 12-14; work landed in iimage, repo stops per RESUME). No repair.
+- **Claimability:** preflight 02:47-02:48 on harness-lab's 3 pending rows - all **released**:
+  head `a-skill-name-is-unique-among-the-registered-roots`, `the-spec-checker-accepts-a-clean-fixture`,
+  and the row queued below. diagram-bench's 1 pending (`recent-window-measurement`) is the Q71
+  frozen row, left.
+- **Queued one fresh row** `harness-compare-exposure-and-weighted-lift` (feature, small, 45 min,
+  origin market) from HARNESS-NEWS-2027-01-02 shortlist 4 (NVIDIA/SkillEvaluator #1325/#1326/#1329),
+  commits `1a2584f3` (row) + `352dcd70` (gate), pushed.
+  - Contract: `tools/harness-compare.py` `comparison_pair` gains `weighted_lift` ((first - plain) /
+    common), `per_attempt_lift` (first/sessions - plain/sessions, None when not captured) and
+    `exposed` (`exposed_tasks` ∩ common, None without the key); exposed == 0 → `withheld` with a
+    reason naming no activation/withheld, never ranked; the lead clause prints weighted lift,
+    per-attempt lift and exposure; new offline `--selftest-exposure`; evidence
+    `docs/evidence/harness-compare-exposure-and-weighted-lift.md`.
+  - Gate `tools/gate-harness-compare-exposure-and-weighted-lift.py`: **23 FAIL at base**, exit 1
+    (`--selftest-disagreements` and check-docs passed at base). check-task-set 138 rows ok,
+    check-row-id-path OK (175 chars, limit 259), check-docs ok. Preflight 02:48:02 **released**.
+- **Shortlist item 3 unfiled on purpose:** Midcourse Sentinel's delivery gate (arXiv 2612.50768)
+  targets `plan-loop/scripts/run-plan.ps1`, which is not a devloop project, so no fleet row can
+  carry that change - recorded in the row's note; needs a person or a plan-loop-owned row.
+- Left for Kevin: Q85, Q84, Q83, Q81, Q80, Q78, Q71, Q73, Q74, zimage-native `port-gaps`,
+  local-llm-lab laptop row, shortlist item 3 (plan-loop). Next session: 01-02 shortlist items 5
+  (precedent list, ~20 min), 6 (skill evidence ledger, 1-2 h), 7 (paid behaviour case) are
+  unfiled.
