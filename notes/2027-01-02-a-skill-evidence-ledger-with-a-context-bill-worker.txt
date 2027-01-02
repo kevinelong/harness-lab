@@ -1,0 +1,12 @@
+# The registered skills have an evidence ledger and a context bill: per-skill token estimate, status, source, and a --check that refuses a stale row - a-skill-evidence-ledger-with-a-context-bill
+
+Task: a-skill-evidence-ledger-with-a-context-bill
+Started: 2027-01-02 04:29
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
