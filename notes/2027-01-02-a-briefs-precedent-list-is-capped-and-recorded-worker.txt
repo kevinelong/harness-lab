@@ -5,8 +5,51 @@ Started: 2027-01-02 04:14
 
 ## What this turn changed
 
+- Added `tools/precedent.py`: `precedent(rows, supersedes, limit=8)` caps the shown accepted
+  rows at the most recent `limit` in index order, marks a superseded row inside the window with
+  `superseded_by` instead of dropping it, and lists the rest in `withheld`;
+  `read_accepted_rows(root)` reads `docs/PLAN.json` tasks or `docs/rows/*.json` when the index
+  is absent; `supersession_map(root)` reads `supersedes` (string or list) from
+  `docs/rows/<newer id>.json`; `exposures(brief_text, root)` measures every `.md`/`.json path
+  token a brief names (bytes, exists, accepted_rows = PLAN task count / 1 for a row file / None
+  for another existing file / 0 when absent); `dump(brief_path, root, limit=8)` gives
+  sha256, precedent, exposed, verdict (`unbounded` when any exposed file has
+  accepted_rows > limit) and `unbounded_by`; `record(root, brief_path, limit=8)` appends one
+  JSON line to `docs/precedent-shown.jsonl` and returns `changed=false` on a repeat of the
+  same (brief sha256, shown ids). CLI `--dump BRIEF [--root R] [--limit N] [--json]` and
+  `--record BRIEF [--root R] [--limit N]`.
+- `tools/gate-brief-precedent.py`: assertions untouched; added `data_root()` so its
+  real-repository section finds the gitignored `logs/brief-*.md` and `docs/PLAN.json` through
+  the git common dir's parent when the gate runs in a linked worktree (the primary checkout
+  carries them), and uses that root for both `--root` and the expected PLAN task count.
+- Wrote `docs/evidence/a-briefs-precedent-list-is-capped-and-recorded.md` with the dump
+  measurements.
+
 ## What was measured
+
+- `python tools/precedent.py --dump` on the newest worker brief in the main tree
+  (`logs/brief-a-briefs-precedent-list-is-capped-and-recorded-20270102-041451.md`): exit 0,
+  limit 8, total_accepted 140, 8 shown, 132 withheld, `docs/PLAN.json` exposed with
+  accepted_rows 140 and bytes 409252, own row file accepted_rows 1, verdict `unbounded`,
+  `unbounded_by` `['docs/PLAN.json']`.
+- A brief naming only its own row measured verdict `bounded`, `unbounded_by` `[]`.
+- Temp fixture (12 tasks, r12 supersedes r05, r11 supersedes [r06, r02]): 8 shown r05..r12,
+  withheld r01..r04, r05 kept with `superseded_by` r12, r06 -> r11. Rows-only fallback
+  (no PLAN.json): 10 rows read from `docs/rows/*.json`, r05 marked superseded by r10.
+- Record idempotency on a temp fixture: first `changed: true`, second `changed: false`,
+  one line in `docs/precedent-shown.jsonl`.
+- `python tools/gate-brief-precedent.py` -> exit 0, `gate: all PASS` (31 checks).
+- `python tools/check-docs.py --root .` -> exit 0 (`check-docs: ok`, 469 markdown files).
 
 ## Not done, and why
 
+`scripts/plan-status.ps1` named in the brief is not present in the worktree or the main tree,
+so the one-line result note could not be recorded here.
+
 ## What is now fragile
+
+The gate's real-repository check reads the primary checkout's gitignored `logs/` and
+`docs/PLAN.json` through `data_root()`; a future worktree layout where `git rev-parse
+--git-common-dir` is unavailable would fall back to the worktree and report no briefs.
+`exposures` treats wildcard tokens such as `docs/rows/*.json` as absent paths
+(accepted_rows 0), which is harmless but adds those tokens to the exposed list.

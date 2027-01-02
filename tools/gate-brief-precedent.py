@@ -59,6 +59,30 @@ PLAN = os.path.join(REPO, 'docs', 'PLAN.json')
 FAILS = []
 
 
+def data_root():
+    """The checkout carrying the gitignored runtime artifacts (logs/brief-*.md, docs/PLAN.json).
+
+    In a linked worktree those untracked files exist only in the primary checkout, which is the
+    same repository; resolve the common git dir's parent so the real-repo check measures the
+    repository's own newest brief from either checkout.
+    """
+    if os.path.isfile(PLAN) and glob.glob(os.path.join(REPO, 'logs', 'brief-*.md')):
+        return REPO
+    try:
+        out = subprocess.run(['git', '-C', REPO, 'rev-parse', '--git-common-dir'],
+                             capture_output=True, text=True, timeout=20)
+        if out.returncode == 0 and out.stdout.strip():
+            common = out.stdout.strip()
+            if not os.path.isabs(common):
+                common = os.path.normpath(os.path.join(REPO, common))
+            main = os.path.dirname(common)
+            if os.path.isdir(os.path.join(main, 'docs')):
+                return main
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return REPO
+
+
 def check(ok, label):
     print(('PASS  ' if ok else 'FAIL  ') + label)
     if not ok:
@@ -207,13 +231,16 @@ def main():
                           r2.get('changed'), len(lines2)))
 
         # the real repository: its own newest worker brief against its own index
-        briefs = sorted(glob.glob(os.path.join(REPO, 'logs', 'brief-*.md')),
+        data_root_path = data_root()
+        plan_path = os.path.join(data_root_path, 'docs', 'PLAN.json')
+        briefs = sorted(glob.glob(os.path.join(data_root_path, 'logs', 'brief-*.md')),
                         key=os.path.getmtime)
         check(bool(briefs), 'logs/brief-*.md holds at least one worker brief')
         if briefs and os.path.isfile(MODULE):
             newest = briefs[-1]
-            p = subprocess.run([sys.executable, MODULE, '--dump', newest, '--root', REPO,
-                                '--json'], capture_output=True, text=True, timeout=120)
+            p = subprocess.run([sys.executable, MODULE, '--dump', newest, '--root',
+                                data_root_path, '--json'],
+                               capture_output=True, text=True, timeout=120)
             data = None
             try:
                 data = json.loads(p.stdout)
@@ -225,9 +252,9 @@ def main():
                       (p.stdout + p.stderr).strip()[:120]))
             if isinstance(data, dict):
                 plan_rows = None
-                if os.path.isfile(PLAN):
+                if os.path.isfile(plan_path):
                     try:
-                        plan_rows = len(json.load(open(PLAN, encoding='utf-8'))['tasks'])
+                        plan_rows = len(json.load(open(plan_path, encoding='utf-8'))['tasks'])
                     except (OSError, ValueError, KeyError, TypeError):
                         plan_rows = None
                 ex = {e.get('path'): e for e in (data.get('exposed') or [])}
