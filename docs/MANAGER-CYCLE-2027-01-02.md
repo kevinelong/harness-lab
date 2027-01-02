@@ -45,3 +45,28 @@ CYCLE-PART `2027-01-02`; sections are appended under 40 lines each.
   Q81, Q80, Q78, Q71, Q73, Q74, zimage-native `port-gaps`, local-llm-lab laptop row.
   Next session: shortlist item 5 (handoff-rewrite invariance on the note parser) is still
   unfiled; item 3 is now queued as `merge-approval-identity`.
+
+## 01:00 (cycle 1 of 1, 20 min budget) - STOP CONDITION, nothing decided
+
+- **Stop condition: free physical 0.78 GiB (gate 6 GiB), commit headroom 2.29 GiB
+  (gate 4 GiB)**. Measured 01:00:2x via `Win32_OperatingSystem`
+  (`FreePhysicalMemory/1MB = 0.78`, `FreeVirtualMemory/1MB = 2.29` of 87.20 limit).
+  Contract says report and do not proceed, so no merge, no repair, no row queued.
+- **Cause, not a wedged card**: nvidia-smi answered both probes 5 s apart, steady at
+  100 % util / 11425 MiB of 12227; the consumer is `llama-perplexity.exe` (pid 90260,
+  `C:\Users\kevin\ai_bench\staged-llamacpp-b13876\bin`, 35.9 GB working set) - the live
+  local-llm-lab round `muse-glimmer-true8gb-quantization-improvement` (driver pid 4432,
+  claimed 00:44:51, run log `plan-20270102-004451-...`, budget 240 min) that the 00:44
+  cycle left running. Its acceptance is a 30/30 battery and KLD/PPL measurement, so the
+  memory and GPU pressure is the row's own workload, not a leak or a stray.
+- **Round left alone** (disjoint repo, not mine to stop; overseen by the driver).
+  WSL Ubuntu Stopped. harness-lab tree clean at `6ac03c73` (`origin/master` matched at
+  read; `git rev-parse HEAD origin/master` was read before fetch, no drift seen).
+- **Not reached because of the stop**: held/review PRs from the brief were none; the
+  blocked rows (local-llm-lab `laptop-swarm-single-vs-planner-reviewer-2027-01-01`,
+  zimage-native `port-gaps`) were unchanged from 00:44 and neither a checker defect;
+  harness-lab pending 1 (`merge-approval-identity`, preflight `released` at 00:46:28).
+  Nothing in the fleet is blocked by this cycle's inaction - the next tick can preflight
+  and claim as soon as the round's memory is released.
+- **Left for Kevin**: nothing new. Prior opens unchanged: Q85, Q84, Q83, Q81, Q80, Q78,
+  Q71, Q73, Q74, zimage-native `port-gaps`, local-llm-lab laptop row.
