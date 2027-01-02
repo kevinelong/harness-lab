@@ -1,0 +1,12 @@
+# harness-compare.py reports equal-case weighted lift beside per-attempt lift and withholds a comparison whose skill never activated - harness-compare-exposure-and-weighted-lift
+
+Task: harness-compare-exposure-and-weighted-lift
+Started: 2027-01-02 03:15
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
