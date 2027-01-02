@@ -1,0 +1,18 @@
+{
+  "id": "a-skill-name-is-unique-among-the-registered-roots",
+  "title": "check-skills-spec.py flags a duplicate skill name across roots and scans only the registered roots (--registered, --config) from config.yml",
+  "acceptance": "python tools/gate-skill-duplicate-name.py must exit 0: tools/check-skills-spec.py adds a duplicate-name error (two non-empty frontmatter names equal across scanned roots -> one error 'duplicate name <name>: <file1>, <file2>' naming every file that holds it, exit 1), --json carries 'duplicates' as a list of {name, files} objects, and it gains --registered (scan only skills.customDirectories from the omp config, default ~/.omp/agent/config.yml) and --config PATH (override that config path), with an absent configured root an error naming that directory and a config without skills.customDirectories an error naming that key; tools/fixtures/duplicate-skills/root-a/same-name/SKILL.md and root-b/same-name/SKILL.md are two otherwise valid skills sharing the name same-name, and tools/fixtures/clean-skills/root-a/unique-alpha/SKILL.md and root-b/unique-beta/SKILL.md are the clean must-allow pair (exit 0, checked 2, duplicates empty); --registered against the real config checks exactly the SKILL.md files under its three directories with no duplicate and every error accepted; the default scan reports test-driven-development in agent-skills and superpowers, spec-baseline.txt accepts that new error so protocol-check.ps1 stays green, the bad-skills fixture is still rejected, docs/evidence/a-skill-name-is-unique-among-the-registered-roots.md exists, and python tools/check-docs.py --root . exits 0",
+  "note": "Source: HARNESS-NEWS-2027-01-02 ranked shortlist 2 (measured in that scan, 2027-01-02): tools/check-skills-spec.py scans ~/.omp/vendor and ~/.omp/skills (61 SKILL.md files: agent-skills 25, anthropic-skills 20, superpowers 15, ~/.omp/skills 1; 18 accepted errors, 3 warnings) but its roots are the two hard-coded paths at ROOTS (line 17), not the skills.customDirectories config.yml registers (agent-skills, anthropic-skills, ~/.omp/skills = 46 files, superpowers not registered), and it does not check duplicate names: among the 61 there is one duplicate 'test-driven-development' (agent-skills and superpowers), which gstack #6056 (merged 2027-01-02T07:30:32Z) says costs Codex neither of the two skills. It is not live today only because superpowers is unregistered; the fix is a duplicate-name error, a --registered mode reading config.yml, and a clean must-allow fixture so a checker that rejected every skill could not pass the known-bad arm alone. Offline, reads the machine's own ~/.omp trees, no network, no inference.",
+  "files": [
+    "tools/gate-skill-duplicate-name.py",
+    "tools/check-skills-spec.py",
+    "tools/fixtures/duplicate-skills/",
+    "tools/fixtures/clean-skills/",
+    "tools/spec-baseline.txt",
+    "docs/evidence/a-skill-name-is-unique-among-the-registered-roots.md"
+  ],
+  "kind": "feature",
+  "size": "small",
+  "budget": 45,
+  "origin": "market"
+}
