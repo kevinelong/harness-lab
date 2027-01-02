@@ -5,8 +5,38 @@ Started: 2027-01-02 02:59
 
 ## What this turn changed
 
+- tools/check-skills-spec.py: duplicate-name error across scanned roots (one error
+  `duplicate name <name>: <file1>, <file2>` naming every file), `duplicates` in --json,
+  `--registered` (skills.customDirectories from the omp config, default
+  ~/.omp/agent/config.yml) and `--config PATH`. A missing configured root errors naming
+  the directory; a config without skills.customDirectories errors naming the key.
+  Error paths are now relative to the common ancestor of the scanned roots so two roots
+  cannot collide on a display path; default roots anchor at ~/.omp (`vendor\...`).
+- tools/fixtures/duplicate-skills/{root-a,root-b}/same-name/SKILL.md: known-bad pair.
+- tools/fixtures/clean-skills/{root-a/unique-alpha,root-b/unique-beta}/SKILL.md: must-allow pair.
+- tools/spec-baseline.txt: 18 existing entries re-prefixed with `vendor\` (new display path)
+  and one accepted `duplicate name test-driven-development` line.
+- docs/evidence/a-skill-name-is-unique-among-the-registered-roots.md: evidence note.
+
 ## What was measured
+
+- python tools/gate-skill-duplicate-name.py -> exit 0, gate: all PASS.
+- protocol-check.ps1 -Repo <worktree>: spec check 61 checked, 19 errors all accepted,
+  3 warnings; bad fixture rejected. Only failure is dashboard.html missing in the worktree
+  (generated artifact, not tracked/declared).
+- python tools/gate-skill-description-240.py -> exit 0.
+- python tools/check-docs.py --root . -> exit 0 (464 markdown files).
+- Default scan: 61 files, duplicate test-driven-development in agent-skills and superpowers.
+- --registered (real config): 45 files under the three configured directories, no duplicate,
+  all errors accepted.
 
 ## Not done, and why
 
+Nothing outstanding for this row.
+
 ## What is now fragile
+
+spec-baseline.txt entry paths are relative to ~/.omp on Windows (`vendor\...`); a scan on a
+machine where the default roots are not both under ~/.omp would use a different common
+ancestor and the baseline entries would not match (the protocol gate reports stale entries
+as a note, not a failure).
