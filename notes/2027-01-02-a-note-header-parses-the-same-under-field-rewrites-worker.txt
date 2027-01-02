@@ -1,0 +1,12 @@
+# A handoff note's header fields parse to the same row id, title and started time under field reordering and alias names, and a disagreeing row refuses by name - a-note-header-parses-the-same-under-field-rewrites
+
+Task: a-note-header-parses-the-same-under-field-rewrites
+Started: 2027-01-02 05:14
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
