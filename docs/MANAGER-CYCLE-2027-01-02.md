@@ -268,3 +268,36 @@ CYCLE-PART `2027-01-02`; sections are appended under 40 lines each.
   and item 7 (paid). Next cycle: re-read the live round's verdict; harness-lab queue goes dry
   when it lands (140 of 140), so the next fresh rows must come from the 2027-01-03 scan or a
   person's answer to Q85. Cycle note: `docs/MANAGER-CYCLE-2027-01-02.md` (section 04:40).
+
+## 05:00 (cycle 1 of 1, 20 min budget)
+
+- **No stop condition** (05:00:21: free physical 35.94 GiB, commit headroom 18.11 GiB (limit
+  71.96 GiB); nvidia-smi answered twice 5 s apart at 1 % / 0 %, 1570 MiB of 12227; no
+  llama-server/llama-perplexity; WSL no running distributions; no run-plan.pid in harness-lab
+  or local-llm-lab; `omp-fleet-round` Ready, last result 0 at 04:59). Held/review PRs: none
+  (`gh pr list --state open` empty on harness-lab, swarm-lab, local-llm-lab, iimage,
+  plan-loop, zimage-native, diagram-bench). Nightly: harness-lab sweep pass 02:30.
+- **Blocked rows unchanged, no repair**: local-llm-lab 2 of 68
+  (`laptop-swarm-single-vs-planner-reviewer-2027-01-01` - environment: laptop paths/tailnet
+  absent on the desktop, 66 done; `muse-glimmer-true8gb-quantization-improvement` - measured
+  blocked at `ff1e1d5bc7`, 6 Q8_0-imatrix candidates worse on WikiText-2), zimage-native
+  `port-gaps` (decide-fate, work handed to iimage; Q71-adjacent). None is a checker defect.
+- **The fleet is dry**: harness-lab 140/140 done (the 04:29 round
+  `a-skill-evidence-ledger-with-a-context-bill` landed at `48bea857` at 04:37, and the
+  04:14 round `a-briefs-precedent-list-is-capped-and-recorded` at `3d6ad7b3`), every other
+  project pending 0 except diagram-bench's 1 frozen under the `ai_bench` noRounds prefix
+  (Q71; fleet-round log 04:44 and 04:59 each skip it and take no row - correct, nothing else
+  pending). 2027-01-02 news shortlist 3 is plan-loop (Q85) and 7 is the paid behaviour case.
+- **Queued `a-note-header-parses-the-same-under-field-rewrites`** (feature, small, 45 min,
+  origin market) from HARNESS-NEWS-2027-01-01 ranked shortlist 5 (arXiv 2612.51150 GraphMeta:
+  rewriting a handoff into an equivalent form and checking provenance predicts 51 of 152
+  later failures against 8 for repeated runs) - **unfiled since 2027-01-01**, the one open
+  record item. Commit `78276807` (pushed): docs/rows/<id>.json,
+  tools/fixtures/notes/handoff-note.txt, tools/gate-note-field-invariance.py (1 FAIL at base:
+  tools/note-fields.py absent). Preflight 05:02:36 **released**; harness-lab 1 pending of 141.
+- Left for Kevin: Q85 (where plan-engine changes are queued - blocks 2027-01-01 items 2 and 7,
+  2027-01-02 item 3, and wiring tools/precedent.py into the brief), Q84, Q83, Q81, Q80, Q78,
+  Q71 (diagram-bench registered under noRounds), Q73, Q74, zimage-native `port-gaps`,
+  local-llm-lab laptop row, 2027-01-02 shortlist item 7 (paid behaviour case). Next session:
+  2027-01-02 record is exhausted; the 2027-01-01 record is exhausted too (item 5 filed here).
+  Cycle note: this section.
