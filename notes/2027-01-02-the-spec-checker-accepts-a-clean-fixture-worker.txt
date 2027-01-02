@@ -5,8 +5,33 @@ Started: 2027-01-02 03:44
 
 ## What this turn changed
 
+- Added `tools/fixtures/good-skills/good-alpha/SKILL.md` and
+  `tools/fixtures/good-skills/good-beta/SKILL.md`: two valid skills (lowercase-hyphen name equal to
+  directory, description carrying "Use when ..." well inside the first 240 chars, bodies well under
+  500 lines).
+- `tools/protocol-check.ps1` gained a must-allow arm beside the bad-fixture arm: it runs
+  `check-skills-spec.py --root <Repo>/tools/fixtures/good-skills --json` and Passes with
+  "spec checker accepts the clean fixture (<n> skills, 0 errors)" only when exit 0, errors empty and
+  checked >= 2; otherwise Fails with "spec checker REJECTED the clean fixture: ..." (exit, error
+  count, checked count, first error). A missing fixture Fails with "no must-allow fixture: ...".
+  The known-bad arm is unchanged.
+- Wrote `docs/evidence/the-spec-checker-accepts-a-clean-fixture.md` naming the must-allow fixture.
+
 ## What was measured
+
+- `python tools/check-skills-spec.py --root tools/fixtures/good-skills --json` -> exit 0, checked 2,
+  errors [], warnings [], duplicates [].
+- `python tools/gate-spec-clean-fixture.py` -> exit 0, `gate: all PASS` (18 checks), including
+  throwaway repo with `-SpecRoot <clean copy> -Json`: ok true on clean; exit 1 naming "clean
+  fixture" when only the repo's good-alpha name is corrupted; exit 1 naming "must-allow fixture"
+  when good-skills is removed.
+- `python tools/check-docs.py --root .` -> exit 0 (`check-docs: ok`, 468 markdown files).
 
 ## Not done, and why
 
+Nothing outstanding for this row.
+
 ## What is now fragile
+
+The clean-fixture arm depends on both fixture files keeping names matching their directory and a
+"Use when" trigger inside the description prefix; editing a fixture can turn the arm red by design.

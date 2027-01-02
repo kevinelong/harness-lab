@@ -114,6 +114,26 @@ if (-not (Test-Path -LiteralPath $spec)) {
         } else {
             Fail 'no known-bad fixture: a checker that has never failed reads green when it has checked nothing'
         }
+        # The must-allow arm: a checker that rejected every skill would pass the known-bad arm forever. Run it
+        # against a clean fixture (relative to -Repo) and require exit 0, errors empty, and checked >= 2.
+        $goodFixture = Join-Path $Repo 'tools\fixtures\good-skills'
+        if (Test-Path -LiteralPath $goodFixture) {
+            $goodOut = @(& $python $spec --root $goodFixture --json 2>&1)
+            $goodCode = $LASTEXITCODE
+            $goodReport = $null
+            try { $goodReport = ($goodOut -join "`n") | ConvertFrom-Json } catch { $goodReport = $null }
+            $goodChecked = if ($goodReport -and $null -ne $goodReport.checked) { [int]$goodReport.checked } else { 0 }
+            $goodErrorCount = if ($goodReport -and $null -ne $goodReport.errors) { @($goodReport.errors).Count } else { -1 }
+            if ($goodReport -and $goodCode -eq 0 -and $goodErrorCount -eq 0 -and $goodChecked -ge 2) {
+                Pass ("spec checker accepts the clean fixture ({0} skills, 0 errors)" -f $goodChecked)
+            } else {
+                $detail = if ($goodErrorCount -gt 0 -and $goodReport) { ' first: ' + $goodReport.errors[0] } else { '' }
+                Fail ("spec checker REJECTED the clean fixture: exit {0}, {1} error(s), {2} checked{3}" -f `
+                    $goodCode, $(if ($goodErrorCount -ge 0) { $goodErrorCount } else { 'unknown' }), $goodChecked, $detail)
+            }
+        } else {
+            Fail 'no must-allow fixture: a checker that rejects everything reads green on the known-bad fixture alone'
+        }
     }
 }
 
