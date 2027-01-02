@@ -1,0 +1,12 @@
+# protocol-check.ps1 gains a must-allow arm: the skills spec checker accepts a clean fixture (exit 0, 0 errors) beside the known-bad one it must reject - the-spec-checker-accepts-a-clean-fixture
+
+Task: the-spec-checker-accepts-a-clean-fixture
+Started: 2027-01-02 03:44
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
