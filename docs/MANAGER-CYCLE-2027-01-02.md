@@ -467,3 +467,30 @@ CYCLE-PART `2027-01-02`; sections are appended under 40 lines each.
   filed/landed), no unrowed section item.
 - Left for Kevin: Q87, Q86, Q85, Q84, Q83, Q81, Q80, Q78, Q71, Q73, Q74, zimage-native
   `port-gaps`, local-llm-lab laptop row. Cycle note: this section.
+
+## Cycle 11:15 - STOP CONDITION
+
+- **Stop condition tripped at 11:15:57: commit headroom 0.95 GiB** (`\Memory\Commit Limit` 76.28
+  GiB, `\Memory\Committed Bytes` 75.33 GiB; gate 4 GiB). Free physical was 19.69 GiB (gate 6 GiB
+  OK). No merge, no repair, no row queued; cycle stopped and reported per contract.
+- **Cause is the live local-llm-lab round, not a wedged card**: `llama-server` pid 94520 resident,
+  10.7 GiB working set; nvidia-smi answered twice 5 s apart (11:16:04 and 11:16:09): 25 %,
+  10297 MiB of 12227 both times. Round `modulator-pathguide-harness-ablation` (size long, owner
+  w1) started 10:59:51 (heartbeat elapsed 965 s, pid 16080 alive, driver pid 13252 in
+  `logs/run-plan.pid`). Left running; WSL no running distributions.
+- Held / review PRs: none (`gh pr list --state open` empty on harness-lab, local-llm-lab,
+  zimage-native, diagram-bench, plan-loop, iimage, swarm-lab).
+- Blocked rows unchanged, none a checker defect: harness-lab
+  `plan-loop-refuses-a-changed-acceptance-at-delivery` (Q86/Q85 runner-seat row); local-llm-lab
+  `laptop-swarm-single-vs-planner-reviewer-2027-01-01` (environment),
+  `muse-glimmer-true8gb-quantization-improvement` (measured result, commit ff1e1d5bc7),
+  `unsloth-fork-1226-1225-build-and-two-runs` (repaired acceptance, blocked on Q87 sanction);
+  zimage-native `port-gaps` (decide-fate).
+- Ledgers read through plan-status.ps1: harness-lab pending 0 | done 143 | blocked 1 of 144 (09:30's
+  note reported 144 done of 145 - one fewer in the store; no harness-lab tree change since
+  `cc3b0d0b`, recorded as a measurement, not acted on); local-llm-lab pending 0 | running 1 |
+  done 74 | blocked 3 of 78; zimage-native pending 0 | done 1 | blocked 1 of 2; diagram-bench
+  frozen under `ai_bench` noRounds (Q71). Nightly 01-02: harness-lab, local-llm-lab pass.
+- Left for Kevin: Q87, Q86, Q85, Q84, Q83, Q81, Q80, Q78, Q71, Q73, Q74, zimage-native
+  `port-gaps`, local-llm-lab laptop row. Next tick: re-measure the commit gate once the
+  local-llm-lab round releases llama-server. Cycle note: this section.
