@@ -110,3 +110,44 @@ CYCLE-PART `2027-01-02`; sections are appended under 40 lines each.
   Q74, zimage-native `port-gaps`, local-llm-lab laptop row. Next session: 01-02 shortlist items
   1 (clean must-allow arm for protocol-check), 3 (delivery gate for a changed acceptance) and
   4 (harness-compare exposure/weighting) are still unfiled; item 2 is this row.
+
+## 02:00 (cycle 1 of 1, 20 min budget)
+
+- **No stop condition.** free physical 20.65 GiB (gate 6), commit headroom 15.44 GiB (gate 4)
+  at 02:00:43; nvidia-smi answered twice 5 s apart at 0 % / 1561 MiB of 12227; no llama-server
+  or llama-perplexity; WSL Ubuntu Stopped.
+- **Held / review PRs: none.** `gh pr list --state open` returned `[]` for harness-lab,
+  swarm-lab, local-llm-lab, iimage, plan-loop, zimage-native. Nothing to merge or review.
+- **Blocked rows: two, neither a checker defect.** local-llm-lab
+  `laptop-swarm-single-vs-planner-reviewer-2027-01-01` (8 GB RTX 4060 laptop absent and the
+  request forbids a desktop run - environment; request side verified, gate-swarm-laptop OK,
+  check-docs exit 0); zimage-native `port-gaps` (decide-fate, preflight unclassified
+  2026-12-14, work handed to iimage). No repair.
+- **The 00:44 local-llm-lab round is still live** (disjoint repo, left alone):
+  `muse-glimmer-true8gb-quantization-improvement` claimed 00:44:51, heartbeat alive (elapsed
+  4,547 s), driver pid 4432, budget 240 min. The `omp-fleet-round` task is Running with it
+  (IgnoreNew drops new ticks and no skip is logged), so no fleet round runs until it ends -
+  harness-lab's pending rows wait for it. Nothing in the fleet is blocked by this cycle.
+- **Queued one fresh row** from HARNESS-NEWS-2027-01-02 ranked shortlist 1 (TrustContrast,
+  arXiv 2612.50113): `the-spec-checker-accepts-a-clean-fixture` (feature, small, 45 min,
+  origin market). Commits `739b54a2` (row) + `bc4f643c` (gate), pushed `204a9970..bc4f643c`.
+  - Contract: `tools/fixtures/good-skills/{good-alpha,good-beta}/SKILL.md` (valid skills the
+    checker accepts: exit 0, checked >= 2, errors empty); a clean-fixture arm in
+    `tools/protocol-check.ps1` (Pass 'spec checker accepts the clean fixture (<n> skills,
+    0 errors)'; Fail 'spec checker REJECTED the clean fixture: ...'; Fail 'no must-allow
+    fixture: ...' when absent) beside the bad-fixture arm; gate
+    `tools/gate-spec-clean-fixture.py` (5 FAIL at base) which builds a throwaway repo and
+    requires protocol-check green on a clean fixture, red on a corrupted copy (name !=
+    directory) with -SpecRoot clean, and red on a missing fixture; evidence
+    `docs/evidence/the-spec-checker-accepts-a-clean-fixture.md`; check-docs exit 0.
+  - Satisfiability measured in a throwaway worktree with a reference implementation: gate
+    all PASS, exit 0; the worktree and branch were removed (nothing kept).
+  - Checks: check-task-set 137 rows ok, check-row-id-path OK (171 chars, limit 259),
+    check-docs ok.
+  - Preflight 02:04:11: **released** (FAIL: fixture tools/fixtures/good-skills holds
+    good-alpha and good-beta). harness-lab 2 pending of 137; the head row
+    `a-skill-name-is-unique-among-the-registered-roots` re-measured released at 02:04:08.
+- Left for Kevin: Q85, Q84, Q83, Q81, Q80, Q78, Q71, Q73, Q74, zimage-native `port-gaps`,
+  local-llm-lab laptop row. Next session: 01-02 shortlist items 3 (delivery gate for a
+  changed acceptance), 4 (harness-compare exposure/weighting), 5 (precedent list), 6, 7 are
+  unfiled; item 1 is this row. Cycle note: `docs/MANAGER-CYCLE-2027-01-02.md`.
