@@ -5,8 +5,37 @@ Started: 2027-01-02 01:12
 
 ## What this turn changed
 
+- tools/manager.py: approval_identity(repo, number, head) -> '<repo>#<number>@<head>';
+  record_merge_approval(root, repo, number, head, who, note='') writes docs/reviews/merge-approvals.json,
+  commits it via commit_path (pushes when a remote exists), idempotent on repeat (changed false);
+  approval_check(root, repo, number, current_head) -> {allowed, identity, reason} with exact match only,
+  drift refusal naming both approved and current identities, unapproved target named, no cross-repo/cross-number
+  match; CLI --approve-merge / --check-merge-approval (exit 1 on refusal, reason printed); offline
+  --selftest-approval printing the three fixture lines.
+- tools/manager-loop.ps1: held-PR paragraph of the brief names the approval identity rule and the two CLI verbs.
+- docs/LOOP-MANAGEMENT.md: new section "A merge approval is keyed to the pull request head it reviewed (2027-01-02)".
+- docs/evidence/merge-approval-identity.md: written (what changed + measurements).
+
 ## What was measured
+
+- python tools/gate-merge-approval-identity.py -> exit 0, all checks PASS (after fixing the evidence wording so
+  "approval identity" sat on one line; first run was 1 check failed on that substring).
+- python tools/manager.py --selftest-approval -> exit 0, prints fixture approval-identity / same-target-allowed /
+  drift-refusal lines.
+- python tools/check-docs.py --root . -> exit 0 (459 markdown files).
+- python tools/manager.py --selftest -> exit 0.
+- CLI in a throwaway git repo: --approve-merge kevinelong/harness-lab --pr 7 --head abc999 --text kevin -> exit 0
+  committed; repeat -> changed false exit 0; --check-merge-approval -> allowed true exit 0.
 
 ## Not done, and why
 
+- The HTTP surface does not call approval_check before a merge: the manager loop (an agent reading the brief)
+  merges through gh, so the brief carries the check. A programmatic merge gate would need a manager merge verb that
+  does not exist.
+
 ## What is now fragile
+
+- --check-merge-approval resolves REPO via ROOTS, then as a directory, then falls back to cwd, so an offline fixture
+  or a CLI run from inside the repository itself works; a typo'd repo name run from an unrelated directory would
+  check that directory's approvals rather than refusing. The repo field in the JSON record is compared exactly, so
+  the result is still a refusal naming the identity unless that directory's approvals file names the same repo slug.
