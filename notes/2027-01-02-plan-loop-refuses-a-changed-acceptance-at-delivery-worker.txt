@@ -1,0 +1,12 @@
+# The plan runner refuses by name at delivery when a row's acceptance changed while its session was in flight, instead of merging the delivered commit - plan-loop-refuses-a-changed-acceptance-at-delivery
+
+Task: plan-loop-refuses-a-changed-acceptance-at-delivery
+Started: 2027-01-02 08:44
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
