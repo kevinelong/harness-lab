@@ -5,8 +5,54 @@ Started: 2027-01-02 08:01
 
 ## What this turn changed
 
+- `tools/fixtures/changed-acceptance/Test-ChangedAcceptanceDelivery.ps1` (+ README.md): a fixture
+  that builds a throwaway task repo with one pending row (`fixture-row-midflight`, declares
+  `scripts/impl.txt`), runs ONE real round of the fleet's runner (devloop.json runner,
+  plan-loop/scripts/run-plan.ps1) with `-Resume` against a synthetic transcript and a stub session,
+  and has the stub session edit the row's acceptance on master and commit it while the session is
+  in flight. `-Expect observed` (default) asserts what the runner does today; `-Expect refused` is
+  the refusal shape the follow-up asks for.
+- `tools/gate-delivery-gate-acceptance.py` strengthened: runs the fixture observed mode, checks the
+  measured values (driver exit 0, delivered commit landed and done, neither acceptance gate run,
+  passes BEFORE / fails AFTER acceptance, edited acceptance survives on master, delivery re-check
+  control refuses naming both hashes), checks the evidence (Midcourse Sentinel numbers, exact
+  runner command, before/after acceptance hashes, verdict, follow-up row), and runs check-docs.
+- `docs/evidence/a-delivery-gate-for-a-changed-acceptance.md`: numbers, command, hashes, verdict.
+- Follow-up row filed: `docs/rows/plan-loop-refuses-a-changed-acceptance-at-delivery.json` (origin
+  worker, status pending) for the runner seat.
+
 ## What was measured
+
+- `powershell -NoProfile -ExecutionPolicy Bypass -File tools/fixtures/changed-acceptance/Test-ChangedAcceptanceDelivery.ps1`
+  -> exit 0, 17/17 checks, 9.6 s: the runner does NOT re-check the delivered commit against the
+  changed acceptance and does NOT refuse by name. `driver-exit: 0`, `delivered-impl-on-master: work`,
+  `master-row-status-after-round: done`, `driver-ran-gate-v1: no`, `driver-ran-gate-v2: no`,
+  `before-acceptance-exit-on-delivered-commit: 0`, `after-acceptance-exit-on-delivered-commit: 1`,
+  `master-row-acceptance-after-round: powershell -NoProfile -File scripts/gate-v2.ps1 must exit 0`.
+- Acceptance hashes: before `66bd1d24908475485f0699591a30bc77ecc8c94ef3ae9a90da4ca0e4c12695d6`,
+  after `9ac049e7f7068bd4014e08b7bbb63f71809b29fa36bc8d1cf0d7ed5ff1ad5e28`; row-file before
+  `9625bade6994f6860bf5ec5edd9c056fffff043612ec61fa3435d064d228ef52`.
+- Runner read: plan-loop commit d92f2c2, direct-merge runs only Test-Branch (-Test) at :3646; the
+  acceptance is read only on the PR path at :3974 from the `$task` claimed at :3251 before the
+  session; `-Resume` only resolves the transcript (:2163-2186) and checks the 25 MB cap (:2749,
+  :2759).
+- The same fixture with `-Expect refused` is red at base: 14 checks, 5 failed.
+- `python tools/gate-delivery-gate-acceptance.py` -> exit 0 (10.2 s); `python tools/check-docs.py
+  --root .` -> exit 0; `python tools/check-task-set.py --root .` -> ok;
+  `python tools/check-row-id-path.py --id plan-loop-refuses-a-changed-acceptance-at-delivery` -> OK
+  (192 chars).
 
 ## Not done, and why
 
+- The runner change itself (plan-loop/scripts/run-plan.ps1 and the iimage copy) is outside this
+  row's declared files; it is the follow-up row `plan-loop-refuses-a-changed-acceptance-at-delivery`
+  (Q85 in docs/QUESTIONS-2027-01-01.md is still open on where engine rows are queued).
+
 ## What is now fragile
+
+- The gate runs a real round of devloop.json's runner through a stub session (~10 s) and so depends
+  on the runner path existing on this host; if plan-loop is moved or the runner's -Resume/merge
+  behaviour changes shape, the fixture's observed-mode assertions will fail by name (and should be
+  updated with the behaviour).
+- The fixture's refused-mode assertions are the follow-up row's target; they fail until the runner
+  refuses changed acceptances at delivery.

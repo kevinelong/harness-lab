@@ -1,0 +1,15 @@
+{
+  "id": "plan-loop-refuses-a-changed-acceptance-at-delivery",
+  "title": "The plan runner refuses by name at delivery when a row's acceptance changed while its session was in flight, instead of merging the delivered commit",
+  "acceptance": "powershell -NoProfile -File tools/fixtures/changed-acceptance/Test-ChangedAcceptanceDelivery.ps1 -Expect refused must exit 0: a real round of the fleet's runner (devloop.json runner, C:/Users/kevin/plan-loop/scripts/run-plan.ps1, and the iimage copy per tools/check-engine-copies.ps1) against a fixture row whose acceptance is edited on master while its session is in flight (started with -Resume) refuses by name at delivery - the delivered commit does not land on master, the row is recorded blocked with a reason naming the acceptance change and both acceptance hashes, and no 'done' is recorded; docs/evidence/a-delivery-gate-for-a-changed-acceptance.md records the observed behaviour before and the refusal after; python tools/check-docs.py --root . must exit 0",
+  "note": "Runner-seat follow-up filed by a-delivery-gate-for-a-changed-acceptance (measured 2027-01-02 against plan-loop commit d92f2c2, C:/Users/kevin/plan-loop/scripts/run-plan.ps1, 4,806 lines): that row's fixture tools/fixtures/changed-acceptance/Test-ChangedAcceptanceDelivery.ps1 ran a real -Resume round and measured that the runner does NOT re-check the delivered commit against a changed acceptance and does NOT refuse by name - the direct-merge path runs only Test-Branch (-Test) at :3646, the acceptance command was never executed (no gate marker), master kept the edited acceptance and the delivered commit, which fails that acceptance (scripts/gate-v2.ps1 exit 1), landed and was recorded done (driver exit 0). The acceptance is read only at :3974 on the PR land path, from the $task object claimed at :3251 before the session, so even there a mid-flight edit is ignored. Midcourse Sentinel (arXiv 2612.50768): with Qwen2.5, early checks made withdrawal succeed 18 of 120 while a final delivery gate succeeded 74 of 120. The runner change itself belongs at the runner seat (C:/Users/kevin/plan-loop and the iimage copy; where engine rows are queued is open in docs/QUESTIONS-2027-01-01.md Q85 - plan-loop has no docs/rows), outside this repo's worktree; the harness-lab instrument is the fixture's -Expect refused arm (red at base now, 5 CHECK FAILED lines) and the evidence file. The refusal should compare the acceptance hash claimed before the session with the row's current acceptance hash at delivery and block the row with a reason naming both hashes, without executing the delivered commit's old acceptance in place of the new one.",
+  "files": [
+    "tools/fixtures/changed-acceptance/Test-ChangedAcceptanceDelivery.ps1",
+    "docs/evidence/a-delivery-gate-for-a-changed-acceptance.md"
+  ],
+  "kind": "feature",
+  "size": "medium",
+  "budget": 60,
+  "origin": "worker",
+  "status": "pending"
+}
