@@ -1,0 +1,17 @@
+{
+  "id": "merge-approval-identity",
+  "title": "A merge approval is keyed to the PR head it reviewed: manager.py records repo#number@head, refuses a drifted target by name, and proves the refusal offline",
+  "acceptance": "python tools/gate-merge-approval-identity.py must exit 0: tools/manager.py exposes approval_identity(repo, number, head) returning '<repo>#<number>@<head>', record_merge_approval(root, repo, number, head, who, note='') writing docs/reviews/merge-approvals.json, committing it and pushing when a remote exists, idempotent on repeat (changed false), and approval_check(root, repo, number, current_head) returning {allowed, identity, reason} that allows only an exact repo+number+head match, refuses a drifted head naming both the approved and current identities, refuses an unapproved target naming its identity, and never matches the same number in another repository or another number; CLI --approve-merge REPO --pr N --head SHA --text WHO and --check-merge-approval REPO --pr N --head SHA (exit 1 on refusal, printing the reason naming both identities); a narrow offline --selftest-approval printing the fixture lines 'fixture approval-identity:', 'fixture approval-drift-refusal:' and 'fixture approval-same-target-allowed:'; docs/LOOP-MANAGEMENT.md and the held-PR paragraph of tools/manager-loop.ps1's brief name the approval identity rule; docs/evidence/merge-approval-identity.md exists and names it; python tools/check-docs.py --root . exits 0; python tools/manager.py --selftest still exits 0",
+  "note": "Source: HARNESS-NEWS-2027-01-01 ranked shortlist 3, arXiv 2612.50241 'XTwin' (submitted 2026-12-31T11:00Z): duplicate irreversible side effects and TOCTOU target drift across timeouts, crashes and human approvals, fixed by keying side effects to an approval identity so a drifted target cannot execute; Forescape arXiv 2612.50913 (17:06Z) adds that approval without downstream consequences is not oversight. Our manager's merge of a held PR is authorised by row state alone (tools/manager-loop.ps1 brief lines 269-275); the memo signature already names held PRs as repo#number@head (memo_signature, tools/manager.py:599, gate-manager-memo-identity.py), so the identity form is established - what is missing is a recorded approval at that identity and a check that refuses when the PR head moves between review and merge. Contract mirror: comment() (tools/manager.py:1320) writes one file, commits exactly that path with commit_path (retry on index.lock), pushes with push_trunk and says whether the push reached the branch; the approval record follows the same shape. Nuance from the news: XTwin's numbers are self-reported (1,200 fault-injection trials, single author, no independent replication), so the row builds the drift refusal our own surface can measure, not a claim imported from the paper.",
+  "files": [
+    "tools/manager.py",
+    "tools/manager-loop.ps1",
+    "docs/LOOP-MANAGEMENT.md",
+    "tools/gate-merge-approval-identity.py",
+    "docs/evidence/merge-approval-identity.md"
+  ],
+  "kind": "feature",
+  "size": "small",
+  "budget": 45,
+  "origin": "market"
+}
