@@ -5,8 +5,35 @@ Started: 2027-01-02 05:14
 
 ## What this turn changed
 
+- Added `tools/note-fields.py`: parses a worker note preamble into `{row, title, started}` -
+  row from a `Task:`/`Row:`/`Task id:` line or an H1 `# title - <row-id>` suffix (hyphen, en
+  or em dash), started from `Started:`/`Started at:`/`Start:`, title from the H1 with the
+  suffix stripped; any order, case-insensitive field names, preamble only (before `## `).
+  The field line and H1 suffix disagreeing, two disagreeing field lines, missing fields and
+  a missing file refuse with exit 1 naming the ids/file. CLI `--note FILE [--json]` and
+  `--selftest`.
+- Wrote `docs/evidence/a-note-header-parses-the-same-under-field-rewrites.md` with the
+  arXiv 2612.51150 source and the measurements.
+
 ## What was measured
+
+- At base `tools/note-fields.py` was absent, so the gate failed at its first check.
+- `python tools/gate-note-field-invariance.py` -> exit 0 (0.7 s): 5 rewrites of the fixture
+  note (canonical, reordered, `Row:`/`Started at:`, `Task id:`/`Start:`, title-only row) all
+  parse to the same `{row, title, started}`; disagreeing `Task:` vs H1 suffix exits non-zero
+  naming both ids; `--selftest` exit 0 (8 variants plus refusal/missing-field checks);
+  `python tools/check-docs.py --root .` -> exit 0 (471 markdown files).
+- This turn's note itself parses: row `a-note-header-parses-the-same-under-field-rewrites`,
+  started `2027-01-02 05:14`, title without the row-id suffix.
 
 ## Not done, and why
 
+Nothing in the row's acceptance is left. The seeded gate and fixture were already present
+on the branch and were not modified.
+
 ## What is now fragile
+
+- The H1 suffix detector takes the trailing ` - <slug>` token as a row id; an H1 whose title
+  legitimately ends in ` - <slug>` with no intended row suffix would be read as a row.
+- Parsing stops at the first `## ` heading; a worker note that puts its header fields after
+  a section heading would read as missing fields.
