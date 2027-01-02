@@ -494,3 +494,31 @@ CYCLE-PART `2027-01-02`; sections are appended under 40 lines each.
 - Left for Kevin: Q87, Q86, Q85, Q84, Q83, Q81, Q80, Q78, Q71, Q73, Q74, zimage-native
   `port-gaps`, local-llm-lab laptop row. Next tick: re-measure the commit gate once the
   local-llm-lab round releases llama-server. Cycle note: this section.
+
+## Cycle 11:45 - STOP CONDITION
+
+- **Stop condition tripped: commit headroom 0.99-1.13 GiB** (11:45:33: Commit Limit 77.28 GiB,
+  Committed 76.29 GiB; 11:46:02 re-measure: 76.15 GiB -> 1.13 GiB free; gate 4 GiB).
+  Free physical 18.56-18.71 GiB (gate 6 GiB OK). Per contract: no merge, no repair, no row
+  queued; cycle stopped and reported. Brief had no held or review PRs; `gh pr list --state
+  open` returned `[]` on harness-lab, local-llm-lab, iimage, plan-loop, swarm-lab, zimage-native
+  (diagram-bench unreadable - frozen tree, Q71).
+- **Cause is the live local-llm-lab round, not a wedged card**: `llama-server` pid 94520
+  resident, 10,241 MiB working set, started 11:04:22; nvidia-smi answered twice 5 s apart
+  (24 % / 10310 MiB, 26 % / 10310 MiB of 12227). Round `modulator-pathguide-harness-ablation`
+  (long, owner w1) started 10:59:51, driver pid 13252 alive (published in
+  `C:\Users\kevin\local-llm-lab\logs\run-plan.pid`), heartbeat elapsed 2,754 s, 180 min budget.
+  Left running; WSL: no running distributions; logs/manager.pid 89564 is this launch.
+- Ledger read via plan-status.ps1 (`-Main main`): local-llm-lab pending 1 | running 1 | done 74 |
+  blocked 2 of 78 - `next: nothing claimable - every pending task shares a file with a running
+  task`. Blocked: `laptop-swarm-single-vs-planner-reviewer-2027-01-01` (environment: needs the
+  8 GB laptop, not this desktop) and `muse-glimmer-true8gb-quantization-improvement` (measured
+  result, commit ff1e1d5bc7). Neither a checker defect.
+- **Recorded, not acted on**: the brief's fleet table and the ledger show local-llm-lab blocked
+  3 -> 2 and pending 0 -> 1 since the 11:15 reading (`unsloth-fork-1226-1225-build-and-two-runs`
+  now pending, not blocked; Q87 sanction status unchecked this cycle). harness-lab: pending 0 |
+  blocked 1 of 145 (Q86 runner-seat row); zimage-native `port-gaps` decide-fate.
+- Left for Kevin: Q87, Q86, Q85, Q84, Q83, Q81, Q80, Q78, Q71, Q73, Q74, zimage-native
+  `port-gaps`, local-llm-lab laptop row. Next tick: re-measure the commit gate once the round
+  releases llama-server (same stop as 11:15 - the round has held it for two cycles now).
+  Cycle note: this section.
