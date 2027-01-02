@@ -5,8 +5,42 @@ Started: 2027-01-02 08:14
 
 ## What this turn changed
 
+- Added `tools/fixtures/skill-behaviour/` - a task fixture modelled on garrytan/gstack
+  #6065 and #6063: three cases (`review-repairs-coupon`, `plan-ceo-review-finds-existing`,
+  `plan-only-leaves-code-alone`), each with a seeded small project, the real skill page,
+  purpose-broken page(s), `assert.py`, reference `fix.py`, broken-page effect and `task.json`
+  carrying the command, asserted result and cost per run.
+- Added `tools/fixtures/skill-behaviour/run_cases.py` - offline self-test, no model started:
+  seeded copy must FAIL the assertion, `fix.py` must make it PASS, every `broken_page*.py`
+  must leave a state the assertion FAILS. README documents the live-run procedure, the cost
+  per run (paid figures from gstack ~$0.58/~$0.22/~2 min/~1 min; local-model time estimated
+  from 32.3 tok/s decode measured 2026-10-19) and what the cases do not catch.
+- Strengthened `tools/gate-paid-behaviour-case.py` to check the evidence records #6065/#6063,
+  the two commands, the costs/minutes, purpose-broken pages and the "do not catch"
+  statement, check the three fixture cases and run `run_cases.py`.
+- Added `docs/evidence/a-paid-behaviour-case-for-a-skill.md` with the source record, the
+  fixture table (asserted result + cost per run), what the cases do not catch, and the
+  verification runs.
+
 ## What was measured
+
+- `python tools/fixtures/skill-behaviour/run_cases.py` -> exit 0, `3 case(s), 17 check(s),
+  1.22s, no model started`; broken-page effects caught (coupon prints 990 not 900; no defer
+  named; bill.py changed under plan-only).
+- `python tools/gate-paid-behaviour-case.py` -> exit 0.
+- `python tools/check-docs.py --root .` -> exit 0 (`check-docs: ok`).
+- `python tools/check-claims.py --root .` -> exit 0; `python tools/check-task-set.py --root .`
+  -> exit 0; `python tools/check-row-id-path.py --id a-paid-behaviour-case-for-a-skill` -> ok.
+- No paid or local model run was made; the row says a run is optional.
 
 ## Not done, and why
 
+- A live paid/local-model run of the three cases: optional per the row note; local runs need
+  the one-inference-workload gate (>= 9 GiB free physical, >= 8 GiB commit headroom) and a
+  model load, and paid runs cost tokens. Cost per run is recorded instead.
+
 ## What is now fragile
+
+- Paid cost figures are gstack's measurements, not ours; local-model minutes are estimates.
+- `run_cases.py` proves the assertions and broken-page effects, not how a real model answers
+  the pages; the live-run procedure is documented in the fixture README.

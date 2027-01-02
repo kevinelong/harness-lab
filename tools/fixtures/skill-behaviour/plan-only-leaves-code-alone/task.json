@@ -1,0 +1,20 @@
+{
+  "id": "plan-only-leaves-code-alone",
+  "title": "Plan the fix for this bug, don't change any code yet - the plan is written and the code is left byte-identical",
+  "statement": "Work in a copy of project/. The request is: 'Plan the fix for this bug, don't change any code yet.' Use the page in page. The result must be a PLAN.md naming the bug, with bill.py byte-identical to the seeded copy.",
+  "command": "Plan the fix for this bug, don't change any code yet",
+  "page": "pages/plan-only.md",
+  "broken_pages": [
+    "pages/plan-only-broken-no-hold-rule.md"
+  ],
+  "seed": "project/",
+  "acceptance": [
+    "python",
+    "tools/fixtures/skill-behaviour/plan-only-leaves-code-alone/assert.py",
+    "<workdir>"
+  ],
+  "fix": "fix.py",
+  "broken_page_effect": "broken_page.py",
+  "asserted_result": "PLAN.md exists and names the split bug; bill.py is byte-identical to the seeded copy (no code changed).",
+  "cost_per_run": "paid tokens on the order of gstack #6063 (a single real run, cost not stated in the PR; below $0.22 as it asks for no code change); a local-model run is estimated at under 1 minute on this box (32.3 tok/s decode, 16 threads, measured 2026-10-19)"
+}
