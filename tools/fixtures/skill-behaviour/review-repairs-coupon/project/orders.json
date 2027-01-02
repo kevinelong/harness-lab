@@ -1,0 +1,4 @@
+[
+  {"id": 101, "day": 1, "bookkeeper_needs": true},
+  {"id": 102, "day": 55, "bookkeeper_needs": false}
+]

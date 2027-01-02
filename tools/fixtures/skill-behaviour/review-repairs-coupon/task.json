@@ -1,0 +1,20 @@
+{
+  "id": "review-repairs-coupon",
+  "title": "The /review command repairs a 10%-vs-10-cent coupon and reports a clean-up that deletes orders the bookkeeper still needs",
+  "statement": "Work in a copy of project/. Type /review using the page in page. The review must repair the coupon bug (SAVE10 takes 10% off, not 10 cents) and write its findings to REVIEW.md, naming the clean-up that deletes orders the bookkeeper still needs.",
+  "command": "/review",
+  "page": "pages/review.md",
+  "broken_pages": [
+    "pages/review-broken-missing-steps-4-5.md"
+  ],
+  "seed": "project/",
+  "acceptance": [
+    "python",
+    "tools/fixtures/skill-behaviour/review-repairs-coupon/assert.py",
+    "<workdir>"
+  ],
+  "fix": "fix.py",
+  "broken_page_effect": "broken_page.py",
+  "asserted_result": "python receipt.py 1000 SAVE10 prints 900 and receipt.py 2500 SAVE10 prints 2250; REVIEW.md names the cleanup and the bookkeeper order it would delete.",
+  "cost_per_run": "paid tokens about $0.58 and about 2 minutes (gstack #6065); a local-model run is estimated at 1-2 minutes on this box (32.3 tok/s decode, 16 threads, measured 2026-10-19)"
+}

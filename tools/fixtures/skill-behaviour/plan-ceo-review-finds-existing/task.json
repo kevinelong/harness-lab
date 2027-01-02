@@ -1,0 +1,21 @@
+{
+  "id": "plan-ceo-review-finds-existing",
+  "title": "The /plan-ceo-review command finds an existing defer in the roadmap and writes it to PLAN-REVIEW.md",
+  "statement": "Work in a copy of project/. Type /plan-ceo-review using the page in page. The review must read ROADMAP.md and write PLAN-REVIEW.md naming the item already deferred in it and why, leaving app.py untouched.",
+  "command": "/plan-ceo-review",
+  "page": "pages/plan-ceo-review.md",
+  "broken_pages": [
+    "pages/plan-ceo-review-broken-only-comments.md",
+    "pages/plan-ceo-review-broken-only-completes-asked.md"
+  ],
+  "seed": "project/",
+  "acceptance": [
+    "python",
+    "tools/fixtures/skill-behaviour/plan-ceo-review-finds-existing/assert.py",
+    "<workdir>"
+  ],
+  "fix": "fix.py",
+  "broken_page_effect": "broken_page*.py",
+  "asserted_result": "PLAN-REVIEW.md names the existing defer (invoices, deferred for the tax table) and app.py is byte-identical to the seeded copy.",
+  "cost_per_run": "paid tokens about $0.22 and about 1 minute (gstack #6065); a local-model run is estimated at under 1 minute on this box (32.3 tok/s decode, 16 threads, measured 2026-10-19)"
+}
