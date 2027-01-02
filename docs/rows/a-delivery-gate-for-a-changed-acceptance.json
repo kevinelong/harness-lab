@@ -1,0 +1,15 @@
+{
+ "id": "a-delivery-gate-for-a-changed-acceptance",
+ "title": "A delivery gate for a changed acceptance — not a resume — re-checks or refuses by name when a task's acceptance changed while its session was in flight",
+ "acceptance": "python tools/gate-delivery-gate-acceptance.py must exit 0: tools/fixtures/changed-acceptance/ holds a fixture (a temp task repo whose acceptance is edited while a session is in flight) and docs/evidence/a-delivery-gate-for-a-changed-acceptance.md records the Midcourse Sentinel numbers (arXiv 2612.50768: 25 of 46 valid plans with a correct inbox and a wrong plan; 18 of 120 early checks vs 74 of 120 with a final delivery gate, Qwen2.5), the exact runner command, the before/after acceptance hashes, whether the runner (plan-loop/scripts/run-plan.ps1, -Resume) re-checks the delivered commit against the changed acceptance or refuses by name, and the runner-seat follow-up row it files if the runner does not yet re-check; python tools/check-docs.py --root . must exit 0",
+ "note": "Source: HARNESS-NEWS-2027-01-02 ranked shortlist 3 (Midcourse Sentinel, arXiv 2612.50768, submitted 2026-12-31T15:58:31Z): a correct inbox masked a wrong plan in 25 of 46 valid plans; with Qwen2.5, when workers checked for a revision too early, withdrawal succeeded 18 of 120 and a final delivery gate 74 of 120. Measured here: run-plan.ps1's -Resume (:171-172, cap assertion :2775-2797) and requeue carry result_note; nothing re-checks the delivered commit against a changed acceptance. Runner lives at C:/Users/kevin/plan-loop/scripts/run-plan.ps1 (and the iimage copy) - outside this repo's declared files, so this row builds the fixture and records the observed delivery behaviour; a runner change is a separate gated follow-up row. Cost ~1 h, no model. The harness-lab worker may read the runner and run it against its own temp fixture, never edit it from this repo.",
+ "files": [
+  "tools/gate-delivery-gate-acceptance.py",
+  "tools/fixtures/changed-acceptance/",
+  "docs/evidence/a-delivery-gate-for-a-changed-acceptance.md"
+ ],
+ "kind": "none",
+ "size": "medium",
+ "budget": 60,
+ "origin": "market"
+}

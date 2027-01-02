@@ -1,0 +1,15 @@
+{
+ "id": "a-paid-behaviour-case-for-a-skill",
+ "title": "A skill's behaviour is tested by a paid case that types the command into a small project and asserts the result, beside the static spec check",
+ "acceptance": "python tools/gate-paid-behaviour-case.py must exit 0: docs/evidence/a-paid-behaviour-case-for-a-skill.md records garrytan/gstack #6065 and #6063 (two release-gate cases: /review repairs a 10%-vs-10-cent coupon; /plan-ceo-review finds an existing defer; about $0.58 and $0.22, about 2 and 1 minutes; tried on purpose-broken pages they fail; the PR's statement of what they do not catch), names the harness-lab task fixture it adds under tools/fixtures/skill-behaviour/ with the asserted result and the cost per run (local-model time or paid tokens), and python tools/check-docs.py --root . must exit 0",
+ "note": "Source: HARNESS-NEWS-2027-01-02 ranked shortlist 7 (garrytan/gstack #6065 2027-01-02T08:59:06Z, #6063 07:54:32Z). Our instruments for skills are static (check-skills-spec.py, trigger check); harness-compare.py already types a task into harnesses. Cost: paid tokens or local-model time; the fixture and its expected outcome are the deliverable, a run is optional and must respect the one-inference-workload rule (>= 9 GiB free physical, >= 8 GiB commit before any load) if a local model is used. Record what the case does not catch, as gstack does.",
+ "files": [
+  "tools/gate-paid-behaviour-case.py",
+  "tools/fixtures/skill-behaviour/",
+  "docs/evidence/a-paid-behaviour-case-for-a-skill.md"
+ ],
+ "kind": "none",
+ "size": "medium",
+ "budget": 60,
+ "origin": "market"
+}
