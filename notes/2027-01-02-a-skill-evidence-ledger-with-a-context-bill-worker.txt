@@ -5,8 +5,28 @@ Started: 2027-01-02 04:29
 
 ## What this turn changed
 
+- Added tools/skill-evidence.py: registered_skills(config_path) (reads skills.customDirectories
+  via tools/check-skills-spec.py's read_custom_directories imported by path; ValueError naming
+  the key when absent and the directory when missing), token_estimate(text) (chars/4, band
+  60%-140%), ledger_text(skills, evidence, now), check_ledger(text, skills, evidence), and the
+  --write/--check CLI with --config/--evidence/--json.
+- Generated docs/SKILL-EVIDENCE.md for this machine's registered skills.
+- Added docs/evidence/a-skill-evidence-ledger-with-a-context-bill.md with the measured totals.
+- Fixed the gate fixture: nested/inner/SKILL.md was created under the temp base instead of the
+  configured root-a, so no configured-root scan could find it; moved it under root-a.
+
 ## What was measured
+
+- 45 registered skills: 19 (anthropic-skills), 25 (agent-skills), 1 (~/.omp/skills).
+- Total 157,857 tokens (band 94,714-221,000); all untested; largest claude-api 25,845.
+- python tools/skill-evidence.py --check docs/SKILL-EVIDENCE.md -> ok, exit 0.
+- python tools/gate-skill-evidence-ledger.py -> all PASS, exit 0.
+- python tools/check-docs.py --root . -> ok, exit 0.
 
 ## Not done, and why
 
+- No per-skill evidence recorded (no evidence JSON exists yet); rows default to untested.
+
 ## What is now fragile
+
+- Ledger rows go stale when any registered SKILL.md changes; rerun --write then --check.

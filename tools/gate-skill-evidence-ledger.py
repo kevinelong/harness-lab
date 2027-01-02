@@ -90,8 +90,8 @@ def fixture(base):
     skill(r1, 'alpha', 800)
     skill(r1, 'beta', 400)
     skill(r2, 'gamma', 1200)
-    os.makedirs(os.path.join(base, 'nested', 'inner'), exist_ok=True)
-    with open(os.path.join(base, 'nested', 'inner', 'SKILL.md'), 'w', encoding='utf-8') as fh:
+    os.makedirs(os.path.join(r1, 'nested', 'inner'), exist_ok=True)
+    with open(os.path.join(r1, 'nested', 'inner', 'SKILL.md'), 'w', encoding='utf-8') as fh:
         fh.write('---\nname: inner\ndescription: Use when testing inner.\n---\n\nbody\n')
     cfg = os.path.join(base, 'config.yml')
     with open(cfg, 'w', encoding='utf-8') as fh:
