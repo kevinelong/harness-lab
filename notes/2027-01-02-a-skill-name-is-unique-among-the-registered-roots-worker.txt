@@ -1,0 +1,12 @@
+# check-skills-spec.py flags a duplicate skill name across roots and scans only the registered roots (--registered, --config) from config.yml - a-skill-name-is-unique-among-the-registered-roots
+
+Task: a-skill-name-is-unique-among-the-registered-roots
+Started: 2027-01-02 02:59
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
