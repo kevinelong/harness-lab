@@ -266,7 +266,11 @@ $blockedText
 
 WHAT TO DO: exactly one cycle, in this order of value:
 1. A held pull request whose body shows both `Gate result: exit 0` and `Acceptance result: exit 0`, that changes no
-   visibility, licence or AGENTS.md -> review it, merge it, record what you checked. A release version bump written by
+   visibility, licence or AGENTS.md -> review it, record the approval at the PR head's approval identity
+   (`python tools/manager.py --approve-merge <repo> --pr <n> --head <sha> --text <who>`, keyed to
+   `<repo>#<number>@<head>`), check it with `python tools/manager.py --check-merge-approval <repo> --pr <n> --head
+   <sha>` which refuses a drifted head by naming both the approved and current identities, and only then merge it and
+   record what you checked. A release version bump written by
    the driver IS allowed (Kevin's word, 2026-12-14) when the bump matches the version rule (minor for a feature, patch
    for a fix) and every surface agrees (Cargo.toml, Cargo.lock, README.md, version.py): name the old and new version in
    the note. Anything else held: leave it and say why in the note. A plan pull request awaiting review (not held) is for

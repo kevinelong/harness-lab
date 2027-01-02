@@ -1492,6 +1492,173 @@ def add_row(root, body, who):
     return 200, answer
 
 
+# --- merge approvals: the approval is keyed to the pull request head it reviewed (2027-01-02) -----------------------
+#
+# Source: HARNESS-NEWS-2027-01-01 shortlist 3, arXiv 2612.50241 "XTwin": duplicate irreversible side effects and TOCTOU
+# target drift across timeouts, crashes and human approvals are fixed by keying a side effect to an approval identity
+# so a drifted target cannot execute. The manager may merge a held pull request, but that authorisation was keyed to
+# row state alone and nothing tied it to the head SHA the manager actually reviewed. The memo signature already names
+# held PRs as repo#number@head (memo_signature above), so the identity form is established; a recorded approval at that
+# identity and a check against the current head close the gap.
+
+MERGE_APPROVALS_REL = 'docs/reviews/merge-approvals.json'
+
+
+def approval_identity(repo, number, head):
+    """The identity a merge approval is keyed to: '<repo>#<number>@<head>'."""
+    return '%s#%s@%s' % (str(repo or '').strip(),
+                         str(number if number is not None else '').strip(),
+                         str(head or '').strip())
+
+
+def load_merge_approvals(root):
+    """Every recorded merge approval in a repository; a missing or malformed file is an empty list."""
+    path = os.path.join(root, *MERGE_APPROVALS_REL.split('/'))
+    try:
+        with open(path, encoding='utf-8') as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return []
+    items = data.get('approvals') if isinstance(data, dict) else data
+    if not isinstance(items, list):
+        return []
+    return [item for item in items if isinstance(item, dict)]
+
+
+def _approval_number(value):
+    return str(value if value is not None else '').strip()
+
+
+def _approval_matches(record, repo, number, head):
+    return (str(record.get('repo') or '') == str(repo or '').strip()
+            and _approval_number(record.get('number')) == _approval_number(number)
+            and str(record.get('head') or '') == str(head or '').strip())
+
+
+def record_merge_approval(root, repo, number, head, who, note=''):
+    """Record one merge approval at approval_identity(repo, number, head); idempotent on a repeat.
+
+    Writes docs/reviews/merge-approvals.json, commits exactly that path and pushes when a remote exists. A repeat of
+    the same repo+number+head returns changed False and writes nothing, so a retrying caller is safe.
+    """
+    repo = str(repo or '').strip()
+    number = _approval_number(number)
+    head = str(head or '').strip()
+    if not repo or not number or not head:
+        return {'ok': False, 'error': 'refused: a merge approval needs a repo, a pull request number and a head SHA'}
+    identity = approval_identity(repo, number, head)
+    records = load_merge_approvals(root)
+    if any(_approval_matches(r, repo, number, head) for r in records):
+        return {'ok': True, 'changed': False, 'identity': identity, 'path': MERGE_APPROVALS_REL,
+                'note': 'already approved at %s' % identity}
+    stamp = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
+    records.append({'identity': identity, 'repo': repo, 'number': number, 'head': head,
+                    'who': str(who or ''), 'note': str(note or ''), 'at': stamp})
+    path = os.path.join(root, *MERGE_APPROVALS_REL.split('/'))
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+    except OSError as e:
+        return {'ok': False, 'error': 'this repository has no docs/reviews and it cannot be made (%s)' % e}
+    tmp = path + '.tmp'
+    try:
+        with open(tmp, 'w', encoding='utf-8', newline='\n') as fh:
+            json.dump({'approvals': records}, fh, indent=2, ensure_ascii=False)
+            fh.write('\n')
+        os.replace(tmp, path)
+    except OSError as e:
+        return {'ok': False, 'error': 'the approval was not written: %s' % e}
+    result = commit_path(root, MERGE_APPROVALS_REL,
+                         'manager: approve merge of %s by %s' % (identity, who or 'unknown'))
+    if result.get('fatal'):
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+        return {'ok': False, 'error': result.get('error') or ('could not commit %s' % MERGE_APPROVALS_REL)}
+    answer = {'ok': True, 'changed': True, 'identity': identity, 'path': MERGE_APPROVALS_REL,
+              'committed': bool(result.get('committed'))}
+    if result.get('committed'):
+        answer['commit'] = result['commit']
+        answer['pushed'] = bool(result.get('pushed'))
+        if not answer['pushed']:
+            answer['push_note'] = result.get('push_note')
+    else:
+        answer['commit_note'] = result.get('commit_note')
+    return answer
+
+
+def approval_check(root, repo, number, current_head):
+    """Whether a held pull request at current_head may be merged: only an exact repo+number+head approval allows it.
+
+    Returns {allowed, identity, reason}. A drifted head is refused with both the approved identity and the current one
+    named; an unapproved target is refused with its own identity named; another repository's or another number's
+    approval never matches.
+    """
+    identity = approval_identity(repo, number, current_head)
+    records = load_merge_approvals(root)
+    exact = [r for r in records if _approval_matches(r, repo, number, current_head)]
+    if exact:
+        who = exact[-1].get('who') or 'unknown'
+        return {'allowed': True, 'identity': identity, 'reason': 'approved at %s by %s' % (identity, who)}
+    same_target = [r for r in records
+                   if str(r.get('repo') or '') == str(repo or '').strip()
+                   and _approval_number(r.get('number')) == _approval_number(number)]
+    if same_target:
+        last = same_target[-1]
+        approved = approval_identity(last.get('repo'), last.get('number'), last.get('head'))
+        return {'allowed': False, 'identity': identity,
+                'reason': 'refused: merge approval is for %s, but the current target is %s (the head drifted)'
+                          % (approved, identity)}
+    return {'allowed': False, 'identity': identity,
+            'reason': 'refused: no merge approval recorded for %s' % identity}
+
+
+def _merge_repo_root(name):
+    """Resolve a CLI repository argument the way --say does, falling back to cwd for an offline fixture call."""
+    root = ROOTS.get(name) or (name if os.path.isdir(name) else None)
+    return root or os.getcwd()
+
+
+def selftest_approval():
+    """Offline fixture: same target allowed, drifted head refused naming both identities, no cross-matches."""
+    clear_git_fixture_env()
+    d = tempfile.mkdtemp(prefix='merge-approval-selftest-')
+    try:
+        subprocess.run(['git', 'init', '-q', d], capture_output=True, text=True)
+        subprocess.run(['git', '-C', d, 'config', 'user.email', 'selftest@example.invalid'], capture_output=True, text=True)
+        subprocess.run(['git', '-C', d, 'config', 'user.name', 'selftest'], capture_output=True, text=True)
+        subprocess.run(['git', '-C', d, 'config', 'commit.gpgsign', 'false'], capture_output=True, text=True)
+        with open(os.path.join(d, 'README.md'), 'w', encoding='utf-8') as fh:
+            fh.write('fixture\n')
+        subprocess.run(['git', '-C', d, 'add', 'README.md'], capture_output=True, text=True)
+        subprocess.run(['git', '-C', d, 'commit', '-q', '-m', 'fixture'], capture_output=True, text=True)
+        ok = True
+        ident = approval_identity('kevinelong/harness-lab', 12, 'aaa111')
+        print('fixture approval-identity: %s' % ident)
+        ok = ok and ident == 'kevinelong/harness-lab#12@aaa111'
+        rec = record_merge_approval(d, 'kevinelong/harness-lab', 12, 'aaa111', who='manager', note='selftest')
+        again = record_merge_approval(d, 'kevinelong/harness-lab', 12, 'aaa111', who='manager', note='selftest')
+        ok = ok and rec.get('ok') is True and rec.get('changed') is True and again.get('changed') is False
+        same = approval_check(d, 'kevinelong/harness-lab', 12, 'aaa111')
+        print('fixture approval-same-target-allowed: %s' % same.get('reason'))
+        ok = ok and same.get('allowed') is True and same.get('identity') == ident
+        drift = approval_check(d, 'kevinelong/harness-lab', 12, 'bbb222')
+        print('fixture approval-drift-refusal: %s' % drift.get('reason'))
+        reason = drift.get('reason') or ''
+        ok = ok and drift.get('allowed') is False \
+            and 'kevinelong/harness-lab#12@aaa111' in reason \
+            and 'kevinelong/harness-lab#12@bbb222' in reason
+        other_repo = approval_check(d, 'kevinelong/other', 12, 'aaa111')
+        other_num = approval_check(d, 'kevinelong/harness-lab', 13, 'aaa111')
+        ok = ok and other_repo.get('allowed') is False and other_num.get('allowed') is False
+        unapproved = approval_check(d, 'kevinelong/harness-lab', 14, 'aaa111')
+        ok = ok and unapproved.get('allowed') is False \
+            and 'kevinelong/harness-lab#14@aaa111' in (unapproved.get('reason') or '')
+        return 0 if ok else 1
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
 # --- project control: read model, attention state, messages and questions (2026-12-19) -----------------------------
 #
 # Phase 0 and Phase 1 of docs/PROJECT-CONTROL-UX-PLAN-2026-12-19.md. This is an extension of the same manager
@@ -3575,6 +3742,8 @@ def main():
     ap = argparse.ArgumentParser(description='The manager: six verbs over the loop ledgers, per-device tokens.')
     ap.add_argument('--serve', action='store_true')
     ap.add_argument('--selftest', action='store_true')
+    ap.add_argument('--selftest-approval', action='store_true',
+                    help='offline fixture for merge approvals: identity, drift refusal, same-target allowed')
     ap.add_argument('--host', default='127.0.0.1')
     ap.add_argument('--port', type=int, default=8765)
     ap.add_argument('--issue', metavar='DEVICE', help='mint a token for one device; the value is printed once')
@@ -3591,7 +3760,13 @@ def main():
     ap.add_argument('--drain-control', metavar='REPO',
                     help='apply queued room messages and unanswered questions as committed comments (repo name or path)')
     ap.add_argument('--unblock', metavar='REPO', help='the desk unblock: re-queues a blocked row whose acceptance is green at the clean trunk, audited, no token')
-    ap.add_argument('--text', default=None, help='with --say or --unblock: the message or note (otherwise it is read from stdin)')
+    ap.add_argument('--text', default=None, help='with --say, --unblock or --approve-merge: the message, note or approver (otherwise stdin)')
+    ap.add_argument('--approve-merge', metavar='REPO',
+                    help='record a merge approval keyed to repo#number@head (with --pr, --head, --text WHO)')
+    ap.add_argument('--check-merge-approval', metavar='REPO',
+                    help='check whether the current head of a pull request has a matching merge approval')
+    ap.add_argument('--pr', default=None, help='with --approve-merge or --check-merge-approval: the pull request number')
+    ap.add_argument('--head', default=None, help='with --approve-merge or --check-merge-approval: the pull request head SHA')
     ap.add_argument('--row', default=None, help='with --say or --unblock: the row the message or write is about')
     ap.add_argument('--status', action='store_true', help='the desk view: the same read-only report, no HTTP and no token')
     ap.add_argument('--json', action='store_true', help='with --status: the structure, for a script or a notifier')
@@ -3601,6 +3776,25 @@ def main():
     a = ap.parse_args()
     if a.selftest:
         sys.exit(selftest())
+    if a.selftest_approval:
+        sys.exit(selftest_approval())
+    if a.approve_merge:
+        if not a.pr or not a.head:
+            sys.exit('--approve-merge needs --pr N --head SHA')
+        root = _merge_repo_root(a.approve_merge)
+        who = a.text if a.text else 'desk/' + (os.environ.get('USERNAME') or os.environ.get('USER') or 'person')
+        answer = record_merge_approval(root, a.approve_merge, a.pr, a.head, who, note=a.row or '')
+        print(json.dumps(answer))
+        sys.exit(0 if answer.get('ok') else 1)
+    if a.check_merge_approval:
+        if not a.pr or not a.head:
+            sys.exit('--check-merge-approval needs --pr N --head SHA')
+        root = _merge_repo_root(a.check_merge_approval)
+        answer = approval_check(root, a.check_merge_approval, a.pr, a.head)
+        print(json.dumps(answer))
+        if not answer.get('allowed'):
+            sys.stderr.write('%s\n' % answer.get('reason'))
+        sys.exit(0 if answer.get('allowed') else 1)
     if a.memo:
         sys.exit(memo_cli(a.memo))
     if a.nightly_triage:

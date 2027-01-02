@@ -569,6 +569,32 @@ suite to 104/104 - a check list that is red on master cannot guard anything.
 **Why it matters more than the number:** this is the third red-but-unnoticed artefact today after the audit's method and the
 `-FrozenTests` default. Our own instruments are not covered by the gates they serve.
 
+## A merge approval is keyed to the pull request head it reviewed (2027-01-02)
+
+Source: HARNESS-NEWS-2027-01-01 shortlist 3, arXiv 2612.50241 "XTwin" - TOCTOU target drift across timeouts, crashes
+and human approvals is fixed by keying the irreversible side effect to an approval identity so a drifted target cannot
+execute. The manager's merge of a held pull request was authorised by row state alone: nothing tied the authorisation
+to the head SHA the manager actually reviewed, so a PR that gained a new head between review and merge merged without
+being re-read. The memo signature already names held PRs as `repo#number@head`, so the identity form was established;
+what was missing was a recorded approval at that identity and a check against the current head.
+
+The rule, now in `tools/manager.py`:
+
+- **The approval identity** is `approval_identity(repo, number, head)` = `<repo>#<number>@<head>`.
+- `record_merge_approval(root, repo, number, head, who, note='')` records it in `docs/reviews/merge-approvals.json`,
+  commits that one path and pushes when a remote exists; a repeat of the same repo+number+head is idempotent
+  (`changed false`) and writes nothing. CLI: `python tools/manager.py --approve-merge REPO --pr N --head SHA --text WHO`.
+- `approval_check(root, repo, number, current_head)` returns `{allowed, identity, reason}` and allows only an exact
+  repo+number+head match. A drifted head is refused naming **both** the approved and the current identity; an
+  unapproved target is refused naming its own identity; an approval never matches the same number in another repository
+  or another number. CLI: `python tools/manager.py --check-merge-approval REPO --pr N --head SHA` exits 1 on refusal
+  and prints the reason.
+- `python tools/manager.py --selftest-approval` proves the identity, the drift refusal and the same-target allow
+  offline against a throwaway git repository.
+
+A held pull request is merged only at the head identity that was approved: the manager records the approval after
+reviewing it, and a new push that changes the head is a drifted target the check refuses by name.
+
 ## Prove a project is drivable before the fleet points at it (2026-12-04)
 
 `tools/check-project-drivable.ps1` creates a throwaway worktree at a project's trunk, links the stores its registry entry
