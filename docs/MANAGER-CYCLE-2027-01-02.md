@@ -189,3 +189,48 @@ CYCLE-PART `2027-01-02`; sections are appended under 40 lines each.
   local-llm-lab laptop row, shortlist item 3 (plan-loop). Next session: 01-02 shortlist items 5
   (precedent list, ~20 min), 6 (skill evidence ledger, 1-2 h), 7 (paid behaviour case) are
   unfiled.
+
+## 04:00 (cycle 1 of 1, 20 min budget)
+
+- **No stop condition.** free physical 36.18 GiB (gate 6), commit headroom 53.82 GiB (gate 4);
+  nvidia-smi answered twice 5 s apart at 0 % / 1570 MiB of 12227; no llama-server or
+  llama-perplexity; WSL Ubuntu Stopped; no logs/run-plan.pid (round idle); omp-fleet-round
+  Ready, omp-manager-cycle Running (this cycle).
+- **Held / review PRs: none** (brief's measured state; nothing to merge or review).
+- **Blocked rows: three, none a checker defect.** local-llm-lab
+  `laptop-swarm-single-vs-planner-reviewer-2027-01-01` (environment: 8 GB laptop absent) and
+  `muse-glimmer-true8gb-quantization-improvement` (measured row result, 6 Q8_0-imatrix
+  candidates worse on WikiText-2, ended blocked 03:xx at `ff1e1d5bc7`); zimage-native
+  `port-gaps` (decide-fate, work in iimage). No repair.
+- **The 03:44 round landed:** `the-spec-checker-accepts-a-clean-fixture` done at `b29e330e5`
+  (03:44:48-03:52:01, 7.03 min measured, gate exit 0); harness-lab 138 done of 138, queue dry,
+  tree clean at `b29e330e` == origin/master. diagram-bench's 1 pending
+  (`recent-window-measurement`) is the Q71 frozen row under the noRounds prefix - left.
+- **Queued two fresh rows** from HARNESS-NEWS-2027-01-02 ranked shortlist 5 and 6:
+  1. `a-briefs-precedent-list-is-capped-and-recorded` (feature, small, 45 min, origin market),
+     commit `cee82822` (pushed). tools/precedent.py: `precedent(rows, supersedes, limit=8)`
+     caps shown at 8 accepted rows, keeps a superseded row MARKED (superseded_by from
+     docs/rows/<newer>.json `supersedes`), `exposures(brief_text, root)` measures what paths a
+     brief names (docs/PLAN.json's accepted task count, a row file = 1), `dump(brief)` returns
+     verdict bounded/unbounded with `unbounded_by`, `record(root, brief)` appends idempotently
+     to docs/precedent-shown.jsonl; CLI --dump/--record. Measured here: the newest worker
+     brief names docs/PLAN.json (400,762 bytes, 138 accepted rows) - unbounded. Gate
+     `tools/gate-brief-precedent.py`: 2 FAIL at base. Preflight 04:02:51 **released**.
+  2. `a-skill-evidence-ledger-with-a-context-bill` (feature, medium, 60 min, origin market),
+     commit `7f8b4889` (pushed). tools/skill-evidence.py: registered_skills from
+     skills.customDirectories (reuses check-skills-spec.py read_custom_directories),
+     token_estimate (max(1, round(chars/4)), band 60-140 %), ledger_text (status
+     helps/mixed/no-effect/hurts/untested, a non-untested status needs a source else
+     ValueError), check_ledger refusing a missing/stray skill, a stale token row, a wrong
+     status or a wrong total; CLI --write/--check; docs/SKILL-EVIDENCE.md is the generated
+     ledger for this machine's 46 registered skills. Gate `tools/gate-skill-evidence-ledger.py`:
+     3 FAIL at base. Preflight 04:03:44 **released**.
+  - harness-lab now 2 pending of 140, both preflight released; head row
+    `a-briefs-precedent-list-is-capped-and-recorded`. check-task-set 140 rows ok,
+    check-row-id-path OK (183 and 177 chars, limit 259), check-docs ok.
+- **Shortlist item 7 not queued:** the paid behaviour case costs paid tokens or local-model
+  time (~1 h to write), so it is left for a person; shortlist item 3 (plan-loop delivery gate)
+  remains a non-devloop target.
+- Left for Kevin: Q85, Q84, Q83, Q81, Q80, Q78, Q71, Q73, Q74, zimage-native `port-gaps`,
+  local-llm-lab laptop row, shortlist item 3 (plan-loop), item 7 (paid). Cycle note:
+  `docs/MANAGER-CYCLE-2027-01-02.md` (section 04:00).
