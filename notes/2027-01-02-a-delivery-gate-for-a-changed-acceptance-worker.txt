@@ -1,0 +1,12 @@
+# A delivery gate for a changed acceptance — not a resume — re-checks or refuses by name when a task's acceptance changed while its session was in flight - a-delivery-gate-for-a-changed-acceptance
+
+Task: a-delivery-gate-for-a-changed-acceptance
+Started: 2027-01-02 08:01
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
