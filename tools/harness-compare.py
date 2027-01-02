@@ -77,6 +77,21 @@ Row `the-harnesses-are-compared-on-our-tasks`. Every number a harness row carrie
       never read the same as a lead of 5 from ten wins cancelled by five plain-only losses. Market 2027-01-01
       (arXiv 2612.50984, submitted 2026-12-31T17:42Z): 74 non-tied SWE-bench Verified pairs, 160 tasks against
       the 287 the same power needs from totals alone - one disagreement count per planned pair.
+  12. **exposure and the two lift readings** - `comparison_pair` adds three readings beside the paired
+      disagreements, printed on every line that states the pair's lead in `disagreement_cell`'s neighbours:
+      `weighted_lift = (first_run - plain_first_run) / common` (equal-case mean per-task delta, +0.33 for one
+      extra pass over three common tasks), `per_attempt_lift = first_run / row['sessions'] -
+      plain_first_run / plain['sessions']` (mean per-attempt delta, None when either arm has no positive
+      sessions count, printed `per-attempt lift not captured`), and `exposed` = the size of
+      `row['exposed_tasks']` intersected with the common task ids (None when the row carries no
+      `exposed_tasks` key, printed `exposure not captured`; 0 when it carries an empty or disjoint list). A
+      pair whose `exposed == 0` is `withheld=True` with a reason naming `no activation` and `withheld`;
+      `ranking()` treats it like `too_few` (never ranked) and `ranking_lines()` names it withheld under
+      `Not ranked:` or inside the refusal reason. Market 2027-01-02 (NVIDIA/SkillEvaluator, measured in that
+      scan 2027-01-02, 40 commits in window): #1325 per-attempt delta -0.30 where equal-case weighting gives
+      +0.10, so the weighting of a lift changes its sign; #1326 pass@k rescored after `--stop-on-pass`
+      reported a shared delta of -1.00 at p=0.03125 when no second attempt ran; #1329 a version comparison
+      reported +0.20 and exited 0 when the current run never activated the skill at all.
 
 The model is held fixed: one GGUF served by our own llama-server on one port, named in the report with its path,
 size, mtime and - on request - its sha256, plus the loader's build line.
@@ -118,6 +133,12 @@ own configured window - and nothing in the report said the arm had a smaller one
                disagreements=5, harness-only 5, plain-only 0; prints one line per fixture and proves
                `ranking_lines` prints the count on the line that states the lead in the ranked and refused
                sections and in the tie bullet.
+  --selftest-exposure
+               offline stub fixtures, no model and no server: equal attempts read weighted lift +1.00 and
+               per-attempt lift +1.00, unequal attempts (2/10 against 1/3 over three common tasks) read
+               +0.33 weighted beside -0.13 per attempt, no activation (empty `exposed_tasks`) reads
+               withheld=True and is never ranked, and a row without `sessions`/`exposed_tasks` reads both
+               readings not captured; prints one line per fixture, exits 0 and leaves the tree byte-identical.
   --selftest-controls
                two stub experiments over repeated baseline runs and a changed run, each attempt carrying
                `task_type`: arm A (no-op change; two baseline runs differ by one pass in type 'retail') reads
@@ -3061,6 +3082,14 @@ def score_over(row, task_ids):
     return first, assisted
 
 
+def _positive_sessions(row):
+    """The arm's session count when it is a positive number, else None (no per-attempt denominator)."""
+    value = row.get('sessions')
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
+        return None
+    return float(value)
+
+
 def comparison_pair(plain, row, total_tasks):
     """One contender against the control over the tasks both attempted and scored.
 
@@ -3068,6 +3097,15 @@ def comparison_pair(plain, row, total_tasks):
     `disagree_harness_only` is the contender passing a task the plain arm failed, `disagree_plain_only` the
     opposite, and `disagreements` their sum. A lead of 5 from five harness-only wins and a lead of 5 from ten
     wins cancelled by five plain-only losses carry the same lead and a different count (arXiv 2612.50984).
+
+    Three readings sit beside them (NVIDIA/SkillEvaluator #1325, #1329, measured 2027-01-02):
+      weighted_lift    = (first_run - plain_first_run) / common - equal-case mean per-task delta, so one extra
+                         pass over three common tasks is +0.33 whatever the session counts;
+      per_attempt_lift = first_run / row['sessions'] - plain_first_run / plain['sessions'] - mean per-attempt
+                         delta, None when either arm has no positive sessions count;
+      exposed          = |set(row['exposed_tasks']) & set(common)| when the row carries the 'exposed_tasks' key,
+                         else None. A pair with exposed == 0 never activated the skill on a common task, so it
+                         is withheld=True with a reason naming no activation and withheld - never ranked.
     """
     common = sorted(scored_tasks(plain) & scored_tasks(row))
     first, assisted = score_over(row, common)
@@ -3080,20 +3118,58 @@ def comparison_pair(plain, row, total_tasks):
                      if per_plain.get(tid) == 'first_run' and per_row.get(tid) != 'first_run')
     too_few = total_tasks is not None and len(common) * 2 < total_tasks
     low, high = difference_interval(first, len(common), plain_first, len(common))
+    weighted_lift = None if not common else (first - plain_first) / float(len(common))
+    row_sessions = _positive_sessions(row)
+    plain_sessions = _positive_sessions(plain)
+    per_attempt_lift = (None if row_sessions is None or plain_sessions is None
+                        else first / row_sessions - plain_first / plain_sessions)
+    exposed = None
+    if 'exposed_tasks' in row and row.get('exposed_tasks') is not None:
+        exposed = len(set(row['exposed_tasks']) & set(common))
+    withheld = exposed == 0
+    reason = ''
+    if withheld:
+        reason = ('exposure: no activation recorded - comparison withheld (the contender recorded no activation '
+                  'of the skill on the %d common task(s))' % len(common))
     return {'harness': row['harness'], 'row': row, 'common': len(common), 'tasks': common,
             'first_run': first, 'assisted': assisted,
             'plain_first_run': plain_first, 'plain_assisted': plain_assisted,
             'lead': first - plain_first, 'lead_low': low, 'lead_high': high,
             'disagreements': harness_only + plain_only,
             'disagree_harness_only': harness_only, 'disagree_plain_only': plain_only,
+            'weighted_lift': weighted_lift, 'per_attempt_lift': per_attempt_lift,
+            'exposed': exposed, 'withheld': withheld,
             'separated': low is not None and low > 0.0,
-            'minutes': row.get('minutes') or 0.0, 'too_few': too_few, 'reason': ''}
+            'minutes': row.get('minutes') or 0.0, 'too_few': too_few, 'reason': reason}
+
+
+def exposure_cell(pair):
+    """The exposure clause printed beside a lead: exposed E/C, not captured, or withheld for no activation."""
+    exposed = pair.get('exposed')
+    if exposed is None:
+        return 'exposure not captured'
+    if exposed == 0:
+        return 'exposure: no activation recorded - comparison withheld'
+    return 'exposed %d/%d task(s)' % (exposed, pair['common'])
+
+
+def lift_cell(pair):
+    """The weighted and per-attempt lift clauses printed beside a lead."""
+    weighted = pair.get('weighted_lift')
+    weighted_s = ('weighted lift %+0.2f per case' % weighted if weighted is not None
+                  else 'weighted lift not captured')
+    per_attempt = pair.get('per_attempt_lift')
+    attempt_s = ('per-attempt lift %+0.2f' % per_attempt if per_attempt is not None
+                 else 'per-attempt lift not captured')
+    return '%s, %s, %s' % (weighted_s, attempt_s, exposure_cell(pair))
 
 
 def disagreement_cell(pair):
-    """The paired disagreement clause printed beside a lead in the ranking section."""
-    return ('paired disagreements: %d (harness-only %d, plain-only %d)'
-            % (pair['disagreements'], pair['disagree_harness_only'], pair['disagree_plain_only']))
+    """The paired disagreement clause printed beside a lead in the ranking section, with both lift readings and
+    the exposure reading as its neighbours so no lead is stated without them."""
+    return ('paired disagreements: %d (harness-only %d, plain-only %d); %s'
+            % (pair['disagreements'], pair['disagree_harness_only'], pair['disagree_plain_only'],
+               lift_cell(pair)))
 
 
 def ranking(rows, total_tasks=None):
@@ -3125,17 +3201,24 @@ def ranking(rows, total_tasks=None):
     pairs = [comparison_pair(plain, row, total_tasks) for row in contenders]
     half = '?' if total_tasks is None else str(total_tasks)
     for pair in pairs:
+        if pair['withheld']:
+            continue
         if pair['too_few']:
             pair['reason'] = ('too few common tasks (%d of %s, fewer than half the set)'
                               % (pair['common'], half))
-    eligible = [pair for pair in pairs if not pair['too_few']]
-    dropped = [pair for pair in pairs if pair['too_few']]
+    # A withheld pair (exposed == 0: the contender never activated the skill on a common task) is treated
+    # like too_few - never ranked - and keeps the reason comparison_pair set, which names no activation.
+    eligible = [pair for pair in pairs if not pair['too_few'] and not pair['withheld']]
+    dropped = [pair for pair in pairs if pair['too_few'] and not pair['withheld']]
+    withheld = [pair for pair in pairs if pair['withheld']]
     if not eligible:
-        best = max(dropped, key=lambda pair: (pair['first_run'], pair['assisted'], -pair['minutes']))
+        unrankable = dropped + withheld
+        best = (max(unrankable, key=lambda pair: (pair['first_run'], pair['assisted'], -pair['minutes']))
+                if unrankable else None)
         return {'status': 'refused', 'plain': plain, 'best': best, 'ranked': [], 'dropped': dropped,
-                'unseparated': [], 'pairs': pairs,
+                'withheld': withheld, 'unseparated': [], 'pairs': pairs,
                 'reason': 'No harness shares enough scored tasks with the plain arm to rank: '
-                          + '; '.join('`%s` - %s' % (pair['harness'], pair['reason']) for pair in dropped)}
+                          + '; '.join('`%s` - %s' % (pair['harness'], pair['reason']) for pair in unrankable)}
     for pair in eligible:
         if pair['separated']:
             continue
@@ -3159,7 +3242,7 @@ def ranking(rows, total_tasks=None):
     if not separated:
         includes_zero = (best['lead_low'] is not None and best['lead_low'] <= 0.0 <= best['lead_high'])
         return {'status': 'refused', 'plain': plain, 'best': best, 'ranked': [], 'dropped': dropped,
-                'unseparated': unseparated, 'pairs': pairs,
+                'withheld': withheld, 'unseparated': unseparated, 'pairs': pairs,
                 'reason': 'The best harness, `%s`, scored %d/%d first_run against the plain arm\'s %d/%d over '
                           '%d common task(s) - a lead of %d task(s), %s: 95%% CI for the difference %s; %s'
                           % (best['harness'], best['first_run'], best['common'],
@@ -3174,7 +3257,7 @@ def ranking(rows, total_tasks=None):
         best = max(separated, key=lambda pair: (pair['first_run'], pair['assisted'], -pair['minutes']))
     ranked = sorted(separated, key=lambda pair: (-pair['first_run'], -pair['assisted'], pair['minutes']))
     return {'status': 'ranked', 'plain': plain, 'best': best, 'ranked': ranked, 'dropped': dropped,
-            'unseparated': unseparated, 'pairs': pairs, 'reason': ''}
+            'withheld': withheld, 'unseparated': unseparated, 'pairs': pairs, 'reason': ''}
 
 
 def ranking_lines(rows, total_tasks):
@@ -3182,7 +3265,8 @@ def ranking_lines(rows, total_tasks):
     decision = ranking(rows, total_tasks)
     if decision['status'] == 'refused':
         lines = ['## Ranking refused', '', '**No ranking is presented.** %s.' % decision['reason']]
-        for pair in (decision.get('dropped') or []) + (decision.get('unseparated') or []):
+        for pair in ((decision.get('dropped') or []) + (decision.get('withheld') or [])
+                     + (decision.get('unseparated') or [])):
             lines.append('')
             lines.append('- `%s` - %s' % (pair['harness'], pair['reason']))
         return lines
@@ -3201,11 +3285,12 @@ def ranking_lines(rows, total_tasks):
                         pair['common'], rate_cell(pair['assisted'], pair['common']),
                         cell(row, 'minutes', total_tasks), cell(row, 'cost_usd', total_tasks)))
     dropped = decision.get('dropped') or []
+    withheld = decision.get('withheld') or []
     unseparated = decision.get('unseparated') or []
-    if dropped or unseparated:
+    if dropped or withheld or unseparated:
         lines.append('')
         lines.append('Not ranked:')
-        for pair in dropped + unseparated:
+        for pair in dropped + withheld + unseparated:
             lines.append('- `%s` - %s' % (pair['harness'], pair['reason']))
     return lines
 
@@ -4305,6 +4390,149 @@ def selftest_disagreements(root):
         return 1
     print('harness-compare: selftest-disagreements ok - tie 5/5 reads 0 disagreements and a 5/5 lead reads 5 '
           'harness-only, with the count printed on the line that states the lead')
+    return 0
+
+
+def selftest_exposure(root):
+    """Prove --selftest-exposure: comparison_pair reports equal-case weighted lift, per-attempt lift and
+    exposure over the common scored tasks, and ranking_lines withholds a comparison whose skill never activated
+    (NVIDIA/SkillEvaluator #1325, #1329, measured 2027-01-02). No model, no server, no inference.
+
+    Offline stub fixtures over stub rows:
+      (a) equal-attempts: plain 0/3 sessions=3 against contender 3/3 sessions=3 exposed=all 3 -> weighted_lift
+          +1.00, per_attempt_lift +1.00, exposed 3, withheld False;
+      (b) unequal-attempts: plain 1/3 sessions=3 against contender 2/3 sessions=10 exposed=all 3 -> weighted_lift
+          +0.33 beside per_attempt_lift -0.13 (the weighting changes the reading, #1325);
+      (c) no-exposure: contender 3/3 sessions=3 exposed=[] -> exposed 0, withheld True, reason names no
+          activation and withheld, ranking_lines refuses and never ranks it;
+      (d) no-record: contender 3/3 with no sessions and no exposed_tasks -> exposed None, per_attempt_lift None,
+          withheld False, both clauses print `not captured`;
+      (e) ranked-with-withheld: over 12 tasks plain 0/12 against stub-ranked 12/12 exposed=all 12 and
+          stub-dark 12/12 exposed=[] -> stub-ranked is ranked and stub-dark sits under `Not ranked:` (#1329).
+    """
+    fails = []
+    before = snapshot(root)
+
+    def stub(name, verdicts, sessions=None, exposed=None):
+        row = {'harness': name, 'minutes': 1.0, 'per_task': dict(verdicts)}
+        if sessions is not None:
+            row['sessions'] = sessions
+        if exposed is not None:
+            row['exposed_tasks'] = list(exposed)
+        return row
+
+    ids = ['t%02d' % i for i in range(3)]
+    plain = stub(PLAIN_NAME, {tid: 'failed' for tid in ids}, sessions=3)
+    observed = {}
+
+    # (a) equal attempts: every reading agrees at +1.00.
+    contender_a = stub('stub-equal', {tid: 'first_run' for tid in ids}, sessions=3, exposed=ids)
+    pair_a = comparison_pair(plain, contender_a, 3)
+    observed['equal-attempts'] = pair_a
+    _assert(pair_a.get('weighted_lift') is not None and abs(pair_a['weighted_lift'] - 1.0) < 1e-6,
+            'equal-attempts: weighted_lift %r, expected 1.0' % (pair_a.get('weighted_lift'),), fails)
+    _assert(pair_a.get('per_attempt_lift') is not None
+            and abs(pair_a['per_attempt_lift'] - 1.0) < 1e-6,
+            'equal-attempts: per_attempt_lift %r, expected 1.0' % (pair_a.get('per_attempt_lift'),), fails)
+    _assert(pair_a.get('exposed') == 3 and pair_a.get('withheld') is False,
+            'equal-attempts: exposed=%r withheld=%r, expected 3/False'
+            % (pair_a.get('exposed'), pair_a.get('withheld')), fails)
+    lines_a = '\n'.join(ranking_lines([plain, contender_a], 3))
+    for frag in ('weighted lift +1.00 per case', 'per-attempt lift +1.00', 'exposed 3/3 task(s)'):
+        _assert(frag in lines_a, 'equal-attempts: ranking_lines lacks %r' % frag, fails)
+    _assert(any('a lead of 3 task(s)' in line and 'weighted lift +1.00 per case' in line
+                and 'per-attempt lift +1.00' in line and 'exposed 3/3 task(s)' in line
+                for line in lines_a.splitlines()),
+            'equal-attempts: the line stating the lead lacks the lift and exposure clauses', fails)
+
+    # (b) unequal attempts: +1 first_run over 3 common tasks, 2/10 sessions against 1/3.
+    plain_b = stub(PLAIN_NAME, {'t00': 'first_run', 't01': 'failed', 't02': 'failed'}, sessions=3)
+    contender_b = stub('stub-unequal', {'t00': 'first_run', 't01': 'first_run', 't02': 'failed'},
+                       sessions=10, exposed=ids)
+    pair_b = comparison_pair(plain_b, contender_b, 3)
+    observed['unequal-attempts'] = pair_b
+    want_w, want_p = 1.0 / 3.0, 2.0 / 10.0 - 1.0 / 3.0
+    _assert(pair_b.get('weighted_lift') is not None and abs(pair_b['weighted_lift'] - want_w) < 0.006,
+            'unequal-attempts: weighted_lift %r, expected %+0.2f'
+            % (pair_b.get('weighted_lift'), want_w), fails)
+    _assert(pair_b.get('per_attempt_lift') is not None
+            and abs(pair_b['per_attempt_lift'] - want_p) < 0.006,
+            'unequal-attempts: per_attempt_lift %r, expected %+0.2f'
+            % (pair_b.get('per_attempt_lift'), want_p), fails)
+    lines_b = '\n'.join(ranking_lines([plain_b, contender_b], 3))
+    for frag in ('weighted lift +0.33 per case', 'per-attempt lift -0.13', 'exposed 3/3 task(s)'):
+        _assert(frag in lines_b, 'unequal-attempts: ranking_lines lacks %r' % frag, fails)
+
+    # (c) no activation: empty exposed_tasks -> withheld, never ranked.
+    contender_c = stub('stub-dark', {tid: 'first_run' for tid in ids}, sessions=3, exposed=[])
+    pair_c = comparison_pair(plain, contender_c, 3)
+    observed['no-exposure'] = pair_c
+    _assert(pair_c.get('exposed') == 0 and pair_c.get('withheld') is True,
+            'no-exposure: exposed=%r withheld=%r, expected 0/True'
+            % (pair_c.get('exposed'), pair_c.get('withheld')), fails)
+    low_reason = (pair_c.get('reason') or '').lower()
+    _assert('no activation' in low_reason and 'withheld' in low_reason,
+            'no-exposure: reason %r does not name no activation and withheld'
+            % (pair_c.get('reason'),), fails)
+    lines_c = '\n'.join(ranking_lines([plain, contender_c], 3))
+    _assert('withheld' in lines_c and 'exposure: no activation recorded - comparison withheld' in lines_c,
+            'no-exposure: ranking_lines lacks the withheld exposure clause', fails)
+    _assert('## Ranking refused' in lines_c or 'Not ranked:' in lines_c,
+            'no-exposure: withheld pair not reported under Not ranked or a refusal', fails)
+    if '## Ranking refused' not in lines_c:
+        _assert(lines_c.find('stub-dark') > lines_c.find('Not ranked:'),
+                'no-exposure: stub-dark appears above the Not ranked list', fails)
+
+    # (d) no exposure record and no sessions: both readings announced not captured.
+    contender_d = stub('stub-untracked', {tid: 'first_run' for tid in ids})
+    pair_d = comparison_pair(plain, contender_d, 3)
+    observed['no-record'] = pair_d
+    _assert(pair_d.get('exposed') is None and pair_d.get('withheld') is False,
+            'no-record: exposed=%r withheld=%r, expected None/False'
+            % (pair_d.get('exposed'), pair_d.get('withheld')), fails)
+    _assert(pair_d.get('per_attempt_lift') is None,
+            'no-record: per_attempt_lift %r, expected None' % (pair_d.get('per_attempt_lift'),), fails)
+    lines_d = '\n'.join(ranking_lines([plain, contender_d], 3))
+    for frag in ('per-attempt lift not captured', 'exposure not captured'):
+        _assert(frag in lines_d, 'no-record: ranking_lines lacks %r' % frag, fails)
+
+    # (e) a withheld pair beside a separated ranked arm is never ranked, only listed under Not ranked.
+    big_ids = ['b%02d' % i for i in range(12)]
+    plain_e = stub(PLAIN_NAME, {tid: 'failed' for tid in big_ids}, sessions=12)
+    ranked_e = stub('stub-ranked', {tid: 'first_run' for tid in big_ids}, sessions=12, exposed=big_ids)
+    dark_e = stub('stub-dark-ranked', {tid: 'first_run' for tid in big_ids}, sessions=12, exposed=[])
+    decision_e = ranking([plain_e, ranked_e, dark_e], 12)
+    observed['ranked-with-withheld'] = comparison_pair(plain_e, dark_e, 12)
+    _assert(decision_e['status'] == 'ranked'
+            and [pair['harness'] for pair in decision_e['ranked']] == ['stub-ranked'],
+            'ranked-with-withheld: ranked=%r, expected only stub-ranked'
+            % ([pair['harness'] for pair in decision_e.get('ranked', [])],), fails)
+    _assert([pair['harness'] for pair in decision_e.get('withheld', [])] == ['stub-dark-ranked'],
+            'ranked-with-withheld: withheld=%r, expected stub-dark-ranked'
+            % ([pair['harness'] for pair in decision_e.get('withheld', [])],), fails)
+    lines_e = '\n'.join(ranking_lines([plain_e, ranked_e, dark_e], 12))
+    _assert('Not ranked:' in lines_e and lines_e.find('stub-dark-ranked') > lines_e.find('Not ranked:'),
+            'ranked-with-withheld: stub-dark-ranked is not under Not ranked', fails)
+    _assert('1. `stub-ranked`' in lines_e,
+            'ranked-with-withheld: stub-ranked is not the sole ranked entry', fails)
+
+    after = snapshot(root)
+    _assert(after == before, '--selftest-exposure changed the repository tree', fails)
+    for name in ('equal-attempts', 'unequal-attempts', 'no-exposure', 'no-record',
+                 'ranked-with-withheld'):
+        pair = observed[name]
+        print('fixture %s: weighted_lift=%s per_attempt_lift=%s exposed=%s withheld=%s'
+              % (name,
+                 'none' if pair.get('weighted_lift') is None else '%+.2f' % pair['weighted_lift'],
+                 'none' if pair.get('per_attempt_lift') is None else '%+.2f' % pair['per_attempt_lift'],
+                 pair.get('exposed'), pair.get('withheld')))
+    for f in fails:
+        print('  FAIL ' + f)
+    if fails:
+        print('harness-compare: selftest-exposure FAILED')
+        return 1
+    print('harness-compare: selftest-exposure ok - weighted lift +0.33 per case sits beside a -0.13 '
+          'per-attempt lift on unequal attempts, and no activation withholds the comparison from the ranking')
     return 0
 
 
@@ -6295,6 +6523,10 @@ def main():
                     help='two offline stub fixtures prove comparison_pair counts paired disagreements in both '
                          'directions and ranking_lines prints the count beside the lead: tie-5-5 reads '
                          'disagreements=0, lead-5-5 reads disagreements=5 (harness-only 5, plain-only 0)')
+    ap.add_argument('--selftest-exposure', action='store_true',
+                    help='offline stub fixtures prove weighted and per-attempt lift and exposure print beside the '
+                         'paired disagreements, not captured when unrecorded, and no activation withholds the pair '
+                         'from the ranking')
     ap.add_argument('--selftest-controls', action='store_true',
                     help='two stub experiments prove a no-op control noise band and per-task-type cells: arm A '
                          'reads change=noise with noop_control_noise=1, arm B reads change=regressed_in_type '
@@ -6401,6 +6633,8 @@ def main():
         return selftest_steps(root)
     if a.selftest_disagreements:
         return selftest_disagreements(root)
+    if a.selftest_exposure:
+        return selftest_exposure(root)
     if a.selftest_controls:
         return selftest_controls(root)
     if a.selftest:
