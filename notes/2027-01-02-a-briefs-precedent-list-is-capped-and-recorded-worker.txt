@@ -1,0 +1,12 @@
+# A brief's precedent list is capped, marks a superseded entry, and records which accepted rows it exposed - a-briefs-precedent-list-is-capped-and-recorded
+
+Task: a-briefs-precedent-list-is-capped-and-recorded
+Started: 2027-01-02 04:14
+
+## What this turn changed
+
+## What was measured
+
+## Not done, and why
+
+## What is now fragile
