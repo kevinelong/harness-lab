@@ -344,3 +344,50 @@ CYCLE-PART `2027-01-02`; sections are appended under 40 lines each.
 - Left for Kevin: the local-llm-lab two-worker collision and pending-while-claimed row; Q85, Q84,
   Q83, Q81, Q80, Q78, Q71, Q73, Q74; zimage-native `port-gaps`; local-llm-lab laptop row.
   Cycle note: this section.
+
+## 08:30 (cycle 1 of 1, 20 min budget)
+
+- **No stop condition** (08:30:11-08:32: free physical 33.83 -> 33.85 GiB (gate 6), commit headroom
+  15.88 -> 15.99 GiB (gate 4) of 71.96; nvidia-smi answered twice 5 s apart 0 % / 1663 MiB then
+  7 % / 1637 MiB of 12227; no llama-server, llama-perplexity or llama-cli; WSL: no running
+  distributions; logs/manager.pid 08:29 is this launch's launcher; no logs/run-plan.pid in
+  harness-lab).
+- **Held / review PRs: none.** `gh pr list --state open` returned `[]` for harness-lab, swarm-lab,
+  local-llm-lab, iimage, plan-loop, zimage-native and diagram-bench. Nothing to merge or review.
+- **Blocked rows: three, none a checker defect, no repair.** local-llm-lab 2 of 76
+  (`laptop-swarm-single-vs-planner-reviewer-2027-01-01` environment - 8 GB laptop absent, request
+  forbids a desktop run; `muse-glimmer-true8gb-quantization-improvement` measured blocked at
+  `ff1e1d5bc7`); zimage-native `port-gaps` (decide-fate, work handed to iimage; worktree shows
+  only `M logs/nightly.log`).
+- **A round is live in local-llm-lab, left alone** (disjoint repo): `strata-v0-2-49-declaration-
+  readbacks` (driver pid 96660, published in logs/run-plan.pid, claim in .git/plan-claims).
+  Ledger running 1 | done 68 | blocked 2 of 76; pending 5. The 08:00 two-worker collision resolved
+  itself: `the-latest-llamacpp-tag-b13915-...` merged at `5431ace`, `unsloth-fork-readbacks-1226-
+  1225` at `7daafac`.
+- **Claimability (08:31).** harness-lab 143 done | 1 pending of 144 (head row
+  `plan-loop-refuses-a-changed-acceptance-at-delivery`, preflight 08:31:02 **released**,
+  `CHECK FAILED: the delivered commit did NOT land on master: expected 'base', got 'work'`).
+  local-llm-lab with `-Main main`: head row `ollama-comfyui-colibri-declaration-edits-0102`
+  **released**; 3 further pending rows **released**; the last pending row
+  `unsloth-fork-1226-1225-build-and-two-runs` is **refused** (exits 0 at base) - not the head row,
+  so no repair this cycle; record it for the cycle that reaches it. A plain preflight without
+  `-Main main` calls all five unclassified (branch is main, as noted for swarm-lab 2027-01-01).
+  diagram-bench 1 pending (`recent-window-measurement`) frozen under the noRounds prefix (Q71).
+- **Landed since the 08:00 cycle (both by the live driver, not this cycle):**
+  `a-delivery-gate-for-a-changed-acceptance` at `66bf137a` (08:10) and
+  `a-paid-behaviour-case-for-a-skill` at `12601207` (08:22), which also filed the pending
+  follow-up row `plan-loop-refuses-a-changed-acceptance-at-delivery`.
+- **A delivery risk found in the pending head row and recorded as Q86.** Its acceptance runs the
+  real runner (`C:/Users/kevin/plan-loop/scripts/run-plan.ps1`) in `-Expect refused` mode, but
+  the row declares only the harness-lab fixture and evidence note - no harness-lab commit can
+  produce the runner refusal. Left pending per contract (released head row); steering comment
+  `docs/reviews/plan-loop-refuses-a-changed-acceptance-at-delivery-1f24a5cc.md` written through
+  `manager.py --say` (committed `0979a517`, pushed).
+- **Nothing queued: the record is exhausted.** HARNESS-NEWS-2027-01-02 ranked shortlist items 1-7
+  are all filed (1,2,4,5,6 landed; 3 landed as `a-delivery-gate-for-a-changed-acceptance`; 7 as
+  `a-paid-behaviour-case-for-a-skill`); HARNESS-NEWS-2027-01-01's items are exhausted too; §1.8 and
+  §2.8 say files none, §2.3/§2.6 reading only, §3 photos-album has 0 untriaged. The next fresh
+  rows come from the 2027-01-03 scan or Kevin's answer to Q85/Q86.
+- Left for Kevin: Q86, Q85, Q84, Q83, Q81, Q80, Q78, Q71, Q73, Q74, zimage-native `port-gaps`,
+  local-llm-lab laptop row. Also the local-llm-lab refused row `unsloth-fork-1226-1225-build-and-
+  two-runs` for whoever reaches it. Cycle note: this section.
