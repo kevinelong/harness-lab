@@ -1,0 +1,9 @@
+# A note header names its row the same under field rewrites - a-note-header-parses-the-same-under-field-rewrites
+
+Task: a-note-header-parses-the-same-under-field-rewrites
+Started: 2027-01-02 05:00
+
+## What this turn changed
+
+- fixture only; the gate rewrites this header (shuffled order, alias field names)
+  and asserts tools/note-fields.py extracts the same row, title and started.

@@ -1,0 +1,16 @@
+{
+  "id": "a-note-header-parses-the-same-under-field-rewrites",
+  "title": "A handoff note's header fields parse to the same row id, title and started time under field reordering and alias names, and a disagreeing row refuses by name",
+  "acceptance": "python tools/gate-note-field-invariance.py must exit 0: a new tools/note-fields.py parses a worker note's text into {row, title, started} - row from a `Task:`/`Row:`/`Task id:` line OR from an H1 `# title — <row-id>` suffix, started from `Started:`/`Started at:`/`Start:`, title from the H1 with the suffix stripped; fields may appear in any order, aliases are accepted, and when both the field line and the H1 suffix name a row and they disagree the parser refuses with exit 1 naming both ids; CLI `python tools/note-fields.py --note FILE [--json]` and `--selftest`; tools/fixtures/notes/handoff-note.txt exists; the gate rewrites that note (shuffled header lines, alias names) and asserts the same {row, title, started} from every rewrite, asserts the disagreeing-row refusal, and asserts python tools/check-docs.py --root . still exits 0; docs/evidence/a-note-header-parses-the-same-under-field-rewrites.md records the paper and the measurements",
+  "note": "Source: HARNESS-NEWS-2027-01-01 ranked shortlist 5 (unfiled since 2027-01-01, still unfiled at the 2027-01-02 04:40 cycle), arXiv 2612.51150 'Can We Catch Silent Handoff Failures in Agent Teams Before Code Exists? A Metamorphic Testing Approach' (submitted 2026-12-31T18:51Z): rewriting a handoff into an equivalent form (renamed fields, reordered columns, changed ports) and checking provenance is unchanged predicts 51 of 152 later SQL failures against 8 for repeated runs (precision 54.1%). Measured here 2027-01-02: no tools/ parser reads the header fields of our worker notes (notes/*-worker.txt carry `# <title> - <row-id>`, `Task: <id>`, `Started: <time>`), and nothing tests that a note whose header fields are reordered or renamed resolves to the same row; tools/manager.py reads PLAN.json rows, not note headers. A note header whose row depends on field position or exact alias would fail this test. Offline, no model.",
+  "files": [
+    "tools/note-fields.py",
+    "tools/gate-note-field-invariance.py",
+    "tools/fixtures/notes/handoff-note.txt",
+    "docs/evidence/a-note-header-parses-the-same-under-field-rewrites.md"
+  ],
+  "kind": "feature",
+  "size": "small",
+  "budget": 45,
+  "origin": "market"
+}
