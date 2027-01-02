@@ -391,3 +391,42 @@ CYCLE-PART `2027-01-02`; sections are appended under 40 lines each.
 - Left for Kevin: Q86, Q85, Q84, Q83, Q81, Q80, Q78, Q71, Q73, Q74, zimage-native `port-gaps`,
   local-llm-lab laptop row. Also the local-llm-lab refused row `unsloth-fork-1226-1225-build-and-
   two-runs` for whoever reaches it. Cycle note: this section.
+
+## 09:00 (cycle 1 of 1, 20 min budget)
+
+- **No stop condition** (09:00-09:03: free physical 32.97 -> 33.11 GiB (gate 6), commit headroom
+  15.59 GiB of 71.96 (gate 4); nvidia-smi answered twice 5 s apart 4 % then 0 %, 1637 MiB of
+  12227; no llama-server, llama-perplexity or omp worker inference; WSL Ubuntu Stopped;
+  logs/manager.pid 08:59 is this launch; no harness-lab logs/run-plan.pid).
+- **Held / review PRs: none.** `gh pr list --state open` returned `[]` for harness-lab, swarm-lab,
+  local-llm-lab, iimage, plan-loop, zimage-native and diagram-bench. Nothing to merge or review.
+- **The 08:44 harness-lab round finished and blocked the head row.** `plan-loop-refuses-a-changed-
+  acceptance-at-delivery` was claimed 08:44 by fleet-round and blocked at 08:51 (branch
+  `plan/...` head `5eefb2d5`, reason: the runner change must land in
+  `C:/Users/kevin/plan-loop/scripts/run-plan.ps1` (+ iimage copy), outside this repo's declared
+  files; Q86). harness-lab ledger: pending 0 | running 0 | done 143 | blocked 1 of 144 - queue
+  dry. No driver alive there.
+- **A round is live in local-llm-lab, left alone** (disjoint repo):
+  `ollama-comfyui-colibri-declaration-edits-0102` (driver pid 113432 in
+  `logs/run-plan.pid`, owner w1, pos 75, small 15 min). Ledger before repair: pending 4 |
+  running 1 | done 69 | blocked 2 of 76.
+- **Claimability check found a refused head row, repaired (this cycle's one repair).**
+  Preflight 09:01 with `-Main main` (branch is `main`): `the-b13915-build-readbacks-are-measured`,
+  `modulator-pathguide-harness-ablation` and `tool-call-grammar-determinism-probes-b13876`
+  **released**; `unsloth-fork-1226-1225-build-and-two-runs` (small, pos 76) **refused** - its
+  acceptance named only `python tools/check-docs.py --root .`, which exits 0 at base `6f91f7c`
+  (`plan-status next:` already pointed at it; 3 passed over by the small-before-medium band).
+  Queued `the-unsloth-fork-build-row-names-a-gate-that-fails-at-base` (small, 15 min, pos 77,
+  commit `9b9eb4c` pushed in local-llm-lab): `tools/check-row-acceptance-gate.py` (a row's first
+  acceptance command must be a `tools/*.py` gate, not check-docs/check-rows, must exist and exit
+  non-zero at base; FAIL at base naming check-docs.py; all four directions tested in a temp
+  fixture) + the row (files: the refused row's json and
+  `tools/gate-unsloth-fork-1226-1225-build.py`). Blocked the refused row in the plan-state store
+  with the measured verdict (`refused at preflight 2027-01-02 09:01 ...`); ledger now pending 4 |
+  running 1 | done 69 | blocked 3 of 77; `next:` is the repair row, preflight 09:03 **released**.
+- **Q87 filed**: the blocked row's own note gates the fork build (AGPLv3 fork, two GPU runs) on
+  Kevin's sanction; a later cycle reopens it after the repair lands only with that sanction.
+- **Nothing else queued**: 2027-01-02 and 2027-01-01 news shortlists exhausted; harness-lab's 1
+  blocked row is the Q86 runner-seat row; diagram-bench 1 pending is frozen (Q71).
+- Left for Kevin: Q87, Q86, Q85, Q84, Q83, Q81, Q80, Q78, Q71, Q73, Q74, zimage-native
+  `port-gaps`, local-llm-lab laptop row. Cycle note: this section.

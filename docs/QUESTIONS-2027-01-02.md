@@ -27,3 +27,19 @@ the judgement as a steering comment (`docs/reviews/plan-loop-refuses-a-changed-a
 commit `0979a517`). Question for Kevin: does Q85's answer place this row where the runner change
 can land (e.g. a plan-loop row loop), or should the row be blocked in harness-lab with this note
 as its reason? Conservative holding action taken: leave pending, no edit.
+
+## Q87 - the repaired local-llm-lab row unsloth-fork-1226-1225-build-and-two-runs is gated on Kevin's sanction (measured 2027-01-02 09:01)
+
+Preflight (`run-plan.ps1 -Repo C:/Users/kevin/local-llm-lab -Main main -Preflight -DryRun`,
+09:01) found the queue's head claimable row `unsloth-fork-1226-1225-build-and-two-runs` (small,
+position 76) **refused**: its acceptance named only `python tools/check-docs.py --root .`, which
+exits 0 at base `6f91f7c`. The 09:00 manager cycle queued the repair row
+`the-unsloth-fork-build-row-names-a-gate-that-fails-at-base` (commit `9b9eb4c`: adds
+`tools/gate-unsloth-fork-1226-1225-build.py` and makes it the refused row's first acceptance
+clause, checked by `tools/check-row-acceptance-gate.py`) and blocked the refused row in the
+store with the verdict, so the claim order moved to the repair row (preflight 09:03 released).
+The blocked row's own note reads "Gated on Kevin's sanction: a fork build (AGPLv3, fork-only,
+two base branches) plus two short runs (~20 min total)". Question for Kevin: once the repair
+lands, does the sanction stand (reopen the row to build and run), or does the row stay blocked?
+Conservative action: the row stays blocked in the store until a later cycle sees the repair on
+main AND Kevin's answer here or in the row note.
